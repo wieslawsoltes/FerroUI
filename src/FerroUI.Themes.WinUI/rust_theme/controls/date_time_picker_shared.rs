@@ -144,7 +144,7 @@ fn date_time_picker_flyout_button_style_template(t: &Template<Button>) -> Result
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(
                 ContentPresenter::background_property(),
                 TemplatedControl::background_property(),
@@ -199,21 +199,31 @@ fn date_time_picker_flyout_button_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "DateTimePickerFlyoutButtonBackground",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "ButtonForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "DateTimePickerFlyoutButtonBackground",
+        ),
+        (TemplatedControl::foreground_property().property(), "ButtonForeground"),
+    ]);
     theme.set(
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     // UseSystemFocusVisuals with FocusVisualMargin="0".
     theme.set(
         Control::focus_adorner_property(),
@@ -224,63 +234,61 @@ fn date_time_picker_flyout_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(date_time_picker_flyout_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "DateTimePickerFlyoutButtonForegroundPointerOver",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "DateTimePickerFlyoutButtonBackgroundPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "DateTimePickerFlyoutButtonBorderBrushPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "DateTimePickerFlyoutButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pressed"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "DateTimePickerFlyoutButtonForegroundPressed",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "DateTimePickerFlyoutButtonBackgroundPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "DateTimePickerFlyoutButtonBorderBrushPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "DateTimePickerFlyoutButtonForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     Ok(())
 }
 
@@ -292,7 +300,7 @@ fn date_time_picker_flyout_looping_selector_navigation_button_style_template(
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([t
             .make(Border::new())
-            .name("RootBorder")?
+            .name("RootBorder")
             .template_bind(
                 Border::background_sizing_property(),
                 TemplatedControl::background_sizing_property(),
@@ -301,7 +309,7 @@ fn date_time_picker_flyout_looping_selector_navigation_button_style_template(
             .child(
                 Decorator::child_property(),
                 t.make(ContentPresenter::new())
-                    .name("PART_ContentPresenter")?
+                    .name("PART_ContentPresenter")
                     .template_bind(
                         ContentPresenter::foreground_property(),
                         TemplatedControl::foreground_property(),
@@ -341,69 +349,70 @@ fn date_time_picker_flyout_looping_selector_navigation_button_style(theme: &Styl
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "LoopingSelectorUpDownButtonForeground",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "LoopingSelectorUpDownButtonForeground",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.template(date_time_picker_flyout_looping_selector_navigation_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootBorder"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootBorder"),
+            &[(
+                Border::background_property().property(),
                 "LoopingSelectorUpDownButtonBackgroundPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "LoopingSelectorUpDownButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "LoopingSelectorUpDownButtonForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootBorder"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootBorder"),
+            &[(
+                Border::background_property().property(),
                 "LoopingSelectorUpDownButtonBackgroundPressed",
+            )],
+        );
+        {
+            let style = style.nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
             );
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "LoopingSelectorUpDownButtonForegroundPressed",
-                );
-                // LoopingSelectorUpDownButtonScalePressed (0.875).
-                style.set(
-                    Visual::render_transform_property(),
-                    Some(literal(TransformOperations::parse("scale(0.875)"))?),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            style.dynamic(
+                ContentPresenter::foreground_property(),
+                "LoopingSelectorUpDownButtonForegroundPressed",
+            );
+            // LoopingSelectorUpDownButtonScalePressed (0.875).
+            style.set(
+                Visual::render_transform_property(),
+                Some(literal(TransformOperations::parse("scale(0.875)"))?),
+            );
+        }
+    }
     Ok(())
 }
 
@@ -418,7 +427,7 @@ fn date_time_picker_looping_selector_up_button_style_content_template(
             .set(Layoutable::height_property(), 8.0)
             .children([t
                 .make(Path::new())
-                .static_resource(Path::data_property(), "GlyphGeometryEDDB")?
+                .static_resource(Path::data_property(), "GlyphGeometryEDDB")
                 .bind(
                     Shape::fill_property(),
                     path()
@@ -480,7 +489,7 @@ fn date_time_picker_looping_selector_down_button_style_content_template(
             .set(Layoutable::height_property(), 8.0)
             .children([t
                 .make(Path::new())
-                .static_resource(Path::data_property(), "GlyphGeometryEDDC")?
+                .static_resource(Path::data_property(), "GlyphGeometryEDDC")
                 .bind(
                     Shape::fill_property(),
                     path()
@@ -534,12 +543,12 @@ fn date_time_picker_looping_selector_down_button_style(theme: &StyleBuilder) -> 
 /// The template of `ListBoxItem` of `date_time_picker_looping_selector_item_style`.
 fn date_time_picker_looping_selector_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .set(
             Border::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
         )
-        .static_resource(Layoutable::margin_property(), "LoopingSelectorItemMargin")?
+        .static_resource(Layoutable::margin_property(), "LoopingSelectorItemMargin")
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -547,7 +556,7 @@ fn date_time_picker_looping_selector_item_style_template(t: &Template<ListBoxIte
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::foreground_property(),
                     TemplatedControl::foreground_property(),
@@ -604,100 +613,86 @@ fn date_time_picker_looping_selector_item_style(theme: &StyleBuilder) -> Result 
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(date_time_picker_looping_selector_item_style_template);
     // The padding and alignment the presenters give each column.
-    theme.style(nesting().class("MonthItem"), |style| {
-        style.static_resource(
+    theme
+        .nested(nesting().class("MonthItem"))
+        .static_resource(
             TemplatedControl::padding_property(),
             "DatePickerFlyoutPresenterMonthPadding",
-        )?;
-        style.set(
+        )?
+        .set(
             ContentControl::horizontal_content_alignment_property(),
             HorizontalAlignment::Left,
         );
-        Ok(())
-    })?;
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting().class("HourItem"),
             nesting().class("MinuteItem"),
             nesting().class("SecondItem"),
             nesting().class("TimePeriodItem"),
-        ]),
-        |style| {
-            style.static_resource(
-                TemplatedControl::padding_property(),
-                "TimePickerFlyoutPresenterItemPadding",
-            )?;
-            Ok(())
-        },
-    )?;
+        ]))
+        .static_resource(
+            TemplatedControl::padding_property(),
+            "TimePickerFlyoutPresenterItemPadding",
+        )?;
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("Root"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Root"),
+            &[(
+                Border::background_property().property(),
                 "LoopingSelectorItemBackgroundPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "LoopingSelectorItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "LoopingSelectorItemForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("Root"), |style| {
-            style.dynamic(Border::background_property(), "LoopingSelectorItemBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Root"),
+            &[(
+                Border::background_property().property(),
+                "LoopingSelectorItemBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "LoopingSelectorItemForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "LoopingSelectorItemForegroundPressed",
+            )],
+        );
+    }
     // Selected: the item under the highlight, in the colour of MonochromaticOverlayPresenter.
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("Root"), |style| {
-            style.set(
-                Border::background_property(),
-                Some(literal(Brush::parse("Transparent"))?),
-            );
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.nested(nesting().template().of::<Border>().name("Root")).set(
+            Border::background_property(),
+            Some(literal(Brush::parse("Transparent"))?),
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TextOnAccentAAFillColorPrimaryBrush",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TextOnAccentAAFillColorPrimaryBrush",
+            )],
+        );
+    }
     Ok(())
 }

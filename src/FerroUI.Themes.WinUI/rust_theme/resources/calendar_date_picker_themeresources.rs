@@ -38,182 +38,188 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("CalendarDatePickerBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("CalendarDatePickerForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarDatePickerForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarDatePickerTextForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "CalendarDatePickerTextForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("CalendarDatePickerTextForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("CalendarDatePickerTextForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CalendarDatePickerTextForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarDatePickerHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "CalendarDatePickerHeaderForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarDatePickerBackground", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "CalendarDatePickerBackgroundPointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias("CalendarDatePickerBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("CalendarDatePickerBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("CalendarDatePickerBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("CalendarDatePickerBorderBrush", "ControlElevationBorderBrush");
-    resources.alias(
-        "CalendarDatePickerBorderBrushPointerOver",
-        "ControlElevationBorderBrush",
-    );
-    resources.alias("CalendarDatePickerBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias(
-        "CalendarDatePickerBorderBrushDisabled",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
+    resources.aliases(&[
+        ("CalendarDatePickerForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarDatePickerForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "CalendarDatePickerCalendarGlyphForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("CalendarDatePickerTextForeground", "TextFillColorPrimaryBrush"),
+        (
+            "CalendarDatePickerTextForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("CalendarDatePickerTextForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("CalendarDatePickerTextForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("CalendarDatePickerTextForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("CalendarDatePickerHeaderForeground", "TextFillColorPrimaryBrush"),
+        (
+            "CalendarDatePickerHeaderForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("CalendarDatePickerBackground", "ControlFillColorDefaultBrush"),
+        (
+            "CalendarDatePickerBackgroundPointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        ("CalendarDatePickerBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("CalendarDatePickerBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("CalendarDatePickerBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("CalendarDatePickerBorderBrush", "ControlElevationBorderBrush"),
+        (
+            "CalendarDatePickerBorderBrushPointerOver",
+            "ControlElevationBorderBrush",
+        ),
+        ("CalendarDatePickerBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        (
+            "CalendarDatePickerBorderBrushDisabled",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "CalendarDatePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("CalendarDatePickerBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("CalendarDatePickerForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarDatePickerForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarDatePickerTextForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "CalendarDatePickerTextForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("CalendarDatePickerTextForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("CalendarDatePickerTextForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CalendarDatePickerTextForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarDatePickerHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "CalendarDatePickerHeaderForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarDatePickerBackground", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "CalendarDatePickerBackgroundPointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias("CalendarDatePickerBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("CalendarDatePickerBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("CalendarDatePickerBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("CalendarDatePickerBorderBrush", "ControlElevationBorderBrush");
-    resources.alias(
-        "CalendarDatePickerBorderBrushPointerOver",
-        "ControlElevationBorderBrush",
-    );
-    resources.alias("CalendarDatePickerBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias(
-        "CalendarDatePickerBorderBrushDisabled",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
+    resources.aliases(&[
+        ("CalendarDatePickerForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarDatePickerForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "CalendarDatePickerCalendarGlyphForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("CalendarDatePickerTextForeground", "TextFillColorPrimaryBrush"),
+        (
+            "CalendarDatePickerTextForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("CalendarDatePickerTextForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("CalendarDatePickerTextForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("CalendarDatePickerTextForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("CalendarDatePickerHeaderForeground", "TextFillColorPrimaryBrush"),
+        (
+            "CalendarDatePickerHeaderForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("CalendarDatePickerBackground", "ControlFillColorDefaultBrush"),
+        (
+            "CalendarDatePickerBackgroundPointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        ("CalendarDatePickerBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("CalendarDatePickerBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("CalendarDatePickerBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("CalendarDatePickerBorderBrush", "ControlElevationBorderBrush"),
+        (
+            "CalendarDatePickerBorderBrushPointerOver",
+            "ControlElevationBorderBrush",
+        ),
+        ("CalendarDatePickerBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        (
+            "CalendarDatePickerBorderBrushDisabled",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "CalendarDatePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("CalendarDatePickerForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("CalendarDatePickerForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForeground",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerCalendarGlyphForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("CalendarDatePickerTextForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "CalendarDatePickerTextForegroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerTextForegroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerTextForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CalendarDatePickerTextForegroundSelected",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("CalendarDatePickerHeaderForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "CalendarDatePickerHeaderForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("CalendarDatePickerBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias(
-        "CalendarDatePickerBackgroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("CalendarDatePickerBackgroundPressed", "SystemColorWindowColorBrush");
-    resources.alias("CalendarDatePickerBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("CalendarDatePickerBackgroundFocused", "SystemColorHighlightColorBrush");
-    resources.alias("CalendarDatePickerBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "CalendarDatePickerBorderBrushPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("CalendarDatePickerBorderBrushPressed", "SystemColorHighlightColorBrush");
-    resources.alias("CalendarDatePickerBorderBrushDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias(
-        "CalendarDatePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
+    resources.aliases(&[
+        ("CalendarDatePickerForeground", "SystemColorButtonTextColorBrush"),
+        ("CalendarDatePickerForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        (
+            "CalendarDatePickerCalendarGlyphForeground",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CalendarDatePickerCalendarGlyphForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("CalendarDatePickerTextForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "CalendarDatePickerTextForegroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CalendarDatePickerTextForegroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CalendarDatePickerTextForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CalendarDatePickerTextForegroundSelected",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("CalendarDatePickerHeaderForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "CalendarDatePickerHeaderForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("CalendarDatePickerBackground", "SystemColorButtonFaceColorBrush"),
+        (
+            "CalendarDatePickerBackgroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("CalendarDatePickerBackgroundPressed", "SystemColorWindowColorBrush"),
+        ("CalendarDatePickerBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("CalendarDatePickerBackgroundFocused", "SystemColorHighlightColorBrush"),
+        ("CalendarDatePickerBorderBrush", "SystemColorButtonTextColorBrush"),
+        (
+            "CalendarDatePickerBorderBrushPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("CalendarDatePickerBorderBrushPressed", "SystemColorHighlightColorBrush"),
+        ("CalendarDatePickerBorderBrushDisabled", "SystemColorGrayTextColorBrush"),
+        (
+            "CalendarDatePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
     resources.add("CalendarDatePickerBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }

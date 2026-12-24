@@ -125,30 +125,29 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn media_transport_controls_app_bar_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<CommandBarButton>();
     theme.based_on("DefaultAppBarButtonStyle")?;
-    theme.dynamic(
-        Layoutable::height_property(),
-        "MediaTransportControlsAppBarButtonHeight",
-    );
-    theme.dynamic(Layoutable::width_property(), "MediaTransportControlsAppBarButtonWidth");
+    theme.dynamics(&[
+        (
+            Layoutable::height_property().property(),
+            "MediaTransportControlsAppBarButtonHeight",
+        ),
+        (
+            Layoutable::width_property().property(),
+            "MediaTransportControlsAppBarButtonWidth",
+        ),
+    ]);
     theme.set(
         CommandBarButton::label_position_property(),
         CommandBarDefaultLabelPosition::Collapsed,
     );
-    theme.style(
-        nesting().template().of::<Border>().name("AppBarButtonInnerBorder"),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::uniform(5.0));
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().template().of::<Viewbox>().name("ContentViewbox"), |style| {
-        style.set(Layoutable::margin_property(), Thickness::symmetric(0.0, 12.0));
-        Ok(())
-    })?;
-    theme.style(nesting().template().of::<Grid>().name("ContentRoot"), |style| {
-        style.set(Layoutable::min_height_property(), 40.0);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().template().of::<Border>().name("AppBarButtonInnerBorder"))
+        .set(Layoutable::margin_property(), Thickness::uniform(5.0));
+    theme
+        .nested(nesting().template().of::<Viewbox>().name("ContentViewbox"))
+        .set(Layoutable::margin_property(), Thickness::symmetric(0.0, 12.0));
+    theme
+        .nested(nesting().template().of::<Grid>().name("ContentRoot"))
+        .set(Layoutable::min_height_property(), 40.0);
     Ok(())
 }
 
@@ -156,11 +155,16 @@ fn media_transport_controls_app_bar_button_style(theme: &StyleBuilder) -> Result
 fn media_transport_controls_app_bar_toggle_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<CommandBarToggleButton>();
     theme.based_on("DefaultAppBarToggleButtonStyle")?;
-    theme.dynamic(
-        Layoutable::height_property(),
-        "MediaTransportControlsAppBarButtonHeight",
-    );
-    theme.dynamic(Layoutable::width_property(), "MediaTransportControlsAppBarButtonWidth");
+    theme.dynamics(&[
+        (
+            Layoutable::height_property().property(),
+            "MediaTransportControlsAppBarButtonHeight",
+        ),
+        (
+            Layoutable::width_property().property(),
+            "MediaTransportControlsAppBarButtonWidth",
+        ),
+    ]);
     theme.set(
         CommandBarToggleButton::label_position_property(),
         CommandBarDefaultLabelPosition::Collapsed,
@@ -184,14 +188,14 @@ fn media_transport_controls_flyout_style(theme: &StyleBuilder) -> Result {
 /// The template of `MediaTransportControls` of `default_media_transport_controls_style`.
 fn default_media_transport_controls_style_template(t: &Template<MediaTransportControls>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .set(
             Panel::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
         )
         .children([t
             .make(Border::new())
-            .name("ControlPanel_ControlPanelVisibilityStates_Border")?
+            .name("ControlPanel_ControlPanelVisibilityStates_Border")
             .set(
                 Animatable::transitions_property(),
                 Some({
@@ -215,7 +219,7 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
             .child(
                 Decorator::child_property(),
                 t.make(Border::new())
-                    .name("ControlPanelGridBorder")?
+                    .name("ControlPanelGridBorder")
                     .dynamic(Border::background_property(), "MediaTransportControlsPanelBackground")
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                     .dynamic(Border::border_brush_property(), "MediaTransportControlsBorderBrush")
@@ -227,7 +231,7 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                     .child(
                         Decorator::child_property(),
                         t.make(Grid::new())
-                            .name("ControlPanelGrid")?
+                            .name("ControlPanelGrid")
                             .with(|e| {
                                 e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*,Auto"))?);
                                 Ok(())
@@ -238,7 +242,7 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                             })?
                             .children([
                                 t.make(Border::new())
-                                    .name("ErrorBorder")?
+                                    .name("ErrorBorder")
                                     .set(Layoutable::width_property(), 320.0)
                                     .set(Layoutable::height_property(), 96.0)
                                     .set(Grid::column_span_property(), 3)
@@ -248,27 +252,27 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                     .child(
                                         Decorator::child_property(),
                                         t.make(TextBlock::new())
-                                            .name("ErrorTextBlock")?
-                                            .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                                            .name("ErrorTextBlock")
+                                            .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                                             .set(TextBlock::text_wrapping_property(), TextWrapping::Wrap)
                                             .set(Layoutable::margin_property(), Thickness::uniform(12.0)),
                                     )
                                     .control(),
                                 t.make(Border::new())
-                                    .name("MediaTransportControls_Timeline_Border")?
+                                    .name("MediaTransportControls_Timeline_Border")
                                     .set(Grid::column_property(), 1)
                                     .set(Grid::row_property(), 1)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(Grid::new())
-                                            .name("MediaTransportControls_Timeline_Grid")?
+                                            .name("MediaTransportControls_Timeline_Grid")
                                             .with(|e| {
                                                 e.set_row_definitions(literal(RowDefinitions::parse("*,Auto"))?);
                                                 Ok(())
                                             })?
                                             .children([
                                                 t.make(Slider::new())
-                                                    .name("ProgressSlider")?
+                                                    .name("ProgressSlider")
                                                     .dynamic(
                                                         Layoutable::margin_property(),
                                                         "MediaTransportControlsProgressSliderMargin",
@@ -290,7 +294,7 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                                     )
                                                     .control(),
                                                 t.make(ProgressBar::new())
-                                                    .name("BufferingProgressBar")?
+                                                    .name("BufferingProgressBar")
                                                     .set(Layoutable::height_property(), 4.0)
                                                     .set(ProgressBar::is_indeterminate_property(), true)
                                                     .set(InputElement::is_hit_test_visible_property(), false)
@@ -305,7 +309,7 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                                     .set(Visual::is_visible_property(), false)
                                                     .control(),
                                                 t.make(Grid::new())
-                                                    .name("TimeTextGrid")?
+                                                    .name("TimeTextGrid")
                                                     .set(
                                                         Layoutable::margin_property(),
                                                         Thickness::new(7.0, 0.0, 7.0, 2.0),
@@ -314,11 +318,11 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                                     .set(Layoutable::height_property(), 16.0)
                                                     .children([
                                                         t.make(TextBlock::new())
-                                                            .name("TimeElapsedElement")?
+                                                            .name("TimeElapsedElement")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "CaptionTextBlockStyle",
-                                                            )?
+                                                            )
                                                             .set(Layoutable::margin_property(), Thickness::uniform(0.0))
                                                             .set(
                                                                 TextBlock::text_property(),
@@ -342,11 +346,11 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                                             )
                                                             .control(),
                                                         t.make(TextBlock::new())
-                                                            .name("TimeRemainingElement")?
+                                                            .name("TimeRemainingElement")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "CaptionTextBlockStyle",
-                                                            )?
+                                                            )
                                                             .set(
                                                                 TextBlock::text_property(),
                                                                 Some(String::from("00:00")),
@@ -374,36 +378,36 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                     )
                                     .control(),
                                 t.make(Border::new())
-                                    .name("LeftSidePlayBorder")?
+                                    .name("LeftSidePlayBorder")
                                     .set(Grid::column_property(), 0)
                                     .set(Grid::row_property(), 1)
                                     .set(Visual::is_visible_property(), false)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(CommandBarButton::new())
-                                            .name("PlayPauseButtonOnLeft")?
+                                            .name("PlayPauseButtonOnLeft")
                                             .set(Layoutable::margin_property(), Thickness::uniform(0.0))
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                             .static_resource(
                                                 StyledElement::theme_property(),
                                                 "MediaTransportControlsAppBarButtonStyle",
-                                            )?
+                                            )
                                             .content(
                                                 CommandBarButton::icon_property(),
                                                 t.make(PathIcon::new())
-                                                    .name("PlayPauseSymbolLeft")?
-                                                    .static_resource(PathIcon::data_property(), "GlyphGeometryF5B0")?,
-                                            )?,
+                                                    .name("PlayPauseSymbolLeft")
+                                                    .static_resource(PathIcon::data_property(), "GlyphGeometryF5B0"),
+                                            ),
                                     )
                                     .control(),
                                 t.make(Border::new())
-                                    .name("MediaTransportControls_Command_Border")?
+                                    .name("MediaTransportControls_Command_Border")
                                     .set(Grid::column_property(), 1)
                                     .set(Grid::row_property(), 2)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(Grid::new())
-                                            .name("MediaControlsCommandBar")?
+                                            .name("MediaControlsCommandBar")
                                             .set(Layoutable::margin_property(), Thickness::symmetric(0.0, 3.0))
                                             .with(|e| {
                                                 e.set_column_definitions(literal(ColumnDefinitions::parse(
@@ -413,57 +417,57 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                             })?
                                             .children([
                                                 t.make(StackPanel::new())
-                                                    .name("LeftCommands")?
+                                                    .name("LeftCommands")
                                                     .set(StackPanel::orientation_property(), Orientation::Horizontal)
                                                     .children([
                                                         t.make(CommandBarButton::new())
-                                                            .name("VolumeMuteButton")?
+                                                            .name("VolumeMuteButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new())
-                                                                    .name("VolumeMuteSymbol")?
+                                                                    .name("VolumeMuteSymbol")
                                                                     .static_resource(
                                                                         PathIcon::data_property(),
                                                                         "GlyphGeometryE15D",
-                                                                    )?,
-                                                            )?
+                                                                    ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("CCSelectionButton")?
+                                                            .name("CCSelectionButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryED1E",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("AudioTracksSelectionButton")?
+                                                            .name("AudioTracksSelectionButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryED1F",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                     ])
                                                     .control(),
                                                 t.make(StackPanel::new())
-                                                    .name("CenterCommands")?
+                                                    .name("CenterCommands")
                                                     .set(Grid::column_property(), 1)
                                                     .set(StackPanel::orientation_property(), Orientation::Horizontal)
                                                     .set(
@@ -472,199 +476,199 @@ fn default_media_transport_controls_style_template(t: &Template<MediaTransportCo
                                                     )
                                                     .children([
                                                         t.make(CommandBarButton::new())
-                                                            .name("StopButton")?
+                                                            .name("StopButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryE15B",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("SkipBackwardButton")?
+                                                            .name("SkipBackwardButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryED3C",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("PreviousTrackButton")?
+                                                            .name("PreviousTrackButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryF8AC",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("RewindButton")?
+                                                            .name("RewindButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryE627",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("PlayPauseButton")?
+                                                            .name("PlayPauseButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new())
-                                                                    .name("PlayPauseSymbol")?
+                                                                    .name("PlayPauseSymbol")
                                                                     .static_resource(
                                                                         PathIcon::data_property(),
                                                                         "GlyphGeometryF5B0",
-                                                                    )?,
-                                                            )?
+                                                                    ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("FastForwardButton")?
+                                                            .name("FastForwardButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryE628",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("NextTrackButton")?
+                                                            .name("NextTrackButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryF8AD",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("SkipForwardButton")?
+                                                            .name("SkipForwardButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryED3D",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("PlaybackRateButton")?
+                                                            .name("PlaybackRateButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryEC57",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                     ])
                                                     .control(),
                                                 t.make(StackPanel::new())
-                                                    .name("RightCommands")?
+                                                    .name("RightCommands")
                                                     .set(Grid::column_property(), 2)
                                                     .set(StackPanel::orientation_property(), Orientation::Horizontal)
                                                     .children([
                                                         t.make(CommandBarToggleButton::new())
-                                                            .name("RepeatButton")?
+                                                            .name("RepeatButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarToggleButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarToggleButton::icon_property(),
                                                                 t.make(PathIcon::new())
-                                                                    .name("RepeatSymbol")?
+                                                                    .name("RepeatSymbol")
                                                                     .static_resource(
                                                                         PathIcon::data_property(),
                                                                         "GlyphGeometryE1CD",
-                                                                    )?,
-                                                            )?
+                                                                    ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("ZoomButton")?
+                                                            .name("ZoomButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryE799",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("CastButton")?
+                                                            .name("CastButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new()).static_resource(
                                                                     PathIcon::data_property(),
                                                                     "GlyphGeometryEC15",
-                                                                )?,
-                                                            )?
+                                                                ),
+                                                            )
                                                             .control(),
                                                         t.make(CommandBarButton::new())
-                                                            .name("FullWindowButton")?
+                                                            .name("FullWindowButton")
                                                             .static_resource(
                                                                 StyledElement::theme_property(),
                                                                 "MediaTransportControlsAppBarButtonStyle",
-                                                            )?
+                                                            )
                                                             .content(
                                                                 CommandBarButton::icon_property(),
                                                                 t.make(PathIcon::new())
-                                                                    .name("FullWindowSymbol")?
+                                                                    .name("FullWindowSymbol")
                                                                     .static_resource(
                                                                         PathIcon::data_property(),
                                                                         "GlyphGeometryE1D9",
-                                                                    )?,
-                                                            )?
+                                                                    ),
+                                                            )
                                                             .control(),
                                                     ])
                                                     .control(),
@@ -687,159 +691,130 @@ fn default_media_transport_controls_style(theme: &StyleBuilder) -> Result {
         Some(literal(Brush::parse("Transparent"))?),
     );
     theme.set(Visual::flow_direction_property(), FlowDirection::LeftToRight);
-    theme.dynamic(Layoutable::margin_property(), "MediaTransportControlsMargin");
-    theme.dynamic(Layoutable::max_width_property(), "MediaTransportControlsMaxWidth");
-    theme.dynamic(Layoutable::min_width_property(), "MediaTransportControlsMinWidth");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
+    theme.dynamics(&[
+        (Layoutable::margin_property().property(), "MediaTransportControlsMargin"),
+        (
+            Layoutable::max_width_property().property(),
+            "MediaTransportControlsMaxWidth",
+        ),
+        (
+            Layoutable::min_width_property().property(),
+            "MediaTransportControlsMinWidth",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "OverlayCornerRadius",
+        ),
+    ]);
     theme.template(default_media_transport_controls_style_template);
     // ControlPanelVisibilityStates: ControlPanelFadeOut.
-    theme.style(
-        nesting()
-            .class(":controlpanelfadeout")
-            .template()
-            .of::<Border>()
-            .name("ControlPanel_ControlPanelVisibilityStates_Border"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.set(InputElement::is_hit_test_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    // MediaStates: Buffering, Loading and Error.
-    theme.style(
-        nesting()
-            .class(":buffering")
-            .template()
-            .of::<ProgressBar>()
-            .name("BufferingProgressBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":loading"), |style| {
-        style.style(
-            nesting().template().of::<ProgressBar>().name("BufferingProgressBar"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Slider>().name("ProgressSlider"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<Grid>().name("MediaControlsCommandBar"),
-            |style| {
-                style.set(Visual::opacity_property(), 0.0);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(
-        nesting().class(":error").template().of::<Border>().name("ErrorBorder"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    // MediaTransportControlMode: CompactMode.
-    theme.style(nesting().class(":compactmode"), |style| {
-        style.style(
-            nesting().template().of::<Border>().name("LeftSidePlayBorder"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Grid>().name("TimeTextGrid"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(
+    theme
+        .nested(
             nesting()
+                .class(":controlpanelfadeout")
                 .template()
                 .of::<Border>()
-                .name("MediaTransportControls_Command_Border"),
-            |style| {
-                style.set(Grid::column_property(), 2);
-                style.set(Grid::row_property(), 1);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Grid>().name("ControlPanelGrid"), |style| {
-            style.set(Layoutable::height_property(), 48.0);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<Grid>().name("MediaControlsCommandBar"),
-            |style| {
-                style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Slider>().name("ProgressSlider"), |style| {
-            style.dynamic(
-                Layoutable::margin_property(),
+                .name("ControlPanel_ControlPanelVisibilityStates_Border"),
+        )
+        .set(Visual::opacity_property(), 0.0)
+        .set(InputElement::is_hit_test_visible_property(), false);
+    // MediaStates: Buffering, Loading and Error.
+    theme
+        .nested(
+            nesting()
+                .class(":buffering")
+                .template()
+                .of::<ProgressBar>()
+                .name("BufferingProgressBar"),
+        )
+        .set(Visual::is_visible_property(), true);
+    {
+        let style = theme.nested(nesting().class(":loading"));
+        style
+            .nested(nesting().template().of::<ProgressBar>().name("BufferingProgressBar"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<Slider>().name("ProgressSlider"))
+            .set(Visual::opacity_property(), 0.0);
+        style
+            .nested(nesting().template().of::<Grid>().name("MediaControlsCommandBar"))
+            .set(Visual::opacity_property(), 0.0);
+    }
+    theme
+        .nested(nesting().class(":error").template().of::<Border>().name("ErrorBorder"))
+        .set(Visual::is_visible_property(), true);
+    // MediaTransportControlMode: CompactMode.
+    {
+        let style = theme.nested(nesting().class(":compactmode"));
+        style
+            .nested(nesting().template().of::<Border>().name("LeftSidePlayBorder"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<Grid>().name("TimeTextGrid"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<Border>()
+                    .name("MediaTransportControls_Command_Border"),
+            )
+            .set(Grid::column_property(), 2)
+            .set(Grid::row_property(), 1);
+        style
+            .nested(nesting().template().of::<Grid>().name("ControlPanelGrid"))
+            .set(Layoutable::height_property(), 48.0);
+        style
+            .nested(nesting().template().of::<Grid>().name("MediaControlsCommandBar"))
+            .set(Layoutable::margin_property(), Thickness::uniform(0.0));
+        style.style_dynamics(
+            nesting().template().of::<Slider>().name("ProgressSlider"),
+            &[(
+                Layoutable::margin_property().property(),
                 "MediaTransportControlsProgressSliderCompactMargin",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // PlayPauseStates: PauseState.
-    theme.style(nesting().class(":pausestate"), |style| {
-        style.style(nesting().template().of::<PathIcon>().name("PlayPauseSymbol"), |style| {
-            style.static_resource(PathIcon::data_property(), "GlyphGeometryF8AE")?;
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<PathIcon>().name("PlayPauseSymbolLeft"),
-            |style| {
-                style.static_resource(PathIcon::data_property(), "GlyphGeometryF8AE")?;
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pausestate"));
+        style
+            .nested(nesting().template().of::<PathIcon>().name("PlayPauseSymbol"))
+            .static_resource(PathIcon::data_property(), "GlyphGeometryF8AE")?;
+        style
+            .nested(nesting().template().of::<PathIcon>().name("PlayPauseSymbolLeft"))
+            .static_resource(PathIcon::data_property(), "GlyphGeometryF8AE")?;
+    }
     // VolumeMuteStates: MuteState.
-    theme.style(
-        nesting()
-            .class(":mutestate")
-            .template()
-            .of::<PathIcon>()
-            .name("VolumeMuteSymbol"),
-        |style| {
-            style.static_resource(PathIcon::data_property(), "GlyphGeometryE198")?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":mutestate")
+                .template()
+                .of::<PathIcon>()
+                .name("VolumeMuteSymbol"),
+        )
+        .static_resource(PathIcon::data_property(), "GlyphGeometryE198")?;
     // FullWindowStates: FullWindowState.
-    theme.style(
-        nesting()
-            .class(":fullwindowstate")
-            .template()
-            .of::<PathIcon>()
-            .name("FullWindowSymbol"),
-        |style| {
-            style.static_resource(PathIcon::data_property(), "GlyphGeometryE1D8")?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":fullwindowstate")
+                .template()
+                .of::<PathIcon>()
+                .name("FullWindowSymbol"),
+        )
+        .static_resource(PathIcon::data_property(), "GlyphGeometryE1D8")?;
     // RepeatStates: RepeatOneState (IsChecked of RepeatButton is set by the control).
-    theme.style(
-        nesting()
-            .class(":repeatonestate")
-            .template()
-            .of::<PathIcon>()
-            .name("RepeatSymbol"),
-        |style| {
-            style.static_resource(PathIcon::data_property(), "GlyphGeometryE1CC")?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":repeatonestate")
+                .template()
+                .of::<PathIcon>()
+                .name("RepeatSymbol"),
+        )
+        .static_resource(PathIcon::data_property(), "GlyphGeometryE1CC")?;
     Ok(())
 }
 

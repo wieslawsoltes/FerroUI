@@ -125,20 +125,22 @@ use ferroui_markup_xaml::rust_theme::type_key;
 pub(crate) fn merge(resources: &Resources) -> Result {
     resources.deferred("ManagedStorageFallback", |_| Ok(value(ManagedStorageFallback::new())));
     // The texts of the file chooser (as the invariant strings of the Fluent theme of FerroUI).
-    resources.text("StringManagedFileChooserFileNamePlaceholder", "File name");
-    resources.text("StringManagedFileChooserShowHiddenFilesText", "Show hidden files");
-    resources.text("StringManagedFileChooserOkText", "OK");
-    resources.text("StringManagedFileChooserCancelText", "Cancel");
-    resources.text("StringManagedFileChooserNameColumn", "Name");
-    resources.text("StringManagedFileChooserDateModifiedColumn", "Date Modified");
-    resources.text("StringManagedFileChooserTypeColumn", "Type");
-    resources.text("StringManagedFileChooserSizeColumn", "Size");
-    resources.text(
-        "StringManagedFileChooserOverwritePromptFileAlreadyExistsText",
-        "{0} already exists. Do you want to replace it?",
-    );
-    resources.text("StringManagedFileChooserOverwritePromptConfirmText", "Yes");
-    resources.text("StringManagedFileChooserOverwritePromptCancelText", "No");
+    resources.texts(&[
+        ("StringManagedFileChooserFileNamePlaceholder", "File name"),
+        ("StringManagedFileChooserShowHiddenFilesText", "Show hidden files"),
+        ("StringManagedFileChooserOkText", "OK"),
+        ("StringManagedFileChooserCancelText", "Cancel"),
+        ("StringManagedFileChooserNameColumn", "Name"),
+        ("StringManagedFileChooserDateModifiedColumn", "Date Modified"),
+        ("StringManagedFileChooserTypeColumn", "Type"),
+        ("StringManagedFileChooserSizeColumn", "Size"),
+        (
+            "StringManagedFileChooserOverwritePromptFileAlreadyExistsText",
+            "{0} already exists. Do you want to replace it?",
+        ),
+        ("StringManagedFileChooserOverwritePromptConfirmText", "Yes"),
+        ("StringManagedFileChooserOverwritePromptCancelText", "No"),
+    ]);
     // A list of the file chooser in the look of WinUI's ListView: no background, no border, the
     // items scroll vertically.
     resources.control_theme("ManagedFileChooserListViewStyle", managed_file_chooser_list_view_style);
@@ -173,7 +175,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ListBox` of `managed_file_chooser_list_view_style`.
 fn managed_file_chooser_list_view_style_template(t: &Template<ListBox>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("border")?
+        .name("border")
         .template_bind(Visual::clip_to_bounds_property(), Visual::clip_to_bounds_property())
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -192,7 +194,7 @@ fn managed_file_chooser_list_view_style_template(t: &Template<ListBox>) -> Resul
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("PART_ScrollViewer")?
+                .name("PART_ScrollViewer")
                 .template_bind(
                     ScrollViewer::vertical_snap_points_type_property(),
                     ScrollViewer::vertical_snap_points_type_property(),
@@ -232,13 +234,13 @@ fn managed_file_chooser_list_view_style_template(t: &Template<ListBox>) -> Resul
                 .content(
                     ContentControl::content_property(),
                     t.make(ItemsPresenter::new())
-                        .name("PART_ItemsPresenter")?
+                        .name("PART_ItemsPresenter")
                         .template_bind(
                             ItemsPresenter::items_panel_property(),
                             ItemsControl::items_panel_property(),
                         )
                         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property()),
-                )?,
+                ),
         )
         .control())
 }
@@ -287,7 +289,7 @@ fn managed_file_chooser_list_view_item_style_template(t: &Template<ListBoxItem>)
     Ok(t.make(Panel::new())
         .children([
             t.make(Border::new())
-                .name("Backplate")?
+                .name("Backplate")
                 .set(Layoutable::margin_property(), Thickness::new(4.0, 2.0, 4.0, 2.0))
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
@@ -305,7 +307,7 @@ fn managed_file_chooser_list_view_item_style_template(t: &Template<ListBoxItem>)
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::content_template_property(),
@@ -329,7 +331,7 @@ fn managed_file_chooser_list_view_item_style_template(t: &Template<ListBoxItem>)
                 )
                 .control(),
             t.make(Border::new())
-                .name("SelectionIndicator")?
+                .name("SelectionIndicator")
                 .set(Layoutable::width_property(), 3.0)
                 .set(Layoutable::height_property(), 16.0)
                 .set(Layoutable::margin_property(), Thickness::new(4.0, 0.0, 0.0, 0.0))
@@ -349,13 +351,24 @@ fn managed_file_chooser_list_view_item_style_template(t: &Template<ListBoxItem>)
 /// `ManagedFileChooserListViewItemStyle`: a control theme of `ListBoxItem`.
 fn managed_file_chooser_list_view_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<ListBoxItem>();
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::background_property(), "ListViewItemBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ListViewItemForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ListViewItemBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "ListViewItemForeground",
+        ),
+    ]);
     theme.set(
         TemplatedControl::padding_property(),
         Thickness::new(16.0, 0.0, 12.0, 0.0),
@@ -368,9 +381,14 @@ fn managed_file_chooser_list_view_item_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(Layoutable::min_width_property(), "ListViewItemMinWidth");
-    theme.dynamic(Layoutable::min_height_property(), "ListViewItemMinHeight");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ListViewItemCornerRadius");
+    theme.dynamics(&[
+        (Layoutable::min_width_property().property(), "ListViewItemMinWidth"),
+        (Layoutable::min_height_property().property(), "ListViewItemMinHeight"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ListViewItemCornerRadius",
+        ),
+    ]);
     // FocusVisualMargin="1" with the focus visual brushes of the list view item.
     theme.set(
         Control::focus_adorner_property(),
@@ -381,176 +399,166 @@ fn managed_file_chooser_list_view_item_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(managed_file_chooser_list_view_item_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":pointerover"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "ListViewItemForegroundPointerOver",
-        );
-        Ok(())
-    })?;
-    theme.style(
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("Backplate"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemBackgroundPointerOver",
+        )],
+    );
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.dynamic(TemplatedControl::foreground_property(), "ListViewItemForegroundPressed");
-        Ok(())
-    })?;
-    theme.style(
+    theme.style_dynamics(
+        nesting().class(":pressed"),
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "ListViewItemForegroundPressed",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("Backplate"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundPressed");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemBackgroundPressed",
+        )],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-            Ok(())
-        },
-    )?;
+        &[(
+            Visual::opacity_property().property(),
+            "ListViewItemDisabledThemeOpacity",
+        )],
+    );
     // Selected
-    theme.style(nesting().class(":selected"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":selected"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "ListViewItemForegroundSelected",
-        );
-        Ok(())
-    })?;
-    theme.style(
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":selected").template().of::<Border>().name("Backplate"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundSelected");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":selected")
-            .template()
-            .of::<Border>()
-            .name("SelectionIndicator"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemBackgroundSelected",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":selected")
+                .template()
+                .of::<Border>()
+                .name("SelectionIndicator"),
+        )
+        .set(Visual::is_visible_property(), true);
     // SelectedPointerOver
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":selected").class(":pointerover"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "ListViewItemForegroundSelectedPointerOver",
-        );
-        Ok(())
-    })?;
-    theme.style(
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("Backplate"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ListViewItemBackgroundSelectedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ListViewItemBackgroundSelectedPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("SelectionIndicator"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ListViewItemSelectionIndicatorPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemSelectionIndicatorPointerOverBrush",
+        )],
+    );
     // SelectedPressed
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":selected").class(":pressed"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "ListViewItemForegroundSelectedPressed",
-        );
-        Ok(())
-    })?;
-    theme.style(
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pressed")
             .template()
             .of::<Border>()
             .name("Backplate"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundSelectedPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":selected")
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("SelectionIndicator"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ListViewItemSelectionIndicatorPressedBrush",
-            );
-            style.set(Layoutable::height_property(), 10.0);
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemBackgroundSelectedPressed",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":selected")
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("SelectionIndicator"),
+        )
+        .dynamic(
+            Border::background_property(),
+            "ListViewItemSelectionIndicatorPressedBrush",
+        )
+        .set(Layoutable::height_property(), 10.0);
     // SelectedDisabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("Backplate"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundSelectedDisabled");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ListViewItemBackgroundSelectedDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("SelectionIndicator"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ListViewItemSelectionIndicatorDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemSelectionIndicatorDisabledBrush",
+        )],
+    );
     Ok(())
 }
 
@@ -570,7 +578,7 @@ fn template_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                 .children([
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE8B7")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE8B7")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -591,7 +599,7 @@ fn template_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE7C3")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE7C3")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -612,7 +620,7 @@ fn template_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryEDA2")?
+                        .static_resource(Path::data_property(), "GlyphGeometryEDA2")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -758,7 +766,7 @@ fn template_data_template_2(t: &Template<Control>) -> Result<Ref<Control>> {
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                 .children([
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE8B7")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE8B7")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -779,7 +787,7 @@ fn template_data_template_2(t: &Template<Control>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE7C3")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE7C3")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -800,7 +808,7 @@ fn template_data_template_2(t: &Template<Control>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryEDA2")?
+                        .static_resource(Path::data_property(), "GlyphGeometryEDA2")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -895,14 +903,14 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                 // content of the items (their padding, 16) and share their widths with them.
                 .children([
                     t.make(ListBox::new())
-                        .name("PART_QuickLinks")?
+                        .name("PART_QuickLinks")
                         .set(DockPanel::dock_property(), Dock::Left)
                         .set(Layoutable::width_property(), 160.0)
-                        .static_resource(StyledElement::theme_property(), "ManagedFileChooserListViewStyle")?
+                        .static_resource(StyledElement::theme_property(), "ManagedFileChooserListViewStyle")
                         .static_resource(
                             ItemsControl::item_container_theme_property(),
                             "ManagedFileChooserListViewItemStyle",
-                        )?
+                        )
                         .bind(
                             ItemsControl::items_source_property(),
                             path().member::<ManagedFileChooserViewModel>("QuickLinks").binding(),
@@ -923,7 +931,7 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                         )
                         .control(),
                     t.make(Grid::new())
-                        .name("NavBar")?
+                        .name("NavBar")
                         .set(DockPanel::dock_property(), Dock::Top)
                         .set(Layoutable::margin_property(), Thickness::new(12.0, 5.0, 12.0, 5.0))
                         .with(|e| {
@@ -945,7 +953,7 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE74A")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE74A")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -955,10 +963,10 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 14.0),
-                                )?
+                                )
                                 .control(),
                             t.make(TextBox::new())
-                                .name("Location")?
+                                .name("Location")
                                 .set(Grid::column_property(), 1)
                                 .bind(
                                     TextBox::text_property(),
@@ -999,7 +1007,7 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE72C")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE72C")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -1009,7 +1017,7 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 14.0),
-                                )?
+                                )
                                 .control(),
                         ])
                         .control(),
@@ -1075,7 +1083,7 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                                 )
                                 .control(),
                             t.make(StackPanel::new())
-                                .name("Finalize")?
+                                .name("Finalize")
                                 .set(Grid::row_property(), 1)
                                 .set(StackPanel::orientation_property(), Orientation::Horizontal)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
@@ -1259,13 +1267,13 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
                                 ])
                                 .control(),
                             t.make(ListBox::new())
-                                .name("PART_Files")?
+                                .name("PART_Files")
                                 .set(Layoutable::margin_property(), Thickness::symmetric(0.0, 5.0))
-                                .static_resource(StyledElement::theme_property(), "ManagedFileChooserListViewStyle")?
+                                .static_resource(StyledElement::theme_property(), "ManagedFileChooserListViewStyle")
                                 .static_resource(
                                     ItemsControl::item_container_theme_property(),
                                     "ManagedFileChooserListViewItemStyle",
-                                )?
+                                )
                                 .bind(
                                     ItemsControl::items_source_property(),
                                     path().member::<ManagedFileChooserViewModel>("Items").binding(),
@@ -1296,11 +1304,16 @@ fn managed_file_chooser_theme_template(t: &Template<ManagedFileChooser>) -> Resu
 /// The default control theme of `ManagedFileChooser`.
 fn managed_file_chooser_theme(theme: &StyleBuilder) -> Result {
     theme.target::<ManagedFileChooser>();
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextFillColorPrimaryBrush",
+        ),
+    ]);
     theme.template(managed_file_chooser_theme_template);
     Ok(())
 }
@@ -1308,7 +1321,7 @@ fn managed_file_chooser_theme(theme: &StyleBuilder) -> Result {
 /// The template of `ManagedFileChooserOverwritePrompt` of `managed_file_chooser_prompt_style`.
 fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOverwritePrompt>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("BackgroundElement")?
+        .name("BackgroundElement")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_thickness_property(),
@@ -1337,7 +1350,7 @@ fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOve
         .child(
             Decorator::child_property(),
             t.make(Border::new())
-                .name("DialogSpace")?
+                .name("DialogSpace")
                 .set(Visual::clip_to_bounds_property(), true)
                 .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
                 .child(
@@ -1359,15 +1372,12 @@ fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOve
                                 .child(
                                     Decorator::child_property(),
                                     t.make(TextBlock::new())
-                                        .name("Content")?
-                                        .static_resource(
-                                            TextBlock::font_size_property(),
-                                            "ControlContentThemeFontSize",
-                                        )?
+                                        .name("Content")
+                                        .static_resource(TextBlock::font_size_property(), "ControlContentThemeFontSize")
                                         .static_resource(
                                             TextBlock::font_family_property(),
                                             "ContentControlThemeFontFamily",
-                                        )?
+                                        )
                                         .template_bind(
                                             TextBlock::foreground_property(),
                                             TemplatedControl::foreground_property(),
@@ -1392,7 +1402,7 @@ fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOve
                                 )
                                 .control(),
                             t.make(Border::new())
-                                .name("CommandSpace")?
+                                .name("CommandSpace")
                                 .set(Grid::row_property(), 1)
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
@@ -1410,9 +1420,9 @@ fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOve
                                         })?
                                         .children([
                                             t.make(Button::new())
-                                                .name("PrimaryButton")?
+                                                .name("PrimaryButton")
                                                 .set(Grid::column_property(), 0)
-                                                .static_resource(StyledElement::theme_property(), "AccentButtonStyle")?
+                                                .static_resource(StyledElement::theme_property(), "AccentButtonStyle")
                                                 .set(
                                                     Layoutable::horizontal_alignment_property(),
                                                     HorizontalAlignment::Stretch,
@@ -1440,7 +1450,7 @@ fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOve
                                                 )
                                                 .control(),
                                             t.make(Button::new())
-                                                .name("CloseButton")?
+                                                .name("CloseButton")
                                                 .set(Grid::column_property(), 2)
                                                 .set(
                                                     Layoutable::horizontal_alignment_property(),
@@ -1480,20 +1490,32 @@ fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOve
 /// `ManagedFileChooserPromptStyle`: a control theme of `ManagedFileChooserOverwritePrompt`.
 fn managed_file_chooser_prompt_style(theme: &StyleBuilder) -> Result {
     theme.target::<ManagedFileChooserOverwritePrompt>();
-    theme.dynamic(TemplatedControl::foreground_property(), "ContentDialogForeground");
-    theme.dynamic(TemplatedControl::background_property(), "ContentDialogBackground");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ContentDialogBorderWidth",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "ContentDialogBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "ContentDialogForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ContentDialogBackground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ContentDialogBorderWidth",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ContentDialogBorderBrush",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
     theme.template(managed_file_chooser_prompt_style_template);
     // The DialogShowing transition: ControlFasterAnimationDuration (83 ms) for the opacity,
     // ControlNormalAnimationDuration (250 ms) with ControlFastOutSlowInKeySpline (0,0,0,1) for the
     // scale.
-    theme.style(nesting().template().of::<Border>().name("BackgroundElement"), |style| {
+    {
+        let style = theme.nested(nesting().template().of::<Border>().name("BackgroundElement"));
         style.animation(
             style
                 .scope()
@@ -1585,8 +1607,7 @@ fn managed_file_chooser_prompt_style(theme: &StyleBuilder) -> Result {
                 })?
                 .end(),
         );
-        Ok(())
-    })?;
+    }
     Ok(())
 }
 

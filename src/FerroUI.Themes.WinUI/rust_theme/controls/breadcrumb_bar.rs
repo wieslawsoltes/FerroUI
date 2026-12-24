@@ -103,7 +103,7 @@ fn breadcrumb_bar_item_button_style_template(t: &Template<Button>) -> Result<Ref
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(
                 ContentPresenter::border_brush_property(),
                 TemplatedControl::border_brush_property(),
@@ -136,12 +136,20 @@ fn breadcrumb_bar_item_button_style_template(t: &Template<Button>) -> Result<Ref
 /// `BreadcrumbBarItemButtonStyle`: a control theme of `Button`.
 fn breadcrumb_bar_item_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "BreadcrumbBarNormalForegroundBrush",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "BreadcrumbBarBorderBrush");
-    theme.dynamic(TemplatedControl::background_property(), "BreadcrumbBarBackgroundBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "BreadcrumbBarNormalForegroundBrush",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "BreadcrumbBarBorderBrush",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "BreadcrumbBarBackgroundBrush",
+        ),
+    ]);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
     theme.dynamic(
@@ -153,54 +161,61 @@ fn breadcrumb_bar_item_button_style(theme: &StyleBuilder) -> Result {
     theme.set(TemplatedControl::padding_property(), Thickness::uniform(0.0));
     theme.template(breadcrumb_bar_item_button_style_template);
     // CommonStates: PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "BreadcrumbBarHoverForegroundBrush",
-            );
-            style.dynamic(ContentPresenter::background_property(), "BreadcrumbBarBackgroundBrush");
-            style.dynamic(ContentPresenter::border_brush_property(), "BreadcrumbBarBorderBrush");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::background_property().property(),
+                "BreadcrumbBarBackgroundBrush",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
+                "BreadcrumbBarBorderBrush",
+            ),
+        ],
+    );
     // CommonStates: Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "BreadcrumbBarPressedForegroundBrush",
-            );
-            style.dynamic(ContentPresenter::background_property(), "BreadcrumbBarBackgroundBrush");
-            style.dynamic(ContentPresenter::border_brush_property(), "BreadcrumbBarBorderBrush");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::background_property().property(),
+                "BreadcrumbBarBackgroundBrush",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
+                "BreadcrumbBarBorderBrush",
+            ),
+        ],
+    );
     // CommonStates: Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "BreadcrumbBarDisabledForegroundBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "BreadcrumbBarDisabledForegroundBrush",
+        )],
+    );
     Ok(())
 }
 
@@ -226,7 +241,7 @@ fn breadcrumb_bar_item_theme_focus_adorner(t: &Template<Control>) -> Result<Ref<
 /// The template of `BreadcrumbBarItem` of `breadcrumb_bar_item_theme`.
 fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("PART_LayoutRoot")?
+        .name("PART_LayoutRoot")
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -244,8 +259,8 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                 // The Flyout PART_EllipsisFlyout with its FlyoutPresenterStyle.
                 .children([
                     t.make(Button::new())
-                        .name("PART_ItemButton")?
-                        .static_resource(StyledElement::theme_property(), "BreadcrumbBarItemButtonStyle")?
+                        .name("PART_ItemButton")
+                        .static_resource(StyledElement::theme_property(), "BreadcrumbBarItemButtonStyle")
                         .set(
                             AutomationProperties::accessibility_view_property(),
                             AccessibilityView::Raw,
@@ -282,7 +297,7 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                                 )
                                 .children([
                                     t.make(ContentPresenter::new())
-                                        .name("PART_ItemContentPresenter")?
+                                        .name("PART_ItemContentPresenter")
                                         .set(
                                             AutomationProperties::accessibility_view_property(),
                                             AccessibilityView::Raw,
@@ -318,7 +333,7 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                                         .set(ContentPresenter::line_height_property(), 20.0)
                                         .control(),
                                     t.make(TextBlock::new())
-                                        .name("PART_EllipsisTextBlock")?
+                                        .name("PART_EllipsisTextBlock")
                                         .set(
                                             AutomationProperties::accessibility_view_property(),
                                             AccessibilityView::Raw,
@@ -334,10 +349,10 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                                         .control(),
                                 ]),
-                        )?
+                        )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_LastItemContentPresenter")?
+                        .name("PART_LastItemContentPresenter")
                         .set(
                             AutomationProperties::accessibility_view_property(),
                             AccessibilityView::Raw,
@@ -384,7 +399,7 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_EllipsisDropDownItemContentPresenter")?
+                        .name("PART_EllipsisDropDownItemContentPresenter")
                         .set(
                             AutomationProperties::accessibility_view_property(),
                             AccessibilityView::Raw,
@@ -410,7 +425,7 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                         )
                         .control(),
                     t.make(TextBlock::new())
-                        .name("PART_ChevronTextBlock")?
+                        .name("PART_ChevronTextBlock")
                         .set(
                             AutomationProperties::accessibility_view_property(),
                             AccessibilityView::Raw,
@@ -425,7 +440,7 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                         .control(),
                     t.make(Popup::new())
-                        .name("PART_EllipsisFlyout")?
+                        .name("PART_EllipsisFlyout")
                         .set(Popup::placement_property(), PlacementMode::Bottom)
                         .set(Popup::is_light_dismiss_enabled_property(), true)
                         .child(
@@ -451,7 +466,7 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                                 .child(
                                     Decorator::child_property(),
                                     t.make(ScrollViewer::new())
-                                        .name("FlyoutPresenterScrollViewer")?
+                                        .name("FlyoutPresenterScrollViewer")
                                         .set(
                                             AutomationProperties::accessibility_view_property(),
                                             AccessibilityView::Raw,
@@ -466,11 +481,11 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
                                         )
                                         .content(
                                             ContentControl::content_property(),
-                                            t.make(StackPanel::new()).name("PART_EllipsisItemsRepeater")?.set(
+                                            t.make(StackPanel::new()).name("PART_EllipsisItemsRepeater").set(
                                                 Layoutable::horizontal_alignment_property(),
                                                 HorizontalAlignment::Stretch,
                                             ),
-                                        )?,
+                                        ),
                                 ),
                         )
                         .control(),
@@ -482,15 +497,32 @@ fn breadcrumb_bar_item_theme_template(t: &Template<BreadcrumbBarItem>) -> Result
 /// The default control theme of `BreadcrumbBarItem`.
 fn breadcrumb_bar_item_theme(theme: &StyleBuilder) -> Result {
     theme.target::<BreadcrumbBarItem>();
-    theme.dynamic(TemplatedControl::background_property(), "BreadcrumbBarBackgroundBrush");
-    theme.dynamic(TemplatedControl::border_brush_property(), "BreadcrumbBarBorderBrush");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "BreadcrumbBarItemThemeFontSize");
-    theme.dynamic(TemplatedControl::font_weight_property(), "BreadcrumbBarItemFontWeight");
-    theme.dynamic(TemplatedControl::foreground_property(), "BreadcrumbBarForegroundBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "BreadcrumbBarBackgroundBrush",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "BreadcrumbBarBorderBrush",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "BreadcrumbBarItemThemeFontSize",
+        ),
+        (
+            TemplatedControl::font_weight_property().property(),
+            "BreadcrumbBarItemFontWeight",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "BreadcrumbBarForegroundBrush",
+        ),
+    ]);
     theme.set(
         Layoutable::horizontal_alignment_property(),
         HorizontalAlignment::Stretch,
@@ -512,203 +544,161 @@ fn breadcrumb_bar_item_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(breadcrumb_bar_item_theme_template);
     // ItemTypeStates: EllipsisDropDown
-    theme.style(nesting().class(":ellipsisdropdown"), |style| {
-        style.style(nesting().template().of::<Button>().name("PART_ItemButton"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<TextBlock>().name("PART_ChevronTextBlock"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_EllipsisDropDownItemContentPresenter"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("PART_LayoutRoot"), |style| {
-            style.dynamic(
+    {
+        let style = theme.nested(nesting().class(":ellipsisdropdown"));
+        style
+            .nested(nesting().template().of::<Button>().name("PART_ItemButton"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(nesting().template().of::<TextBlock>().name("PART_ChevronTextBlock"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_EllipsisDropDownItemContentPresenter"),
+            )
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<Border>().name("PART_LayoutRoot"))
+            .dynamic(
                 Border::background_property(),
                 "BreadcrumbBarEllipsisDropDownItemBackground",
-            );
-            style.set(Decorator::padding_property(), Thickness::new(11.0, 7.0, 11.0, 9.0));
-            style.set(Layoutable::margin_property(), Thickness::symmetric(5.0, 3.0));
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .set(Decorator::padding_property(), Thickness::new(11.0, 7.0, 11.0, 9.0))
+            .set(Layoutable::margin_property(), Thickness::symmetric(5.0, 3.0));
+    }
     // EllipsisDropDownItemCommonStates: PointerOver
-    theme.style(nesting().class(":dropdownpointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("PART_LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":dropdownpointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("PART_LayoutRoot"),
+            &[(
+                Border::background_property().property(),
                 "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_EllipsisDropDownItemContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
+            )],
+        );
+    }
     // EllipsisDropDownItemCommonStates: Pressed
-    theme.style(nesting().class(":dropdownpressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("PART_LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":dropdownpressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("PART_LayoutRoot"),
+            &[(
+                Border::background_property().property(),
                 "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_EllipsisDropDownItemContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
+            )],
+        );
+    }
     // EllipsisDropDownItemCommonStates: Disabled
-    theme.style(nesting().class(":dropdowndisabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("PART_LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":dropdowndisabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("PART_LayoutRoot"),
+            &[(
+                Border::background_property().property(),
                 "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_EllipsisDropDownItemContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
+            )],
+        );
+    }
     // InlineItemTypeStates: DefaultRTL
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":defaultrtl")
             .template()
             .of::<TextBlock>()
             .name("PART_ChevronTextBlock"),
-        |style| {
-            style.dynamic(TextBlock::text_property(), "BreadcrumbBarChevronRightToLeft");
-            Ok(())
-        },
-    )?;
+        &[(TextBlock::text_property().property(), "BreadcrumbBarChevronRightToLeft")],
+    );
     // InlineItemTypeStates: LastItem
-    theme.style(nesting().class(":lastitem"), |style| {
-        style.style(nesting().template().of::<Button>().name("PART_ItemButton"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<TextBlock>().name("PART_ChevronTextBlock"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_LastItemContentPresenter"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":lastitem"));
+        style
+            .nested(nesting().template().of::<Button>().name("PART_ItemButton"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(nesting().template().of::<TextBlock>().name("PART_ChevronTextBlock"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_LastItemContentPresenter"),
+            )
+            .set(Visual::is_visible_property(), true);
+    }
     // InlineItemTypeStates: Ellipsis
-    theme.style(nesting().class(":ellipsis"), |style| {
-        style.style(
-            nesting().template().of::<TextBlock>().name("PART_EllipsisTextBlock"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ItemContentPresenter"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":ellipsis"));
+        style
+            .nested(nesting().template().of::<TextBlock>().name("PART_EllipsisTextBlock"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ItemContentPresenter"),
+            )
+            .set(Visual::is_visible_property(), false);
+    }
     // InlineItemTypeStates: EllipsisRTL
-    theme.style(nesting().class(":ellipsisrtl"), |style| {
-        style.style(
-            nesting().template().of::<TextBlock>().name("PART_EllipsisTextBlock"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ItemContentPresenter"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":ellipsisrtl"));
+        style
+            .nested(nesting().template().of::<TextBlock>().name("PART_EllipsisTextBlock"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ItemContentPresenter"),
+            )
+            .set(Visual::is_visible_property(), false);
+        style.style_dynamics(
             nesting().template().of::<TextBlock>().name("PART_ChevronTextBlock"),
-            |style| {
-                style.dynamic(TextBlock::text_property(), "BreadcrumbBarChevronRightToLeft");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(TextBlock::text_property().property(), "BreadcrumbBarChevronRightToLeft")],
+        );
+    }
     Ok(())
 }
 
 /// The template of `BreadcrumbBar` of `breadcrumb_bar_theme`.
 fn breadcrumb_bar_theme_template(t: &Template<BreadcrumbBar>) -> Result<Ref<Control>> {
-    Ok(t.make(BreadcrumbBarPanel::new()).name("PART_ItemsRepeater")?.control())
+    Ok(t.make(BreadcrumbBarPanel::new()).name("PART_ItemsRepeater").control())
 }
 
 /// The default control theme of `BreadcrumbBar`.

@@ -22,12 +22,16 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("AutoSuggestBoxTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0));
-    resources.add("AutoSuggestBoxInnerButtonMargin", Thickness::symmetric(1.0, 3.0));
-    resources.add("AutoSuggestBoxDeleteButtonMargin", Thickness::symmetric(0.0, 4.0));
-    resources.add("AutoSuggestBoxQueryButtonPadding", Thickness::symmetric(3.0, 2.0));
-    resources.add("AutoSuggestBoxLeftButtonMargin", 3.0);
-    resources.add("AutoSuggestBoxRightButtonMargin", 4.0);
+    resources.thicknesses(&[
+        ("AutoSuggestBoxTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0)),
+        ("AutoSuggestBoxInnerButtonMargin", Thickness::symmetric(1.0, 3.0)),
+        ("AutoSuggestBoxDeleteButtonMargin", Thickness::symmetric(0.0, 4.0)),
+        ("AutoSuggestBoxQueryButtonPadding", Thickness::symmetric(3.0, 2.0)),
+    ]);
+    resources.doubles(&[
+        ("AutoSuggestBoxLeftButtonMargin", 3.0),
+        ("AutoSuggestBoxRightButtonMargin", 4.0),
+    ]);
     Ok(())
 }
 
@@ -42,54 +46,60 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "AutoSuggestBoxSuggestionsListBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "AutoSuggestBoxSuggestionsListBorderBrush",
-        "SurfaceStrokeColorFlyoutBrush",
-    );
-    resources.alias(
-        "AutoSuggestBoxLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
+    resources.aliases(&[
+        (
+            "AutoSuggestBoxSuggestionsListBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "AutoSuggestBoxSuggestionsListBorderBrush",
+            "SurfaceStrokeColorFlyoutBrush",
+        ),
+        (
+            "AutoSuggestBoxLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
     resources.add("AutoSuggestBoxIconFontSize", 12.0);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "AutoSuggestBoxSuggestionsListBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "AutoSuggestBoxSuggestionsListBorderBrush",
-        "SurfaceStrokeColorFlyoutBrush",
-    );
-    resources.alias(
-        "AutoSuggestBoxLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
+    resources.aliases(&[
+        (
+            "AutoSuggestBoxSuggestionsListBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "AutoSuggestBoxSuggestionsListBorderBrush",
+            "SurfaceStrokeColorFlyoutBrush",
+        ),
+        (
+            "AutoSuggestBoxLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
     resources.add("AutoSuggestBoxIconFontSize", 12.0);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "AutoSuggestBoxSuggestionsListBackground",
-        "SystemControlBackgroundChromeMediumLowBrush",
-    );
-    resources.alias(
-        "AutoSuggestBoxSuggestionsListBorderBrush",
-        "SystemControlTransientBorderBrush",
-    );
-    resources.alias(
-        "AutoSuggestBoxLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
+    resources.aliases(&[
+        (
+            "AutoSuggestBoxSuggestionsListBackground",
+            "SystemControlBackgroundChromeMediumLowBrush",
+        ),
+        (
+            "AutoSuggestBoxSuggestionsListBorderBrush",
+            "SystemControlTransientBorderBrush",
+        ),
+        (
+            "AutoSuggestBoxLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
     resources.add("AutoSuggestBoxIconFontSize", 12.0);
     Ok(())
 }

@@ -15,7 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
 use ferroui_base::CornerRadius;
 use ferroui_base::Thickness;
 
@@ -24,28 +23,38 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.text("ScrollBarExpandDuration", "00:00:00.167");
-    resources.text("ScrollBarOpacityChangeDuration", "00:00:00.083");
-    resources.text("ScrollBarColorChangeDuration", "00:00:00.083");
-    resources.text("ScrollBarContractDuration", "00:00:00.167");
+    resources.texts(&[
+        ("ScrollBarExpandDuration", "00:00:00.167"),
+        ("ScrollBarOpacityChangeDuration", "00:00:00.083"),
+        ("ScrollBarColorChangeDuration", "00:00:00.083"),
+        ("ScrollBarContractDuration", "00:00:00.167"),
+    ]);
     resources.add("ScrollBarThumbOffset", 2.0);
-    resources.text("ScrollBarContractDelay", "00:00:02");
-    resources.text("ScrollBarContractFinalKeyframe", "00:00:02.1");
-    resources.add("ScrollBarSize", 12.0);
-    resources.add("ScrollBarVerticalThumbMinHeight", 30.0);
-    resources.add("ScrollBarVerticalThumbMinWidth", 8.0);
-    resources.add("ScrollBarHorizontalThumbMinWidth", 30.0);
-    resources.add("ScrollBarHorizontalThumbMinHeight", 8.0);
-    resources.add("ScrollBarThumbStrokeThickness", 6.0);
-    resources.add("ScrollBarButtonArrowIconFontSize", 8.0);
-    resources.add("ScrollBarButtonArrowScalePressed", 0.875);
-    resources.text("ScrollBarExpandBeginTime", "00:00:00.40");
-    resources.text("ScrollBarContractBeginTime", "00:00:00.50");
+    resources.texts(&[
+        ("ScrollBarContractDelay", "00:00:02"),
+        ("ScrollBarContractFinalKeyframe", "00:00:02.1"),
+    ]);
+    resources.doubles(&[
+        ("ScrollBarSize", 12.0),
+        ("ScrollBarVerticalThumbMinHeight", 30.0),
+        ("ScrollBarVerticalThumbMinWidth", 8.0),
+        ("ScrollBarHorizontalThumbMinWidth", 30.0),
+        ("ScrollBarHorizontalThumbMinHeight", 8.0),
+        ("ScrollBarThumbStrokeThickness", 6.0),
+        ("ScrollBarButtonArrowIconFontSize", 8.0),
+        ("ScrollBarButtonArrowScalePressed", 0.875),
+    ]);
+    resources.texts(&[
+        ("ScrollBarExpandBeginTime", "00:00:00.40"),
+        ("ScrollBarContractBeginTime", "00:00:00.50"),
+    ]);
     resources.add("ScrollBarCornerRadius", CornerRadius::uniform(3.0));
-    resources.add("ScrollBarHorizontalDecreaseMargin", Thickness::new(4.0, 0.0, 0.0, 0.0));
-    resources.add("ScrollBarHorizontalIncreaseMargin", Thickness::new(0.0, 0.0, 4.0, 0.0));
-    resources.add("ScrollBarVerticalDecreaseMargin", Thickness::new(0.0, 4.0, 0.0, 0.0));
-    resources.add("ScrollBarVerticalIncreaseMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
+    resources.thicknesses(&[
+        ("ScrollBarHorizontalDecreaseMargin", Thickness::new(4.0, 0.0, 0.0, 0.0)),
+        ("ScrollBarHorizontalIncreaseMargin", Thickness::new(0.0, 0.0, 4.0, 0.0)),
+        ("ScrollBarVerticalDecreaseMargin", Thickness::new(0.0, 4.0, 0.0, 0.0)),
+        ("ScrollBarVerticalIncreaseMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+    ]);
     Ok(())
 }
 
@@ -62,70 +71,76 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn default_theme(resources: &Resources) -> Result {
     resources.add("ScrollBarTrackBorderThemeThickness", 0.0);
     resources.add("ScrollBarPanningBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ScrollBarBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBackgroundPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarForeground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBorderBrushPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ScrollBarButtonBackgroundPressed", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarButtonBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "ScrollBarButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("ScrollBarButtonBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonArrowForeground", "ControlStrongFillColorDefaultBrush");
-    resources.alias(
-        "ScrollBarButtonArrowForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("ScrollBarButtonArrowForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ScrollBarButtonArrowForegroundDisabled",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.alias("ScrollBarThumbFill", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbFillPointerOver", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbFillPressed", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbFillDisabled", "ControlStrongFillColorDisabledBrush");
-    resources.alias("ScrollBarThumbBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias("ScrollBarTrackFill", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackFillPointerOver", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackFillDisabled", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackStroke", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackStrokePointerOver", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackStrokeDisabled", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbBackground", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarPanningThumbBackground", "ControlStrongFillColorDefaultBrush");
-    resources.alias(
-        "ScrollBarPanningThumbBackgroundDisabled",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.color_brush("ScrollBarButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarButtonPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("ScrollBarButtonPointerOverBorderThemeBrush", 0xFFDADADA);
-    resources.color_brush("ScrollBarButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ScrollBarButtonPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarButtonPressedBorderThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ScrollBarPanningBackgroundThemeBrush", 0xFFCDCDCD);
-    resources.color_brush("ScrollBarPanningBorderThemeBrush", 0x7D9A9A9A);
-    resources.color_brush("ScrollBarThumbBackgroundThemeBrush", 0xFFCDCDCD);
-    resources.color_brush("ScrollBarThumbBorderThemeBrush", 0x3B555555);
-    resources.color_brush("ScrollBarThumbPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("ScrollBarThumbPointerOverBorderThemeBrush", 0x6BB7B7B7);
-    resources.color_brush("ScrollBarThumbPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarThumbPressedBorderThemeBrush", 0xED555555);
-    resources.color_brush("ScrollBarTrackBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("ScrollBarTrackBorderThemeBrush", 0x59D5D5D5);
-    resources.alias("ScrollBarThumbBackgroundColor", "ControlStrongFillColorDefault");
-    resources.alias("ScrollBarPanningThumbBackgroundColor", "ControlStrongFillColorDefault");
+    resources.aliases(&[
+        ("ScrollBarBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBackgroundPointerOver", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarForeground", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBorderBrushPointerOver", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ScrollBarButtonBackgroundPressed", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "ScrollBarButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("ScrollBarButtonBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonArrowForeground", "ControlStrongFillColorDefaultBrush"),
+        (
+            "ScrollBarButtonArrowForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("ScrollBarButtonArrowForegroundPressed", "TextFillColorSecondaryBrush"),
+        (
+            "ScrollBarButtonArrowForegroundDisabled",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+        ("ScrollBarThumbFill", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarThumbFillPointerOver", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarThumbFillPressed", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarThumbFillDisabled", "ControlStrongFillColorDisabledBrush"),
+        ("ScrollBarThumbBorderBrush", "ControlFillColorTransparentBrush"),
+        ("ScrollBarTrackFill", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackFillPointerOver", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackFillDisabled", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackStroke", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackStrokePointerOver", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackStrokeDisabled", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarThumbBackground", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarPanningThumbBackground", "ControlStrongFillColorDefaultBrush"),
+        (
+            "ScrollBarPanningThumbBackgroundDisabled",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ScrollBarButtonForegroundThemeBrush", 0x99000000),
+        ("ScrollBarButtonPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("ScrollBarButtonPointerOverBorderThemeBrush", 0xFFDADADA),
+        ("ScrollBarButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ScrollBarButtonPressedBackgroundThemeBrush", 0x99000000),
+        ("ScrollBarButtonPressedBorderThemeBrush", 0x99000000),
+        ("ScrollBarButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ScrollBarPanningBackgroundThemeBrush", 0xFFCDCDCD),
+        ("ScrollBarPanningBorderThemeBrush", 0x7D9A9A9A),
+        ("ScrollBarThumbBackgroundThemeBrush", 0xFFCDCDCD),
+        ("ScrollBarThumbBorderThemeBrush", 0x3B555555),
+        ("ScrollBarThumbPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("ScrollBarThumbPointerOverBorderThemeBrush", 0x6BB7B7B7),
+        ("ScrollBarThumbPressedBackgroundThemeBrush", 0x99000000),
+        ("ScrollBarThumbPressedBorderThemeBrush", 0xED555555),
+        ("ScrollBarTrackBackgroundThemeBrush", 0x59D5D5D5),
+        ("ScrollBarTrackBorderThemeBrush", 0x59D5D5D5),
+    ]);
+    resources.aliases(&[
+        ("ScrollBarThumbBackgroundColor", "ControlStrongFillColorDefault"),
+        ("ScrollBarPanningThumbBackgroundColor", "ControlStrongFillColorDefault"),
+    ]);
     Ok(())
 }
 
@@ -133,70 +148,76 @@ fn default_theme(resources: &Resources) -> Result {
 fn light_theme(resources: &Resources) -> Result {
     resources.add("ScrollBarTrackBorderThemeThickness", 0.0);
     resources.add("ScrollBarPanningBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ScrollBarBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBackgroundPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarForeground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBorderBrushPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ScrollBarButtonBackgroundPressed", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarButtonBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "ScrollBarButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("ScrollBarButtonBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollBarButtonArrowForeground", "ControlStrongFillColorDefaultBrush");
-    resources.alias(
-        "ScrollBarButtonArrowForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("ScrollBarButtonArrowForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ScrollBarButtonArrowForegroundDisabled",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.alias("ScrollBarThumbFill", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbFillPointerOver", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbFillPressed", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbFillDisabled", "ControlStrongFillColorDisabledBrush");
-    resources.alias("ScrollBarThumbBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias("ScrollBarTrackFill", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackFillPointerOver", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackFillDisabled", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackStroke", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackStrokePointerOver", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarTrackStrokeDisabled", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ScrollBarThumbBackground", "ControlStrongFillColorDefaultBrush");
-    resources.alias("ScrollBarPanningThumbBackground", "ControlStrongFillColorDefaultBrush");
-    resources.alias(
-        "ScrollBarPanningThumbBackgroundDisabled",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.color_brush("ScrollBarButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarButtonPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("ScrollBarButtonPointerOverBorderThemeBrush", 0xFFDADADA);
-    resources.color_brush("ScrollBarButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ScrollBarButtonPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarButtonPressedBorderThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ScrollBarPanningBackgroundThemeBrush", 0xFFCDCDCD);
-    resources.color_brush("ScrollBarPanningBorderThemeBrush", 0x7D9A9A9A);
-    resources.color_brush("ScrollBarThumbBackgroundThemeBrush", 0xFFCDCDCD);
-    resources.color_brush("ScrollBarThumbBorderThemeBrush", 0x3B555555);
-    resources.color_brush("ScrollBarThumbPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("ScrollBarThumbPointerOverBorderThemeBrush", 0x6BB7B7B7);
-    resources.color_brush("ScrollBarThumbPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ScrollBarThumbPressedBorderThemeBrush", 0xED555555);
-    resources.color_brush("ScrollBarTrackBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("ScrollBarTrackBorderThemeBrush", 0x59D5D5D5);
-    resources.alias("ScrollBarThumbBackgroundColor", "ControlStrongFillColorDefault");
-    resources.alias("ScrollBarPanningThumbBackgroundColor", "ControlStrongFillColorDefault");
+    resources.aliases(&[
+        ("ScrollBarBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBackgroundPointerOver", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarForeground", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBorderBrushPointerOver", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ScrollBarButtonBackgroundPressed", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "ScrollBarButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("ScrollBarButtonBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("ScrollBarButtonArrowForeground", "ControlStrongFillColorDefaultBrush"),
+        (
+            "ScrollBarButtonArrowForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("ScrollBarButtonArrowForegroundPressed", "TextFillColorSecondaryBrush"),
+        (
+            "ScrollBarButtonArrowForegroundDisabled",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+        ("ScrollBarThumbFill", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarThumbFillPointerOver", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarThumbFillPressed", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarThumbFillDisabled", "ControlStrongFillColorDisabledBrush"),
+        ("ScrollBarThumbBorderBrush", "ControlFillColorTransparentBrush"),
+        ("ScrollBarTrackFill", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackFillPointerOver", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackFillDisabled", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackStroke", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackStrokePointerOver", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarTrackStrokeDisabled", "AcrylicInAppFillColorDefaultBrush"),
+        ("ScrollBarThumbBackground", "ControlStrongFillColorDefaultBrush"),
+        ("ScrollBarPanningThumbBackground", "ControlStrongFillColorDefaultBrush"),
+        (
+            "ScrollBarPanningThumbBackgroundDisabled",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ScrollBarButtonForegroundThemeBrush", 0x99000000),
+        ("ScrollBarButtonPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("ScrollBarButtonPointerOverBorderThemeBrush", 0xFFDADADA),
+        ("ScrollBarButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ScrollBarButtonPressedBackgroundThemeBrush", 0x99000000),
+        ("ScrollBarButtonPressedBorderThemeBrush", 0x99000000),
+        ("ScrollBarButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ScrollBarPanningBackgroundThemeBrush", 0xFFCDCDCD),
+        ("ScrollBarPanningBorderThemeBrush", 0x7D9A9A9A),
+        ("ScrollBarThumbBackgroundThemeBrush", 0xFFCDCDCD),
+        ("ScrollBarThumbBorderThemeBrush", 0x3B555555),
+        ("ScrollBarThumbPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("ScrollBarThumbPointerOverBorderThemeBrush", 0x6BB7B7B7),
+        ("ScrollBarThumbPressedBackgroundThemeBrush", 0x99000000),
+        ("ScrollBarThumbPressedBorderThemeBrush", 0xED555555),
+        ("ScrollBarTrackBackgroundThemeBrush", 0x59D5D5D5),
+        ("ScrollBarTrackBorderThemeBrush", 0x59D5D5D5),
+    ]);
+    resources.aliases(&[
+        ("ScrollBarThumbBackgroundColor", "ControlStrongFillColorDefault"),
+        ("ScrollBarPanningThumbBackgroundColor", "ControlStrongFillColorDefault"),
+    ]);
     Ok(())
 }
 
@@ -204,114 +225,120 @@ fn light_theme(resources: &Resources) -> Result {
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("ScrollBarTrackBorderThemeThickness", 1.0);
     resources.add("ScrollBarPanningBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ScrollBarBackground", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarBackgroundPointerOver", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarForeground", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "ScrollBarButtonBackgroundPointerOver",
-        "SystemControlBackgroundListLowBrush",
-    );
-    resources.alias(
-        "ScrollBarButtonBackgroundPressed",
-        "SystemControlBackgroundBaseMediumBrush",
-    );
-    resources.alias("ScrollBarButtonBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarButtonBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarButtonArrowForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ScrollBarButtonArrowForegroundPointerOver",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias(
-        "ScrollBarButtonArrowForegroundPressed",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias(
-        "ScrollBarButtonArrowForegroundDisabled",
-        "SystemControlDisabledBaseHighBrush",
-    );
-    resources.alias("ScrollBarThumbFill", "SystemControlForegroundChromeDisabledLowBrush");
-    resources.alias(
-        "ScrollBarThumbFillPointerOver",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias("ScrollBarThumbFillPressed", "SystemControlHighlightBaseMediumBrush");
-    resources.alias("ScrollBarThumbFillDisabled", "SystemControlDisabledBaseHighBrush");
-    resources.alias("ScrollBarThumbBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("ScrollBarTrackFill", "SystemControlPageBackgroundChromeLowBrush");
-    resources.alias(
-        "ScrollBarTrackFillPointerOver",
-        "SystemControlPageBackgroundChromeLowBrush",
-    );
-    resources.alias("ScrollBarTrackFillDisabled", "SystemControlDisabledTransparentBrush");
-    resources.alias("ScrollBarTrackStroke", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "ScrollBarTrackStrokePointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias("ScrollBarTrackStrokeDisabled", "SystemControlDisabledTransparentBrush");
-    resources.alias(
-        "ScrollBarThumbBackground",
-        "SystemControlForegroundChromeDisabledLowBrush",
-    );
-    resources.alias(
-        "ScrollBarPanningThumbBackground",
-        "SystemControlForegroundChromeDisabledLowBrush",
-    );
-    resources.alias(
-        "ScrollBarPanningThumbBackgroundDisabled",
-        "SystemControlDisabledChromeHighBrush",
-    );
-    resources.dynamic_color_brush("ScrollBarButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ScrollBarButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ScrollBarButtonPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ScrollBarButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ScrollBarButtonPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("ScrollBarButtonPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ScrollBarButtonPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("ScrollBarPanningBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ScrollBarPanningBorderThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ScrollBarThumbBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ScrollBarThumbBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ScrollBarThumbPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ScrollBarThumbPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ScrollBarThumbPressedBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("ScrollBarThumbPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ScrollBarTrackBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ScrollBarTrackBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.alias("ScrollBarThumbBackgroundColor", "SystemColorButtonTextColor");
-    resources.alias("ScrollBarPanningThumbBackgroundColor", "SystemColorButtonTextColor");
+    resources.aliases(&[
+        ("ScrollBarBackground", "SystemControlTransparentBrush"),
+        ("ScrollBarBackgroundPointerOver", "SystemControlTransparentBrush"),
+        ("ScrollBarBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("ScrollBarForeground", "SystemControlTransparentBrush"),
+        ("ScrollBarBorderBrush", "SystemControlTransparentBrush"),
+        ("ScrollBarBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("ScrollBarBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("ScrollBarButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "ScrollBarButtonBackgroundPointerOver",
+            "SystemControlBackgroundListLowBrush",
+        ),
+        (
+            "ScrollBarButtonBackgroundPressed",
+            "SystemControlBackgroundBaseMediumBrush",
+        ),
+        ("ScrollBarButtonBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("ScrollBarButtonBorderBrush", "SystemControlTransparentBrush"),
+        ("ScrollBarButtonBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("ScrollBarButtonBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("ScrollBarButtonBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("ScrollBarButtonArrowForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ScrollBarButtonArrowForegroundPointerOver",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        (
+            "ScrollBarButtonArrowForegroundPressed",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        (
+            "ScrollBarButtonArrowForegroundDisabled",
+            "SystemControlDisabledBaseHighBrush",
+        ),
+        ("ScrollBarThumbFill", "SystemControlForegroundChromeDisabledLowBrush"),
+        (
+            "ScrollBarThumbFillPointerOver",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        ("ScrollBarThumbFillPressed", "SystemControlHighlightBaseMediumBrush"),
+        ("ScrollBarThumbFillDisabled", "SystemControlDisabledBaseHighBrush"),
+        ("ScrollBarThumbBorderBrush", "SystemControlTransparentBrush"),
+        ("ScrollBarTrackFill", "SystemControlPageBackgroundChromeLowBrush"),
+        (
+            "ScrollBarTrackFillPointerOver",
+            "SystemControlPageBackgroundChromeLowBrush",
+        ),
+        ("ScrollBarTrackFillDisabled", "SystemControlDisabledTransparentBrush"),
+        ("ScrollBarTrackStroke", "SystemControlForegroundTransparentBrush"),
+        (
+            "ScrollBarTrackStrokePointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        ("ScrollBarTrackStrokeDisabled", "SystemControlDisabledTransparentBrush"),
+        (
+            "ScrollBarThumbBackground",
+            "SystemControlForegroundChromeDisabledLowBrush",
+        ),
+        (
+            "ScrollBarPanningThumbBackground",
+            "SystemControlForegroundChromeDisabledLowBrush",
+        ),
+        (
+            "ScrollBarPanningThumbBackgroundDisabled",
+            "SystemControlDisabledChromeHighBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ScrollBarButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ScrollBarButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ScrollBarButtonPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "ScrollBarButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ScrollBarButtonPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("ScrollBarButtonPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ScrollBarButtonPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("ScrollBarPanningBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ScrollBarPanningBorderThemeBrush", "SystemColorButtonFaceColor"),
+        ("ScrollBarThumbBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ScrollBarThumbBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ScrollBarThumbPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ScrollBarThumbPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "ScrollBarThumbPressedBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("ScrollBarThumbPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ScrollBarTrackBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ScrollBarTrackBorderThemeBrush", "SystemColorButtonTextColor"),
+    ]);
+    resources.aliases(&[
+        ("ScrollBarThumbBackgroundColor", "SystemColorButtonTextColor"),
+        ("ScrollBarPanningThumbBackgroundColor", "SystemColorButtonTextColor"),
+    ]);
     Ok(())
 }

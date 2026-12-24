@@ -127,7 +127,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Button` of `NextTemplate`.
 fn next_template_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .dynamic(Border::background_property(), "PivotNextButtonBackground")
         .dynamic(
             Border::border_thickness_property(),
@@ -137,7 +137,7 @@ fn next_template_template(t: &Template<Button>) -> Result<Ref<Control>> {
         .child(
             Decorator::child_property(),
             t.make(FontIcon::new())
-                .name("Arrow")?
+                .name("Arrow")
                 .dynamic(TemplatedControl::font_family_property(), "SymbolThemeFontFamily")
                 .set(TemplatedControl::font_size_property(), 12.0)
                 .dynamic(TemplatedControl::foreground_property(), "PivotNextButtonForeground")
@@ -153,7 +153,7 @@ fn next_template_template(t: &Template<Button>) -> Result<Ref<Control>> {
 /// The template of `Button` of `PreviousTemplate`.
 fn previous_template_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .dynamic(Border::background_property(), "PivotPreviousButtonBackground")
         .dynamic(
             Border::border_thickness_property(),
@@ -163,7 +163,7 @@ fn previous_template_template(t: &Template<Button>) -> Result<Ref<Control>> {
         .child(
             Decorator::child_property(),
             t.make(FontIcon::new())
-                .name("Arrow")?
+                .name("Arrow")
                 .dynamic(TemplatedControl::font_family_property(), "SymbolThemeFontFamily")
                 .set(TemplatedControl::font_size_property(), 12.0)
                 .dynamic(TemplatedControl::foreground_property(), "PivotPreviousButtonForeground")
@@ -180,46 +180,50 @@ fn previous_template_template(t: &Template<Button>) -> Result<Ref<Control>> {
 fn pivot_next_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.static_resource(TemplatedControl::template_property(), "NextTemplate")?;
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Border>().name("Root"),
-        |style| {
-            style.dynamic(Border::background_property(), "PivotNextButtonBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "PivotNextButtonBorderBrushPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[
+            (
+                Border::background_property().property(),
+                "PivotNextButtonBackgroundPointerOver",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "PivotNextButtonBorderBrushPointerOver",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<FontIcon>()
             .name("Arrow"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "PivotNextButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "PivotNextButtonForegroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("Root"),
-        |style| {
-            style.dynamic(Border::background_property(), "PivotNextButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "PivotNextButtonBorderBrushPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[
+            (
+                Border::background_property().property(),
+                "PivotNextButtonBackgroundPressed",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "PivotNextButtonBorderBrushPressed",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<FontIcon>().name("Arrow"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "PivotNextButtonForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "PivotNextButtonForegroundPressed",
+        )],
+    );
     Ok(())
 }
 
@@ -227,52 +231,50 @@ fn pivot_next_button_style(theme: &StyleBuilder) -> Result {
 fn pivot_previous_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.static_resource(TemplatedControl::template_property(), "PreviousTemplate")?;
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Border>().name("Root"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
+        &[
+            (
+                Border::background_property().property(),
                 "PivotPreviousButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
+            ),
+            (
+                Border::border_brush_property().property(),
                 "PivotPreviousButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<FontIcon>()
             .name("Arrow"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "PivotPreviousButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "PivotPreviousButtonForegroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("Root"),
-        |style| {
-            style.dynamic(Border::background_property(), "PivotPreviousButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "PivotPreviousButtonBorderBrushPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[
+            (
+                Border::background_property().property(),
+                "PivotPreviousButtonBackgroundPressed",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "PivotPreviousButtonBorderBrushPressed",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<FontIcon>().name("Arrow"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "PivotPreviousButtonForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "PivotPreviousButtonForegroundPressed",
+        )],
+    );
     Ok(())
 }
 
@@ -299,9 +301,17 @@ fn title_content_control_style_template(t: &Template<ContentControl>) -> Result<
 /// `TitleContentControlStyle`: a control theme of `ContentControl`.
 fn title_content_control_style(theme: &StyleBuilder) -> Result {
     theme.target::<ContentControl>();
-    theme.dynamic(TemplatedControl::font_family_property(), "PivotTitleFontFamily");
-    theme.dynamic(TemplatedControl::font_weight_property(), "PivotTitleThemeFontWeight");
-    theme.dynamic(TemplatedControl::font_size_property(), "PivotTitleFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "PivotTitleFontFamily",
+        ),
+        (
+            TemplatedControl::font_weight_property().property(),
+            "PivotTitleThemeFontWeight",
+        ),
+        (TemplatedControl::font_size_property().property(), "PivotTitleFontSize"),
+    ]);
     theme.template(title_content_control_style_template);
     Ok(())
 }
@@ -310,8 +320,13 @@ fn title_content_control_style(theme: &StyleBuilder) -> Result {
 fn pivot_title_content_control_style(theme: &StyleBuilder) -> Result {
     theme.target::<ContentControl>();
     theme.set(TemplatedControl::font_weight_property(), FontWeight::SemiBold);
-    theme.dynamic(TemplatedControl::font_size_property(), "TextStyleLargeFontSize");
-    theme.dynamic(Layoutable::margin_property(), "PivotPortraitThemePadding");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "TextStyleLargeFontSize",
+        ),
+        (Layoutable::margin_property().property(), "PivotPortraitThemePadding"),
+    ]);
     Ok(())
 }
 
@@ -323,7 +338,7 @@ fn default_pivot_style_items_panel(t: &Template<Control>) -> Result<Ref<Panel>> 
 /// The template of `Pivot` of `default_pivot_style`.
 fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootElement")?
+        .name("RootElement")
         .template_bind(
             Layoutable::horizontal_alignment_property(),
             Layoutable::horizontal_alignment_property(),
@@ -339,10 +354,10 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
         })?
         .children([
             t.make(ContentControl::new())
-                .name("TitleContentControl")?
+                .name("TitleContentControl")
                 .set(InputElement::is_tab_stop_property(), false)
-                .static_resource(Layoutable::margin_property(), "PivotPortraitThemePadding")?
-                .static_resource(StyledElement::theme_property(), "TitleContentControlStyle")?
+                .static_resource(Layoutable::margin_property(), "PivotPortraitThemePadding")
+                .static_resource(StyledElement::theme_property(), "TitleContentControlStyle")
                 .set(Visual::is_visible_property(), false)
                 .template_bind(ContentControl::content_property(), Pivot::title_property())
                 .template_bind(
@@ -354,7 +369,7 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                 .set(Grid::row_property(), 1)
                 .children([t
                     .make(ScrollViewer::new())
-                    .name("ScrollViewer")?
+                    .name("ScrollViewer")
                     .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                     .set(
                         ScrollViewer::horizontal_snap_points_type_property(),
@@ -381,16 +396,16 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                     .static_resource(
                         TemplatedControl::template_property(),
                         "ScrollViewerScrollBarlessTemplate",
-                    )?
+                    )
                     .set(ScrollViewer::bring_into_view_on_focus_change_property(), false)
                     .content(
                         ContentControl::content_property(),
                         t.make(PivotPanel::new())
-                            .name("Panel")?
+                            .name("Panel")
                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                             .children([t
                                 .make(Grid::new())
-                                .name("PivotLayoutElement")?
+                                .name("PivotLayoutElement")
                                 .with(|e| {
                                     e.set_row_definitions(literal(RowDefinitions::parse("Auto,*"))?);
                                     Ok(())
@@ -401,7 +416,7 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                 })?
                                 .children([
                                     t.make(ContentPresenter::new())
-                                        .name("LeftHeaderPresenter")?
+                                        .name("LeftHeaderPresenter")
                                         .template_bind(
                                             ContentPresenter::content_property(),
                                             Pivot::left_header_property(),
@@ -417,7 +432,7 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                                         .control(),
                                     t.make(ContentControl::new())
-                                        .name("HeaderClipper")?
+                                        .name("HeaderClipper")
                                         .set(Grid::column_property(), 1)
                                         .set(InputElement::focusable_property(), true)
                                         .set(Visual::clip_to_bounds_property(), true)
@@ -431,12 +446,12 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                                 .dynamic(Panel::background_property(), "PivotHeaderBackground")
                                                 .children([
                                                     t.make(PivotHeaderPanel::new())
-                                                        .name("StaticHeader")?
+                                                        .name("StaticHeader")
                                                         .set(Visual::is_visible_property(), false)
                                                         .control(),
-                                                    t.make(PivotHeaderPanel::new()).name("Header")?.control(),
+                                                    t.make(PivotHeaderPanel::new()).name("Header").control(),
                                                     t.make(Rectangle::new())
-                                                        .name("FocusFollower")?
+                                                        .name("FocusFollower")
                                                         .set(InputElement::is_hit_test_visible_property(), false)
                                                         .set(
                                                             Shape::fill_property(),
@@ -452,12 +467,12 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                                         )
                                                         .control(),
                                                 ]),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(Button::new())
-                                        .name("PreviousButton")?
+                                        .name("PreviousButton")
                                         .set(Grid::column_property(), 1)
-                                        .static_resource(StyledElement::theme_property(), "PivotPreviousButtonStyle")?
+                                        .static_resource(StyledElement::theme_property(), "PivotPreviousButtonStyle")
                                         .set(Layoutable::width_property(), 20.0)
                                         .set(Layoutable::height_property(), 36.0)
                                         .dynamic(Layoutable::margin_property(), "PivotNavButtonMargin")
@@ -472,9 +487,9 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                         )
                                         .control(),
                                     t.make(Button::new())
-                                        .name("NextButton")?
+                                        .name("NextButton")
                                         .set(Grid::column_property(), 1)
-                                        .static_resource(StyledElement::theme_property(), "PivotNextButtonStyle")?
+                                        .static_resource(StyledElement::theme_property(), "PivotNextButtonStyle")
                                         .set(Layoutable::width_property(), 20.0)
                                         .set(Layoutable::height_property(), 36.0)
                                         .dynamic(Layoutable::margin_property(), "PivotNavButtonMargin")
@@ -489,7 +504,7 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                         )
                                         .control(),
                                     t.make(ContentPresenter::new())
-                                        .name("RightHeaderPresenter")?
+                                        .name("RightHeaderPresenter")
                                         .set(Grid::column_property(), 2)
                                         .template_bind(
                                             ContentPresenter::content_property(),
@@ -506,7 +521,7 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                                         .control(),
                                     t.make(ItemsPresenter::new())
-                                        .name("PivotItemPresenter")?
+                                        .name("PivotItemPresenter")
                                         .set(Grid::row_property(), 1)
                                         .set(Grid::column_span_property(), 3)
                                         .template_bind(
@@ -516,7 +531,7 @@ fn default_pivot_style_template(t: &Template<Pivot>) -> Result<Ref<Control>> {
                                         .control(),
                                 ])
                                 .control()]),
-                    )?
+                    )
                     .control()])
                 .control(),
         ])
@@ -537,30 +552,26 @@ fn default_pivot_style(theme: &StyleBuilder) -> Result {
     theme.template(default_pivot_style_template);
     // NavigationButtonsVisibility: NavigationButtonsVisible, PreviousButtonVisible,
     // NextButtonVisible.
-    theme.style(
-        nesting()
-            .class(":previous-button-visible")
-            .template()
-            .of::<Button>()
-            .name("PreviousButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            style.set(InputElement::is_enabled_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":next-button-visible")
-            .template()
-            .of::<Button>()
-            .name("NextButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            style.set(InputElement::is_enabled_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":previous-button-visible")
+                .template()
+                .of::<Button>()
+                .name("PreviousButton"),
+        )
+        .set(Visual::opacity_property(), 1.0)
+        .set(InputElement::is_enabled_property(), true);
+    theme
+        .nested(
+            nesting()
+                .class(":next-button-visible")
+                .template()
+                .of::<Button>()
+                .name("NextButton"),
+        )
+        .set(Visual::opacity_property(), 1.0)
+        .set(InputElement::is_enabled_property(), true);
     Ok(())
 }
 
@@ -606,8 +617,13 @@ fn default_pivot_item_style_template(t: &Template<PivotItem>) -> Result<Ref<Cont
 /// `DefaultPivotItemStyle`: a control theme of `PivotItem`.
 fn default_pivot_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<PivotItem>();
-    theme.dynamic(TemplatedControl::background_property(), "PivotItemBackground");
-    theme.dynamic(Layoutable::margin_property(), "PivotItemMargin");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "PivotItemBackground",
+        ),
+        (Layoutable::margin_property().property(), "PivotItemMargin"),
+    ]);
     theme.set(TemplatedControl::padding_property(), Thickness::uniform(0.0));
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
@@ -632,11 +648,11 @@ fn pivot_item_theme(theme: &StyleBuilder) -> Result {
 /// The template of `PivotHeaderItem` of `default_pivot_header_item_style`.
 fn default_pivot_header_item_style_template(t: &Template<PivotHeaderItem>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("Grid")?
+        .name("Grid")
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([
             t.make(ContentPresenter::new())
-                .name("ContentPresenter")?
+                .name("ContentPresenter")
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
@@ -685,7 +701,7 @@ fn default_pivot_header_item_style_template(t: &Template<PivotHeaderItem>) -> Re
                 )
                 .control(),
             t.make(Rectangle::new())
-                .name("SelectedPipe")?
+                .name("SelectedPipe")
                 .dynamic(Shape::fill_property(), "PivotHeaderItemSelectedPipeFill")
                 .set(Layoutable::height_property(), 3.0)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
@@ -717,21 +733,29 @@ fn default_pivot_header_item_style_template(t: &Template<PivotHeaderItem>) -> Re
 /// `DefaultPivotHeaderItemStyle`: a control theme of `PivotHeaderItem`.
 fn default_pivot_header_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<PivotHeaderItem>();
-    theme.dynamic(TemplatedControl::font_size_property(), "PivotHeaderItemFontSize");
-    theme.dynamic(TemplatedControl::font_family_property(), "PivotHeaderItemFontFamily");
-    theme.dynamic(
-        TemplatedControl::font_weight_property(),
-        "PivotHeaderItemThemeFontWeight",
-    );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "PivotHeaderItemBackgroundUnselected",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "PivotHeaderItemForegroundUnselected",
-    );
-    theme.dynamic(TemplatedControl::padding_property(), "PivotHeaderItemMargin");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "PivotHeaderItemFontSize",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "PivotHeaderItemFontFamily",
+        ),
+        (
+            TemplatedControl::font_weight_property().property(),
+            "PivotHeaderItemThemeFontWeight",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "PivotHeaderItemBackgroundUnselected",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "PivotHeaderItemForegroundUnselected",
+        ),
+        (TemplatedControl::padding_property().property(), "PivotHeaderItemMargin"),
+    ]);
     theme.set(Layoutable::height_property(), 48.0);
     theme.set(
         ContentControl::vertical_content_alignment_property(),
@@ -745,103 +769,112 @@ fn default_pivot_header_item_style(theme: &StyleBuilder) -> Result {
     theme.template(default_pivot_header_item_style_template);
     // SelectionStates. Unselected, UnselectedPointerOver, UnselectedPressed and Disabled
     // collapse the pipe (the default here); Selected and its pointer states show it.
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PivotHeaderItemBackgroundUnselectedPointerOver",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PivotHeaderItemForegroundUnselectedPointerOver",
-        );
-        Ok(())
-    })?;
-    theme.style(nesting().class(":pressed"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PivotHeaderItemBackgroundUnselectedPressed",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PivotHeaderItemForegroundUnselectedPressed",
-        );
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PivotHeaderItemBackgroundSelected",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PivotHeaderItemForegroundSelected",
-        );
-        style.style(nesting().template().of::<Rectangle>().name("SelectedPipe"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PivotHeaderItemBackgroundSelectedPointerOver",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PivotHeaderItemForegroundSelectedPointerOver",
-        );
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PivotHeaderItemBackgroundSelectedPressed",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PivotHeaderItemForegroundSelectedPressed",
-        );
-        Ok(())
-    })?;
+    theme.style_dynamics(
+        nesting().class(":pointerover"),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "PivotHeaderItemBackgroundUnselectedPointerOver",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PivotHeaderItemForegroundUnselectedPointerOver",
+            ),
+        ],
+    );
+    theme.style_dynamics(
+        nesting().class(":pressed"),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "PivotHeaderItemBackgroundUnselectedPressed",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PivotHeaderItemForegroundUnselectedPressed",
+            ),
+        ],
+    );
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.dynamics(&[
+            (
+                TemplatedControl::background_property().property(),
+                "PivotHeaderItemBackgroundSelected",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PivotHeaderItemForegroundSelected",
+            ),
+        ]);
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SelectedPipe"))
+            .set(Visual::is_visible_property(), true);
+    }
+    theme.style_dynamics(
+        nesting().class(":selected").class(":pointerover"),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "PivotHeaderItemBackgroundSelectedPointerOver",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PivotHeaderItemForegroundSelectedPointerOver",
+            ),
+        ],
+    );
+    theme.style_dynamics(
+        nesting().class(":selected").class(":pressed"),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "PivotHeaderItemBackgroundSelectedPressed",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PivotHeaderItemForegroundSelectedPressed",
+            ),
+        ],
+    );
     // UnselectedLocked: the content moves by PivotHeaderItemLockedTranslation (40, the same in
     // every theme dictionary; a transform takes no dynamic resource) and fades out.
-    theme.style(
-        nesting()
-            .class(":locked")
-            .template()
-            .of::<ContentPresenter>()
-            .name("ContentPresenter"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.set_value(
-                Visual::render_transform_property(),
-                value(
-                    style
-                        .scope()
-                        .make(TranslateTransform::new())
-                        .set(TranslateTransform::x_property(), 40.0)
-                        .end(),
-                ),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":disabled"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PivotHeaderItemBackgroundDisabled",
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":locked")
+                .template()
+                .of::<ContentPresenter>()
+                .name("ContentPresenter"),
         );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PivotHeaderItemForegroundDisabled",
+        style.set(Visual::opacity_property(), 0.0);
+        style.set_value(
+            Visual::render_transform_property(),
+            value(
+                style
+                    .scope()
+                    .make(TranslateTransform::new())
+                    .set(TranslateTransform::x_property(), 40.0)
+                    .end(),
+            ),
         );
-        style.style(nesting().template().of::<Rectangle>().name("SelectedPipe"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    }
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.dynamics(&[
+            (
+                TemplatedControl::background_property().property(),
+                "PivotHeaderItemBackgroundDisabled",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PivotHeaderItemForegroundDisabled",
+            ),
+        ]);
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SelectedPipe"))
+            .set(Visual::is_visible_property(), false);
+    }
     Ok(())
 }
 

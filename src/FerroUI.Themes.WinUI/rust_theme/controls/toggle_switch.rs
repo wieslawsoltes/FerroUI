@@ -139,7 +139,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                 })?
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::row_property(), 0)
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
@@ -204,7 +204,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                         })?
                         .children([
                             t.make(Border::new())
-                                .name("SwitchAreaGrid")?
+                                .name("SwitchAreaGrid")
                                 .set(Grid::row_span_property(), 3)
                                 .set(Grid::column_span_property(), 3)
                                 .set(Layoutable::margin_property(), Thickness::symmetric(0.0, 5.0))
@@ -236,7 +236,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                                 )
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_OffContentPresenter")?
+                                .name("PART_OffContentPresenter")
                                 .set(Grid::row_span_property(), 3)
                                 .set(Grid::column_property(), 2)
                                 .set(Visual::opacity_property(), 0.0)
@@ -263,7 +263,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                                 )
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_OnContentPresenter")?
+                                .name("PART_OnContentPresenter")
                                 .set(Grid::row_span_property(), 3)
                                 .set(Grid::column_property(), 2)
                                 .set(Visual::opacity_property(), 0.0)
@@ -290,7 +290,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                                 )
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("OuterBorder")?
+                                .name("OuterBorder")
                                 .set(Grid::row_property(), 1)
                                 .set(Layoutable::height_property(), 20.0)
                                 .set(Layoutable::width_property(), 40.0)
@@ -350,7 +350,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                                 )
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("SwitchKnobBounds")?
+                                .name("SwitchKnobBounds")
                                 .set(Grid::row_property(), 1)
                                 .set(Layoutable::height_property(), 20.0)
                                 .set(Layoutable::width_property(), 40.0)
@@ -382,19 +382,19 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                                 )
                                 .control(),
                             t.make(Canvas::new())
-                                .name("PART_SwitchKnob")?
+                                .name("PART_SwitchKnob")
                                 .set(Grid::row_property(), 1)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                                 .set(Layoutable::width_property(), 20.0)
                                 .set(Layoutable::height_property(), 20.0)
                                 .children([t
                                     .make(Grid::new())
-                                    .name("PART_MovingKnobs")?
+                                    .name("PART_MovingKnobs")
                                     .set(Layoutable::width_property(), 20.0)
                                     .set(Layoutable::height_property(), 20.0)
                                     .children([
                                         t.make(Border::new())
-                                            .name("SwitchKnobOn")?
+                                            .name("SwitchKnobOn")
                                             .dynamic(Border::background_property(), "ToggleSwitchKnobFillOn")
                                             .dynamic(Border::border_brush_property(), "ToggleSwitchKnobStrokeOn")
                                             .set(
@@ -470,7 +470,7 @@ fn default_toggle_switch_style_template(t: &Template<ToggleSwitch>) -> Result<Re
                                             )
                                             .control(),
                                         t.make(Rectangle::new())
-                                            .name("SwitchKnobOff")?
+                                            .name("SwitchKnobOff")
                                             .dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOff")
                                             .set(Layoutable::width_property(), 12.0)
                                             .set(Layoutable::height_property(), 12.0)
@@ -565,11 +565,16 @@ fn default_toggle_switch_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_toggle_switch_style_focus_adorner)),
@@ -605,209 +610,190 @@ fn default_toggle_switch_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_toggle_switch_style_template);
     // The header is shown while there is one.
-    theme.style(
-        nesting()
-            .class(":empty")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_ContentPresenter"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":empty")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_ContentPresenter"),
+        )
+        .set(Visual::is_visible_property(), false);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Rectangle>().name("OuterBorder"), |style| {
-            style.dynamic(Shape::stroke_property(), "ToggleSwitchStrokeOffPointerOver");
-            style.dynamic(Shape::fill_property(), "ToggleSwitchFillOffPointerOver");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Rectangle>().name("SwitchKnobOff"), |style| {
-            style.dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOffPointerOver");
-            style.set(Layoutable::width_property(), 14.0);
-            style.set(Layoutable::height_property(), 14.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("SwitchKnobOn"), |style| {
-            style.dynamic(Border::background_property(), "ToggleSwitchKnobFillOnPointerOver");
-            style.set(Layoutable::width_property(), 14.0);
-            style.set(Layoutable::height_property(), 14.0);
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Rectangle>().name("OuterBorder"),
+            &[
+                (Shape::stroke_property().property(), "ToggleSwitchStrokeOffPointerOver"),
+                (Shape::fill_property().property(), "ToggleSwitchFillOffPointerOver"),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SwitchKnobOff"))
+            .dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOffPointerOver")
+            .set(Layoutable::width_property(), 14.0)
+            .set(Layoutable::height_property(), 14.0);
+        style
+            .nested(nesting().template().of::<Border>().name("SwitchKnobOn"))
+            .dynamic(Border::background_property(), "ToggleSwitchKnobFillOnPointerOver")
+            .set(Layoutable::width_property(), 14.0)
+            .set(Layoutable::height_property(), 14.0);
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("SwitchKnobBounds"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ToggleSwitchFillOnPointerOver");
-                style.dynamic(Shape::stroke_property(), "ToggleSwitchStrokeOnPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("SwitchAreaGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
+            &[
+                (Shape::fill_property().property(), "ToggleSwitchFillOnPointerOver"),
+                (Shape::stroke_property().property(), "ToggleSwitchStrokeOnPointerOver"),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("SwitchAreaGrid"),
+            &[(
+                Border::background_property().property(),
                 "ToggleSwitchContainerBackgroundPointerOver",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Rectangle>().name("OuterBorder"), |style| {
-            style.dynamic(Shape::stroke_property(), "ToggleSwitchStrokeOffPressed");
-            style.dynamic(Shape::fill_property(), "ToggleSwitchFillOffPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Rectangle>().name("OuterBorder"),
+            &[
+                (Shape::stroke_property().property(), "ToggleSwitchStrokeOffPressed"),
+                (Shape::fill_property().property(), "ToggleSwitchFillOffPressed"),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("SwitchKnobBounds"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ToggleSwitchFillOnPressed");
-                style.dynamic(Shape::stroke_property(), "ToggleSwitchStrokeOnPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Rectangle>().name("SwitchKnobOff"), |style| {
-            style.dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOffPressed");
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
-            style.set(Layoutable::margin_property(), Thickness::new(3.0, 0.0, 0.0, 0.0));
-            style.set(Layoutable::width_property(), 17.0);
-            style.set(Layoutable::height_property(), 14.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("SwitchKnobOn"), |style| {
-            style.dynamic(Border::background_property(), "ToggleSwitchKnobFillOnPressed");
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right);
-            style.set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 3.0, 0.0));
-            style.set(Layoutable::width_property(), 17.0);
-            style.set(Layoutable::height_property(), 14.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("SwitchAreaGrid"), |style| {
-            style.dynamic(Border::background_property(), "ToggleSwitchContainerBackgroundPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (Shape::fill_property().property(), "ToggleSwitchFillOnPressed"),
+                (Shape::stroke_property().property(), "ToggleSwitchStrokeOnPressed"),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SwitchKnobOff"))
+            .dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOffPressed")
+            .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
+            .set(Layoutable::margin_property(), Thickness::new(3.0, 0.0, 0.0, 0.0))
+            .set(Layoutable::width_property(), 17.0)
+            .set(Layoutable::height_property(), 14.0);
+        style
+            .nested(nesting().template().of::<Border>().name("SwitchKnobOn"))
+            .dynamic(Border::background_property(), "ToggleSwitchKnobFillOnPressed")
+            .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
+            .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 3.0, 0.0))
+            .set(Layoutable::width_property(), 17.0)
+            .set(Layoutable::height_property(), 14.0);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("SwitchAreaGrid"),
+            &[(
+                Border::background_property().property(),
+                "ToggleSwitchContainerBackgroundPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ToggleSwitchHeaderForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ToggleSwitchHeaderForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_OffContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ToggleSwitchContentForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ToggleSwitchContentForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_OnContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ToggleSwitchContentForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Rectangle>().name("OuterBorder"), |style| {
-            style.dynamic(Shape::stroke_property(), "ToggleSwitchStrokeOffDisabled");
-            style.dynamic(Shape::fill_property(), "ToggleSwitchFillOffDisabled");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ToggleSwitchContentForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Rectangle>().name("OuterBorder"),
+            &[
+                (Shape::stroke_property().property(), "ToggleSwitchStrokeOffDisabled"),
+                (Shape::fill_property().property(), "ToggleSwitchFillOffDisabled"),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("SwitchKnobBounds"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ToggleSwitchFillOnDisabled");
-                style.dynamic(Shape::stroke_property(), "ToggleSwitchStrokeOnDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Rectangle>().name("SwitchKnobOff"), |style| {
-            style.dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOffDisabled");
-            style.set(Layoutable::width_property(), 12.0);
-            style.set(Layoutable::height_property(), 12.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("SwitchKnobOn"), |style| {
-            style.dynamic(Border::background_property(), "ToggleSwitchKnobFillOnDisabled");
-            style.set(Layoutable::width_property(), 12.0);
-            style.set(Layoutable::height_property(), 12.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("SwitchAreaGrid"), |style| {
-            style.dynamic(Border::background_property(), "ToggleSwitchContainerBackgroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (Shape::fill_property().property(), "ToggleSwitchFillOnDisabled"),
+                (Shape::stroke_property().property(), "ToggleSwitchStrokeOnDisabled"),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SwitchKnobOff"))
+            .dynamic(Shape::fill_property(), "ToggleSwitchKnobFillOffDisabled")
+            .set(Layoutable::width_property(), 12.0)
+            .set(Layoutable::height_property(), 12.0);
+        style
+            .nested(nesting().template().of::<Border>().name("SwitchKnobOn"))
+            .dynamic(Border::background_property(), "ToggleSwitchKnobFillOnDisabled")
+            .set(Layoutable::width_property(), 12.0)
+            .set(Layoutable::height_property(), 12.0);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("SwitchAreaGrid"),
+            &[(
+                Border::background_property().property(),
+                "ToggleSwitchContainerBackgroundDisabled",
+            )],
+        );
+    }
     // On (ToggleStates) and OnContent (ContentStates)
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(
-            nesting().template().of::<Rectangle>().name("SwitchKnobBounds"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Rectangle>().name("OuterBorder"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("SwitchKnobOn"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Rectangle>().name("SwitchKnobOff"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SwitchKnobBounds"))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Rectangle>().name("OuterBorder"))
+            .set(Visual::opacity_property(), 0.0);
+        style
+            .nested(nesting().template().of::<Border>().name("SwitchKnobOn"))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SwitchKnobOff"))
+            .set(Visual::opacity_property(), 0.0);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_OnContentPresenter"),
+            )
+            .set(Visual::opacity_property(), 1.0)
+            .set(InputElement::is_hit_test_visible_property(), true);
+    }
+    // OffContent (ContentStates); Off sets the base values.
+    theme
+        .nested(
             nesting()
+                .class(":unchecked")
                 .template()
                 .of::<ContentPresenter>()
-                .name("PART_OnContentPresenter"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                style.set(InputElement::is_hit_test_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    // OffContent (ContentStates); Off sets the base values.
-    theme.style(
-        nesting()
-            .class(":unchecked")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_OffContentPresenter"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            style.set(InputElement::is_hit_test_visible_property(), true);
-            Ok(())
-        },
-    )?;
+                .name("PART_OffContentPresenter"),
+        )
+        .set(Visual::opacity_property(), 1.0)
+        .set(InputElement::is_hit_test_visible_property(), true);
     Ok(())
 }
 

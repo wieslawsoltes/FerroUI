@@ -15,10 +15,7 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontWeight;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::CornerRadius;
 use ferroui_base::Thickness;
 
@@ -27,39 +24,45 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("ComboBoxArrowThemeFontSize", 21.0);
-    resources.add("ComboBoxThemeMinWidth", 64.0);
-    resources.add("ComboBoxPopupThemeMinWidth", 80.0);
-    resources.add("ComboBoxPopupThemeTouchMinWidth", 240.0);
-    resources.add("ComboBoxItemPillHeight", 16.0);
-    resources.add("ComboBoxItemPillWidth", 3.0);
-    resources.add("ComboBoxItemPillMinScale", 0.625);
-    resources.add("ComboBoxMinHeight", 32.0);
+    resources.doubles(&[
+        ("ComboBoxArrowThemeFontSize", 21.0),
+        ("ComboBoxThemeMinWidth", 64.0),
+        ("ComboBoxPopupThemeMinWidth", 80.0),
+        ("ComboBoxPopupThemeTouchMinWidth", 240.0),
+        ("ComboBoxItemPillHeight", 16.0),
+        ("ComboBoxItemPillWidth", 3.0),
+        ("ComboBoxItemPillMinScale", 0.625),
+        ("ComboBoxMinHeight", 32.0),
+    ]);
     resources.add("ComboBoxPopupMaxNumberOfItems", 15_i32);
     resources.add("ComboBoxPopupMaxNumberOfItemsThatCanBeShownOnOneSide", 7_i32);
     resources.text("ComboBoxItemScaleAnimationDuration", "00:00:00.167");
-    resources.add("ComboBoxBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("ComboBoxDropdownBorderThickness", Thickness::uniform(1.0));
-    resources.add("ComboBoxHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("ComboBoxPopupBorderThemeThickness", Thickness::uniform(2.0));
-    resources.add("ComboBoxItemThemePadding", Thickness::new(11.0, 5.0, 11.0, 7.0));
-    resources.add("ComboBoxItemThemeTouchPadding", Thickness::new(11.0, 11.0, 11.0, 13.0));
-    resources.add(
-        "ComboBoxItemThemeGameControllerPadding",
-        Thickness::new(11.0, 11.0, 11.0, 13.0),
-    );
-    resources.add("ComboBoxBackgroundBorderThicknessFocused", Thickness::uniform(2.0));
-    resources.add("ComboBoxDropdownContentMargin", Thickness::symmetric(0.0, 4.0));
-    resources.add("ComboBoxTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0));
-    resources.add("ComboBoxPadding", Thickness::new(12.0, 5.0, 0.0, 7.0));
-    resources.add("ComboBoxEditableTextPadding", Thickness::new(11.0, 5.0, 38.0, 6.0));
-    resources.add("ComboBoxHiglightBorderCornerRadius", CornerRadius::uniform(7.0));
-    resources.add(
-        "ComboBoxDropDownButtonBackgroundCornerRadius",
-        CornerRadius::uniform(4.0),
-    );
-    resources.add("ComboBoxItemCornerRadius", CornerRadius::uniform(3.0));
-    resources.add("ComboBoxItemPillCornerRadius", CornerRadius::uniform(1.5));
+    resources.thicknesses(&[
+        ("ComboBoxBorderThemeThickness", Thickness::uniform(1.0)),
+        ("ComboBoxDropdownBorderThickness", Thickness::uniform(1.0)),
+        ("ComboBoxHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+        ("ComboBoxPopupBorderThemeThickness", Thickness::uniform(2.0)),
+        ("ComboBoxItemThemePadding", Thickness::new(11.0, 5.0, 11.0, 7.0)),
+        ("ComboBoxItemThemeTouchPadding", Thickness::new(11.0, 11.0, 11.0, 13.0)),
+        (
+            "ComboBoxItemThemeGameControllerPadding",
+            Thickness::new(11.0, 11.0, 11.0, 13.0),
+        ),
+        ("ComboBoxBackgroundBorderThicknessFocused", Thickness::uniform(2.0)),
+        ("ComboBoxDropdownContentMargin", Thickness::symmetric(0.0, 4.0)),
+        ("ComboBoxTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0)),
+        ("ComboBoxPadding", Thickness::new(12.0, 5.0, 0.0, 7.0)),
+        ("ComboBoxEditableTextPadding", Thickness::new(11.0, 5.0, 38.0, 6.0)),
+    ]);
+    resources.corner_radii(&[
+        ("ComboBoxHiglightBorderCornerRadius", CornerRadius::uniform(7.0)),
+        (
+            "ComboBoxDropDownButtonBackgroundCornerRadius",
+            CornerRadius::uniform(4.0),
+        ),
+        ("ComboBoxItemCornerRadius", CornerRadius::uniform(3.0)),
+        ("ComboBoxItemPillCornerRadius", CornerRadius::uniform(1.5)),
+    ]);
     resources.add("ComboBoxHeaderThemeFontWeight", FontWeight::Normal);
     resources.add("ComboBoxPlaceholderTextThemeFontWeight", FontWeight::SemiLight);
     Ok(())
@@ -76,574 +79,578 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("ComboBoxItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedUnfocused", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ComboBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("ComboBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("ComboBoxItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedUnfocused",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("ComboBoxItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("ComboBoxItemBorderBrushPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("ComboBoxItemBorderBrushPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("ComboBoxItemBorderBrushSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedUnfocused",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedPressed",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxBackground", "ControlFillColorDefaultBrush");
-    resources.alias("ComboBoxBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("ComboBoxBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("ComboBoxBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("ComboBoxBackgroundUnfocused", "ControlFillColorDefaultBrush");
-    resources.alias("ComboBoxBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("ComboBoxBackgroundBorderBrushFocused", "FocusStrokeColorOuterBrush");
-    resources.alias(
-        "ComboBoxBackgroundBorderBrushUnfocused",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias("ComboBoxForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxForegroundFocusedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxPlaceHolderForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxPlaceHolderForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("ComboBoxPlaceHolderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxPlaceHolderForegroundFocused", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundFocusedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("ComboBoxBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("ComboBoxBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("ComboBoxBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("ComboBoxDropDownGlyphForeground", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxDropDownGlyphForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxDropDownGlyphForegroundFocused", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxDropDownGlyphForegroundFocusedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias("ComboBoxDropDownForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxDropDownBackground", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ComboBoxDropDownBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias(
-        "ComboBoxLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.color_brush("ComboBoxArrowDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ComboBoxArrowForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxArrowPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("ComboBoxBorderThemeBrush", 0xCCFFFFFF);
-    resources.deferred("ComboBoxDisabledBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ComboBoxDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ComboBoxDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.deferred("ComboBoxFocusedBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.deferred("ComboBoxFocusedBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.deferred("ComboBoxFocusedForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ComboBoxForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxHeaderForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ComboBoxItemDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ComboBoxItemPointerOverBackgroundThemeBrush", 0x21000000);
-    resources.color_brush("ComboBoxItemPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3);
-    resources.color_brush("ComboBoxItemPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxItemSelectedBackgroundThemeBrush", 0xFF4617B4);
-    resources.color_brush("ComboBoxItemSelectedDisabledBackgroundThemeBrush", 0x8C000000);
-    resources.color_brush("ComboBoxItemSelectedDisabledForegroundThemeBrush", 0x99FFFFFF);
-    resources.deferred("ComboBoxItemSelectedForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ComboBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.color_brush("ComboBoxPlaceholderTextForegroundThemeBrush", 0x88000000);
-    resources.color_brush("ComboBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("ComboBoxPointerOverBorderThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("ComboBoxPopupBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ComboBoxPopupBorderThemeBrush", 0xFF212121);
-    resources.color_brush("ComboBoxPopupForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ComboBoxPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ComboBoxPressedHighlightThemeBrush", 0xFFD3D3D3);
-    resources.color_brush("ComboBoxPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxSelectedBackgroundThemeBrush", 0xFF4617B4);
-    resources.color_brush("ComboBoxSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.alias("ComboBoxDropDownBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxDropDownBackgroundPointerPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxFocusedDropDownBackgroundPointerOver",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxFocusedDropDownBackgroundPointerPressed",
-        "ControlAltFillColorQuarternaryBrush",
-    );
-    resources.alias("ComboBoxEditableDropDownGlyphForeground", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemPillFillBrush", "AccentFillColorDefaultBrush");
+    resources.aliases(&[
+        ("ComboBoxItemForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ComboBoxItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundSelectedUnfocused", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundSelectedPressed", "TextFillColorSecondaryBrush"),
+        ("ComboBoxItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundSelectedDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxItemBackground", "SubtleFillColorTransparentBrush"),
+        ("ComboBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("ComboBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ComboBoxItemBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("ComboBoxItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxItemBackgroundSelectedUnfocused",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("ComboBoxItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("ComboBoxItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("ComboBoxItemBorderBrushPressed", "SubtleFillColorTertiaryBrush"),
+        ("ComboBoxItemBorderBrushPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ComboBoxItemBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        ("ComboBoxItemBorderBrushSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxItemBorderBrushSelectedUnfocused",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedPressed",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("ComboBoxBackground", "ControlFillColorDefaultBrush"),
+        ("ComboBoxBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("ComboBoxBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("ComboBoxBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("ComboBoxBackgroundUnfocused", "ControlFillColorDefaultBrush"),
+        ("ComboBoxBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("ComboBoxBackgroundBorderBrushFocused", "FocusStrokeColorOuterBrush"),
+        (
+            "ComboBoxBackgroundBorderBrushUnfocused",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        ("ComboBoxForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ComboBoxForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ComboBoxForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxForegroundFocused", "TextFillColorPrimaryBrush"),
+        ("ComboBoxForegroundFocusedPressed", "TextFillColorPrimaryBrush"),
+        ("ComboBoxHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxPlaceHolderForeground", "TextFillColorSecondaryBrush"),
+        (
+            "ComboBoxPlaceHolderForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("ComboBoxPlaceHolderForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("ComboBoxPlaceHolderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxPlaceHolderForegroundFocused", "TextFillColorSecondaryBrush"),
+        (
+            "ComboBoxPlaceHolderForegroundFocusedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("ComboBoxBorderBrush", "ControlElevationBorderBrush"),
+        ("ComboBoxBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("ComboBoxBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("ComboBoxBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("ComboBoxDropDownGlyphForeground", "TextFillColorSecondaryBrush"),
+        ("ComboBoxDropDownGlyphForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxDropDownGlyphForegroundFocused", "TextFillColorSecondaryBrush"),
+        (
+            "ComboBoxDropDownGlyphForegroundFocusedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        ("ComboBoxDropDownForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxDropDownBackground", "AcrylicInAppFillColorDefaultBrush"),
+        ("ComboBoxDropDownBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        (
+            "ComboBoxLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ComboBoxArrowDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ComboBoxArrowForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxArrowPressedForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxBackgroundThemeBrush", 0xCCFFFFFF),
+        ("ComboBoxBorderThemeBrush", 0xCCFFFFFF),
+        ("ComboBoxDisabledBackgroundThemeBrush", 0x00FFFFFF),
+        ("ComboBoxDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("ComboBoxDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ComboBoxFocusedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxFocusedBorderThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxFocusedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxHeaderForegroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxItemDisabledForegroundThemeBrush", 0x66000000),
+        ("ComboBoxItemPointerOverBackgroundThemeBrush", 0x21000000),
+        ("ComboBoxItemPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3),
+        ("ComboBoxItemPressedForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxItemSelectedBackgroundThemeBrush", 0xFF4617B4),
+        ("ComboBoxItemSelectedDisabledBackgroundThemeBrush", 0x8C000000),
+        ("ComboBoxItemSelectedDisabledForegroundThemeBrush", 0x99FFFFFF),
+        ("ComboBoxItemSelectedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+        ("ComboBoxPlaceholderTextForegroundThemeBrush", 0x88000000),
+        ("ComboBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF),
+        ("ComboBoxPointerOverBorderThemeBrush", 0xDEFFFFFF),
+        ("ComboBoxPopupBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxPopupBorderThemeBrush", 0xFF212121),
+        ("ComboBoxPopupForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxPressedHighlightThemeBrush", 0xFFD3D3D3),
+        ("ComboBoxPressedForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxSelectedBackgroundThemeBrush", 0xFF4617B4),
+        ("ComboBoxSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+    ]);
+    resources.aliases(&[
+        ("ComboBoxDropDownBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxDropDownBackgroundPointerPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxFocusedDropDownBackgroundPointerOver",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxFocusedDropDownBackgroundPointerPressed",
+            "ControlAltFillColorQuarternaryBrush",
+        ),
+        ("ComboBoxEditableDropDownGlyphForeground", "TextFillColorSecondaryBrush"),
+        ("ComboBoxItemPillFillBrush", "AccentFillColorDefaultBrush"),
+    ]);
     resources.add("ComboBoxDropdownBorderPadding", Thickness::uniform(0.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("ComboBoxItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedUnfocused", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxItemForegroundSelectedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ComboBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("ComboBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("ComboBoxItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedUnfocused",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("ComboBoxItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("ComboBoxItemBorderBrushPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("ComboBoxItemBorderBrushPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("ComboBoxItemBorderBrushSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedUnfocused",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedPressed",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxBackground", "ControlFillColorDefaultBrush");
-    resources.alias("ComboBoxBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("ComboBoxBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("ComboBoxBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("ComboBoxBackgroundUnfocused", "ControlFillColorDefaultBrush");
-    resources.alias("ComboBoxBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("ComboBoxBackgroundBorderBrushFocused", "FocusStrokeColorOuterBrush");
-    resources.alias(
-        "ComboBoxBackgroundBorderBrushUnfocused",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias("ComboBoxForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxForegroundFocusedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxPlaceHolderForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxPlaceHolderForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("ComboBoxPlaceHolderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxPlaceHolderForegroundFocused", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundFocusedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("ComboBoxBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("ComboBoxBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("ComboBoxBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("ComboBoxBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("ComboBoxDropDownGlyphForeground", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxDropDownGlyphForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ComboBoxDropDownGlyphForegroundFocused", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxDropDownGlyphForegroundFocusedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias("ComboBoxDropDownForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ComboBoxDropDownBackground", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("ComboBoxDropDownBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias(
-        "ComboBoxLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.color_brush("ComboBoxArrowDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ComboBoxArrowForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxArrowPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("ComboBoxBorderThemeBrush", 0x45000000);
-    resources.color_brush("ComboBoxDisabledBackgroundThemeBrush", 0x66CACACA);
-    resources.color_brush("ComboBoxDisabledBorderThemeBrush", 0x26000000);
-    resources.color_brush("ComboBoxDisabledForegroundThemeBrush", 0x66000000);
-    resources.deferred("ComboBoxFocusedBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ComboBoxFocusedBorderThemeBrush", 0x70000000);
-    resources.deferred("ComboBoxFocusedForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ComboBoxForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxHeaderForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxItemDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ComboBoxItemPointerOverBackgroundThemeBrush", 0x21000000);
-    resources.color_brush("ComboBoxItemPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3);
-    resources.color_brush("ComboBoxItemPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxItemSelectedBackgroundThemeBrush", 0xFF4617B4);
-    resources.deferred("ComboBoxItemSelectedForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ComboBoxItemSelectedDisabledBackgroundThemeBrush", 0x8C000000);
-    resources.color_brush("ComboBoxItemSelectedDisabledForegroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("ComboBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.color_brush("ComboBoxPlaceholderTextForegroundThemeBrush", 0x88000000);
-    resources.color_brush("ComboBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("ComboBoxPointerOverBorderThemeBrush", 0x70000000);
-    resources.color_brush("ComboBoxPopupBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ComboBoxPopupBorderThemeBrush", 0xFF212121);
-    resources.color_brush("ComboBoxPopupForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ComboBoxPressedBorderThemeBrush", 0xA3000000);
-    resources.color_brush("ComboBoxPressedHighlightThemeBrush", 0xFFD3D3D3);
-    resources.color_brush("ComboBoxPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ComboBoxSelectedBackgroundThemeBrush", 0xFF4617B4);
-    resources.color_brush("ComboBoxSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.alias("ComboBoxDropDownBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ComboBoxDropDownBackgroundPointerPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxFocusedDropDownBackgroundPointerOver",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ComboBoxFocusedDropDownBackgroundPointerPressed",
-        "ControlAltFillColorQuarternaryBrush",
-    );
-    resources.alias("ComboBoxEditableDropDownGlyphForeground", "TextFillColorSecondaryBrush");
-    resources.alias("ComboBoxItemPillFillBrush", "AccentFillColorDefaultBrush");
+    resources.aliases(&[
+        ("ComboBoxItemForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ComboBoxItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundSelectedUnfocused", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundSelectedPressed", "TextFillColorSecondaryBrush"),
+        ("ComboBoxItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush"),
+        ("ComboBoxItemForegroundSelectedDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxItemBackground", "SubtleFillColorTransparentBrush"),
+        ("ComboBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("ComboBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ComboBoxItemBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("ComboBoxItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxItemBackgroundSelectedUnfocused",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("ComboBoxItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("ComboBoxItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("ComboBoxItemBorderBrushPressed", "SubtleFillColorTertiaryBrush"),
+        ("ComboBoxItemBorderBrushPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ComboBoxItemBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        ("ComboBoxItemBorderBrushSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxItemBorderBrushSelectedUnfocused",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedPressed",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("ComboBoxBackground", "ControlFillColorDefaultBrush"),
+        ("ComboBoxBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("ComboBoxBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("ComboBoxBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("ComboBoxBackgroundUnfocused", "ControlFillColorDefaultBrush"),
+        ("ComboBoxBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("ComboBoxBackgroundBorderBrushFocused", "FocusStrokeColorOuterBrush"),
+        (
+            "ComboBoxBackgroundBorderBrushUnfocused",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        ("ComboBoxForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ComboBoxForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ComboBoxForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxForegroundFocused", "TextFillColorPrimaryBrush"),
+        ("ComboBoxForegroundFocusedPressed", "TextFillColorPrimaryBrush"),
+        ("ComboBoxHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxPlaceHolderForeground", "TextFillColorSecondaryBrush"),
+        (
+            "ComboBoxPlaceHolderForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("ComboBoxPlaceHolderForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("ComboBoxPlaceHolderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxPlaceHolderForegroundFocused", "TextFillColorSecondaryBrush"),
+        (
+            "ComboBoxPlaceHolderForegroundFocusedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("ComboBoxBorderBrush", "ControlElevationBorderBrush"),
+        ("ComboBoxBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("ComboBoxBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("ComboBoxBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("ComboBoxDropDownGlyphForeground", "TextFillColorSecondaryBrush"),
+        ("ComboBoxDropDownGlyphForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ComboBoxDropDownGlyphForegroundFocused", "TextFillColorSecondaryBrush"),
+        (
+            "ComboBoxDropDownGlyphForegroundFocusedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        ("ComboBoxDropDownForeground", "TextFillColorPrimaryBrush"),
+        ("ComboBoxDropDownBackground", "AcrylicInAppFillColorDefaultBrush"),
+        ("ComboBoxDropDownBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        (
+            "ComboBoxLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ComboBoxArrowDisabledForegroundThemeBrush", 0x66000000),
+        ("ComboBoxArrowForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxArrowPressedForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxBackgroundThemeBrush", 0xCCFFFFFF),
+        ("ComboBoxBorderThemeBrush", 0x45000000),
+        ("ComboBoxDisabledBackgroundThemeBrush", 0x66CACACA),
+        ("ComboBoxDisabledBorderThemeBrush", 0x26000000),
+        ("ComboBoxDisabledForegroundThemeBrush", 0x66000000),
+        ("ComboBoxFocusedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxFocusedBorderThemeBrush", 0x70000000),
+        ("ComboBoxFocusedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxHeaderForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxItemDisabledForegroundThemeBrush", 0x66000000),
+        ("ComboBoxItemPointerOverBackgroundThemeBrush", 0x21000000),
+        ("ComboBoxItemPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3),
+        ("ComboBoxItemPressedForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxItemSelectedBackgroundThemeBrush", 0xFF4617B4),
+        ("ComboBoxItemSelectedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxItemSelectedDisabledBackgroundThemeBrush", 0x8C000000),
+        ("ComboBoxItemSelectedDisabledForegroundThemeBrush", 0x99FFFFFF),
+        ("ComboBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+        ("ComboBoxPlaceholderTextForegroundThemeBrush", 0x88000000),
+        ("ComboBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF),
+        ("ComboBoxPointerOverBorderThemeBrush", 0x70000000),
+        ("ComboBoxPopupBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxPopupBorderThemeBrush", 0xFF212121),
+        ("ComboBoxPopupForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ComboBoxPressedBorderThemeBrush", 0xA3000000),
+        ("ComboBoxPressedHighlightThemeBrush", 0xFFD3D3D3),
+        ("ComboBoxPressedForegroundThemeBrush", 0xFF000000),
+        ("ComboBoxSelectedBackgroundThemeBrush", 0xFF4617B4),
+        ("ComboBoxSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+    ]);
+    resources.aliases(&[
+        ("ComboBoxDropDownBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        (
+            "ComboBoxDropDownBackgroundPointerPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxFocusedDropDownBackgroundPointerOver",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "ComboBoxFocusedDropDownBackgroundPointerPressed",
+            "ControlAltFillColorQuarternaryBrush",
+        ),
+        ("ComboBoxEditableDropDownGlyphForeground", "TextFillColorSecondaryBrush"),
+        ("ComboBoxItemPillFillBrush", "AccentFillColorDefaultBrush"),
+    ]);
     resources.add("ComboBoxDropdownBorderPadding", Thickness::uniform(0.0));
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("ComboBoxItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ComboBoxItemForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundSelected",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundSelectedUnfocused",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundSelectedPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundSelectedPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemForegroundSelectedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("ComboBoxItemBackground", "SystemControlTransparentBrush");
-    resources.alias("ComboBoxItemBackgroundPressed", "SystemControlHighlightListMediumBrush");
-    resources.alias(
-        "ComboBoxItemBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias("ComboBoxItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias(
-        "ComboBoxItemBackgroundSelected",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedUnfocused",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedPressed",
-        "SystemControlHighlightListAccentHighBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightListAccentMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBackgroundSelectedDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("ComboBoxItemBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("ComboBoxItemBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("ComboBoxItemBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("ComboBoxItemBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("ComboBoxItemBorderBrushSelected", "SystemControlTransparentBrush");
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedUnfocused",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedPressed",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "ComboBoxItemBorderBrushSelectedDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("ComboBoxBackground", "SystemControlBackgroundAltMediumLowBrush");
-    resources.alias(
-        "ComboBoxBackgroundPointerOver",
-        "SystemControlPageBackgroundAltMediumBrush",
-    );
-    resources.alias("ComboBoxBackgroundPressed", "SystemControlBackgroundListMediumBrush");
-    resources.alias("ComboBoxBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "ComboBoxBackgroundUnfocused",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias("ComboBoxBackgroundFocused", "ComboBoxBackgroundUnfocused");
-    resources.alias(
-        "ComboBoxBackgroundBorderBrushFocused",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "ComboBoxBackgroundBorderBrushUnfocused",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias("ComboBoxForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("ComboBoxForegroundPointerOver", "SystemControlForegroundBaseHighBrush");
-    resources.alias("ComboBoxForegroundPressed", "SystemControlForegroundBaseHighBrush");
-    resources.alias("ComboBoxForegroundDisabled", "SystemControlDisabledBaseMediumLowBrush");
-    resources.alias("ComboBoxForegroundFocused", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ComboBoxForegroundFocusedPressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias("ComboBoxHeaderForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ComboBoxHeaderForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("ComboBoxPlaceHolderForeground", "SystemControlPageTextBaseMediumBrush");
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundPointerOver",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundPressed",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundDisabled",
-        "SystemControlDisabledChromeDisabledLowBrush",
-    );
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundFocused",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxPlaceHolderForegroundFocusedPressed",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias("ComboBoxBorderBrush", "SystemControlForegroundBaseMediumBrush");
-    resources.alias(
-        "ComboBoxBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias("ComboBoxBorderBrushPressed", "SystemControlHighlightBaseMediumBrush");
-    resources.alias("ComboBoxBorderBrushDisabled", "SystemControlDisabledBaseLowBrush");
-    resources.alias(
-        "ComboBoxDropDownGlyphForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias(
-        "ComboBoxDropDownGlyphForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ComboBoxDropDownGlyphForegroundFocused",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "ComboBoxDropDownGlyphForegroundFocusedPressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias("ComboBoxDropDownForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ComboBoxDropDownBackground",
-        "SystemControlBackgroundChromeMediumLowBrush",
-    );
-    resources.alias("ComboBoxDropDownBorderBrush", "SystemControlForegroundChromeHighBrush");
-    resources.alias(
-        "ComboBoxLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.dynamic_color_brush("ComboBoxArrowDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ComboBoxArrowForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxArrowPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ComboBoxDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ComboBoxFocusedBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxFocusedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxFocusedForegroundThemeBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ComboBoxForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxHeaderForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "ComboBoxItemPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ComboBoxItemPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("ComboBoxItemPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxItemPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxItemSelectedBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "ComboBoxItemSelectedDisabledBackgroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ComboBoxItemSelectedDisabledForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "ComboBoxItemSelectedForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ComboBoxItemSelectedPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
+    resources.aliases(&[
+        ("ComboBoxItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ComboBoxItemForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ComboBoxItemForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ComboBoxItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ComboBoxItemForegroundSelected",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ComboBoxItemForegroundSelectedUnfocused",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ComboBoxItemForegroundSelectedPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ComboBoxItemForegroundSelectedPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ComboBoxItemForegroundSelectedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("ComboBoxItemBackground", "SystemControlTransparentBrush"),
+        ("ComboBoxItemBackgroundPressed", "SystemControlHighlightListMediumBrush"),
+        (
+            "ComboBoxItemBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        ("ComboBoxItemBackgroundDisabled", "SystemControlTransparentBrush"),
+        (
+            "ComboBoxItemBackgroundSelected",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        (
+            "ComboBoxItemBackgroundSelectedUnfocused",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        (
+            "ComboBoxItemBackgroundSelectedPressed",
+            "SystemControlHighlightListAccentHighBrush",
+        ),
+        (
+            "ComboBoxItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightListAccentMediumBrush",
+        ),
+        (
+            "ComboBoxItemBackgroundSelectedDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("ComboBoxItemBorderBrush", "SystemControlTransparentBrush"),
+        ("ComboBoxItemBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("ComboBoxItemBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("ComboBoxItemBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("ComboBoxItemBorderBrushSelected", "SystemControlTransparentBrush"),
+        (
+            "ComboBoxItemBorderBrushSelectedUnfocused",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedPressed",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "ComboBoxItemBorderBrushSelectedDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("ComboBoxBackground", "SystemControlBackgroundAltMediumLowBrush"),
+        (
+            "ComboBoxBackgroundPointerOver",
+            "SystemControlPageBackgroundAltMediumBrush",
+        ),
+        ("ComboBoxBackgroundPressed", "SystemControlBackgroundListMediumBrush"),
+        ("ComboBoxBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "ComboBoxBackgroundUnfocused",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        ("ComboBoxBackgroundFocused", "ComboBoxBackgroundUnfocused"),
+        (
+            "ComboBoxBackgroundBorderBrushFocused",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "ComboBoxBackgroundBorderBrushUnfocused",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        ("ComboBoxForeground", "SystemControlForegroundBaseHighBrush"),
+        ("ComboBoxForegroundPointerOver", "SystemControlForegroundBaseHighBrush"),
+        ("ComboBoxForegroundPressed", "SystemControlForegroundBaseHighBrush"),
+        ("ComboBoxForegroundDisabled", "SystemControlDisabledBaseMediumLowBrush"),
+        ("ComboBoxForegroundFocused", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ComboBoxForegroundFocusedPressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        ("ComboBoxHeaderForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ComboBoxHeaderForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("ComboBoxPlaceHolderForeground", "SystemControlPageTextBaseMediumBrush"),
+        (
+            "ComboBoxPlaceHolderForegroundPointerOver",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "ComboBoxPlaceHolderForegroundPressed",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "ComboBoxPlaceHolderForegroundDisabled",
+            "SystemControlDisabledChromeDisabledLowBrush",
+        ),
+        (
+            "ComboBoxPlaceHolderForegroundFocused",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "ComboBoxPlaceHolderForegroundFocusedPressed",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        ("ComboBoxBorderBrush", "SystemControlForegroundBaseMediumBrush"),
+        (
+            "ComboBoxBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        ("ComboBoxBorderBrushPressed", "SystemControlHighlightBaseMediumBrush"),
+        ("ComboBoxBorderBrushDisabled", "SystemControlDisabledBaseLowBrush"),
+        (
+            "ComboBoxDropDownGlyphForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        (
+            "ComboBoxDropDownGlyphForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ComboBoxDropDownGlyphForegroundFocused",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "ComboBoxDropDownGlyphForegroundFocusedPressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        ("ComboBoxDropDownForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ComboBoxDropDownBackground",
+            "SystemControlBackgroundChromeMediumLowBrush",
+        ),
+        ("ComboBoxDropDownBorderBrush", "SystemControlForegroundChromeHighBrush"),
+        (
+            "ComboBoxLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ComboBoxArrowDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("ComboBoxArrowForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxArrowPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("ComboBoxDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("ComboBoxFocusedBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxFocusedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxFocusedForegroundThemeBrush", "SystemColorHighlightTextColor"),
+        ("ComboBoxForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxHeaderForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        (
+            "ComboBoxItemPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ComboBoxItemPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("ComboBoxItemPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxItemPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxItemSelectedBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "ComboBoxItemSelectedDisabledBackgroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        (
+            "ComboBoxItemSelectedDisabledForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "ComboBoxItemSelectedForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ComboBoxItemSelectedPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
     resources.color_brush("ComboBoxPlaceholderTextForegroundThemeBrush", 0x88000000);
-    resources.dynamic_color_brush("ComboBoxPointerOverBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxPointerOverBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxPopupBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxPopupBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxPopupForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxPressedHighlightThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ComboBoxPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ComboBoxSelectedBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "ComboBoxSelectedPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.alias(
-        "ComboBoxDropDownBackgroundPointerOver",
-        "SystemControlPageBackgroundAltMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxDropDownBackgroundPointerPressed",
-        "SystemControlBackgroundListMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxFocusedDropDownBackgroundPointerOver",
-        "SystemControlPageBackgroundAltMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxFocusedDropDownBackgroundPointerPressed",
-        "SystemControlBackgroundListMediumBrush",
-    );
-    resources.alias(
-        "ComboBoxEditableDropDownGlyphForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias("ComboBoxItemPillFillBrush", "SystemControlHighlightListAccentLowBrush");
+    resources.dynamic_color_brushes(&[
+        ("ComboBoxPointerOverBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxPointerOverBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxPopupBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxPopupBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxPopupForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxPressedHighlightThemeBrush", "SystemColorButtonTextColor"),
+        ("ComboBoxPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ComboBoxSelectedBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "ComboBoxSelectedPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
+    resources.aliases(&[
+        (
+            "ComboBoxDropDownBackgroundPointerOver",
+            "SystemControlPageBackgroundAltMediumBrush",
+        ),
+        (
+            "ComboBoxDropDownBackgroundPointerPressed",
+            "SystemControlBackgroundListMediumBrush",
+        ),
+        (
+            "ComboBoxFocusedDropDownBackgroundPointerOver",
+            "SystemControlPageBackgroundAltMediumBrush",
+        ),
+        (
+            "ComboBoxFocusedDropDownBackgroundPointerPressed",
+            "SystemControlBackgroundListMediumBrush",
+        ),
+        (
+            "ComboBoxEditableDropDownGlyphForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        ("ComboBoxItemPillFillBrush", "SystemControlHighlightListAccentLowBrush"),
+    ]);
     resources.add("ComboBoxDropdownBorderPadding", Thickness::uniform(0.0));
     Ok(())
 }

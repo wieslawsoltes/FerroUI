@@ -36,51 +36,69 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("InfoBadgeForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("InfoBadgeBackground", "AccentFillColorDefaultBrush");
-    resources.add("InfoBadgeMinHeight", 4.0);
-    resources.add("InfoBadgeMinWidth", 4.0);
-    resources.add("InfoBadgeMaxHeight", 16.0);
-    resources.add("InfoBadgeValueFontSize", 11.0);
-    resources.add("InfoBadgeIconHeight", 8.0);
-    resources.add("InfoBadgeIconWidth", 12.0);
-    resources.add("InfoBadgePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("IconInfoBadgeFontIconMargin", Thickness::new(4.0, 0.0, 4.0, 2.0));
-    resources.add("ValueInfoBadgeTextMargin", Thickness::new(4.0, 0.0, 4.0, 2.0));
-    resources.add("IconInfoBadgeIconMargin", Thickness::new(4.0, 4.0, 4.0, 4.0));
+    resources.aliases(&[
+        ("InfoBadgeForeground", "TextOnAccentFillColorPrimaryBrush"),
+        ("InfoBadgeBackground", "AccentFillColorDefaultBrush"),
+    ]);
+    resources.doubles(&[
+        ("InfoBadgeMinHeight", 4.0),
+        ("InfoBadgeMinWidth", 4.0),
+        ("InfoBadgeMaxHeight", 16.0),
+        ("InfoBadgeValueFontSize", 11.0),
+        ("InfoBadgeIconHeight", 8.0),
+        ("InfoBadgeIconWidth", 12.0),
+    ]);
+    resources.thicknesses(&[
+        ("InfoBadgePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("IconInfoBadgeFontIconMargin", Thickness::new(4.0, 0.0, 4.0, 2.0)),
+        ("ValueInfoBadgeTextMargin", Thickness::new(4.0, 0.0, 4.0, 2.0)),
+        ("IconInfoBadgeIconMargin", Thickness::new(4.0, 4.0, 4.0, 4.0)),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("InfoBadgeForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("InfoBadgeBackground", "AccentFillColorDefaultBrush");
-    resources.add("InfoBadgeMinHeight", 4.0);
-    resources.add("InfoBadgeMinWidth", 4.0);
-    resources.add("InfoBadgeMaxHeight", 16.0);
-    resources.add("InfoBadgeValueFontSize", 11.0);
-    resources.add("InfoBadgeIconHeight", 9.0);
-    resources.add("InfoBadgeIconWidth", 12.0);
-    resources.add("InfoBadgePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("IconInfoBadgeFontIconMargin", Thickness::new(4.0, 0.0, 4.0, 2.0));
-    resources.add("ValueInfoBadgeTextMargin", Thickness::new(4.0, 0.0, 4.0, 2.0));
-    resources.add("IconInfoBadgeIconMargin", Thickness::new(4.0, 4.0, 4.0, 4.0));
+    resources.aliases(&[
+        ("InfoBadgeForeground", "TextOnAccentFillColorPrimaryBrush"),
+        ("InfoBadgeBackground", "AccentFillColorDefaultBrush"),
+    ]);
+    resources.doubles(&[
+        ("InfoBadgeMinHeight", 4.0),
+        ("InfoBadgeMinWidth", 4.0),
+        ("InfoBadgeMaxHeight", 16.0),
+        ("InfoBadgeValueFontSize", 11.0),
+        ("InfoBadgeIconHeight", 9.0),
+        ("InfoBadgeIconWidth", 12.0),
+    ]);
+    resources.thicknesses(&[
+        ("InfoBadgePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("IconInfoBadgeFontIconMargin", Thickness::new(4.0, 0.0, 4.0, 2.0)),
+        ("ValueInfoBadgeTextMargin", Thickness::new(4.0, 0.0, 4.0, 2.0)),
+        ("IconInfoBadgeIconMargin", Thickness::new(4.0, 4.0, 4.0, 4.0)),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("InfoBadgeForeground", "SystemControlHighlightAltChromeWhiteBrush");
-    resources.alias("InfoBadgeBackground", "SystemControlHighlightAccentBrush");
-    resources.add("InfoBadgeMinHeight", 4.0);
-    resources.add("InfoBadgeMinWidth", 4.0);
-    resources.add("InfoBadgeMaxHeight", 16.0);
-    resources.add("InfoBadgeValueFontSize", 11.0);
-    resources.add("InfoBadgeIconHeight", 9.0);
-    resources.add("InfoBadgeIconWidth", 12.0);
-    resources.add("InfoBadgePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("IconInfoBadgeFontIconMargin", Thickness::new(4.0, 0.0, 4.0, 2.0));
-    resources.add("ValueInfoBadgeTextMargin", Thickness::new(4.0, 0.0, 4.0, 2.0));
-    resources.add("IconInfoBadgeIconMargin", Thickness::new(4.0, 4.0, 4.0, 4.0));
+    resources.aliases(&[
+        ("InfoBadgeForeground", "SystemControlHighlightAltChromeWhiteBrush"),
+        ("InfoBadgeBackground", "SystemControlHighlightAccentBrush"),
+    ]);
+    resources.doubles(&[
+        ("InfoBadgeMinHeight", 4.0),
+        ("InfoBadgeMinWidth", 4.0),
+        ("InfoBadgeMaxHeight", 16.0),
+        ("InfoBadgeValueFontSize", 11.0),
+        ("InfoBadgeIconHeight", 9.0),
+        ("InfoBadgeIconWidth", 12.0),
+    ]);
+    resources.thicknesses(&[
+        ("InfoBadgePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("IconInfoBadgeFontIconMargin", Thickness::new(4.0, 0.0, 4.0, 2.0)),
+        ("ValueInfoBadgeTextMargin", Thickness::new(4.0, 0.0, 4.0, 2.0)),
+        ("IconInfoBadgeIconMargin", Thickness::new(4.0, 4.0, 4.0, 4.0)),
+    ]);
     Ok(())
 }

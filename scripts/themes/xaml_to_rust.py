@@ -537,8 +537,7 @@ class Converter:
         owner, function = path.rsplit("::", 1)
         return f"{self.use(owner)}::{function}"
 
-    def color(self, text: str) -> str:
-        color = self.use("::ferroui_base::media::Color")
+    def color_argb(self, text: str) -> str | None:
         if text.startswith("#"):
             digits = text[1:]
             if len(digits) == 6:
@@ -547,7 +546,14 @@ class Converter:
                 digits = "FF" + "".join(c * 2 for c in digits)
             elif len(digits) == 4:
                 digits = "".join(c * 2 for c in digits)
-            return f"{color}::from_uint32(0x{digits.upper()})"
+            return f"0x{digits.upper()}"
+        return NAMED_COLORS.get(text.strip().lower())
+
+    def color(self, text: str) -> str:
+        argb = self.color_argb(text)
+        if argb is not None:
+            color = self.use("::ferroui_base::media::Color")
+            return f"{color}::from_uint32({argb})"
         return f"{self.use('::ferroui_base::media::Colors')}::{snake(text).upper()}"
 
     def enum_value(self, text: str, entry: dict) -> str:
@@ -823,13 +829,68 @@ class Converter:
 
     def dictionary_entries(self, node, body: Code, target: str, context: Context):
         """The entries of the dictionary element `node`, added through the `Resources` named
-        `target`."""
+        `target`. Contiguous same-kind entries without intervening comments are emitted as
+        compact static-slice calls (`aliases`, `color_brushes`, `colors`, `doubles`, etc.)."""
+        batch_kind: str | None = None
+        batch_rows: list[tuple[str, str, str | None]] = []
+
+        def flush():
+            nonlocal batch_kind, batch_rows
+            if not batch_rows:
+                return
+            kind = batch_kind
+            rows = batch_rows
+            batch_kind = None
+            batch_rows = []
+            if len(rows) == 1:
+                k, v, comment = rows[0]
+                if kind == "include":
+                    body.add(f"{target}.include({k})?; // {comment}")
+                elif kind in ("alias", "color_brush", "static_color_brush", "dynamic_color_brush", "text"):
+                    body.add(f"{target}.{kind}({k}, {v});")
+                elif kind == "color":
+                    color = self.use("::ferroui_base::media::Color")
+                    body.add(f"{target}.add({k}, {color}::from_uint32({v}));")
+                else:
+                    body.add(f"{target}.add({k}, {v});")
+                return
+            if kind == "include":
+                body.add(f"{target}.includes(&[")
+                for idx, _, comment in rows:
+                    body.add(f"{idx}, // {comment}")
+                body.add("])?;")
+                return
+            plural = {
+                "alias": "aliases",
+                "color_brush": "color_brushes",
+                "static_color_brush": "static_color_brushes",
+                "dynamic_color_brush": "dynamic_color_brushes",
+                "color": "colors",
+                "double": "doubles",
+                "thickness": "thicknesses",
+                "corner_radius": "corner_radii",
+                "text": "texts",
+            }[kind]
+            body.add(f"{target}.{plural}(&[")
+            for k, v, _ in rows:
+                body.add(f"({k}, {v}),")
+            body.add("]);")
+
+        def push(kind: str, k: str, v: str, comment: str | None = None):
+            nonlocal batch_kind
+            if batch_kind != kind:
+                flush()
+                batch_kind = kind
+            batch_rows.append((k, v, comment))
+
         for child in list(node):
             if is_comment(child):
+                flush()
                 body.extend(comment_lines(child))
                 continue
             uri, name = local(child.tag)
             if name == "ResourceDictionary.ThemeDictionaries":
+                flush()
                 for theme in list(child):
                     if is_comment(theme):
                         body.extend(comment_lines(theme))
@@ -855,26 +916,32 @@ class Converter:
                     body.add(f"{target}.theme({variant_expr}, {function})?;")
                 continue
             if name == "ResourceDictionary.MergedDictionaries":
+                flush()
                 for merged in list(child):
                     if is_comment(merged):
+                        flush()
                         body.extend(comment_lines(merged))
                         continue
-                    self.merged(merged, body, target)
+                    self.merged(merged, body, target, push, flush)
+                flush()
                 continue
             if name.startswith("Design."):
                 continue
             if "." in name:
+                flush()
                 raise Unsupported(f"the property element {name} of a dictionary")
             try:
-                self.resource(child, body, target, context)
+                self.resource(child, body, target, context, push, flush)
             except (Unsupported, IndexError, KeyError, TypeError, ValueError) as error:
+                flush()
                 if not isinstance(error, Unsupported):
                     import traceback
                     traceback.print_exc()
                 self.note(str(error))
                 body.add(f"// UNSUPPORTED: {error}")
+        flush()
 
-    def merged(self, node, body: Code, target: str):
+    def merged(self, node, body: Code, target: str, push, flush):
         uri, name = local(node.tag)
         if name == "MergeResourceInclude":
             source = node.attrib["Source"]
@@ -883,41 +950,50 @@ class Converter:
             if index is None:
                 raise Unsupported(f"the include {source}")
             feature = OPTIONAL_FEATURE_DOCS.get(document)
-            cfg = f'#[cfg(feature = "{feature}")]\n' if feature else ""
             if index == 0:
+                flush()
+                cfg = f'#[cfg(feature = "{feature}")]\n' if feature else ""
                 # A document of the ambient unit: always merged.
                 body.add(f"{cfg}crate::rust_theme::{module_of(document)}::merge(&{target})?;")
+            elif feature:
+                flush()
+                body.add(f'#[cfg(feature = "{feature}")]\n{target}.include({index})?; // {document}')
             else:
-                body.add(f"{cfg}{target}.include({index})?; // {document}")
+                push("include", str(index), "", document)
             return
+        flush()
         entry = self.type_of(node)
         body.add(f"{target}.merge({self.type_path(entry)}::new());")
 
-    def resource(self, node, body: Code, target: str, context: Context):
+    def resource(self, node, body: Code, target: str, context: Context, push, flush):
         uri, name = local(node.tag)
         key = key_of(node)
         text = (node.text or "").strip()
         if uri == NS_X:
             if name == "Double":
-                body.add(f"{target}.add({rust_str(key)}, {f64_lit(text)});")
+                push("double", rust_str(key), f64_lit(text))
                 return
             if name == "String":
-                body.add(f"{target}.text({rust_str(key)}, {rust_str(node.text or '')});")
+                push("text", rust_str(key), rust_str(node.text or ""))
                 return
             if name == "Boolean":
+                flush()
                 body.add(f"{target}.add({rust_str(key)}, {'true' if text.lower() == 'true' else 'false'});")
                 return
             if name == "Int32":
+                flush()
                 body.add(f"{target}.add({rust_str(key)}, {int(text)}_i32);")
                 return
             raise Unsupported(f"the resource x:{name}")
         if name == "StaticResource":
-            body.add(f"{target}.alias({rust_str(key)}, {rust_str(node.attrib['ResourceKey'])});")
+            push("alias", rust_str(key), rust_str(node.attrib["ResourceKey"]))
             return
         if name == "ControlTheme":
+            flush()
             self.control_theme(node, body, target)
             return
         if name == "ResourceInclude":
+            flush()
             source = node.attrib["Source"].lstrip("/")
             module = module_of(source)
             body.add(f"{target}.deferred({rust_str(key)}, |scope| Ok(value(crate::rust_theme::{module}::build(scope)?)));")
@@ -929,27 +1005,42 @@ class Converter:
             color = node.attrib["Color"]
             ext = parse_extension(color)
             if isinstance(ext, Ext) and ext.name == "StaticResource":
-                body.add(f"{target}.static_color_brush({rust_str(key)}, {rust_str(ext.positional[0])});")
+                push("static_color_brush", rust_str(key), rust_str(ext.positional[0]))
             elif isinstance(ext, Ext) and ext.name == "DynamicResource":
-                body.add(f"{target}.dynamic_color_brush({rust_str(key)}, {rust_str(ext.positional[0])});")
+                push("dynamic_color_brush", rust_str(key), rust_str(ext.positional[0]))
             else:
-                digits = self.color(color)
-                if "from_uint32(" in digits:
-                    body.add(f"{target}.color_brush({rust_str(key)}, {digits.split('from_uint32(')[1][:-1]});")
+                argb = self.color_argb(color)
+                if argb is not None:
+                    push("color_brush", rust_str(key), argb)
                 else:
+                    flush()
+                    digits = self.color(color)
                     body.add(f"{target}.deferred({rust_str(key)}, |_| Ok(value({self.use('::ferroui_base::media::SolidColorBrush')}::with_color({digits}))));")
             return
         if not node.attrib.keys() - {f"{{{NS_X}}}Key"} and len(node) == 0 and text and entry.get("kind") not in ("struct", "enum") and self.parses(entry):
+            flush()
             body.add(f"{target}.deferred({rust_str(key)}, |_| Ok(value({self.parsed(entry, text)})));")
             return
         if not node.attrib.keys() - {f"{{{NS_X}}}Key"} and len(node) == 0 and text and entry.get("kind") in ("struct", "enum"):
+            if entry["name"] == "Color":
+                argb = self.color_argb(text)
+                if argb is not None:
+                    push("color", rust_str(key), argb)
+                    return
             literal = self.literal(text, entry["rust_path"])
             if "?" in literal:
+                flush()
                 body.add(f"{target}.deferred({rust_str(key)}, |_| Ok(value({literal})));")
+            elif entry["name"] == "Thickness":
+                push("thickness", rust_str(key), literal)
+            elif entry["name"] == "CornerRadius":
+                push("corner_radius", rust_str(key), literal)
             else:
+                flush()
                 body.add(f"{target}.add({rust_str(key)}, {literal});")
             return
         # Any other object: made when it is first looked up.
+        flush()
         if name == "ControlTemplate":
             scoped = Context(None, maker="scope", scope="scope")
             template = self.template_value(node, scoped, None, key)
@@ -996,17 +1087,42 @@ class Converter:
         body.add(f"{target}.control_theme({key_expr}, {function});")
 
     def style_members(self, node, body: Code, style: str, context: Context, owner_fn: str):
+        pending_dynamics: list[tuple[str, str]] = []
+
+        def flush_dynamics():
+            if not pending_dynamics:
+                return
+            if len(pending_dynamics) == 1:
+                acc, key_str = pending_dynamics[0]
+                body.add(f"{style}.dynamic({acc}, {key_str});")
+            else:
+                items = ", ".join(f"({acc}.property(), {key_str})" for acc, key_str in pending_dynamics)
+                body.add(f"{style}.dynamics(&[{items}]);")
+            pending_dynamics.clear()
+
         for child in list(node):
             if is_comment(child):
+                flush_dynamics()
                 body.extend(comment_lines(child))
                 continue
             uri, name = local(child.tag)
             try:
                 if name == "Setter":
+                    value_text = child.attrib.get("Value")
+                    if value_text is not None:
+                        ext = parse_extension(value_text)
+                        if isinstance(ext, Ext) and ext.name == "DynamicResource":
+                            prop = self.property(context.target, child.attrib["Property"])
+                            if prop.kind != "plain":
+                                pending_dynamics.append((self.accessor(prop), rust_str(ext.positional[0])))
+                                continue
+                    flush_dynamics()
                     self.setter(child, body, style, context, owner_fn)
                 elif name == "Style":
+                    flush_dynamics()
                     self.nested_style(child, body, style, context, owner_fn)
                 elif name in ("Style.Animations", "ControlTheme.Animations"):
+                    flush_dynamics()
                     for animation in list(child):
                         if is_comment(animation):
                             body.extend(comment_lines(animation))
@@ -1014,23 +1130,61 @@ class Converter:
                         expr = self.object(animation, Context(context.target, template_parent=context.template_parent, property_owner=context.target), f"{style}.scope()")
                         body.add(f"{style}.animation({expr});")
                 elif name in ("ControlTheme.Resources", "Style.Resources"):
+                    flush_dynamics()
                     raise Unsupported("the resources of a style")
                 else:
+                    flush_dynamics()
                     raise Unsupported(f"the member {name} of a style")
             except Unsupported as error:
+                flush_dynamics()
                 self.note(str(error))
                 body.add(f"// UNSUPPORTED: {error}")
+        flush_dynamics()
 
     def nested_style(self, node, body: Code, style: str, context: Context, owner_fn: str):
         selector_text = node.attrib.get("Selector")
         selector, target = self.selector(selector_text, context.target)
+        placeholder = "__style_builder__"
         inner = Code()
         nested_context = Context(target or context.target, template_parent=context.template_parent)
-        self.style_members(node, inner, "style", nested_context, owner_fn)
-        body.add(f"{style}.style({selector}, |style| {{")
-        body.extend(inner.lines)
-        body.add("Ok(())")
-        body.add("})?;")
+        self.style_members(node, inner, placeholder, nested_context, owner_fn)
+        lines = inner.lines
+        if not lines:
+            body.add(f"{style}.nested({selector});")
+            return
+        if len(lines) == 1:
+            line = lines[0]
+            if line.startswith(f"{placeholder}.dynamics(") and line.endswith(");"):
+                entries = line[len(f"{placeholder}.dynamics("):-len(");")]
+                body.add(f"{style}.style_dynamics({selector}, {entries});")
+                return
+            if (
+                line.startswith(f"{placeholder}.dynamic(")
+                and line.endswith(");")
+                and "on_platform(" not in line
+                and "on_form_factor(" not in line
+            ):
+                inner_args = line[len(f"{placeholder}.dynamic("):-len(");")]
+                acc, key_str = inner_args.rsplit(", ", 1)
+                body.add(f"{style}.style_dynamics({selector}, &[({acc}.property(), {key_str})]);")
+                return
+        prefix = f"{placeholder}."
+        non_chain = (f"{placeholder}.nested(", f"{placeholder}.style_dynamics(", f"{placeholder}.style(")
+        chainable = all(
+            line.startswith(prefix)
+            and line.endswith(";")
+            and placeholder not in line[len(prefix):]
+            and not line.startswith(non_chain)
+            for line in lines
+        )
+        if chainable:
+            calls = "".join(line[len(placeholder):-1] for line in lines)
+            body.add(f"{style}.nested({selector}){calls};")
+            return
+        body.add("{")
+        body.add(f"let style = {style}.nested({selector});")
+        body.extend(line.replace(placeholder, "style") for line in lines)
+        body.add("}")
 
     def setter(self, node, body: Code, style: str, context: Context, owner_fn: str):
         prop = self.property(context.target, node.attrib["Property"])
@@ -1338,14 +1492,14 @@ class Converter:
             try:
                 if auri == NS_X:
                     if aname == "Name":
-                        calls.append(f".name({rust_str(text)})?")
+                        calls.append(f".name({rust_str(text)})")
                     elif aname in ("Key", "DataType"):
                         pass
                     else:
                         raise Unsupported(f"the directive x:{aname}")
                     continue
                 if aname == "Name":
-                    calls.append(f".name({rust_str(text)})?")
+                    calls.append(f".name({rust_str(text)})")
                     continue
                 if aname == "Classes":
                     for name in text.split():
@@ -1402,9 +1556,9 @@ class Converter:
             if ext.name == "DynamicResource":
                 return f".dynamic({accessor}, {rust_str(ext.positional[0])})"
             if ext.name == "StaticResource":
-                return f".static_resource({accessor}, {rust_str(ext.positional[0])})?"
+                return f".static_resource({accessor}, {rust_str(ext.positional[0])})"
             if ext.name == "x:Null":
-                return f".set_value({accessor}, None)?"
+                return f".set_value({accessor}, None)"
             if ext.name == "x:Static":
                 expr, static_type = self.static_member(ext.positional[0])
                 return f".set({accessor}, {self.optional(expr, prop, static_type)})"
@@ -1440,7 +1594,8 @@ class Converter:
         if all(isinstance(v, Ext) and v.name == "StaticResource" for v in all_vals):
             d = rust_str(default_val.positional[0])
             pairs = ", ".join(f"({key_fn(k)}, {rust_str(v.positional[0])})" for k, v in options)
-            return f".static_resource({accessor}, {helper}({d}, &[{pairs}]))?{terminator}"
+            q = "?" if terminator else ""
+            return f".static_resource({accessor}, {helper}({d}, &[{pairs}])){q}{terminator}"
         if all(isinstance(v, Ext) and v.name == "DynamicResource" for v in all_vals):
             d = rust_str(default_val.positional[0])
             pairs = ", ".join(f"({key_fn(k)}, {rust_str(v.positional[0])})" for k, v in options)
@@ -1553,11 +1708,11 @@ class Converter:
             if "Ref<" in inner and inner.startswith("::ferroui_base::type_system::Ref<"):
                 return f".child({accessor}, {element})"
             if inner.endswith("BoxedValue"):
-                return f".content({accessor}, {element})?"
+                return f".content({accessor}, {element})"
             return f".set({accessor}, {self.optional(element + '.end().into()', prop)})"
         value = self.plain_object(child, own)
         if inner.endswith("BoxedValue"):
-            return f".set_value({accessor}, value({value}))?"
+            return f".set_value({accessor}, value({value}))"
         return f".set({accessor}, {self.optional(value, prop)})"
 
     def owner_of(self, own: Context) -> dict | None:
@@ -1971,6 +2126,24 @@ RESERVED_NAMES = {"Template", "Element", "Resources", "Scope", "StyleBuilder", "
                   "ResourceKey", "Ref", "AnyProperty", "ThemeProperty", "PathExt", "SelectorExt", "Rc"}
 
 PRELUDE_NAMES = {"Selector", "ThemeVariant", "ResourceKey", "ObjectType", "Ref", "StaticType", "Upcast"}
+
+NAMED_COLORS = {
+    "transparent": "0x00FFFFFF",
+    "black": "0xFF000000",
+    "white": "0xFFFFFFFF",
+    "lightgray": "0xFFD3D3D3",
+    "red": "0xFFFF0000",
+    "green": "0xFF008000",
+    "blue": "0xFF0000FF",
+    "yellow": "0xFFFFFF00",
+    "gray": "0xFF808080",
+    "darkgray": "0xFFA9A9A9",
+    "silver": "0xFFC0C0C0",
+    "orange": "0xFFFFA500",
+    "purple": "0xFF800080",
+    "cyan": "0xFF00FFFF",
+    "magenta": "0xFFFF00FF",
+}
 
 
 def header_lines(header: str) -> list[str]:

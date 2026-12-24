@@ -51,11 +51,11 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `RefreshContainer` of `default_refresh_container_style`.
 fn default_refresh_container_style_template(t: &Template<RefreshContainer>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("Root")?
+        .name("Root")
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::content_template_property(),
@@ -94,7 +94,7 @@ fn default_refresh_container_style_template(t: &Template<RefreshContainer>) -> R
                     Some(literal(Brush::parse("Transparent"))?),
                 )
                 .control(),
-            t.make(Grid::new()).name("PART_RefreshVisualizerPresenter")?.control(),
+            t.make(Grid::new()).name("PART_RefreshVisualizerPresenter").control(),
         ])
         .control())
 }
@@ -102,14 +102,16 @@ fn default_refresh_container_style_template(t: &Template<RefreshContainer>) -> R
 /// `DefaultRefreshContainerStyle`: a control theme of `RefreshContainer`.
 fn default_refresh_container_style(theme: &StyleBuilder) -> Result {
     theme.target::<RefreshContainer>();
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "RefreshContainerForegroundBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "RefreshContainerBackgroundBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "RefreshContainerForegroundBrush",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "RefreshContainerBackgroundBrush",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.template(default_refresh_container_style_template);
     Ok(())

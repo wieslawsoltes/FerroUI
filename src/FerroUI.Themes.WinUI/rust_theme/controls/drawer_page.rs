@@ -196,7 +196,7 @@ fn navigation_view_title_header_content_control_text_style(theme: &StyleBuilder)
 /// The template of `Button` of `pane_toggle_button_style`.
 fn pane_toggle_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Layoutable::height_property(), Layoutable::min_height_property())
         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -221,8 +221,8 @@ fn pane_toggle_button_style_template(t: &Template<Button>) -> Result<Ref<Control
                         .child(
                             Decorator::child_property(),
                             t.make(Path::new())
-                                .name("Icon")?
-                                .static_resource(Path::data_property(), "GlyphGeometryE700")?
+                                .name("Icon")
+                                .static_resource(Path::data_property(), "GlyphGeometryE700")
                                 .set(Layoutable::width_property(), 16.0)
                                 .set(Layoutable::height_property(), 16.0)
                                 .set(Shape::stretch_property(), Stretch::Uniform)
@@ -235,7 +235,7 @@ fn pane_toggle_button_style_template(t: &Template<Button>) -> Result<Ref<Control
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::column_property(), 1)
                         .set(
                             ContentPresenter::vertical_content_alignment_property(),
@@ -280,120 +280,140 @@ fn pane_toggle_button_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "NavigationViewItemBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "NavigationViewItemForeground");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "NavigationViewToggleBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::padding_property(), "NavigationViewItemButtonMargin");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "NavigationViewItemBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "NavigationViewItemForeground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "NavigationViewToggleBorderThickness",
+        ),
+        (
+            TemplatedControl::padding_property().property(),
+            "NavigationViewItemButtonMargin",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(pane_toggle_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
                 "NavigationViewButtonBackgroundPointerOver",
+            )],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "NavigationViewButtonForegroundPointerOver",
+            )
+            .set(
+                ContentPresenter::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
             );
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewButtonForegroundPointerOver",
-                );
-                style.set(
-                    ContentPresenter::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("Icon"), |style| {
-            style.dynamic(Shape::fill_property(), "NavigationViewButtonForegroundPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Icon"),
+            &[(
+                Shape::fill_property().property(),
+                "NavigationViewButtonForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "NavigationViewButtonBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewButtonForegroundPressed",
-                );
-                style.set(
-                    ContentPresenter::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("Icon"), |style| {
-            style.dynamic(Shape::fill_property(), "NavigationViewButtonForegroundPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "NavigationViewButtonBackgroundPressed",
+            )],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "NavigationViewButtonForegroundPressed",
+            )
+            .set(
+                ContentPresenter::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Icon"),
+            &[(
+                Shape::fill_property().property(),
+                "NavigationViewButtonForegroundPressed",
+            )],
+        );
+    }
     // Disabled (the icon keeps its foreground, as in the source)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "NavigationViewButtonBackgroundDisabled");
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewButtonForegroundDisabled",
-                );
-                style.set(
-                    ContentPresenter::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "NavigationViewButtonBackgroundDisabled",
+            )],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "NavigationViewButtonForegroundDisabled",
+            )
+            .set(
+                ContentPresenter::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            );
+    }
     Ok(())
 }
 
 /// The template of `ToggleButton` of `drawer_page_pane_toggle_button`.
 fn drawer_page_pane_toggle_button_template(t: &Template<ToggleButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Layoutable::height_property(), Layoutable::min_height_property())
         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -413,8 +433,8 @@ fn drawer_page_pane_toggle_button_template(t: &Template<ToggleButton>) -> Result
                     Decorator::child_property(),
                     t.make(Panel::new()).children([
                         t.make(Path::new())
-                            .name("Icon")?
-                            .static_resource(Path::data_property(), "GlyphGeometryE700")?
+                            .name("Icon")
+                            .static_resource(Path::data_property(), "GlyphGeometryE700")
                             .set(Layoutable::width_property(), 16.0)
                             .set(Layoutable::height_property(), 16.0)
                             .set(Shape::stretch_property(), Stretch::Uniform)
@@ -433,7 +453,7 @@ fn drawer_page_pane_toggle_button_template(t: &Template<ToggleButton>) -> Result
                             )
                             .control(),
                         t.make(ContentPresenter::new())
-                            .name("PART_ContentPresenter")?
+                            .name("PART_ContentPresenter")
                             .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                             .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
@@ -470,7 +490,7 @@ fn drawer_page_pane_toggle_button(theme: &StyleBuilder) -> Result {
 /// The template of `ListBoxItem` of `drawer_page_navigation_view_item`.
 fn drawer_page_navigation_view_item_template(t: &Template<ListBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -480,23 +500,23 @@ fn drawer_page_navigation_view_item_template(t: &Template<ListBoxItem>) -> Resul
         .dynamic(Layoutable::margin_property(), "NavigationViewItemButtonMargin")
         .child(
             Decorator::child_property(),
-            t.make(Panel::new()).name("PresenterContentRootGrid")?.children([
+            t.make(Panel::new()).name("PresenterContentRootGrid").children([
                 t.make(Panel::new())
                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                     .children([t
                         .make(Rectangle::new())
-                        .name("SelectionIndicator")?
+                        .name("SelectionIndicator")
                         .dynamic(Layoutable::width_property(), "NavigationViewSelectionIndicatorWidth")
                         .dynamic(Layoutable::height_property(), "NavigationViewSelectionIndicatorHeight")
                         .dynamic(Shape::fill_property(), "NavigationViewSelectionIndicatorForeground")
                         .set(Visual::opacity_property(), 0.0)
-                        .static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")?
-                        .static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")?
+                        .static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")
+                        .static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")
                         .control()])
                     .control(),
                 t.make(Grid::new())
-                    .name("ContentGrid")?
+                    .name("ContentGrid")
                     .dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight")
                     .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 14.0, 0.0))
                     .set(
@@ -509,7 +529,7 @@ fn drawer_page_navigation_view_item_template(t: &Template<ListBoxItem>) -> Resul
                     })?
                     .children([t
                         .make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::column_property(), 1)
                         .dynamic(
                             Layoutable::margin_property(),
@@ -547,12 +567,20 @@ fn drawer_page_navigation_view_item_template(t: &Template<ListBoxItem>) -> Resul
 /// `DrawerPageNavigationViewItem`: a control theme of `ListBoxItem`.
 fn drawer_page_navigation_view_item(theme: &StyleBuilder) -> Result {
     theme.target::<ListBoxItem>();
-    theme.dynamic(TemplatedControl::foreground_property(), "NavigationViewItemForeground");
-    theme.dynamic(TemplatedControl::background_property(), "NavigationViewItemBackground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "NavigationViewItemBorderBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "NavigationViewItemForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "NavigationViewItemBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "NavigationViewItemBorderBrush",
+        ),
+    ]);
     theme.static_resource(
         TemplatedControl::border_thickness_property(),
         "NavigationViewItemBorderThickness",
@@ -578,135 +606,125 @@ fn drawer_page_navigation_view_item(theme: &StyleBuilder) -> Result {
     );
     theme.template(drawer_page_navigation_view_item_template);
     // PointerStates: PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "NavigationViewItemBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "NavigationViewItemBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "NavigationViewItemForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "NavigationViewItemBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "NavigationViewItemBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewItemForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "NavigationViewItemForegroundPressed",
+            )],
+        );
+    }
     // Selected, with the selection indicator NavigationView shows on its selected item
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "NavigationViewItemBackgroundSelected");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "NavigationViewItemBackgroundSelected",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewItemForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Rectangle>().name("SelectionIndicator"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "NavigationViewItemForegroundSelected",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Rectangle>().name("SelectionIndicator"))
+            .set(Visual::opacity_property(), 1.0);
+    }
     // PointerOverSelected
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
                 "NavigationViewItemBackgroundSelectedPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewItemForegroundSelectedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "NavigationViewItemForegroundSelectedPointerOver",
+            )],
+        );
+    }
     // PressedSelected
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
                 "NavigationViewItemBackgroundSelectedPressed",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewItemForegroundSelectedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "NavigationViewItemForegroundSelectedPressed",
+            )],
+        );
+    }
     // DisabledStates: Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("LayoutRoot"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-            Ok(())
-        },
-    )?;
+        &[(
+            Visual::opacity_property().property(),
+            "ListViewItemDisabledThemeOpacity",
+        )],
+    );
     Ok(())
 }
 
@@ -736,7 +754,7 @@ fn drawer_page_navigation_view_menu_template(t: &Template<ListBox>) -> Result<Re
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("PART_ScrollViewer")?
+                .name("PART_ScrollViewer")
                 .template_bind(
                     TemplatedControl::padding_property(),
                     TemplatedControl::padding_property(),
@@ -751,13 +769,11 @@ fn drawer_page_navigation_view_menu_template(t: &Template<ListBox>) -> Result<Re
                 )
                 .content(
                     ContentControl::content_property(),
-                    t.make(ItemsPresenter::new())
-                        .name("PART_ItemsPresenter")?
-                        .template_bind(
-                            ItemsPresenter::items_panel_property(),
-                            ItemsControl::items_panel_property(),
-                        ),
-                )?,
+                    t.make(ItemsPresenter::new()).name("PART_ItemsPresenter").template_bind(
+                        ItemsPresenter::items_panel_property(),
+                        ItemsControl::items_panel_property(),
+                    ),
+                ),
         )
         .control())
 }
@@ -784,11 +800,16 @@ fn drawer_page_navigation_view_menu(theme: &StyleBuilder) -> Result {
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Once,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.static_resource(
         ItemsControl::item_container_theme_property(),
         "DrawerPageNavigationViewItem",
@@ -804,7 +825,7 @@ fn drawer_page_navigation_view_menu(theme: &StyleBuilder) -> Result {
 /// The template of `DrawerPage` of `drawer_page_theme`.
 fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> {
     Ok(t.make(SplitView::new())
-        .name("PART_SplitView")?
+        .name("PART_SplitView")
         .template_bind(
             TemplatedControl::background_property(),
             TemplatedControl::background_property(),
@@ -840,7 +861,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
         .content(
             SplitView::pane_property(),
             t.make(DockPanel::new())
-                .name("PaneContentGrid")?
+                .name("PaneContentGrid")
                 .dynamic(Layoutable::margin_property(), "NavigationViewPaneContentGridMargin")
                 // The pane toggle button in the compact modes.
                 // PaneHeaderContentBorder
@@ -848,9 +869,9 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                 // The menu items area
                 .children([
                     t.make(ToggleButton::new())
-                        .name("PART_CompactPaneToggle")?
+                        .name("PART_CompactPaneToggle")
                         .set(DockPanel::dock_property(), Dock::Top)
-                        .static_resource(StyledElement::theme_property(), "DrawerPagePaneToggleButton")?
+                        .static_resource(StyledElement::theme_property(), "DrawerPagePaneToggleButton")
                         .dynamic(Layoutable::margin_property(), "NavigationViewButtonHolderGridMargin")
                         .bind(
                             ToggleButton::is_checked_property(),
@@ -877,7 +898,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_DrawerHeader")?
+                        .name("PART_DrawerHeader")
                         .set(DockPanel::dock_property(), Dock::Top)
                         .set(
                             ContentPresenter::horizontal_content_alignment_property(),
@@ -908,7 +929,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_DrawerFooter")?
+                        .name("PART_DrawerFooter")
                         .set(DockPanel::dock_property(), Dock::Bottom)
                         .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 4.0))
                         .set(
@@ -940,7 +961,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_DrawerPresenter")?
+                        .name("PART_DrawerPresenter")
                         .set(
                             ContentPresenter::horizontal_content_alignment_property(),
                             HorizontalAlignment::Stretch,
@@ -956,7 +977,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                         )
                         .control(),
                 ]),
-        )?
+        )
         .content(
             ContentControl::content_property(),
             t.make(Grid::new())
@@ -968,7 +989,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                 // ContentGrid
                 .children([
                     t.make(Border::new())
-                        .name("ContentGrid")?
+                        .name("ContentGrid")
                         .dynamic(Border::border_brush_property(), "NavigationViewContentGridBorderBrush")
                         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
                         .dynamic(
@@ -985,12 +1006,12 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                         .child(
                             Decorator::child_property(),
                             t.make(DockPanel::new())
-                                .name("PART_ContentDock")?
+                                .name("PART_ContentDock")
                                 // The header row: the pane toggle button and HeaderContent.
                                 // The same row at the bottom (the drawer at the bottom).
                                 .children([
                                     t.make(Border::new())
-                                        .name("PART_TopBar")?
+                                        .name("PART_TopBar")
                                         .set(DockPanel::dock_property(), Dock::Top)
                                         .dynamic(Decorator::padding_property(), "NavigationViewButtonHolderGridMargin")
                                         .child(
@@ -1002,11 +1023,11 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                                                 )
                                                 .children([
                                                     t.make(ToggleButton::new())
-                                                        .name("PART_PaneButton")?
+                                                        .name("PART_PaneButton")
                                                         .static_resource(
                                                             StyledElement::theme_property(),
                                                             "DrawerPagePaneToggleButton",
-                                                        )?
+                                                        )
                                                         .bind(
                                                             ToggleButton::is_checked_property(),
                                                             path()
@@ -1037,11 +1058,11 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                                                         )
                                                         .control(),
                                                     t.make(ContentControl::new())
-                                                        .name("PART_TitlePresenter")?
+                                                        .name("PART_TitlePresenter")
                                                         .static_resource(
                                                             StyledElement::theme_property(),
                                                             "NavigationViewTitleHeaderContentControlTextStyle",
-                                                        )?
+                                                        )
                                                         .template_bind(
                                                             ContentControl::content_property(),
                                                             Page::header_property(),
@@ -1074,7 +1095,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                                         )
                                         .control(),
                                     t.make(Border::new())
-                                        .name("PART_BottomBar")?
+                                        .name("PART_BottomBar")
                                         .set(DockPanel::dock_property(), Dock::Bottom)
                                         .dynamic(Decorator::padding_property(), "NavigationViewButtonHolderGridMargin")
                                         .set(Visual::is_visible_property(), false)
@@ -1087,11 +1108,11 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                                                 )
                                                 .children([
                                                     t.make(ToggleButton::new())
-                                                        .name("PART_BottomPaneButton")?
+                                                        .name("PART_BottomPaneButton")
                                                         .static_resource(
                                                             StyledElement::theme_property(),
                                                             "DrawerPagePaneToggleButton",
-                                                        )?
+                                                        )
                                                         .bind(
                                                             ToggleButton::is_checked_property(),
                                                             path()
@@ -1122,11 +1143,11 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                                                         )
                                                         .control(),
                                                     t.make(ContentControl::new())
-                                                        .name("PART_BottomTitlePresenter")?
+                                                        .name("PART_BottomTitlePresenter")
                                                         .static_resource(
                                                             StyledElement::theme_property(),
                                                             "NavigationViewTitleHeaderContentControlTextStyle",
-                                                        )?
+                                                        )
                                                         .template_bind(
                                                             ContentControl::content_property(),
                                                             Page::header_property(),
@@ -1159,7 +1180,7 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                                         )
                                         .control(),
                                     t.make(ContentPresenter::new())
-                                        .name("PART_ContentPresenter")?
+                                        .name("PART_ContentPresenter")
                                         .dynamic(Layoutable::margin_property(), "NavigationViewContentPresenterMargin")
                                         .template_bind(
                                             ContentPresenter::horizontal_content_alignment_property(),
@@ -1198,13 +1219,13 @@ fn drawer_page_theme_template(t: &Template<DrawerPage>) -> Result<Ref<Control>> 
                         )
                         .control(),
                     t.make(Border::new())
-                        .name("PART_Backdrop")?
+                        .name("PART_Backdrop")
                         .template_bind(Border::background_property(), DrawerPage::backdrop_brush_property())
                         .set(Visual::is_visible_property(), false)
                         .set(InputElement::is_hit_test_visible_property(), false)
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
@@ -1214,19 +1235,21 @@ fn drawer_page_theme(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
     theme.template(drawer_page_theme_template);
     // RootSplitView: PaneOverlaying (the default) and PaneNotOverlaying.
-    theme.style(nesting().template().of::<SplitView>().name("PART_SplitView"), |style| {
-        style.dynamic(
-            SplitView::pane_background_property(),
-            "NavigationViewDefaultPaneBackground",
-        );
-        style.dynamic(
-            TemplatedControl::border_brush_property(),
-            "NavigationViewItemSeparatorForeground",
-        );
-        Ok(())
-    })?;
-    theme.style(
-        Selectors::or([
+    theme.style_dynamics(
+        nesting().template().of::<SplitView>().name("PART_SplitView"),
+        &[
+            (
+                SplitView::pane_background_property().property(),
+                "NavigationViewDefaultPaneBackground",
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
+                "NavigationViewItemSeparatorForeground",
+            ),
+        ],
+    );
+    theme
+        .nested(Selectors::or([
             nesting()
                 .property_is(DrawerPage::is_open_property(), false)
                 .template()
@@ -1242,277 +1265,238 @@ fn drawer_page_theme(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<SplitView>()
                 .name("PART_SplitView"),
-        ]),
-        |style| {
-            style.dynamic(
-                SplitView::pane_background_property(),
-                "NavigationViewExpandedPaneBackground",
-            );
-            style.set(
-                TemplatedControl::border_brush_property(),
-                Some(literal(Brush::parse("Transparent"))?),
-            );
-            Ok(())
-        },
-    )?;
+        ]))
+        .dynamic(
+            SplitView::pane_background_property(),
+            "NavigationViewExpandedPaneBackground",
+        )
+        .set(
+            TemplatedControl::border_brush_property(),
+            Some(literal(Brush::parse("Transparent"))?),
+        );
     // ContentGrid in the Minimal display mode (Overlay) and the other placements.
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::Overlay)
             .template()
             .of::<Border>()
             .name("ContentGrid"),
-        |style| {
-            style.dynamic(
-                Border::border_thickness_property(),
+        &[
+            (
+                Border::border_thickness_property().property(),
                 "NavigationViewMinimalContentGridBorderThickness",
-            );
-            style.dynamic(
-                Border::corner_radius_property(),
+            ),
+            (
+                Border::corner_radius_property().property(),
                 "NavigationViewMinimalContentGridCornerRadius",
-            );
-            style.dynamic(Layoutable::margin_property(), "NavigationViewMinimalContentMargin");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":placement-right")
-            .template()
-            .of::<Border>()
-            .name("ContentGrid"),
-        |style| {
-            style.set(Border::border_thickness_property(), Thickness::new(0.0, 1.0, 1.0, 0.0));
-            style.set(Border::corner_radius_property(), CornerRadius::new(0.0, 8.0, 0.0, 0.0));
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+            (
+                Layoutable::margin_property().property(),
+                "NavigationViewMinimalContentMargin",
+            ),
+        ],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":placement-right")
+                .template()
+                .of::<Border>()
+                .name("ContentGrid"),
+        )
+        .set(Border::border_thickness_property(), Thickness::new(0.0, 1.0, 1.0, 0.0))
+        .set(Border::corner_radius_property(), CornerRadius::new(0.0, 8.0, 0.0, 0.0));
+    theme.style_dynamics(
         nesting()
             .class(":placement-top")
             .template()
             .of::<Border>()
             .name("ContentGrid"),
-        |style| {
-            style.dynamic(
-                Border::border_thickness_property(),
+        &[
+            (
+                Border::border_thickness_property().property(),
                 "TopNavigationViewContentGridBorderThickness",
-            );
-            style.dynamic(
-                Border::corner_radius_property(),
+            ),
+            (
+                Border::corner_radius_property().property(),
                 "TopNavigationViewContentGridCornerRadius",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":placement-bottom")
-            .template()
-            .of::<Border>()
-            .name("ContentGrid"),
-        |style| {
-            style.set(Border::border_thickness_property(), Thickness::new(0.0, 0.0, 0.0, 1.0));
-            style.dynamic(
-                Border::corner_radius_property(),
-                "TopNavigationViewContentGridCornerRadius",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":placement-bottom")
+                .template()
+                .of::<Border>()
+                .name("ContentGrid"),
+        )
+        .set(Border::border_thickness_property(), Thickness::new(0.0, 0.0, 0.0, 1.0))
+        .dynamic(
+            Border::corner_radius_property(),
+            "TopNavigationViewContentGridCornerRadius",
+        );
     // The pane toggle button at the right with the drawer at the right.
-    theme.style(
-        nesting()
-            .class(":placement-right")
-            .template()
-            .of::<ToggleButton>()
-            .name("PART_PaneButton"),
-        |style| {
-            style.set(DockPanel::dock_property(), Dock::Right);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":placement-right")
+                .template()
+                .of::<ToggleButton>()
+                .name("PART_PaneButton"),
+        )
+        .set(DockPanel::dock_property(), Dock::Right);
     // The drawer at the bottom: the bottom bar replaces the top bar.
-    theme.style(
-        nesting()
-            .class(":placement-bottom")
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":placement-bottom")
-            .template()
-            .of::<Border>()
-            .name("PART_BottomBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":placement-bottom")
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":placement-bottom")
+                .template()
+                .of::<Border>()
+                .name("PART_BottomBar"),
+        )
+        .set(Visual::is_visible_property(), true);
     // The drawer at the bottom in the compact modes: the compact strip has the toggle.
-    theme.style(
-        nesting()
-            .property_is(
-                DrawerPage::display_mode_property(),
-                SplitViewDisplayMode::CompactOverlay,
-            )
-            .class(":placement-bottom")
-            .template()
-            .of::<Border>()
-            .name("PART_BottomBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::CompactInline)
-            .class(":placement-bottom")
-            .template()
-            .of::<Border>()
-            .name("PART_BottomBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(
+                    DrawerPage::display_mode_property(),
+                    SplitViewDisplayMode::CompactOverlay,
+                )
+                .class(":placement-bottom")
+                .template()
+                .of::<Border>()
+                .name("PART_BottomBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::CompactInline)
+                .class(":placement-bottom")
+                .template()
+                .of::<Border>()
+                .name("PART_BottomBar"),
+        )
+        .set(Visual::is_visible_property(), false);
     // A horizontal pane (top or bottom): the compact toggle docks left so that the drawer fills
     // the rest.
-    theme.style(
-        nesting()
-            .class(":placement-bottom")
-            .template()
-            .of::<ToggleButton>()
-            .name("PART_CompactPaneToggle"),
-        |style| {
-            style.set(DockPanel::dock_property(), Dock::Left);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":placement-top")
-            .template()
-            .of::<ToggleButton>()
-            .name("PART_CompactPaneToggle"),
-        |style| {
-            style.set(DockPanel::dock_property(), Dock::Left);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":placement-bottom")
+                .template()
+                .of::<ToggleButton>()
+                .name("PART_CompactPaneToggle"),
+        )
+        .set(DockPanel::dock_property(), Dock::Left);
+    theme
+        .nested(
+            nesting()
+                .class(":placement-top")
+                .template()
+                .of::<ToggleButton>()
+                .name("PART_CompactPaneToggle"),
+        )
+        .set(DockPanel::dock_property(), Dock::Left);
     // The conditions of FerroUI's DrawerPage that hide the top bar.
-    theme.style(
-        nesting()
-            .property_is(DrawerPage::drawer_behavior_property(), DrawerBehavior::Locked)
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(DrawerPage::drawer_behavior_property(), DrawerBehavior::Disabled)
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":detail-is-navpage")
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(
-                DrawerPage::display_mode_property(),
-                SplitViewDisplayMode::CompactOverlay,
-            )
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(
-                DrawerPage::display_mode_property(),
-                SplitViewDisplayMode::CompactOverlay,
-            )
-            .template()
-            .of::<ToggleButton>()
-            .name("PART_CompactPaneToggle"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::CompactInline)
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::CompactInline)
-            .template()
-            .of::<ToggleButton>()
-            .name("PART_CompactPaneToggle"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .property_is(Page::is_in_navigation_page_property(), true)
-            .template()
-            .of::<Border>()
-            .name("PART_TopBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(DrawerPage::drawer_behavior_property(), DrawerBehavior::Locked)
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .property_is(DrawerPage::drawer_behavior_property(), DrawerBehavior::Disabled)
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":detail-is-navpage")
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .property_is(
+                    DrawerPage::display_mode_property(),
+                    SplitViewDisplayMode::CompactOverlay,
+                )
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .property_is(
+                    DrawerPage::display_mode_property(),
+                    SplitViewDisplayMode::CompactOverlay,
+                )
+                .template()
+                .of::<ToggleButton>()
+                .name("PART_CompactPaneToggle"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::CompactInline)
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .property_is(DrawerPage::display_mode_property(), SplitViewDisplayMode::CompactInline)
+                .template()
+                .of::<ToggleButton>()
+                .name("PART_CompactPaneToggle"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .property_is(Page::is_in_navigation_page_property(), true)
+                .template()
+                .of::<Border>()
+                .name("PART_TopBar"),
+        )
+        .set(Visual::is_visible_property(), false);
     // A NavigationPage in the content has its own drawer toggle.
-    theme.style(
-        nesting()
-            .class(":detail-is-navpage")
-            .template()
-            .of::<ToggleButton>()
-            .name("PART_CompactPaneToggle"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":detail-is-navpage")
+                .template()
+                .of::<ToggleButton>()
+                .name("PART_CompactPaneToggle"),
+        )
+        .set(Visual::is_visible_property(), false);
     Ok(())
 }

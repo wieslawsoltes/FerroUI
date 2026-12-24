@@ -87,7 +87,7 @@ fn button_reveal_style_focus_adorner(t: &Template<Control>) -> Result<Ref<Contro
 /// The template of `Button` of `button_reveal_style`.
 fn button_reveal_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -96,7 +96,7 @@ fn button_reveal_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::foreground_property(),
                     TemplatedControl::foreground_property(),
@@ -146,13 +146,21 @@ fn button_reveal_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "ButtonRevealBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ButtonRevealBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonRevealBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "ButtonRevealBackground",
+        ),
+        (TemplatedControl::foreground_property().property(), "ButtonForeground"),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ButtonRevealBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonRevealBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -161,85 +169,93 @@ fn button_reveal_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), button_reveal_style_focus_adorner)),
     );
     theme.template(button_reveal_style_template);
-    theme.style(
-        nesting()
-            .class(":pointerover")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::PointerOver);
-            style.dynamic(Border::background_property(), "ButtonRevealBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":pointerover")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::PointerOver)
+        .dynamic(Border::background_property(), "ButtonRevealBackgroundPointerOver");
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ButtonRevealBorderBrushPointerOver",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::Pressed);
-            style.dynamic(Border::background_property(), "ButtonRevealBackgroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPointerOver",
+            ),
+        ],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Border>().name("RootGrid"))
+        .set(RevealBrush::state_property(), RevealBrushState::Pressed)
+        .dynamic(Border::background_property(), "ButtonRevealBackgroundPressed");
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ButtonRevealBorderBrushPressed",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPressed",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "ButtonRevealBackgroundDisabled");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ButtonRevealBackgroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ButtonRevealBorderBrushDisabled",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundDisabled");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundDisabled",
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -266,7 +282,7 @@ fn repeat_button_reveal_style_focus_adorner(t: &Template<Control>) -> Result<Ref
 /// The template of `RepeatButton` of `repeat_button_reveal_style`.
 fn repeat_button_reveal_style_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -275,7 +291,7 @@ fn repeat_button_reveal_style_template(t: &Template<RepeatButton>) -> Result<Ref
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::foreground_property(),
                     TemplatedControl::foreground_property(),
@@ -325,16 +341,24 @@ fn repeat_button_reveal_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "RepeatButtonRevealBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "RepeatButtonForeground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "RepeatButtonRevealBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "RepeatButtonRevealBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "RepeatButtonRevealBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "RepeatButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "RepeatButtonRevealBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "RepeatButtonRevealBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -343,91 +367,93 @@ fn repeat_button_reveal_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), repeat_button_reveal_style_focus_adorner)),
     );
     theme.template(repeat_button_reveal_style_template);
-    theme.style(
-        nesting()
-            .class(":pointerover")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::PointerOver);
-            style.dynamic(Border::background_property(), "RepeatButtonRevealBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":pointerover")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::PointerOver)
+        .dynamic(Border::background_property(), "RepeatButtonRevealBackgroundPointerOver");
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "RepeatButtonRevealBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "RepeatButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::Pressed);
-            style.dynamic(Border::background_property(), "RepeatButtonRevealBackgroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Border>().name("RootGrid"))
+        .set(RevealBrush::state_property(), RevealBrushState::Pressed)
+        .dynamic(Border::background_property(), "RepeatButtonRevealBackgroundPressed");
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "RepeatButtonRevealBorderBrushPressed",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "RepeatButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "RepeatButtonForegroundPressed",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "RepeatButtonRevealBackgroundDisabled");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "RepeatButtonRevealBackgroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "RepeatButtonRevealBorderBrushDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "RepeatButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -454,7 +480,7 @@ fn toggle_button_reveal_style_focus_adorner(t: &Template<Control>) -> Result<Ref
 /// The template of `ToggleButton` of `toggle_button_reveal_style`.
 fn toggle_button_reveal_style_template(t: &Template<ToggleButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -463,7 +489,7 @@ fn toggle_button_reveal_style_template(t: &Template<ToggleButton>) -> Result<Ref
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::foreground_property(),
                     TemplatedControl::foreground_property(),
@@ -513,16 +539,24 @@ fn toggle_button_reveal_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "ToggleButtonRevealBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ToggleButtonForeground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "ToggleButtonRevealBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ToggleButtonRevealBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "ToggleButtonRevealBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "ToggleButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ToggleButtonRevealBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ToggleButtonRevealBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -531,352 +565,332 @@ fn toggle_button_reveal_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), toggle_button_reveal_style_focus_adorner)),
     );
     theme.template(toggle_button_reveal_style_template);
-    theme.style(
-        nesting()
-            .class(":pointerover")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::PointerOver);
-            style.dynamic(Border::background_property(), "ToggleButtonRevealBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":pointerover")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::PointerOver)
+        .dynamic(Border::background_property(), "ToggleButtonRevealBackgroundPointerOver");
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::Pressed);
-            style.dynamic(Border::background_property(), "ToggleButtonRevealBackgroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Border>().name("RootGrid"))
+        .set(RevealBrush::state_property(), RevealBrushState::Pressed)
+        .dynamic(Border::background_property(), "ToggleButtonRevealBackgroundPressed");
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushPressed",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "ToggleButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ToggleButtonForegroundPressed",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "ToggleButtonRevealBackgroundDisabled");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ToggleButtonRevealBackgroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting().class(":checked").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "ToggleButtonRevealBackgroundChecked");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ToggleButtonRevealBackgroundChecked",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushChecked",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "ToggleButtonForegroundChecked");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":checked")
-            .class(":pointerover")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::PointerOver);
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundCheckedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ToggleButtonForegroundChecked",
+            ),
+        ],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":checked")
+                .class(":pointerover")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::PointerOver)
+        .dynamic(
+            Border::background_property(),
+            "ToggleButtonRevealBackgroundCheckedPointerOver",
+        );
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushCheckedPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundCheckedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":checked")
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::Pressed);
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundCheckedPressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":checked")
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::Pressed)
+        .dynamic(
+            Border::background_property(),
+            "ToggleButtonRevealBackgroundCheckedPressed",
+        );
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushCheckedPressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundCheckedPressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("RootGrid"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundCheckedDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ToggleButtonRevealBackgroundCheckedDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushCheckedDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundCheckedDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":indeterminate")
             .template()
             .of::<Border>()
             .name("RootGrid"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundIndeterminate",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ToggleButtonRevealBackgroundIndeterminate",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":indeterminate")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushIndeterminate",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundIndeterminate",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":indeterminate")
-            .class(":pointerover")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::PointerOver);
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundIndeterminatePointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":indeterminate")
+                .class(":pointerover")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::PointerOver)
+        .dynamic(
+            Border::background_property(),
+            "ToggleButtonRevealBackgroundIndeterminatePointerOver",
+        );
+    theme.style_dynamics(
         nesting()
             .class(":indeterminate")
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundIndeterminatePointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":indeterminate")
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("RootGrid"),
-        |style| {
-            style.set(RevealBrush::state_property(), RevealBrushState::Pressed);
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundIndeterminatePressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":indeterminate")
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("RootGrid"),
+        )
+        .set(RevealBrush::state_property(), RevealBrushState::Pressed)
+        .dynamic(
+            Border::background_property(),
+            "ToggleButtonRevealBackgroundIndeterminatePressed",
+        );
+    theme.style_dynamics(
         nesting()
             .class(":indeterminate")
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushIndeterminatePressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundIndeterminatePressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":indeterminate")
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("RootGrid"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ToggleButtonRevealBackgroundIndeterminateDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ToggleButtonRevealBackgroundIndeterminateDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":indeterminate")
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ToggleButtonRevealBorderBrushIndeterminateDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "ToggleButtonForegroundIndeterminateDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }

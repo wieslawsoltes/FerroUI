@@ -23,10 +23,11 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("ProgressBarMinHeight", 3.0);
-    resources.add("ProgressBarTrackHeight", 1.0);
-    resources.add("ProgressBarCornerRadius", CornerRadius::uniform(1.5));
-    resources.add("ProgressBarTrackCornerRadius", CornerRadius::uniform(0.5));
+    resources.doubles(&[("ProgressBarMinHeight", 3.0), ("ProgressBarTrackHeight", 1.0)]);
+    resources.corner_radii(&[
+        ("ProgressBarCornerRadius", CornerRadius::uniform(1.5)),
+        ("ProgressBarTrackCornerRadius", CornerRadius::uniform(0.5)),
+    ]);
     Ok(())
 }
 
@@ -42,38 +43,50 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("ProgressBarBorderThemeThickness", Thickness::uniform(0.0));
-    resources.alias("ProgressBarForeground", "AccentFillColorDefaultBrush");
-    resources.alias("ProgressBarBackground", "ControlStrongStrokeColorDefault");
-    resources.alias("ProgressBarBorderBrush", "ControlStrokeColorDefaultBrush");
-    resources.alias("ProgressBarPausedForegroundColor", "SystemFillColorCaution");
-    resources.alias("ProgressBarErrorForegroundColor", "SystemFillColorCritical");
-    resources.static_color_brush("ProgressBarPausedForegroundBrush", "SystemFillColorCaution");
-    resources.static_color_brush("ProgressBarErrorForegroundBrush", "SystemFillColorCritical");
+    resources.aliases(&[
+        ("ProgressBarForeground", "AccentFillColorDefaultBrush"),
+        ("ProgressBarBackground", "ControlStrongStrokeColorDefault"),
+        ("ProgressBarBorderBrush", "ControlStrokeColorDefaultBrush"),
+        ("ProgressBarPausedForegroundColor", "SystemFillColorCaution"),
+        ("ProgressBarErrorForegroundColor", "SystemFillColorCritical"),
+    ]);
+    resources.static_color_brushes(&[
+        ("ProgressBarPausedForegroundBrush", "SystemFillColorCaution"),
+        ("ProgressBarErrorForegroundBrush", "SystemFillColorCritical"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("ProgressBarBorderThemeThickness", Thickness::uniform(0.0));
-    resources.alias("ProgressBarForeground", "AccentFillColorDefaultBrush");
-    resources.alias("ProgressBarBackground", "ControlStrongStrokeColorDefault");
-    resources.alias("ProgressBarBorderBrush", "ControlStrokeColorDefaultBrush");
-    resources.alias("ProgressBarPausedForegroundColor", "SystemFillColorCaution");
-    resources.alias("ProgressBarErrorForegroundColor", "SystemFillColorCritical");
-    resources.static_color_brush("ProgressBarPausedForegroundBrush", "SystemFillColorCaution");
-    resources.static_color_brush("ProgressBarErrorForegroundBrush", "SystemFillColorCritical");
+    resources.aliases(&[
+        ("ProgressBarForeground", "AccentFillColorDefaultBrush"),
+        ("ProgressBarBackground", "ControlStrongStrokeColorDefault"),
+        ("ProgressBarBorderBrush", "ControlStrokeColorDefaultBrush"),
+        ("ProgressBarPausedForegroundColor", "SystemFillColorCaution"),
+        ("ProgressBarErrorForegroundColor", "SystemFillColorCritical"),
+    ]);
+    resources.static_color_brushes(&[
+        ("ProgressBarPausedForegroundBrush", "SystemFillColorCaution"),
+        ("ProgressBarErrorForegroundBrush", "SystemFillColorCritical"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("ProgressBarBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ProgressBarForeground", "SystemColorHighlightColor");
-    resources.alias("ProgressBarBackground", "SystemColorWindowColor");
-    resources.alias("ProgressBarBorderBrush", "SystemColorWindowTextColor");
-    resources.alias("ProgressBarPausedForegroundColor", "SystemColorWindowTextColor");
-    resources.alias("ProgressBarErrorForegroundColor", "SystemColorHotlightColor");
-    resources.static_color_brush("ProgressBarPausedForegroundBrush", "SystemColorWindowTextColor");
-    resources.static_color_brush("ProgressBarErrorForegroundBrush", "SystemColorHotlightColor");
+    resources.aliases(&[
+        ("ProgressBarForeground", "SystemColorHighlightColor"),
+        ("ProgressBarBackground", "SystemColorWindowColor"),
+        ("ProgressBarBorderBrush", "SystemColorWindowTextColor"),
+        ("ProgressBarPausedForegroundColor", "SystemColorWindowTextColor"),
+        ("ProgressBarErrorForegroundColor", "SystemColorHotlightColor"),
+    ]);
+    resources.static_color_brushes(&[
+        ("ProgressBarPausedForegroundBrush", "SystemColorWindowTextColor"),
+        ("ProgressBarErrorForegroundBrush", "SystemColorHotlightColor"),
+    ]);
     Ok(())
 }

@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -40,109 +37,119 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("RepeatButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("RepeatButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("RepeatButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("RepeatButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("RepeatButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("RepeatButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("RepeatButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("RepeatButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("RepeatButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("RepeatButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("RepeatButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("RepeatButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("RepeatButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.color_brush("RepeatButtonBorderThemeBrush", 0xFFFFFFFF);
-    resources.deferred("RepeatButtonDisabledBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("RepeatButtonDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("RepeatButtonDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("RepeatButtonForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("RepeatButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("RepeatButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("RepeatButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("RepeatButtonPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("RepeatButtonBackground", "ControlFillColorDefaultBrush"),
+        ("RepeatButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("RepeatButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("RepeatButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("RepeatButtonForeground", "TextFillColorPrimaryBrush"),
+        ("RepeatButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("RepeatButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("RepeatButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("RepeatButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("RepeatButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("RepeatButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("RepeatButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("RepeatButtonBorderThemeBrush", 0xFFFFFFFF),
+        ("RepeatButtonDisabledBackgroundThemeBrush", 0x00FFFFFF),
+        ("RepeatButtonDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("RepeatButtonDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("RepeatButtonForegroundThemeBrush", 0xFFFFFFFF),
+        ("RepeatButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("RepeatButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("RepeatButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("RepeatButtonPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("RepeatButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("RepeatButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("RepeatButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("RepeatButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("RepeatButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("RepeatButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("RepeatButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("RepeatButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("RepeatButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("RepeatButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("RepeatButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("RepeatButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("RepeatButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.color_brush("RepeatButtonBorderThemeBrush", 0x33000000);
-    resources.color_brush("RepeatButtonDisabledBackgroundThemeBrush", 0x66CACACA);
-    resources.color_brush("RepeatButtonDisabledBorderThemeBrush", 0x1A000000);
-    resources.color_brush("RepeatButtonDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("RepeatButtonForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RepeatButtonPointerOverBackgroundThemeBrush", 0xD1CDCDCD);
-    resources.color_brush("RepeatButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RepeatButtonPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("RepeatButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("RepeatButtonBackground", "ControlFillColorDefaultBrush"),
+        ("RepeatButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("RepeatButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("RepeatButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("RepeatButtonForeground", "TextFillColorPrimaryBrush"),
+        ("RepeatButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("RepeatButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("RepeatButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("RepeatButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("RepeatButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("RepeatButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("RepeatButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("RepeatButtonBorderThemeBrush", 0x33000000),
+        ("RepeatButtonDisabledBackgroundThemeBrush", 0x66CACACA),
+        ("RepeatButtonDisabledBorderThemeBrush", 0x1A000000),
+        ("RepeatButtonDisabledForegroundThemeBrush", 0x66000000),
+        ("RepeatButtonForegroundThemeBrush", 0xFF000000),
+        ("RepeatButtonPointerOverBackgroundThemeBrush", 0xD1CDCDCD),
+        ("RepeatButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("RepeatButtonPressedBackgroundThemeBrush", 0xFF000000),
+        ("RepeatButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("RepeatButtonBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "RepeatButtonBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "RepeatButtonBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias("RepeatButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("RepeatButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "RepeatButtonForegroundPointerOver",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias("RepeatButtonForegroundPressed", "SystemControlHighlightBaseHighBrush");
-    resources.alias(
-        "RepeatButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("RepeatButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "RepeatButtonBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias(
-        "RepeatButtonBorderBrushPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "RepeatButtonBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
+    resources.aliases(&[
+        ("RepeatButtonBackground", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "RepeatButtonBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "RepeatButtonBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        ("RepeatButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("RepeatButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "RepeatButtonForegroundPointerOver",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        ("RepeatButtonForegroundPressed", "SystemControlHighlightBaseHighBrush"),
+        (
+            "RepeatButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("RepeatButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        (
+            "RepeatButtonBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        (
+            "RepeatButtonBorderBrushPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "RepeatButtonBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+    ]);
     resources.add("RepeatButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.dynamic_color_brush("RepeatButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("RepeatButtonDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("RepeatButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("RepeatButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("RepeatButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "RepeatButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "RepeatButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("RepeatButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("RepeatButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
+    resources.dynamic_color_brushes(&[
+        ("RepeatButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("RepeatButtonDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("RepeatButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("RepeatButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("RepeatButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "RepeatButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "RepeatButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("RepeatButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("RepeatButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
     Ok(())
 }

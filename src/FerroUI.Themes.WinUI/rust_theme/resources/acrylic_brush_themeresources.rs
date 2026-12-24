@@ -41,19 +41,21 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("SystemChromeMediumHighColor", Color::from_uint32(0xFF323232));
-    resources.add("SystemChromeAltMediumHighColor", Color::from_uint32(0xCC1F1F1F));
-    resources.add("SystemChromeAltHighColor", Color::from_uint32(0xFF1C1C1C));
+    resources.colors(&[
+        ("SystemChromeMediumHighColor", 0xFF323232),
+        ("SystemChromeAltMediumHighColor", 0xCC1F1F1F),
+        ("SystemChromeAltHighColor", 0xFF1C1C1C),
+    ]);
     resources.deferred("SystemControlAcrylicWindowBrush", |scope| {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -61,12 +63,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -152,12 +154,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -165,12 +167,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -178,12 +180,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -191,12 +193,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -204,12 +206,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -217,12 +219,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -230,12 +232,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -243,12 +245,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -256,12 +258,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -269,12 +271,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -282,12 +284,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -295,12 +297,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -308,12 +310,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -321,12 +323,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -334,12 +336,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -347,12 +349,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -360,12 +362,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -373,12 +375,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -386,12 +388,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -399,12 +401,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -412,9 +414,9 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
-                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")?
+                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")
                 .end(),
         ))
     });
@@ -422,9 +424,9 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
-                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")?
+                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")
                 .end(),
         ))
     });
@@ -432,12 +434,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -445,12 +447,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -458,12 +460,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -471,12 +473,12 @@ fn default_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -638,19 +640,21 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("SystemChromeMediumHighColor", Color::from_uint32(0xFFE6E6E6));
-    resources.add("SystemChromeAltMediumHighColor", Color::from_uint32(0xCCFFFFFF));
-    resources.add("SystemChromeAltHighColor", Color::from_uint32(0xFFFFFFFF));
+    resources.colors(&[
+        ("SystemChromeMediumHighColor", 0xFFE6E6E6),
+        ("SystemChromeAltMediumHighColor", 0xCCFFFFFF),
+        ("SystemChromeAltHighColor", 0xFFFFFFFF),
+    ]);
     resources.deferred("SystemControlAcrylicWindowBrush", |scope| {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -658,12 +662,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -749,12 +753,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -762,12 +766,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -775,12 +779,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -788,12 +792,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -801,12 +805,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -814,12 +818,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -827,12 +831,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -840,12 +844,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.7)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -853,12 +857,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -866,12 +870,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -879,12 +883,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -892,12 +896,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -905,12 +909,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -918,12 +922,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -931,12 +935,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -944,12 +948,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -957,12 +961,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -970,12 +974,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -983,12 +987,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -996,12 +1000,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1009,9 +1013,9 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
-                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")?
+                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")
                 .end(),
         ))
     });
@@ -1019,9 +1023,9 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
-                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")?
+                .static_resource(XamlCompositionBrushBase::fallback_color_property(), "SystemAltLowColor")
                 .end(),
         ))
     });
@@ -1029,12 +1033,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1042,12 +1046,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.6)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1055,12 +1059,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1068,12 +1072,12 @@ fn light_theme(resources: &Resources) -> Result {
         Ok(value(
             scope
                 .make(AcrylicBrush::new())
-                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")?
+                .static_resource(AcrylicBrush::tint_color_property(), "SystemChromeAltHighColor")
                 .set(AcrylicBrush::tint_opacity_property(), 0.8)
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1235,117 +1239,121 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("SystemChromeMediumHighColor", Color::from_uint32(0xFF323232));
-    resources.add("SystemChromeAltMediumHighColor", Color::from_uint32(0xCC1F1F1F));
-    resources.add("SystemChromeAltHighColor", Color::from_uint32(0xFF1F1F1F));
-    resources.dynamic_color_brush("SystemControlAcrylicWindowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlAcrylicElementBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlAccentAcrylicWindowAccentMediumHighBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlAccentAcrylicElementAccentMediumHighBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlAccentDark1AcrylicWindowAccentDark1Brush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlAccentDark1AcrylicElementAccentDark1Brush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlAccentDark2AcrylicWindowAccentDark2MediumHighBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlAccentDark2AcrylicElementAccentDark2MediumHighBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlAcrylicWindowMediumHighBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlAcrylicElementMediumHighBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlChromeMediumLowAcrylicWindowMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlChromeMediumLowAcrylicElementMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlBaseHighAcrylicWindowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlBaseHighAcrylicElementBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlBaseHighAcrylicWindowMediumHighBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBaseHighAcrylicElementMediumHighBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBaseHighAcrylicWindowMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBaseHighAcrylicElementMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlChromeLowAcrylicWindowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlChromeLowAcrylicElementBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlChromeMediumAcrylicWindowMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlChromeMediumAcrylicElementMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlChromeHighAcrylicWindowMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlChromeHighAcrylicElementMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlBaseLowAcrylicWindowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlBaseLowAcrylicElementBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlBaseMediumLowAcrylicWindowMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBaseMediumLowAcrylicElementMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlAltLowAcrylicWindowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlAltLowAcrylicElementBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlAltMediumLowAcrylicWindowMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlAltMediumLowAcrylicElementMediumBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlAltHighAcrylicWindowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlAltHighAcrylicElementBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlTransientBorderBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AcrylicBackgroundFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AcrylicInAppFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "AcrylicBackgroundFillColorDefaultInverseBrush",
-        "SystemColorWindowTextColor",
-    );
-    resources.dynamic_color_brush("AcrylicInAppFillColorDefaultInverseBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AcrylicBackgroundFillColorBaseBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AcrylicInAppFillColorBaseBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAcrylicBackgroundFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAcrylicInAppFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAcrylicBackgroundFillColorBaseBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAcrylicInAppFillColorBaseBrush", "SystemColorWindowColor");
+    resources.colors(&[
+        ("SystemChromeMediumHighColor", 0xFF323232),
+        ("SystemChromeAltMediumHighColor", 0xCC1F1F1F),
+        ("SystemChromeAltHighColor", 0xFF1F1F1F),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("SystemControlAcrylicWindowBrush", "SystemColorWindowColor"),
+        ("SystemControlAcrylicElementBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlAccentAcrylicWindowAccentMediumHighBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlAccentAcrylicElementAccentMediumHighBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlAccentDark1AcrylicWindowAccentDark1Brush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlAccentDark1AcrylicElementAccentDark1Brush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlAccentDark2AcrylicWindowAccentDark2MediumHighBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlAccentDark2AcrylicElementAccentDark2MediumHighBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlAcrylicWindowMediumHighBrush", "SystemColorWindowColor"),
+        ("SystemControlAcrylicElementMediumHighBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlChromeMediumLowAcrylicWindowMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlChromeMediumLowAcrylicElementMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlBaseHighAcrylicWindowBrush", "SystemColorWindowColor"),
+        ("SystemControlBaseHighAcrylicElementBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlBaseHighAcrylicWindowMediumHighBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlBaseHighAcrylicElementMediumHighBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlBaseHighAcrylicWindowMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlBaseHighAcrylicElementMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlChromeLowAcrylicWindowBrush", "SystemColorWindowColor"),
+        ("SystemControlChromeLowAcrylicElementBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlChromeMediumAcrylicWindowMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlChromeMediumAcrylicElementMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlChromeHighAcrylicWindowMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlChromeHighAcrylicElementMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlBaseLowAcrylicWindowBrush", "SystemColorWindowColor"),
+        ("SystemControlBaseLowAcrylicElementBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlBaseMediumLowAcrylicWindowMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlBaseMediumLowAcrylicElementMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlAltLowAcrylicWindowBrush", "SystemColorWindowColor"),
+        ("SystemControlAltLowAcrylicElementBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlAltMediumLowAcrylicWindowMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        (
+            "SystemControlAltMediumLowAcrylicElementMediumBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlAltHighAcrylicWindowBrush", "SystemColorWindowColor"),
+        ("SystemControlAltHighAcrylicElementBrush", "SystemColorWindowColor"),
+        ("SystemControlTransientBorderBrush", "SystemColorWindowTextColor"),
+        ("AcrylicBackgroundFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("AcrylicInAppFillColorDefaultBrush", "SystemColorWindowColor"),
+        (
+            "AcrylicBackgroundFillColorDefaultInverseBrush",
+            "SystemColorWindowTextColor",
+        ),
+        ("AcrylicInAppFillColorDefaultInverseBrush", "SystemColorWindowTextColor"),
+        ("AcrylicBackgroundFillColorBaseBrush", "SystemColorWindowColor"),
+        ("AcrylicInAppFillColorBaseBrush", "SystemColorWindowColor"),
+        ("AccentAcrylicBackgroundFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("AccentAcrylicInAppFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("AccentAcrylicBackgroundFillColorBaseBrush", "SystemColorWindowColor"),
+        ("AccentAcrylicInAppFillColorBaseBrush", "SystemColorWindowColor"),
+    ]);
     resources.color_brush("DesktopAcrylicTransparentBrush", 0x00000000);
     resources.deferred("AcrylicBackgroundFillColorDefaultBackdrop", |scope| {
         Ok(value(scope.make(DesktopAcrylicBackdrop::new()).end()))

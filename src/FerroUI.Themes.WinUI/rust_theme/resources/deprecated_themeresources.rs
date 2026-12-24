@@ -16,8 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::CornerRadius;
 use ferroui_base::Thickness;
 
@@ -28,21 +26,26 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("PaneToggleButtonSize", 40.0);
     resources.add("MenuFlyoutScrollerMargin", Thickness::new(0.0, 4.0, 0.0, 4.0));
-    resources.add("InfoBarActionButtonMinWidth", 96.0);
-    resources.add("InfoBarActionButtonMinHeight", 24.0);
+    resources.doubles(&[
+        ("InfoBarActionButtonMinWidth", 96.0),
+        ("InfoBarActionButtonMinHeight", 24.0),
+    ]);
     resources.add("InfoBarActionButtonPadding", Thickness::new(8.0, 0.0, 8.0, 1.0));
     resources.add("InfoBarActionButtonCornerRadius", CornerRadius::uniform(2.0));
-    resources.add("InfoBarHyperlinkButtonFontSize", 14.0);
-    resources.add("InfoBarHyperlinkButtonMinHeight", 24.0);
+    resources.doubles(&[
+        ("InfoBarHyperlinkButtonFontSize", 14.0),
+        ("InfoBarHyperlinkButtonMinHeight", 24.0),
+    ]);
     resources.add("InfoBarHyperlinkButtonPadding", Thickness::new(0.0, 0.0, 0.0, 1.0));
-    resources.add("ExpanderPopinVerticalOffset", 1.0);
-    resources.add("ExpanderChevronWidth", 1.0);
+    resources.doubles(&[("ExpanderPopinVerticalOffset", 1.0), ("ExpanderChevronWidth", 1.0)]);
     resources.text("ExpanderChevronGlyph", "");
-    resources.add(
-        "ExpanderDropdownDownBorderThickness",
-        Thickness::new(1.0, 0.0, 1.0, 1.0),
-    );
-    resources.add("ExpanderDropdownUpBorderThickness", Thickness::new(1.0, 1.0, 1.0, 0.0));
+    resources.thicknesses(&[
+        (
+            "ExpanderDropdownDownBorderThickness",
+            Thickness::new(1.0, 0.0, 1.0, 1.0),
+        ),
+        ("ExpanderDropdownUpBorderThickness", Thickness::new(1.0, 1.0, 1.0, 0.0)),
+    ]);
     Ok(())
 }
 
@@ -57,215 +60,257 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "TopNavigationViewItemRevealBackgroundFocused",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemRevealIconForegroundFocused",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemRevealContentForegroundFocused",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
+    resources.aliases(&[
+        (
+            "TopNavigationViewItemRevealBackgroundFocused",
+            "SystemControlHighlightAccentBrush",
+        ),
+        (
+            "TopNavigationViewItemRevealIconForegroundFocused",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "TopNavigationViewItemRevealContentForegroundFocused",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+    ]);
     resources.add("ToolTipBorderThemePadding", Thickness::new(8.0, 5.0, 8.0, 7.0));
-    resources.add("ProgressBarIndicatorPauseOpacity", 0.6);
-    resources.add("ProgressBarThemeMinHeight", 4.0);
-    resources.color_brush("ProgressBarBackgroundThemeBrush", 0x59FFFFFF);
-    resources.deferred("ProgressBarBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ProgressBarForegroundThemeBrush", 0xFF5B2EC5);
-    resources.color_brush("ProgressBarIndeterminateForegroundThemeBrush", 0xFF8A57FF);
+    resources.doubles(&[
+        ("ProgressBarIndicatorPauseOpacity", 0.6),
+        ("ProgressBarThemeMinHeight", 4.0),
+    ]);
+    resources.color_brushes(&[
+        ("ProgressBarBackgroundThemeBrush", 0x59FFFFFF),
+        ("ProgressBarBorderThemeBrush", 0x00FFFFFF),
+        ("ProgressBarForegroundThemeBrush", 0xFF5B2EC5),
+        ("ProgressBarIndeterminateForegroundThemeBrush", 0xFF8A57FF),
+    ]);
     resources.add("MenuFlyoutSeparatorThemeHeight", 1.0);
-    resources.add("MenuFlyoutItemCheckGlyphMargin", Thickness::new(12.0, 11.0, 0.0, 13.0));
-    resources.add("FlyoutBorderThemePadding", Thickness::uniform(0.0));
-    resources.add("ContentDialogButtonMinWidth", 130.0);
-    resources.add("ContentDialogButtonMaxWidth", 202.0);
-    resources.add("ContentDialogButtonMinHeight", 32.0);
-    resources.add("ContentDialogButtonHeight", 32.0);
-    resources.add("ContentDialogTitleMaxHeight", 56.0);
-    resources.add("ContentDialogButton1HostMargin", Thickness::new(0.0, 0.0, 4.0, 0.0));
-    resources.add("ContentDialogButton2HostMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("ContentDialogContentMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "ContentDialogContentScrollViewerMargin",
-        Thickness::new(0.0, 0.0, 0.0, 0.0),
-    );
+    resources.thicknesses(&[
+        ("MenuFlyoutItemCheckGlyphMargin", Thickness::new(12.0, 11.0, 0.0, 13.0)),
+        ("FlyoutBorderThemePadding", Thickness::uniform(0.0)),
+    ]);
+    resources.doubles(&[
+        ("ContentDialogButtonMinWidth", 130.0),
+        ("ContentDialogButtonMaxWidth", 202.0),
+        ("ContentDialogButtonMinHeight", 32.0),
+        ("ContentDialogButtonHeight", 32.0),
+        ("ContentDialogTitleMaxHeight", 56.0),
+    ]);
+    resources.thicknesses(&[
+        ("ContentDialogButton1HostMargin", Thickness::new(0.0, 0.0, 4.0, 0.0)),
+        ("ContentDialogButton2HostMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("ContentDialogContentMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        (
+            "ContentDialogContentScrollViewerMargin",
+            Thickness::new(0.0, 0.0, 0.0, 0.0),
+        ),
+    ]);
     resources.alias(
         "ContentDialogLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.deferred("ContentDialogBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::LIGHT_GRAY)))
-    });
+    resources.color_brush("ContentDialogBackgroundThemeBrush", 0xFFD3D3D3);
     resources.dynamic_color_brush("ContentDialogBorderThemeBrush", "SystemAccentColor");
-    resources.deferred("ContentDialogContentForegroundBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.color_brush("ContentDialogDimmingThemeBrush", 0x99FFFFFF);
+    resources.color_brushes(&[
+        ("ContentDialogContentForegroundBrush", 0xFF000000),
+        ("ContentDialogDimmingThemeBrush", 0x99FFFFFF),
+    ]);
     resources.add("ContentDialogCommandSpaceMargin", Thickness::new(0.0, 24.0, 0.0, 0.0));
-    resources.add("CheckBoxBorderThemeThickness", 1.0);
-    resources.add("CheckBoxCheckedStrokeThickness", 0.0);
+    resources.doubles(&[
+        ("CheckBoxBorderThemeThickness", 1.0),
+        ("CheckBoxCheckedStrokeThickness", 0.0),
+    ]);
     resources.add("SystemControlErrorBackgroundColor", Color::from_uint32(0x33FFFFFF));
-    resources.alias("ExpanderBackground", "CardBackgroundFillColorDefaultBrush");
-    resources.alias("ExpanderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderBorderBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderBorderPointerOverBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderBorderPressedBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderDropDownBackground", "CardBackgroundFillColorSecondaryBrush");
-    resources.alias("ExpanderDropDownBorderBrush", "ExpanderBorderBrush");
-    resources.alias("ExpanderDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("ExpanderDisabledBorderBrush", "ExpanderBorderBrush");
+    resources.aliases(&[
+        ("ExpanderBackground", "CardBackgroundFillColorDefaultBrush"),
+        ("ExpanderForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ExpanderForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("ExpanderBorderBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderBorderPointerOverBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderBorderPressedBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderDropDownBackground", "CardBackgroundFillColorSecondaryBrush"),
+        ("ExpanderDropDownBorderBrush", "ExpanderBorderBrush"),
+        ("ExpanderDisabledForeground", "TextFillColorDisabledBrush"),
+        ("ExpanderDisabledBorderBrush", "ExpanderBorderBrush"),
+    ]);
     resources.add("ExpanderBorderThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "TopNavigationViewItemRevealBackgroundFocused",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemRevealIconForegroundFocused",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemRevealContentForegroundFocused",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
+    resources.aliases(&[
+        (
+            "TopNavigationViewItemRevealBackgroundFocused",
+            "SystemControlHighlightAccentBrush",
+        ),
+        (
+            "TopNavigationViewItemRevealIconForegroundFocused",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "TopNavigationViewItemRevealContentForegroundFocused",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+    ]);
     resources.add("ToolTipBorderThemePadding", Thickness::new(8.0, 5.0, 8.0, 7.0));
-    resources.add("ProgressBarIndicatorPauseOpacity", 0.6);
-    resources.add("ProgressBarThemeMinHeight", 4.0);
-    resources.dynamic_color_brush("ProgressBarBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ProgressBarBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ProgressBarForegroundThemeBrush", "SystemColorHighlightColor");
+    resources.doubles(&[
+        ("ProgressBarIndicatorPauseOpacity", 0.6),
+        ("ProgressBarThemeMinHeight", 4.0),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ProgressBarBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ProgressBarBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ProgressBarForegroundThemeBrush", "SystemColorHighlightColor"),
+    ]);
     resources.color_brush("ProgressBarIndeterminateForegroundThemeBrush", 0xFF4617B4);
     resources.add("MenuFlyoutSeparatorThemeHeight", 1.0);
-    resources.add("MenuFlyoutItemCheckGlyphMargin", Thickness::new(12.0, 11.0, 0.0, 13.0));
-    resources.add("FlyoutBorderThemePadding", Thickness::uniform(0.0));
-    resources.add("ContentDialogButtonMinWidth", 130.0);
-    resources.add("ContentDialogButtonMaxWidth", 202.0);
-    resources.add("ContentDialogButtonMinHeight", 32.0);
-    resources.add("ContentDialogButtonHeight", 32.0);
-    resources.add("ContentDialogTitleMaxHeight", 56.0);
-    resources.add("ContentDialogButton1HostMargin", Thickness::new(0.0, 0.0, 4.0, 0.0));
-    resources.add("ContentDialogButton2HostMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("ContentDialogContentMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "ContentDialogContentScrollViewerMargin",
-        Thickness::new(0.0, 0.0, 0.0, 0.0),
-    );
+    resources.thicknesses(&[
+        ("MenuFlyoutItemCheckGlyphMargin", Thickness::new(12.0, 11.0, 0.0, 13.0)),
+        ("FlyoutBorderThemePadding", Thickness::uniform(0.0)),
+    ]);
+    resources.doubles(&[
+        ("ContentDialogButtonMinWidth", 130.0),
+        ("ContentDialogButtonMaxWidth", 202.0),
+        ("ContentDialogButtonMinHeight", 32.0),
+        ("ContentDialogButtonHeight", 32.0),
+        ("ContentDialogTitleMaxHeight", 56.0),
+    ]);
+    resources.thicknesses(&[
+        ("ContentDialogButton1HostMargin", Thickness::new(0.0, 0.0, 4.0, 0.0)),
+        ("ContentDialogButton2HostMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("ContentDialogContentMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        (
+            "ContentDialogContentScrollViewerMargin",
+            Thickness::new(0.0, 0.0, 0.0, 0.0),
+        ),
+    ]);
     resources.alias(
         "ContentDialogLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.deferred("ContentDialogBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::LIGHT_GRAY)))
-    });
+    resources.color_brush("ContentDialogBackgroundThemeBrush", 0xFFD3D3D3);
     resources.dynamic_color_brush("ContentDialogBorderThemeBrush", "SystemAccentColor");
-    resources.deferred("ContentDialogContentForegroundBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.color_brush("ContentDialogDimmingThemeBrush", 0x99FFFFFF);
+    resources.color_brushes(&[
+        ("ContentDialogContentForegroundBrush", 0xFF000000),
+        ("ContentDialogDimmingThemeBrush", 0x99FFFFFF),
+    ]);
     resources.add("ContentDialogCommandSpaceMargin", Thickness::new(0.0, 24.0, 0.0, 0.0));
-    resources.add("CheckBoxBorderThemeThickness", 1.0);
-    resources.add("CheckBoxCheckedStrokeThickness", 0.0);
+    resources.doubles(&[
+        ("CheckBoxBorderThemeThickness", 1.0),
+        ("CheckBoxCheckedStrokeThickness", 0.0),
+    ]);
     resources.add("SystemControlErrorBackgroundColor", Color::from_uint32(0x29C50500));
-    resources.alias("ExpanderBackground", "CardBackgroundFillColorDefaultBrush");
-    resources.alias("ExpanderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderBorderBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderBorderPointerOverBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderBorderPressedBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderDropDownBackground", "CardBackgroundFillColorSecondaryBrush");
-    resources.alias("ExpanderDropDownBorderBrush", "ExpanderBorderBrush");
-    resources.alias("ExpanderDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("ExpanderDisabledBorderBrush", "ExpanderBorderBrush");
+    resources.aliases(&[
+        ("ExpanderBackground", "CardBackgroundFillColorDefaultBrush"),
+        ("ExpanderForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ExpanderForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("ExpanderBorderBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderBorderPointerOverBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderBorderPressedBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderDropDownBackground", "CardBackgroundFillColorSecondaryBrush"),
+        ("ExpanderDropDownBorderBrush", "ExpanderBorderBrush"),
+        ("ExpanderDisabledForeground", "TextFillColorDisabledBrush"),
+        ("ExpanderDisabledBorderBrush", "ExpanderBorderBrush"),
+    ]);
     resources.add("ExpanderBorderThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.dynamic_color_brush("SystemColorWindowTextColorBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemColorWindowColorBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemColorButtonFaceColorBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemColorButtonTextColorBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemColorHighlightColorBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemColorHighlightTextColorBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("SystemColorHotlightColorBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("SystemColorGrayTextColorBrush", "SystemColorGrayTextColor");
-    resources.alias(
-        "TopNavigationViewItemRevealBackgroundFocused",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemRevealIconForegroundFocused",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemRevealContentForegroundFocused",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
+    resources.dynamic_color_brushes(&[
+        ("SystemColorWindowTextColorBrush", "SystemColorWindowTextColor"),
+        ("SystemColorWindowColorBrush", "SystemColorWindowColor"),
+        ("SystemColorButtonFaceColorBrush", "SystemColorButtonFaceColor"),
+        ("SystemColorButtonTextColorBrush", "SystemColorButtonTextColor"),
+        ("SystemColorHighlightColorBrush", "SystemColorHighlightColor"),
+        ("SystemColorHighlightTextColorBrush", "SystemColorHighlightTextColor"),
+        ("SystemColorHotlightColorBrush", "SystemColorHotlightColor"),
+        ("SystemColorGrayTextColorBrush", "SystemColorGrayTextColor"),
+    ]);
+    resources.aliases(&[
+        (
+            "TopNavigationViewItemRevealBackgroundFocused",
+            "SystemControlHighlightAccentBrush",
+        ),
+        (
+            "TopNavigationViewItemRevealIconForegroundFocused",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "TopNavigationViewItemRevealContentForegroundFocused",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+    ]);
     resources.add("ToolTipBorderThemePadding", Thickness::new(8.0, 5.0, 8.0, 7.0));
-    resources.add("ProgressBarIndicatorPauseOpacity", 1.0);
-    resources.add("ProgressBarThemeMinHeight", 4.0);
-    resources.color_brush("ProgressBarBackgroundThemeBrush", 0x30000000);
-    resources.deferred("ProgressBarBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ProgressBarForegroundThemeBrush", 0xFF4617B4);
+    resources.doubles(&[
+        ("ProgressBarIndicatorPauseOpacity", 1.0),
+        ("ProgressBarThemeMinHeight", 4.0),
+    ]);
+    resources.color_brushes(&[
+        ("ProgressBarBackgroundThemeBrush", 0x30000000),
+        ("ProgressBarBorderThemeBrush", 0x00FFFFFF),
+        ("ProgressBarForegroundThemeBrush", 0xFF4617B4),
+    ]);
     resources.dynamic_color_brush(
         "ProgressBarIndeterminateForegroundThemeBrush",
         "SystemColorHighlightColor",
     );
     resources.add("MenuFlyoutSeparatorThemeHeight", 1.0);
-    resources.add("MenuFlyoutItemCheckGlyphMargin", Thickness::new(12.0, 11.0, 0.0, 13.0));
-    resources.add("FlyoutBorderThemePadding", Thickness::uniform(0.0));
-    resources.add("ContentDialogButtonMinWidth", 130.0);
-    resources.add("ContentDialogButtonMaxWidth", 202.0);
-    resources.add("ContentDialogButtonMinHeight", 32.0);
-    resources.add("ContentDialogButtonHeight", 32.0);
-    resources.add("ContentDialogTitleMaxHeight", 56.0);
-    resources.add("ContentDialogButton1HostMargin", Thickness::new(0.0, 0.0, 4.0, 0.0));
-    resources.add("ContentDialogButton2HostMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("ContentDialogContentMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "ContentDialogContentScrollViewerMargin",
-        Thickness::new(0.0, 0.0, 0.0, 0.0),
-    );
+    resources.thicknesses(&[
+        ("MenuFlyoutItemCheckGlyphMargin", Thickness::new(12.0, 11.0, 0.0, 13.0)),
+        ("FlyoutBorderThemePadding", Thickness::uniform(0.0)),
+    ]);
+    resources.doubles(&[
+        ("ContentDialogButtonMinWidth", 130.0),
+        ("ContentDialogButtonMaxWidth", 202.0),
+        ("ContentDialogButtonMinHeight", 32.0),
+        ("ContentDialogButtonHeight", 32.0),
+        ("ContentDialogTitleMaxHeight", 56.0),
+    ]);
+    resources.thicknesses(&[
+        ("ContentDialogButton1HostMargin", Thickness::new(0.0, 0.0, 4.0, 0.0)),
+        ("ContentDialogButton2HostMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("ContentDialogContentMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        (
+            "ContentDialogContentScrollViewerMargin",
+            Thickness::new(0.0, 0.0, 0.0, 0.0),
+        ),
+    ]);
     resources.alias(
         "ContentDialogLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.dynamic_color_brush("ContentDialogBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ContentDialogBorderThemeBrush", "SystemAccentColor");
-    resources.deferred("ContentDialogContentForegroundBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
+    resources.dynamic_color_brushes(&[
+        ("ContentDialogBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ContentDialogBorderThemeBrush", "SystemAccentColor"),
+    ]);
+    resources.color_brush("ContentDialogContentForegroundBrush", 0xFF000000);
     resources.dynamic_color_brush("ContentDialogDimmingThemeBrush", "SystemColorHighlightColor");
     resources.add("ContentDialogCommandSpaceMargin", Thickness::new(0.0, 24.0, 0.0, 0.0));
-    resources.add("CheckBoxBorderThemeThickness", 1.0);
-    resources.add("CheckBoxCheckedStrokeThickness", 1.0);
+    resources.doubles(&[
+        ("CheckBoxBorderThemeThickness", 1.0),
+        ("CheckBoxCheckedStrokeThickness", 1.0),
+    ]);
     resources.dynamic_color_brush("SystemControlTransientBackgroundBrush", "SystemColorWindowColor");
     resources.add("SystemControlErrorBackgroundColor", Color::from_uint32(0x29C50500));
-    resources.alias("ExpanderBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("ExpanderForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("ExpanderForegroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias("ExpanderBorderPointerOverBrush", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderBorderPressedBrush", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderDropDownBackground", "SystemColorWindowColorBrush");
-    resources.alias("ExpanderDropDownBorderBrush", "SystemColorWindowTextColorBrush");
-    resources.alias("ExpanderDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("ExpanderDisabledBorderBrush", "TextFillColorDisabledBrush");
+    resources.aliases(&[
+        ("ExpanderBackground", "SystemColorButtonFaceColorBrush"),
+        ("ExpanderForeground", "SystemColorButtonTextColorBrush"),
+        ("ExpanderForegroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("ExpanderForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("ExpanderBorderBrush", "SystemColorButtonTextColorBrush"),
+        ("ExpanderBorderPointerOverBrush", "SystemColorHighlightColorBrush"),
+        ("ExpanderBorderPressedBrush", "SystemColorHighlightColorBrush"),
+        ("ExpanderDropDownBackground", "SystemColorWindowColorBrush"),
+        ("ExpanderDropDownBorderBrush", "SystemColorWindowTextColorBrush"),
+        ("ExpanderDisabledForeground", "TextFillColorDisabledBrush"),
+        ("ExpanderDisabledBorderBrush", "TextFillColorDisabledBrush"),
+    ]);
     resources.add("ExpanderBorderThickness", Thickness::uniform(2.0));
     Ok(())
 }

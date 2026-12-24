@@ -23,8 +23,10 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("MenuBarHeight", 40.0);
-    resources.add("MenuBarItemButtonPadding", Thickness::new(10.0, 4.0, 10.0, 4.0));
-    resources.add("MenuBarItemMargin", Thickness::new(4.0, 4.0, 4.0, 4.0));
+    resources.thicknesses(&[
+        ("MenuBarItemButtonPadding", Thickness::new(10.0, 4.0, 10.0, 4.0)),
+        ("MenuBarItemMargin", Thickness::new(4.0, 4.0, 4.0, 4.0)),
+    ]);
     Ok(())
 }
 
@@ -39,63 +41,75 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("MenuBarBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuBarItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("MenuBarItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuBarItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("MenuBarItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("MenuBarItemBackgroundSelected", "SubtleFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("MenuBarBackground", "SubtleFillColorTransparentBrush"),
+        ("MenuBarItemForeground", "TextFillColorPrimaryBrush"),
+        ("MenuBarItemBackground", "SubtleFillColorTransparentBrush"),
+        ("MenuBarItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("MenuBarItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("MenuBarItemBackgroundSelected", "SubtleFillColorTertiaryBrush"),
+    ]);
     resources.add("MenuBarItemBorderThickness", Thickness::uniform(0.0));
-    resources.alias("MenuBarItemBorderBrush", "ControlAltFillColorTertiaryBrush");
-    resources.alias("MenuBarItemBorderBrushPointerOver", "ControlStrokeColorDefaultBrush");
-    resources.alias("MenuBarItemBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("MenuBarItemBorderBrushSelected", "ControlStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("MenuBarItemBorderBrush", "ControlAltFillColorTertiaryBrush"),
+        ("MenuBarItemBorderBrushPointerOver", "ControlStrokeColorDefaultBrush"),
+        ("MenuBarItemBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("MenuBarItemBorderBrushSelected", "ControlStrokeColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("MenuBarBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuBarItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("MenuBarItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuBarItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("MenuBarItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("MenuBarItemBackgroundSelected", "SubtleFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("MenuBarBackground", "SubtleFillColorTransparentBrush"),
+        ("MenuBarItemForeground", "TextFillColorPrimaryBrush"),
+        ("MenuBarItemBackground", "SubtleFillColorTransparentBrush"),
+        ("MenuBarItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("MenuBarItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("MenuBarItemBackgroundSelected", "SubtleFillColorTertiaryBrush"),
+    ]);
     resources.add("MenuBarItemBorderThickness", Thickness::uniform(0.0));
-    resources.alias("MenuBarItemBorderBrush", "ControlAltFillColorTertiaryBrush");
-    resources.alias("MenuBarItemBorderBrushPointerOver", "ControlStrokeColorDefaultBrush");
-    resources.alias("MenuBarItemBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("MenuBarItemBorderBrushSelected", "ControlStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("MenuBarItemBorderBrush", "ControlAltFillColorTertiaryBrush"),
+        ("MenuBarItemBorderBrushPointerOver", "ControlStrokeColorDefaultBrush"),
+        ("MenuBarItemBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("MenuBarItemBorderBrushSelected", "ControlStrokeColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("MenuBarBackground", "SystemControlTransparentBrush");
-    resources.alias("MenuBarItemForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("MenuBarItemBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "MenuBarItemBackgroundPointerOver",
-        "SystemControlBackgroundListLowBrush",
-    );
-    resources.alias("MenuBarItemBackgroundPressed", "SystemControlBackgroundListMediumBrush");
-    resources.alias(
-        "MenuBarItemBackgroundSelected",
-        "SystemControlBackgroundListMediumBrush",
-    );
+    resources.aliases(&[
+        ("MenuBarBackground", "SystemControlTransparentBrush"),
+        ("MenuBarItemForeground", "SystemColorButtonTextColorBrush"),
+        ("MenuBarItemBackground", "SystemControlTransparentBrush"),
+        (
+            "MenuBarItemBackgroundPointerOver",
+            "SystemControlBackgroundListLowBrush",
+        ),
+        ("MenuBarItemBackgroundPressed", "SystemControlBackgroundListMediumBrush"),
+        (
+            "MenuBarItemBackgroundSelected",
+            "SystemControlBackgroundListMediumBrush",
+        ),
+    ]);
     resources.add("MenuBarItemBorderThickness", Thickness::uniform(2.0));
-    resources.alias("MenuBarItemBorderBrush", "SystemControlForegroundBaseMediumLowBrush");
-    resources.alias(
-        "MenuBarItemBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "MenuBarItemBorderBrushPressed",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias(
-        "MenuBarItemBorderBrushSelected",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("MenuBarItemBorderBrush", "SystemControlForegroundBaseMediumLowBrush"),
+        (
+            "MenuBarItemBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "MenuBarItemBorderBrushPressed",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        (
+            "MenuBarItemBorderBrushSelected",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+    ]);
     Ok(())
 }

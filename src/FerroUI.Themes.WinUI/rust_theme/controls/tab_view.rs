@@ -141,7 +141,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ScrollViewer` of `tab_view_scroll_viewer_style`.
 fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -161,21 +161,21 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                 })?
                 .children([
                     t.make(Border::new())
-                        .name("LeftBottomBorderLine")?
+                        .name("LeftBottomBorderLine")
                         .set(Layoutable::min_width_property(), 2.0)
                         .dynamic(Border::background_property(), "TabViewBorderBrush")
                         .set(Layoutable::height_property(), 1.0)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                         .control(),
                     t.make(Border::new())
-                        .name("RightBottomBorderLine")?
+                        .name("RightBottomBorderLine")
                         .set(Grid::column_property(), 2)
                         .dynamic(Border::background_property(), "TabViewBorderBrush")
                         .set(Layoutable::height_property(), 1.0)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                         .control(),
                     t.make(Border::new())
-                        .name("ScrollDecreaseButtonContainer")?
+                        .name("ScrollDecreaseButtonContainer")
                         .dynamic(
                             Decorator::padding_property(),
                             "TabViewItemLeftScrollButtonContainerPadding",
@@ -218,8 +218,8 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                         .child(
                             Decorator::child_property(),
                             t.make(RepeatButton::new())
-                                .name("ScrollDecreaseButton")?
-                                .static_resource(StyledElement::theme_property(), "TabViewScrollButtonStyle")?
+                                .name("ScrollDecreaseButton")
+                                .static_resource(StyledElement::theme_property(), "TabViewScrollButtonStyle")
                                 .set(
                                     AutomationProperties::accessibility_view_property(),
                                     AccessibilityView::Raw,
@@ -230,7 +230,7 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryEDD9")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryEDD9")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -242,12 +242,12 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                                         .static_resource(
                                             Layoutable::height_property(),
                                             "TabViewItemScrollButonFontSize",
-                                        )?,
-                                )?,
+                                        ),
+                                ),
                         )
                         .control(),
                     t.make(ScrollContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::column_property(), 1)
                         .set(ContentPresenter::padding_property(), Thickness::new(1.0, 0.0, 0.0, 0.0))
                         .template_bind(
@@ -299,7 +299,7 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                         })?
                         .control(),
                     t.make(Border::new())
-                        .name("ScrollIncreaseButtonContainer")?
+                        .name("ScrollIncreaseButtonContainer")
                         .set(Grid::column_property(), 2)
                         .dynamic(
                             Decorator::padding_property(),
@@ -343,8 +343,8 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                         .child(
                             Decorator::child_property(),
                             t.make(RepeatButton::new())
-                                .name("ScrollIncreaseButton")?
-                                .static_resource(StyledElement::theme_property(), "TabViewScrollButtonStyle")?
+                                .name("ScrollIncreaseButton")
+                                .static_resource(StyledElement::theme_property(), "TabViewScrollButtonStyle")
                                 .set(
                                     AutomationProperties::accessibility_view_property(),
                                     AccessibilityView::Raw,
@@ -355,7 +355,7 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryEDDA")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryEDDA")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -367,8 +367,8 @@ fn tab_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<R
                                         .static_resource(
                                             Layoutable::height_property(),
                                             "TabViewItemScrollButonFontSize",
-                                        )?,
-                                )?,
+                                        ),
+                                ),
                         )
                         .control(),
                 ]),
@@ -392,7 +392,7 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
         })?
         .children([
             t.make(Grid::new())
-                .name("TabContainerGrid")?
+                .name("TabContainerGrid")
                 .template_bind(Panel::background_property(), TemplatedControl::background_property())
                 .with(|e| {
                     let items = Grid::column_definitions(e);
@@ -425,13 +425,13 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                 })?
                 .children([
                     t.make(Border::new())
-                        .name("LeftBottomBorderLine")?
+                        .name("LeftBottomBorderLine")
                         .dynamic(Border::background_property(), "TabViewBorderBrush")
                         .set(Layoutable::height_property(), 1.0)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                         .control(),
                     t.make(Border::new())
-                        .name("RightBottomBorderLine")?
+                        .name("RightBottomBorderLine")
                         .set(Grid::column_property(), 2)
                         .set(Grid::column_span_property(), 2)
                         .dynamic(Border::background_property(), "TabViewBorderBrush")
@@ -439,7 +439,7 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("LeftContentPresenter")?
+                        .name("LeftContentPresenter")
                         .set(Grid::column_property(), 0)
                         .template_bind(
                             ContentPresenter::content_property(),
@@ -451,7 +451,7 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(TabViewListView::new())
-                        .name("TabListView")?
+                        .name("TabListView")
                         .set(Grid::column_property(), 1)
                         .set(
                             Layoutable::horizontal_alignment_property(),
@@ -473,8 +473,8 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                         .child(
                             Decorator::child_property(),
                             t.make(Button::new())
-                                .name("AddButton")?
-                                .static_resource(StyledElement::theme_property(), "TabViewButtonStyle")?
+                                .name("AddButton")
+                                .static_resource(StyledElement::theme_property(), "TabViewButtonStyle")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .template_bind(Button::command_property(), TabView::add_tab_button_command_property())
@@ -486,7 +486,7 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE710")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE710")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -496,11 +496,11 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .dynamic(Layoutable::height_property(), "TabViewItemAddButtonFontSize"),
-                                )?,
+                                ),
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("RightContentPresenter")?
+                        .name("RightContentPresenter")
                         .set(Grid::column_property(), 3)
                         .set(
                             Layoutable::horizontal_alignment_property(),
@@ -518,7 +518,7 @@ fn tab_view_theme_template(t: &Template<TabView>) -> Result<Ref<Control>> {
                 ])
                 .control(),
             t.make(ContentPresenter::new())
-                .name("TabContentPresenter")?
+                .name("TabContentPresenter")
                 .set(Grid::row_property(), 1)
                 .template_bind(
                     ContentPresenter::border_brush_property(),
@@ -546,28 +546,24 @@ fn tab_view_theme(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::background_property(), "TabViewBackground");
     theme.template(tab_view_theme_template);
     // SingleBottomBorderLine
-    theme.style(
-        nesting()
-            .class(":single-bottom-border-line")
-            .template()
-            .of::<Border>()
-            .name("LeftBottomBorderLine"),
-        |style| {
-            style.set(Grid::column_span_property(), 4);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":single-bottom-border-line")
-            .template()
-            .of::<Border>()
-            .name("RightBottomBorderLine"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":single-bottom-border-line")
+                .template()
+                .of::<Border>()
+                .name("LeftBottomBorderLine"),
+        )
+        .set(Grid::column_span_property(), 4);
+    theme
+        .nested(
+            nesting()
+                .class(":single-bottom-border-line")
+                .template()
+                .of::<Border>()
+                .name("RightBottomBorderLine"),
+        )
+        .set(Visual::is_visible_property(), false);
     Ok(())
 }
 
@@ -598,8 +594,8 @@ fn tab_view_list_view_theme_template(t: &Template<TabViewListView>) -> Result<Re
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("ScrollViewer")?
-                .static_resource(StyledElement::theme_property(), "TabViewScrollViewerStyle")?
+                .name("ScrollViewer")
+                .static_resource(StyledElement::theme_property(), "TabViewScrollViewerStyle")
                 .set(
                     AutomationProperties::accessibility_view_property(),
                     AccessibilityView::Raw,
@@ -624,16 +620,16 @@ fn tab_view_list_view_theme_template(t: &Template<TabViewListView>) -> Result<Re
                 .content(
                     ContentControl::content_property(),
                     t.make(StackPanel::new())
-                        .name("TabsItemsPresenter")?
+                        .name("TabsItemsPresenter")
                         .set(StackPanel::orientation_property(), Orientation::Horizontal)
                         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                         .children([
                             t.make(Panel::new())
-                                .name("TabsItemsPresenterHeader")?
+                                .name("TabsItemsPresenterHeader")
                                 .set(Layoutable::width_property(), 4.0)
                                 .children([t
                                     .make(Border::new())
-                                    .name("LeftBottomBorderLine")?
+                                    .name("LeftBottomBorderLine")
                                     .dynamic(Border::background_property(), "TabViewBorderBrush")
                                     .set(Layoutable::width_property(), 4.0)
                                     .set(Layoutable::height_property(), 1.0)
@@ -642,18 +638,18 @@ fn tab_view_list_view_theme_template(t: &Template<TabViewListView>) -> Result<Re
                                     .control()])
                                 .control(),
                             t.make(ItemsPresenter::new())
-                                .name("PART_ItemsPresenter")?
+                                .name("PART_ItemsPresenter")
                                 .template_bind(
                                     ItemsPresenter::items_panel_property(),
                                     ItemsControl::items_panel_property(),
                                 )
                                 .control(),
                             t.make(Panel::new())
-                                .name("TabsItemsPresenterFooter")?
+                                .name("TabsItemsPresenterFooter")
                                 .set(Layoutable::width_property(), 4.0)
                                 .children([t
                                     .make(Border::new())
-                                    .name("RightBottomBorderLine")?
+                                    .name("RightBottomBorderLine")
                                     .dynamic(Border::background_property(), "TabViewBorderBrush")
                                     .set(Layoutable::width_property(), 4.0)
                                     .set(Layoutable::height_property(), 1.0)
@@ -662,7 +658,7 @@ fn tab_view_list_view_theme_template(t: &Template<TabViewListView>) -> Result<Re
                                     .control()])
                                 .control(),
                         ]),
-                )?,
+                ),
         )
         .control())
 }
@@ -693,42 +689,38 @@ fn tab_view_list_view_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(tab_view_list_view_theme_template);
     // LeftBottomBorderLineShort, RightBottomBorderLineShort
-    theme.style(
-        nesting()
-            .class(":left-bottom-border-line-short")
-            .template()
-            .of::<Border>()
-            .name("LeftBottomBorderLine"),
-        |style| {
-            style.set(Layoutable::width_property(), 2.0);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":right-bottom-border-line-short")
-            .template()
-            .of::<Border>()
-            .name("RightBottomBorderLine"),
-        |style| {
-            style.set(Layoutable::width_property(), 2.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":left-bottom-border-line-short")
+                .template()
+                .of::<Border>()
+                .name("LeftBottomBorderLine"),
+        )
+        .set(Layoutable::width_property(), 2.0);
+    theme
+        .nested(
+            nesting()
+                .class(":right-bottom-border-line-short")
+                .template()
+                .of::<Border>()
+                .name("RightBottomBorderLine"),
+        )
+        .set(Layoutable::width_property(), 2.0);
     Ok(())
 }
 
 /// The template of `TabViewItem` of `tab_view_item_theme`.
 fn tab_view_item_theme_template(t: &Template<TabViewItem>) -> Result<Ref<Control>> {
-    Ok(t.make(Border::new()).name("LayoutRoot")?.template_bind(Decorator::padding_property(), TemplatedControl::padding_property()).set(Layoutable::use_layout_rounding_property(), false).child(Decorator::child_property(), t.make(Grid::new()).with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*,Auto"))?); Ok(()) })?
+    Ok(t.make(Border::new()).name("LayoutRoot").template_bind(Decorator::padding_property(), TemplatedControl::padding_property()).set(Layoutable::use_layout_rounding_property(), false).child(Decorator::child_property(), t.make(Grid::new()).with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*,Auto"))?); Ok(()) })?
 // This Path wrapped in a Canvas to prevent an infinite loop in calculating its width.
 
 // CloseIconStates: CloseButtonVisible (TabViewItemHeaderPaddingWithCloseButton).
-.children([t.make(Border::new()).name("BottomBorderLine")?.set(Grid::column_span_property(), 3).dynamic(Border::background_property(), "TabViewBorderBrush").set(Layoutable::height_property(), 1.0).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom).control(), t.make(Path::new()).name("LeftRadiusRenderArc")?.set(Visual::is_visible_property(), false).dynamic(Shape::fill_property(), "TabViewBorderBrush").set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom).set(Layoutable::margin_property(), Thickness::new(-4.0, 0.0, 0.0, 0.0)).set(Layoutable::height_property(), 4.0).set(Layoutable::width_property(), 4.0).set(Path::data_property(), Some(literal(Geometry::parse("M4 0C4 1.19469 3.47624 2.26706 2.64582 3H0C1.65685 3 3 1.65685 3 0H4Z"))?)).control(), t.make(Path::new()).name("RightRadiusRenderArc")?.set(Grid::column_property(), 2).set(Visual::is_visible_property(), false).dynamic(Shape::fill_property(), "TabViewBorderBrush").set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom).set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, -4.0, 0.0)).set(Layoutable::height_property(), 4.0).set(Layoutable::width_property(), 4.0).set(Path::data_property(), Some(literal(Geometry::parse("M0 0C0 1.19469 0.523755 2.26706 1.35418 3H4C2.34315 3 1 1.65685 1 0H0Z"))?)).control(), t.make(Canvas::new()).set(Grid::column_span_property(), 3).children([t.make(Path::new()).name("SelectedBackgroundPath")?.dynamic(Shape::fill_property(), "TabViewItemHeaderBackgroundSelected").set(Layoutable::margin_property(), Thickness::symmetric(-4.0, 0.0)).set(Visual::is_visible_property(), false).bind(Path::data_property(), path().templated_parent().prop(TabViewItem::tab_view_template_settings_property()).prop(TabViewItemTemplateSettings::tab_geometry_property()).binding()).control()]).control(), t.make(Border::new()).name("TabSeparator")?.set(Grid::column_property(), 1).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right).set(Layoutable::width_property(), 1.0).dynamic(Border::background_property(), "TabViewItemSeparator").dynamic(Layoutable::margin_property(), "TabViewItemSeparatorMargin").control(), t.make(Border::new()).name("TabContainer")?.set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge).set(Grid::column_property(), 1).template_bind(Border::background_property(), TemplatedControl::background_property()).template_bind(Border::border_brush_property(), TemplatedControl::border_brush_property()).template_bind(Border::border_thickness_property(), TemplatedControl::border_thickness_property()).static_resource(Decorator::padding_property(), "TabViewItemHeaderPaddingWithCloseButton")?.template_bind_with(Border::corner_radius_property(), Some(TemplatedControl::corner_radius_property().property()), Some(t.scope().converter("TopCornerRadiusFilterConverter")?), None, None).child(Decorator::child_property(), t.make(Grid::new()).with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*,Auto"))?); Ok(()) })?
+.children([t.make(Border::new()).name("BottomBorderLine").set(Grid::column_span_property(), 3).dynamic(Border::background_property(), "TabViewBorderBrush").set(Layoutable::height_property(), 1.0).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom).control(), t.make(Path::new()).name("LeftRadiusRenderArc").set(Visual::is_visible_property(), false).dynamic(Shape::fill_property(), "TabViewBorderBrush").set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom).set(Layoutable::margin_property(), Thickness::new(-4.0, 0.0, 0.0, 0.0)).set(Layoutable::height_property(), 4.0).set(Layoutable::width_property(), 4.0).set(Path::data_property(), Some(literal(Geometry::parse("M4 0C4 1.19469 3.47624 2.26706 2.64582 3H0C1.65685 3 3 1.65685 3 0H4Z"))?)).control(), t.make(Path::new()).name("RightRadiusRenderArc").set(Grid::column_property(), 2).set(Visual::is_visible_property(), false).dynamic(Shape::fill_property(), "TabViewBorderBrush").set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom).set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, -4.0, 0.0)).set(Layoutable::height_property(), 4.0).set(Layoutable::width_property(), 4.0).set(Path::data_property(), Some(literal(Geometry::parse("M0 0C0 1.19469 0.523755 2.26706 1.35418 3H4C2.34315 3 1 1.65685 1 0H0Z"))?)).control(), t.make(Canvas::new()).set(Grid::column_span_property(), 3).children([t.make(Path::new()).name("SelectedBackgroundPath").dynamic(Shape::fill_property(), "TabViewItemHeaderBackgroundSelected").set(Layoutable::margin_property(), Thickness::symmetric(-4.0, 0.0)).set(Visual::is_visible_property(), false).bind(Path::data_property(), path().templated_parent().prop(TabViewItem::tab_view_template_settings_property()).prop(TabViewItemTemplateSettings::tab_geometry_property()).binding()).control()]).control(), t.make(Border::new()).name("TabSeparator").set(Grid::column_property(), 1).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right).set(Layoutable::width_property(), 1.0).dynamic(Border::background_property(), "TabViewItemSeparator").dynamic(Layoutable::margin_property(), "TabViewItemSeparatorMargin").control(), t.make(Border::new()).name("TabContainer").set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge).set(Grid::column_property(), 1).template_bind(Border::background_property(), TemplatedControl::background_property()).template_bind(Border::border_brush_property(), TemplatedControl::border_brush_property()).template_bind(Border::border_thickness_property(), TemplatedControl::border_thickness_property()).static_resource(Decorator::padding_property(), "TabViewItemHeaderPaddingWithCloseButton").template_bind_with(Border::corner_radius_property(), Some(TemplatedControl::corner_radius_property().property()), Some(t.scope().converter("TopCornerRadiusFilterConverter")?), None, None).child(Decorator::child_property(), t.make(Grid::new()).with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*,Auto"))?); Ok(()) })?
 // The tab sets the content of this presenter to its Header in code.
-.children([t.make(Border::new()).name("IconColumn")?.child(Decorator::child_property(), t.make(Viewbox::new()).name("IconBox")?.dynamic(Layoutable::max_width_property(), "TabViewItemHeaderIconSize").dynamic(Layoutable::max_height_property(), "TabViewItemHeaderIconSize").dynamic(Layoutable::margin_property(), "TabViewItemHeaderIconMargin").set(Visual::is_visible_property(), false).child(Viewbox::child_property(), t.make(ContentPresenter::new()).name("IconControl")?.bind(ContentPresenter::content_property(), path().templated_parent().prop(TabViewItem::tab_view_template_settings_property()).prop(TabViewItemTemplateSettings::icon_element_property()).binding()).dynamic(ContentPresenter::foreground_property(), "TabViewItemIconForeground"))).control(), t.make(ContentPresenter::new()).name("ContentPresenter")?.set(Grid::column_property(), 1).template_bind(Layoutable::horizontal_alignment_property(), ContentControl::horizontal_content_alignment_property()).template_bind(Layoutable::vertical_alignment_property(), ContentControl::vertical_content_alignment_property()).template_bind(ContentPresenter::content_template_property(), TabViewItem::header_template_property()).template_bind(ContentPresenter::font_weight_property(), TemplatedControl::font_weight_property()).dynamic(ContentPresenter::font_size_property(), "TabViewItemHeaderFontSize").dynamic(ContentPresenter::foreground_property(), "TabViewItemHeaderForeground").control(), t.make(Button::new()).name("CloseButton")?.set(Grid::column_property(), 2).static_resource(StyledElement::theme_property(), "TabViewCloseButtonStyle")?.dynamic(Layoutable::margin_property(), "TabViewItemHeaderCloseMargin").set(InputElement::is_tab_stop_property(), false)
+.children([t.make(Border::new()).name("IconColumn").child(Decorator::child_property(), t.make(Viewbox::new()).name("IconBox").dynamic(Layoutable::max_width_property(), "TabViewItemHeaderIconSize").dynamic(Layoutable::max_height_property(), "TabViewItemHeaderIconSize").dynamic(Layoutable::margin_property(), "TabViewItemHeaderIconMargin").set(Visual::is_visible_property(), false).child(Viewbox::child_property(), t.make(ContentPresenter::new()).name("IconControl").bind(ContentPresenter::content_property(), path().templated_parent().prop(TabViewItem::tab_view_template_settings_property()).prop(TabViewItemTemplateSettings::icon_element_property()).binding()).dynamic(ContentPresenter::foreground_property(), "TabViewItemIconForeground"))).control(), t.make(ContentPresenter::new()).name("ContentPresenter").set(Grid::column_property(), 1).template_bind(Layoutable::horizontal_alignment_property(), ContentControl::horizontal_content_alignment_property()).template_bind(Layoutable::vertical_alignment_property(), ContentControl::vertical_content_alignment_property()).template_bind(ContentPresenter::content_template_property(), TabViewItem::header_template_property()).template_bind(ContentPresenter::font_weight_property(), TemplatedControl::font_weight_property()).dynamic(ContentPresenter::font_size_property(), "TabViewItemHeaderFontSize").dynamic(ContentPresenter::foreground_property(), "TabViewItemHeaderForeground").control(), t.make(Button::new()).name("CloseButton").set(Grid::column_property(), 2).static_resource(StyledElement::theme_property(), "TabViewCloseButtonStyle").dynamic(Layoutable::margin_property(), "TabViewItemHeaderCloseMargin").set(InputElement::is_tab_stop_property(), false)
 // E711 at TabViewItemHeaderCloseFontSize.
-.content(ContentControl::content_property(), t.make(Path::new()).static_resource(Path::data_property(), "GlyphGeometryE711")?.bind(Shape::fill_property(), path().ancestor_of::<Button>(0).prop(TemplatedControl::foreground_property()).binding()).set(Shape::stretch_property(), Stretch::Uniform).dynamic(Layoutable::height_property(), "TabViewItemHeaderCloseFontSize"))?.control()])).control()])).control())
+.content(ContentControl::content_property(), t.make(Path::new()).static_resource(Path::data_property(), "GlyphGeometryE711").bind(Shape::fill_property(), path().ancestor_of::<Button>(0).prop(TemplatedControl::foreground_property()).binding()).set(Shape::stretch_property(), Stretch::Uniform).dynamic(Layoutable::height_property(), "TabViewItemHeaderCloseFontSize")).control()])).control()])).control())
 }
 
 /// The default control theme of `TabViewItem`.
@@ -744,252 +736,242 @@ fn tab_view_item_theme(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(Layoutable::min_height_property(), "TabViewItemMinHeight");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TabViewItemBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "TabViewItemBorderBrush");
+    theme.dynamics(&[
+        (Layoutable::min_height_property().property(), "TabViewItemMinHeight"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "OverlayCornerRadius",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TabViewItemBorderThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TabViewItemBorderBrush",
+        ),
+    ]);
     theme.template(tab_view_item_theme_template);
     // CommonStates: PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[(
+                Border::background_property().property(),
+                "TabViewItemHeaderBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemHeaderForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemIconForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Button>().name("CloseButton"), |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
-                "TabViewItemHeaderPointerOverCloseButtonBackground",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TabViewItemHeaderPointerOverCloseButtonForeground",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("TabSeparator"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemIconForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Button>().name("CloseButton"),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "TabViewItemHeaderPointerOverCloseButtonBackground",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "TabViewItemHeaderPointerOverCloseButtonForeground",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("TabSeparator"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[(
+                Border::background_property().property(),
+                "TabViewItemHeaderBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemHeaderForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemIconForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Button>().name("CloseButton"), |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
-                "TabViewItemHeaderPressedCloseButtonBackground",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TabViewItemHeaderPressedCloseButtonForeground",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("TabSeparator"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemIconForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Button>().name("CloseButton"),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "TabViewItemHeaderPressedCloseButtonBackground",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "TabViewItemHeaderPressedCloseButtonForeground",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("TabSeparator"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     // Selected (also PointerOverSelected and PressedSelected, which set the same values)
-    theme.style(nesting().class(":selected"), |style| {
+    {
+        let style = theme.nested(nesting().class(":selected"));
         // Canvas.ZIndex 20 of TabViewItem::OnIsSelectedPropertyChanged.
         style.set(Visual::z_index_property(), 20);
-        style.style(nesting().template().of::<Border>().name("BottomBorderLine"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(
-            Selectors::or([
+        style
+            .nested(nesting().template().of::<Border>().name("BottomBorderLine"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(Selectors::or([
                 nesting().template().of::<Path>().name("RightRadiusRenderArc"),
                 nesting().template().of::<Path>().name("LeftRadiusRenderArc"),
                 nesting().template().of::<Path>().name("SelectedBackgroundPath"),
-            ]),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackground");
-            style.dynamic(Layoutable::margin_property(), "TabViewSelectedItemHeaderMargin");
-            style.dynamic(Border::border_brush_property(), "TabViewSelectedItemBorderBrush");
-            style.dynamic(
-                Border::border_thickness_property(),
-                "TabViewSelectedItemBorderThickness",
-            );
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<ContentPresenter>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundSelected",
-                );
-                style.set(ContentPresenter::font_weight_property(), FontWeight::SemiBold);
-                Ok(())
-            },
-        )?;
-        style.style(
+            ]))
+            .set(Visual::is_visible_property(), true);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[
+                (Border::background_property().property(), "TabViewItemHeaderBackground"),
+                (
+                    Layoutable::margin_property().property(),
+                    "TabViewSelectedItemHeaderMargin",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TabViewSelectedItemBorderBrush",
+                ),
+                (
+                    Border::border_thickness_property().property(),
+                    "TabViewSelectedItemBorderThickness",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<ContentPresenter>().name("ContentPresenter"))
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "TabViewItemHeaderForegroundSelected",
+            )
+            .set(ContentPresenter::font_weight_property(), FontWeight::SemiBold);
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemIconForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Button>().name("CloseButton"), |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
-                "TabViewItemHeaderSelectedCloseButtonBackground",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TabViewItemHeaderSelectedCloseButtonForeground",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemIconForegroundSelected",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Button>().name("CloseButton"),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "TabViewItemHeaderSelectedCloseButtonBackground",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "TabViewItemHeaderSelectedCloseButtonForeground",
+                ),
+            ],
+        );
+    }
     // DisabledStates: Disabled (IconControl.Foreground is set twice in the source; the second
     // value, TabViewButtonForegroundDisabled, is the one in effect)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackgroundDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[(
+                Border::background_property().property(),
+                "TabViewItemHeaderBackgroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewButtonForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Button>().name("CloseButton"), |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
-                "TabViewItemHeaderDisabledCloseButtonBackground",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TabViewItemHeaderDisabledCloseButtonForeground",
-            );
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
-                "TabViewItemHeaderCloseButtonBorderBrushDisabled",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemHeaderForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Button>().name("CloseButton"),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "TabViewItemHeaderDisabledCloseButtonBackground",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "TabViewItemHeaderDisabledCloseButtonForeground",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
+                    "TabViewItemHeaderCloseButtonBorderBrushDisabled",
+                ),
+            ],
+        );
+    }
     // IconStates: Icon
-    theme.style(
-        nesting().class(":icon").template().of::<Viewbox>().name("IconBox"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":icon").template().of::<Viewbox>().name("IconBox"))
+        .set(Visual::is_visible_property(), true);
     // TabWidthModes: Compact
-    theme.style(nesting().class(":compact"), |style| {
-        style.style(nesting().template().of::<Viewbox>().name("IconBox"), |style| {
-            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<ContentPresenter>().name("ContentPresenter"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("IconColumn"), |style| {
-            style.dynamic(Layoutable::width_property(), "TabViewItemHeaderIconSize");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":compact"));
+        style
+            .nested(nesting().template().of::<Viewbox>().name("IconBox"))
+            .set(Layoutable::margin_property(), Thickness::uniform(0.0));
+        style
+            .nested(nesting().template().of::<ContentPresenter>().name("ContentPresenter"))
+            .set(Visual::is_visible_property(), false);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("IconColumn"),
+            &[(Layoutable::width_property().property(), "TabViewItemHeaderIconSize")],
+        );
+    }
     // CloseIconStates: CloseButtonCollapsed
-    theme.style(nesting().class(":close-button-collapsed"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.static_resource(
+    {
+        let style = theme.nested(nesting().class(":close-button-collapsed"));
+        style
+            .nested(nesting().template().of::<Border>().name("TabContainer"))
+            .static_resource(
                 Decorator::padding_property(),
                 "TabViewItemHeaderPaddingWithoutCloseButton",
             )?;
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Button>().name("CloseButton"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        style
+            .nested(nesting().template().of::<Button>().name("CloseButton"))
+            .set(Visual::is_visible_property(), false);
+    }
     // ForegroundSet: the Foreground of the tab replaces the brushes of the states.
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":foreground-set")
                 .template()
@@ -1000,52 +982,42 @@ fn tab_view_item_theme(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<ContentPresenter>()
                 .name("ContentPresenter"),
-        ]),
-        |style| {
-            style.bind(
-                ContentPresenter::foreground_property(),
-                path()
-                    .ancestor_of::<TabViewItem>(0)
-                    .prop(TemplatedControl::foreground_property())
-                    .binding(),
-            );
-            Ok(())
-        },
-    )?;
+        ]))
+        .bind(
+            ContentPresenter::foreground_property(),
+            path()
+                .ancestor_of::<TabViewItem>(0)
+                .prop(TemplatedControl::foreground_property())
+                .binding(),
+        );
     // The bottom border line beside the selected tab: LeftOfSelectedTab, RightOfSelectedTab,
     // NoBottomBorderLine.
-    theme.style(
-        nesting()
-            .class(":left-of-selected-tab")
-            .template()
-            .of::<Border>()
-            .name("BottomBorderLine"),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 2.0, 0.0));
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":right-of-selected-tab")
-            .template()
-            .of::<Border>()
-            .name("BottomBorderLine"),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::new(2.0, 0.0, 0.0, 0.0));
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":no-bottom-border-line")
-            .template()
-            .of::<Border>()
-            .name("BottomBorderLine"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":left-of-selected-tab")
+                .template()
+                .of::<Border>()
+                .name("BottomBorderLine"),
+        )
+        .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 2.0, 0.0));
+    theme
+        .nested(
+            nesting()
+                .class(":right-of-selected-tab")
+                .template()
+                .of::<Border>()
+                .name("BottomBorderLine"),
+        )
+        .set(Layoutable::margin_property(), Thickness::new(2.0, 0.0, 0.0, 0.0));
+    theme
+        .nested(
+            nesting()
+                .class(":no-bottom-border-line")
+                .template()
+                .of::<Border>()
+                .name("BottomBorderLine"),
+        )
+        .set(Visual::is_visible_property(), false);
     Ok(())
 }

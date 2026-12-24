@@ -57,7 +57,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `TableViewCell` of `table_view_cell_theme`.
 fn table_view_cell_theme_template(t: &Template<TableViewCell>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("CellWrapper")?
+        .name("CellWrapper")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -72,7 +72,7 @@ fn table_view_cell_theme_template(t: &Template<TableViewCell>) -> Result<Ref<Con
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::content_template_property(),
@@ -93,9 +93,14 @@ fn table_view_cell_theme_template(t: &Template<TableViewCell>) -> Result<Ref<Con
 /// The default control theme of `TableViewCell`.
 fn table_view_cell_theme(theme: &StyleBuilder) -> Result {
     theme.target::<TableViewCell>();
-    theme.dynamic(TemplatedControl::padding_property(), "TableViewCellPadding");
-    theme.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeight");
-    theme.dynamic(TemplatedControl::font_size_property(), "TableViewCellFontSize");
+    theme.dynamics(&[
+        (TemplatedControl::padding_property().property(), "TableViewCellPadding"),
+        (Layoutable::min_height_property().property(), "TableViewRowMinHeight"),
+        (
+            TemplatedControl::font_size_property().property(),
+            "TableViewCellFontSize",
+        ),
+    ]);
     theme.set(
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
@@ -108,43 +113,56 @@ fn table_view_cell_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(table_view_cell_theme_template);
     // The last cell meets the border of the table: its grid line keeps its width without a brush.
-    theme.style(
-        nesting()
-            .nth_last_child(0, 1)
-            .template()
-            .of::<Border>()
-            .name("CellWrapper"),
-        |style| {
-            style.set(
-                Border::border_brush_property(),
-                Some(literal(Brush::parse("Transparent"))?),
-            );
-            Ok(())
-        },
-    )?;
-    // A frozen cell (FrozenEdge of its column) covers the cells that scroll under it.
-    theme.style(nesting().class(":frozen"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "TabularSurfaceRowBackgroundBrush",
+    theme
+        .nested(
+            nesting()
+                .nth_last_child(0, 1)
+                .template()
+                .of::<Border>()
+                .name("CellWrapper"),
+        )
+        .set(
+            Border::border_brush_property(),
+            Some(literal(Brush::parse("Transparent"))?),
         );
-        Ok(())
-    })?;
+    // A frozen cell (FrozenEdge of its column) covers the cells that scroll under it.
+    theme.style_dynamics(
+        nesting().class(":frozen"),
+        &[(
+            TemplatedControl::background_property().property(),
+            "TabularSurfaceRowBackgroundBrush",
+        )],
+    );
     // GridLinesVisibility and Density of the table (WinUI): the table gives the cell its
     // pseudo-classes, as the styles of the control theme of the table do not reach it.
-    theme.style(nesting().class(":noverticalgridlines"), |style| {
-        style.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
-        Ok(())
-    })?;
-    theme.style(nesting().class(":compact"), |style| {
-        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightCompact");
-        style.dynamic(TemplatedControl::padding_property(), "TableViewCellPaddingCompact");
-        Ok(())
-    })?;
-    theme.style(nesting().class(":comfortable"), |style| {
-        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightComfortable");
-        style.dynamic(TemplatedControl::padding_property(), "TableViewCellPaddingComfortable");
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":noverticalgridlines"))
+        .set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
+    theme.style_dynamics(
+        nesting().class(":compact"),
+        &[
+            (
+                Layoutable::min_height_property().property(),
+                "TableViewRowMinHeightCompact",
+            ),
+            (
+                TemplatedControl::padding_property().property(),
+                "TableViewCellPaddingCompact",
+            ),
+        ],
+    );
+    theme.style_dynamics(
+        nesting().class(":comfortable"),
+        &[
+            (
+                Layoutable::min_height_property().property(),
+                "TableViewRowMinHeightComfortable",
+            ),
+            (
+                TemplatedControl::padding_property().property(),
+                "TableViewCellPaddingComfortable",
+            ),
+        ],
+    );
     Ok(())
 }

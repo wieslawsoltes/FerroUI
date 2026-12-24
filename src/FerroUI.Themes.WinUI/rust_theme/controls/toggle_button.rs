@@ -80,7 +80,7 @@ fn default_toggle_button_style_focus_adorner(t: &Template<Control>) -> Result<Re
 /// The template of `ToggleButton` of `default_toggle_button_style`.
 fn default_toggle_button_style_template(t: &Template<ToggleButton>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -164,12 +164,20 @@ fn default_toggle_button_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "ToggleButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ToggleButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ToggleButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "ToggleButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ToggleButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ToggleButtonBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -178,293 +186,304 @@ fn default_toggle_button_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_toggle_button_style_focus_adorner)),
     );
     theme.template(default_toggle_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::background_property(), "ToggleButtonBackgroundPressed");
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
+                    "ToggleButtonBackgroundPressed",
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushPressed",
-                );
-                style.dynamic(ContentPresenter::foreground_property(), "ToggleButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
+                    "ToggleButtonForegroundPressed",
+                ),
+            ],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Checked
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::background_property(), "ToggleButtonBackgroundChecked");
-                style.dynamic(ContentPresenter::foreground_property(), "ToggleButtonForegroundChecked");
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
+                    "ToggleButtonBackgroundChecked",
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
+                    "ToggleButtonForegroundChecked",
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushChecked",
-                );
-                style.dynamic(
-                    ContentPresenter::background_sizing_property(),
+                ),
+                (
+                    ContentPresenter::background_sizing_property().property(),
                     "ToggleButtonCheckedStateBackgroundSizing",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // CheckedPointerOver
-    theme.style(nesting().class(":checked").class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundCheckedPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushCheckedPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundCheckedPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::background_sizing_property(),
+                ),
+                (
+                    ContentPresenter::background_sizing_property().property(),
                     "ToggleButtonCheckedStateBackgroundSizing",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // CheckedPressed
-    theme.style(nesting().class(":checked").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundCheckedPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushCheckedPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::background_sizing_property(),
+                ),
+                (
+                    ContentPresenter::background_sizing_property().property(),
                     "ToggleButtonCheckedStateBackgroundSizing",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // CheckedDisabled
-    theme.style(nesting().class(":checked").class(":disabled"), |style| {
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+    {
+        let style = theme.nested(nesting().class(":checked").class(":disabled"));
+        {
+            let style = style.nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            );
+            style.dynamics(&[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundCheckedDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundCheckedDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushCheckedDisabled",
-                );
-                // CheckedDisabled does not set BackgroundSizing: the value of the control, not the one of Checked.
-                style.template_bind(
-                    ContentPresenter::background_sizing_property(),
-                    TemplatedControl::background_sizing_property(),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ]);
+            // CheckedDisabled does not set BackgroundSizing: the value of the control, not the one of Checked.
+            style.template_bind(
+                ContentPresenter::background_sizing_property(),
+                TemplatedControl::background_sizing_property(),
+            );
+        }
+    }
     // Indeterminate
-    theme.style(nesting().class(":indeterminate"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundIndeterminate",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundIndeterminate",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushIndeterminate",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // IndeterminatePointerOver
-    theme.style(nesting().class(":indeterminate").class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate").class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundIndeterminatePointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushIndeterminatePointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundIndeterminatePointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // IndeterminatePressed
-    theme.style(nesting().class(":indeterminate").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate").class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundIndeterminatePressed",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushIndeterminatePressed",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundIndeterminatePressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // IndeterminateDisabled
-    theme.style(nesting().class(":indeterminate").class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate").class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "ToggleButtonBackgroundIndeterminateDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "ToggleButtonForegroundIndeterminateDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "ToggleButtonBorderBrushIndeterminateDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     Ok(())
 }
 

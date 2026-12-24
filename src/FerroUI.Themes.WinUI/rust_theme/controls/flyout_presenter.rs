@@ -67,9 +67,9 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn default_flyout_presenter_style_template(t: &Template<FlyoutPresenter>) -> Result<Ref<Control>> {
     // The theme shadow on a border of its own (G-24).
     Ok(t.make(Border::new())
-        .name("ThemeShadowWrapper")?
+        .name("ThemeShadowWrapper")
         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -94,7 +94,7 @@ fn default_flyout_presenter_style_template(t: &Template<FlyoutPresenter>) -> Res
                 .child(
                     Decorator::child_property(),
                     t.make(ScrollViewer::new())
-                        .name("ScrollViewer")?
+                        .name("ScrollViewer")
                         .template_bind(
                             ScrollViewer::horizontal_scroll_bar_visibility_property(),
                             ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -106,7 +106,7 @@ fn default_flyout_presenter_style_template(t: &Template<FlyoutPresenter>) -> Res
                         .content(
                             ContentControl::content_property(),
                             t.make(ContentPresenter::new())
-                                .name("PART_ContentPresenter")?
+                                .name("PART_ContentPresenter")
                                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -121,7 +121,7 @@ fn default_flyout_presenter_style_template(t: &Template<FlyoutPresenter>) -> Res
                                     Layoutable::vertical_alignment_property(),
                                     ContentControl::vertical_content_alignment_property(),
                                 ),
-                        )?,
+                        ),
                 ),
         )
         .control())
@@ -142,17 +142,27 @@ fn default_flyout_presenter_style(theme: &StyleBuilder) -> Result {
         VerticalAlignment::Stretch,
     );
     theme.set(InputElement::is_tab_stop_property(), false);
-    theme.dynamic(TemplatedControl::background_property(), "FlyoutPresenterBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "FlyoutBorderThemeBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "FlyoutBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "FlyoutPresenterBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "FlyoutBorderThemeBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "FlyoutBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "FlyoutContentPadding")?;
-    theme.dynamic(Layoutable::min_width_property(), "FlyoutThemeMinWidth");
-    theme.dynamic(Layoutable::max_width_property(), "FlyoutThemeMaxWidth");
-    theme.dynamic(Layoutable::min_height_property(), "FlyoutThemeMinHeight");
-    theme.dynamic(Layoutable::max_height_property(), "FlyoutThemeMaxHeight");
+    theme.dynamics(&[
+        (Layoutable::min_width_property().property(), "FlyoutThemeMinWidth"),
+        (Layoutable::max_width_property().property(), "FlyoutThemeMaxWidth"),
+        (Layoutable::min_height_property().property(), "FlyoutThemeMinHeight"),
+        (Layoutable::max_height_property().property(), "FlyoutThemeMaxHeight"),
+    ]);
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
         ScrollBarVisibility::Auto,

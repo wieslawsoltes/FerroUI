@@ -22,40 +22,42 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add(
-        "AppBarButtonContentViewboxMargin",
-        Thickness::new(12.0, 16.0, 0.0, 10.0),
-    );
-    resources.add(
-        "AppBarButtonContentViewboxCompactMargin",
-        Thickness::new(0.0, 12.0, 0.0, 12.0),
-    );
-    resources.add(
-        "AppBarButtonContentViewboxCollapsedMargin",
-        Thickness::new(0.0, 16.0, 0.0, 2.0),
-    );
-    resources.add(
-        "AppBarButtonOverflowTextTouchMargin",
-        Thickness::new(0.0, 9.0, 0.0, 12.0),
-    );
-    resources.add(
-        "AppBarButtonOverflowTextLabelPadding",
-        Thickness::new(0.0, 5.0, 0.0, 8.0),
-    );
-    resources.add("AppBarButtonTextLabelMargin", Thickness::new(2.0, 0.0, 2.0, 8.0));
-    resources.add(
-        "AppBarButtonTextLabelOnRightMargin",
-        Thickness::new(8.0, 16.0, 12.0, 10.0),
-    );
-    resources.add("AppBarButtonInnerBorderMargin", Thickness::new(2.0, 6.0, 2.0, 6.0));
-    resources.add(
-        "AppBarButtonInnerBorderCompactMargin",
-        Thickness::new(2.0, 6.0, 2.0, 22.0),
-    );
-    resources.add(
-        "AppBarButtonInnerBorderOverflowMargin",
-        Thickness::new(4.0, 0.0, 4.0, 0.0),
-    );
+    resources.thicknesses(&[
+        (
+            "AppBarButtonContentViewboxMargin",
+            Thickness::new(12.0, 16.0, 0.0, 10.0),
+        ),
+        (
+            "AppBarButtonContentViewboxCompactMargin",
+            Thickness::new(0.0, 12.0, 0.0, 12.0),
+        ),
+        (
+            "AppBarButtonContentViewboxCollapsedMargin",
+            Thickness::new(0.0, 16.0, 0.0, 2.0),
+        ),
+        (
+            "AppBarButtonOverflowTextTouchMargin",
+            Thickness::new(0.0, 9.0, 0.0, 12.0),
+        ),
+        (
+            "AppBarButtonOverflowTextLabelPadding",
+            Thickness::new(0.0, 5.0, 0.0, 8.0),
+        ),
+        ("AppBarButtonTextLabelMargin", Thickness::new(2.0, 0.0, 2.0, 8.0)),
+        (
+            "AppBarButtonTextLabelOnRightMargin",
+            Thickness::new(8.0, 16.0, 12.0, 10.0),
+        ),
+        ("AppBarButtonInnerBorderMargin", Thickness::new(2.0, 6.0, 2.0, 6.0)),
+        (
+            "AppBarButtonInnerBorderCompactMargin",
+            Thickness::new(2.0, 6.0, 2.0, 22.0),
+        ),
+        (
+            "AppBarButtonInnerBorderOverflowMargin",
+            Thickness::new(4.0, 0.0, 4.0, 0.0),
+        ),
+    ]);
     Ok(())
 }
 
@@ -70,261 +72,285 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("AppBarButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("AppBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("AppBarButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("AppBarButtonBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("AppBarButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("AppBarButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("AppBarButtonBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias("AppBarButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush");
-    resources.alias("AppBarButtonBorderBrushPressed", "ControlFillColorTransparentBrush");
-    resources.alias("AppBarButtonBorderBrushDisabled", "ControlFillColorTransparentBrush");
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("AppBarButtonBackgroundSubMenuOpened", "SubtleFillColorSecondaryBrush");
-    resources.alias("AppBarButtonForegroundSubMenuOpened", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundSubMenuOpened",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonBorderBrushSubMenuOpened",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("AppBarButtonSubItemChevronForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundSubMenuOpened",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("AppBarButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("AppBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("AppBarButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("AppBarButtonBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("AppBarButtonForeground", "TextFillColorPrimaryBrush"),
+        ("AppBarButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("AppBarButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("AppBarButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("AppBarButtonBorderBrush", "ControlFillColorTransparentBrush"),
+        ("AppBarButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush"),
+        ("AppBarButtonBorderBrushPressed", "ControlFillColorTransparentBrush"),
+        ("AppBarButtonBorderBrushDisabled", "ControlFillColorTransparentBrush"),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("AppBarButtonBackgroundSubMenuOpened", "SubtleFillColorSecondaryBrush"),
+        ("AppBarButtonForegroundSubMenuOpened", "TextFillColorPrimaryBrush"),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundSubMenuOpened",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonBorderBrushSubMenuOpened",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("AppBarButtonSubItemChevronForeground", "TextFillColorSecondaryBrush"),
+        (
+            "AppBarButtonSubItemChevronForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundSubMenuOpened",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
     resources.add("AppBarButtonHasFlyoutChevronVisibility", true);
-    resources.text("AppBarButtonFlyoutGlyph", "");
-    resources.text("AppBarButtonOverflowFlyoutGlyph", "");
-    resources.add("AppBarButtonLabelFontSize", 12.0);
-    resources.add("AppBarButtonSubItemChevronFontSize", 8.0);
-    resources.add("AppBarButtonSecondarySubItemChevronFontSize", 12.0);
-    resources.add(
-        "AppBarButtonSubItemChevronMargin",
-        Thickness::new(-23.0, 20.0, 12.0, 0.0),
-    );
-    resources.add(
-        "AppBarButtonSubItemChevronLabelOnRightMargin",
-        Thickness::new(-7.0, 20.0, 12.0, 0.0),
-    );
-    resources.add(
-        "AppBarButtonSecondarySubItemChevronMargin",
-        Thickness::new(0.0, 0.0, 16.0, 0.0),
-    );
+    resources.texts(&[
+        ("AppBarButtonFlyoutGlyph", ""),
+        ("AppBarButtonOverflowFlyoutGlyph", ""),
+    ]);
+    resources.doubles(&[
+        ("AppBarButtonLabelFontSize", 12.0),
+        ("AppBarButtonSubItemChevronFontSize", 8.0),
+        ("AppBarButtonSecondarySubItemChevronFontSize", 12.0),
+    ]);
+    resources.thicknesses(&[
+        (
+            "AppBarButtonSubItemChevronMargin",
+            Thickness::new(-23.0, 20.0, 12.0, 0.0),
+        ),
+        (
+            "AppBarButtonSubItemChevronLabelOnRightMargin",
+            Thickness::new(-7.0, 20.0, 12.0, 0.0),
+        ),
+        (
+            "AppBarButtonSecondarySubItemChevronMargin",
+            Thickness::new(0.0, 0.0, 16.0, 0.0),
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("AppBarButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("AppBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("AppBarButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("AppBarButtonBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("AppBarButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("AppBarButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("AppBarButtonBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias("AppBarButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush");
-    resources.alias("AppBarButtonBorderBrushPressed", "ControlFillColorTransparentBrush");
-    resources.alias("AppBarButtonBorderBrushDisabled", "ControlFillColorTransparentBrush");
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("AppBarButtonBackgroundSubMenuOpened", "SubtleFillColorSecondaryBrush");
-    resources.alias("AppBarButtonForegroundSubMenuOpened", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundSubMenuOpened",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonBorderBrushSubMenuOpened",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("AppBarButtonSubItemChevronForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundSubMenuOpened",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("AppBarButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("AppBarButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("AppBarButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("AppBarButtonBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("AppBarButtonForeground", "TextFillColorPrimaryBrush"),
+        ("AppBarButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("AppBarButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("AppBarButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("AppBarButtonBorderBrush", "ControlFillColorTransparentBrush"),
+        ("AppBarButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush"),
+        ("AppBarButtonBorderBrushPressed", "ControlFillColorTransparentBrush"),
+        ("AppBarButtonBorderBrushDisabled", "ControlFillColorTransparentBrush"),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("AppBarButtonBackgroundSubMenuOpened", "SubtleFillColorSecondaryBrush"),
+        ("AppBarButtonForegroundSubMenuOpened", "TextFillColorPrimaryBrush"),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundSubMenuOpened",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonBorderBrushSubMenuOpened",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("AppBarButtonSubItemChevronForeground", "TextFillColorSecondaryBrush"),
+        (
+            "AppBarButtonSubItemChevronForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundSubMenuOpened",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
     resources.add("AppBarButtonHasFlyoutChevronVisibility", true);
-    resources.text("AppBarButtonFlyoutGlyph", "");
-    resources.text("AppBarButtonOverflowFlyoutGlyph", "");
-    resources.add("AppBarButtonLabelFontSize", 12.0);
-    resources.add("AppBarButtonSubItemChevronFontSize", 8.0);
-    resources.add("AppBarButtonSecondarySubItemChevronFontSize", 12.0);
-    resources.add(
-        "AppBarButtonSubItemChevronMargin",
-        Thickness::new(-23.0, 20.0, 12.0, 0.0),
-    );
-    resources.add(
-        "AppBarButtonSubItemChevronLabelOnRightMargin",
-        Thickness::new(-7.0, 20.0, 12.0, 0.0),
-    );
-    resources.add(
-        "AppBarButtonSecondarySubItemChevronMargin",
-        Thickness::new(0.0, 0.0, 16.0, 0.0),
-    );
+    resources.texts(&[
+        ("AppBarButtonFlyoutGlyph", ""),
+        ("AppBarButtonOverflowFlyoutGlyph", ""),
+    ]);
+    resources.doubles(&[
+        ("AppBarButtonLabelFontSize", 12.0),
+        ("AppBarButtonSubItemChevronFontSize", 8.0),
+        ("AppBarButtonSecondarySubItemChevronFontSize", 12.0),
+    ]);
+    resources.thicknesses(&[
+        (
+            "AppBarButtonSubItemChevronMargin",
+            Thickness::new(-23.0, 20.0, 12.0, 0.0),
+        ),
+        (
+            "AppBarButtonSubItemChevronLabelOnRightMargin",
+            Thickness::new(-7.0, 20.0, 12.0, 0.0),
+        ),
+        (
+            "AppBarButtonSecondarySubItemChevronMargin",
+            Thickness::new(0.0, 0.0, 16.0, 0.0),
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("AppBarButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias("AppBarButtonBackgroundPressed", "SystemControlHighlightListMediumBrush");
-    resources.alias("AppBarButtonBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("AppBarButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "AppBarButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("AppBarButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "AppBarButtonBorderBrushPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "AppBarButtonBorderBrushPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "AppBarButtonBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForeground",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundPointerOver",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundPressed",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AppBarButtonBackgroundSubMenuOpened",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias(
-        "AppBarButtonForegroundSubMenuOpened",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonKeyboardAcceleratorTextForegroundSubMenuOpened",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias("AppBarButtonBorderBrushSubMenuOpened", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarButtonSubItemChevronForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundSubMenuOpened",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarButtonSubItemChevronForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("AppBarButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "AppBarButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        ("AppBarButtonBackgroundPressed", "SystemControlHighlightListMediumBrush"),
+        ("AppBarButtonBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("AppBarButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "AppBarButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarButtonForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("AppBarButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        (
+            "AppBarButtonBorderBrushPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "AppBarButtonBorderBrushPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "AppBarButtonBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForeground",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundPointerOver",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundPressed",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "AppBarButtonBackgroundSubMenuOpened",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        (
+            "AppBarButtonForegroundSubMenuOpened",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarButtonKeyboardAcceleratorTextForegroundSubMenuOpened",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        ("AppBarButtonBorderBrushSubMenuOpened", "SystemControlTransparentBrush"),
+        (
+            "AppBarButtonSubItemChevronForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundSubMenuOpened",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarButtonSubItemChevronForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     resources.add("AppBarButtonHasFlyoutChevronVisibility", true);
-    resources.text("AppBarButtonFlyoutGlyph", "");
-    resources.text("AppBarButtonOverflowFlyoutGlyph", "");
-    resources.add("AppBarButtonLabelFontSize", 12.0);
-    resources.add("AppBarButtonSubItemChevronFontSize", 8.0);
-    resources.add("AppBarButtonSecondarySubItemChevronFontSize", 12.0);
-    resources.add(
-        "AppBarButtonSubItemChevronMargin",
-        Thickness::new(-23.0, 20.0, 12.0, 0.0),
-    );
-    resources.add(
-        "AppBarButtonSubItemChevronLabelOnRightMargin",
-        Thickness::new(-7.0, 20.0, 12.0, 0.0),
-    );
-    resources.add(
-        "AppBarButtonSecondarySubItemChevronMargin",
-        Thickness::new(0.0, 0.0, 16.0, 0.0),
-    );
+    resources.texts(&[
+        ("AppBarButtonFlyoutGlyph", ""),
+        ("AppBarButtonOverflowFlyoutGlyph", ""),
+    ]);
+    resources.doubles(&[
+        ("AppBarButtonLabelFontSize", 12.0),
+        ("AppBarButtonSubItemChevronFontSize", 8.0),
+        ("AppBarButtonSecondarySubItemChevronFontSize", 12.0),
+    ]);
+    resources.thicknesses(&[
+        (
+            "AppBarButtonSubItemChevronMargin",
+            Thickness::new(-23.0, 20.0, 12.0, 0.0),
+        ),
+        (
+            "AppBarButtonSubItemChevronLabelOnRightMargin",
+            Thickness::new(-7.0, 20.0, 12.0, 0.0),
+        ),
+        (
+            "AppBarButtonSecondarySubItemChevronMargin",
+            Thickness::new(0.0, 0.0, 16.0, 0.0),
+        ),
+    ]);
     Ok(())
 }

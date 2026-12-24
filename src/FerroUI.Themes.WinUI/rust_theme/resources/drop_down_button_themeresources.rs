@@ -35,36 +35,42 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("DropDownButtonForegroundSecondary", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "DropDownButtonForegroundSecondaryPointerOver",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias("DropDownButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("DropDownButtonForegroundSecondary", "TextFillColorSecondaryBrush"),
+        (
+            "DropDownButtonForegroundSecondaryPointerOver",
+            "TextFillColorTertiaryBrush",
+        ),
+        ("DropDownButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("DropDownButtonForegroundSecondary", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "DropDownButtonForegroundSecondaryPointerOver",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias("DropDownButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("DropDownButtonForegroundSecondary", "TextFillColorSecondaryBrush"),
+        (
+            "DropDownButtonForegroundSecondaryPointerOver",
+            "TextFillColorTertiaryBrush",
+        ),
+        ("DropDownButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("DropDownButtonForegroundSecondary", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "DropDownButtonForegroundSecondaryPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "DropDownButtonForegroundSecondaryPressed",
-        "SystemColorHighlightColorBrush",
-    );
+    resources.aliases(&[
+        ("DropDownButtonForegroundSecondary", "SystemColorButtonTextColorBrush"),
+        (
+            "DropDownButtonForegroundSecondaryPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "DropDownButtonForegroundSecondaryPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+    ]);
     Ok(())
 }

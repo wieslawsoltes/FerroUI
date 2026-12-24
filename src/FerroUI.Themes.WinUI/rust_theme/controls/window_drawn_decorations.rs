@@ -124,7 +124,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Button` of `window_caption_button`.
 fn window_caption_button_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .dynamic(Border::background_property(), "WindowCaptionButtonBackground")
         .template_bind(
             Border::background_sizing_property(),
@@ -146,7 +146,7 @@ fn window_caption_button_template(t: &Template<Button>) -> Result<Ref<Control>> 
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::content_template_property(),
@@ -167,8 +167,16 @@ fn window_caption_button(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
-    theme.dynamic(TemplatedControl::background_property(), "WindowCaptionBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "WindowCaptionForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "WindowCaptionBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "WindowCaptionForeground",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
     theme.set(Layoutable::width_property(), 40.0);
@@ -179,47 +187,47 @@ fn window_caption_button(theme: &StyleBuilder) -> Result {
     );
     theme.template(window_caption_button_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.dynamic(TemplatedControl::foreground_property(), "WindowCaptionForeground");
-        Ok(())
-    })?;
-    theme.style(
+    theme.style_dynamics(
+        nesting().class(":pointerover"),
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "WindowCaptionForeground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("LayoutRoot"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "WindowCaptionButtonBackgroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "WindowCaptionButtonBackgroundPointerOver",
+        )],
+    );
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":pressed"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "WindowCaptionForegroundDisabled",
-        );
-        Ok(())
-    })?;
-    theme.style(
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("LayoutRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "WindowCaptionButtonBackgroundPressed");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "WindowCaptionButtonBackgroundPressed",
+        )],
+    );
     // Not a state of the source: a caption button of an action the window does not allow.
-    theme.style(nesting().class(":disabled"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":disabled"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "WindowCaptionForegroundDisabled",
-        );
-        Ok(())
-    })?;
+        )],
+    );
     Ok(())
 }
 
@@ -227,39 +235,42 @@ fn window_caption_button(theme: &StyleBuilder) -> Result {
 fn window_drawn_decorations_close_button(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("WindowCaptionButton")?;
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.dynamic(TemplatedControl::foreground_property(), "CloseButtonStrokePointerOver");
-        Ok(())
-    })?;
-    theme.style(
+    theme.style_dynamics(
+        nesting().class(":pointerover"),
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "CloseButtonStrokePointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("LayoutRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "CloseButtonBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":pressed"), |style| {
-        style.dynamic(TemplatedControl::foreground_property(), "CloseButtonStrokePressed");
-        Ok(())
-    })?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "CloseButtonBackgroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
+        nesting().class(":pressed"),
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "CloseButtonStrokePressed",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("LayoutRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "CloseButtonBackgroundPressed");
-            Ok(())
-        },
-    )?;
+        &[(Border::background_property().property(), "CloseButtonBackgroundPressed")],
+    );
     Ok(())
 }
 
 /// The template of `Button` of `title_bar_back_button_style`.
 fn title_bar_back_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -269,8 +280,8 @@ fn title_bar_back_button_style_template(t: &Template<Button>) -> Result<Ref<Cont
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Content")?
-                .static_resource(Path::data_property(), "GlyphGeometryE72B")?
+                .name("Content")
+                .static_resource(Path::data_property(), "GlyphGeometryE72B")
                 .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .set(Layoutable::width_property(), 14.0)
@@ -290,9 +301,17 @@ fn title_bar_back_button_style_template(t: &Template<Button>) -> Result<Ref<Cont
 fn title_bar_back_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(TemplatedControl::background_property(), "TitleBarBackButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "TitleBarBackButtonForeground");
-    theme.dynamic(Layoutable::width_property(), "TitleBarBackButtonWidth");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "TitleBarBackButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TitleBarBackButtonForeground",
+        ),
+        (Layoutable::width_property().property(), "TitleBarBackButtonWidth"),
+    ]);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
@@ -306,61 +325,58 @@ fn title_bar_back_button_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(title_bar_back_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "TitleBarBackButtonBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TitleBarBackButtonBackgroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Path>().name("Content"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TitleBarBackButtonForegroundPointerOver");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "TitleBarBackButtonForegroundPointerOver",
+        )],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "TitleBarBackButtonBackgroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TitleBarBackButtonBackgroundPressed",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Path>().name("Content"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TitleBarBackButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+        &[(Shape::fill_property().property(), "TitleBarBackButtonForegroundPressed")],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(Border::background_property(), "TitleBarBackButtonBackgroundDisabled");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TitleBarBackButtonBackgroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("Content"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TitleBarBackButtonForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "TitleBarBackButtonForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `Button` of `title_bar_pane_toggle_button_style`.
 fn title_bar_pane_toggle_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -370,8 +386,8 @@ fn title_bar_pane_toggle_button_style_template(t: &Template<Button>) -> Result<R
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Content")?
-                .static_resource(Path::data_property(), "GlyphGeometryE700")?
+                .name("Content")
+                .static_resource(Path::data_property(), "GlyphGeometryE700")
                 .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .set(Layoutable::width_property(), 14.0)
@@ -391,15 +407,17 @@ fn title_bar_pane_toggle_button_style_template(t: &Template<Button>) -> Result<R
 fn title_bar_pane_toggle_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "TitleBarPaneToggleButtonBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "TitleBarPaneToggleButtonForeground",
-    );
-    theme.dynamic(Layoutable::width_property(), "TitleBarPaneToggleButtonWidth");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "TitleBarPaneToggleButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TitleBarPaneToggleButtonForeground",
+        ),
+        (Layoutable::width_property().property(), "TitleBarPaneToggleButtonWidth"),
+    ]);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
@@ -413,70 +431,61 @@ fn title_bar_pane_toggle_button_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(title_bar_pane_toggle_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("RootGrid"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TitleBarPaneToggleButtonBackgroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TitleBarPaneToggleButtonBackgroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Path>().name("Content"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TitleBarPaneToggleButtonForegroundPointerOver");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "TitleBarPaneToggleButtonForegroundPointerOver",
+        )],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TitleBarPaneToggleButtonBackgroundPressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TitleBarPaneToggleButtonBackgroundPressed",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Path>().name("Content"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TitleBarPaneToggleButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "TitleBarPaneToggleButtonForegroundPressed",
+        )],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Border>().name("RootGrid"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TitleBarPaneToggleButtonBackgroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TitleBarPaneToggleButtonBackgroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("Content"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TitleBarPaneToggleButtonForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "TitleBarPaneToggleButtonForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `ContentControl` of `window_chrome_style`.
 fn window_chrome_style_template(t: &Template<ContentControl>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
         .template_bind(
             ContentPresenter::content_template_property(),
@@ -504,11 +513,11 @@ fn default_title_bar_style_decorations(
         .with(|e| {
             e.set_underlay(
                 t.make(Panel::new())
-                    .name("PART_UnderlayWrapper")?
+                    .name("PART_UnderlayWrapper")
                     // PART_LayoutRoot of TitleBar: the drag area and the background of the title bar.
                     .children([
                         t.make(Border::new())
-                            .name("PART_WindowBorder")?
+                            .name("PART_WindowBorder")
                             .dynamic(Border::background_property(), "SystemControlTransparentBrush")
                             .template_bind(
                                 Border::border_thickness_property(),
@@ -518,7 +527,7 @@ fn default_title_bar_style_decorations(
                             .set(InputElement::is_hit_test_visible_property(), false)
                             .control(),
                         t.make(Panel::new())
-                            .name("PART_TitleBar")?
+                            .name("PART_TitleBar")
                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                             .template_bind(
                                 Layoutable::height_property(),
@@ -542,13 +551,13 @@ fn default_title_bar_style_decorations(
         .with(|e| {
             e.set_overlay(
                 t.make(Panel::new())
-                    .name("PART_OverlayWrapper")?
+                    .name("PART_OverlayWrapper")
                     // PART_TitleText of TitleBar, above the content of the window. Its left margin is
                     // TitleBarLeftPaddingWidth + TitleBarLeftHeaderPaddingWidth, its right margin
                     // TitleBarTitleMargin.
                     .children([
                         t.make(Panel::new())
-                            .name("PART_TitleTextPanel")?
+                            .name("PART_TitleTextPanel")
                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                             .template_bind(
                                 Layoutable::height_property(),
@@ -561,8 +570,8 @@ fn default_title_bar_style_decorations(
                             )
                             .children([t
                                 .make(TextBlock::new())
-                                .name("PART_TitleText")?
-                                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                                .name("PART_TitleText")
+                                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                                 .template_bind(TextBlock::text_property(), WindowDrawnDecorations::title_property())
                                 .dynamic(TextBlock::foreground_property(), "TitleBarForegroundBrush")
                                 .set(Layoutable::margin_property(), Thickness::new(16.0, 0.0, 8.0, 0.0))
@@ -576,7 +585,7 @@ fn default_title_bar_style_decorations(
                                 .control()])
                             .control(),
                         t.make(StackPanel::new())
-                            .name("PART_OverlayPanel")?
+                            .name("PART_OverlayPanel")
                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                             .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                             .template_bind(
@@ -590,8 +599,8 @@ fn default_title_bar_style_decorations(
                             .set(StackPanel::orientation_property(), Orientation::Horizontal)
                             .children([
                                 t.make(Button::new())
-                                    .name("PART_FullScreenButton")?
-                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")?
+                                    .name("PART_FullScreenButton")
+                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")
                                     .set(
                                         WindowDecorationProperties::element_role_property(),
                                         WindowDecorationsElementRole::FullScreenButton,
@@ -599,7 +608,7 @@ fn default_title_bar_style_decorations(
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE740")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE740")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -609,11 +618,11 @@ fn default_title_bar_style_decorations(
                                             )
                                             .set(Shape::stretch_property(), Stretch::Uniform)
                                             .set(Layoutable::width_property(), 10.0),
-                                    )?
+                                    )
                                     .control(),
                                 t.make(Button::new())
-                                    .name("PART_MinimizeButton")?
-                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")?
+                                    .name("PART_MinimizeButton")
+                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")
                                     .set(
                                         WindowDecorationProperties::element_role_property(),
                                         WindowDecorationsElementRole::MinimizeButton,
@@ -621,7 +630,7 @@ fn default_title_bar_style_decorations(
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE921")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE921")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -631,11 +640,11 @@ fn default_title_bar_style_decorations(
                                             )
                                             .set(Shape::stretch_property(), Stretch::Uniform)
                                             .set(Layoutable::width_property(), 10.0),
-                                    )?
+                                    )
                                     .control(),
                                 t.make(Button::new())
-                                    .name("PART_MaximizeButton")?
-                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")?
+                                    .name("PART_MaximizeButton")
+                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")
                                     .set(
                                         WindowDecorationProperties::element_role_property(),
                                         WindowDecorationsElementRole::MaximizeButton,
@@ -643,8 +652,8 @@ fn default_title_bar_style_decorations(
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .name("RestoreButtonPath")?
-                                            .static_resource(Path::data_property(), "GlyphGeometryE922")?
+                                            .name("RestoreButtonPath")
+                                            .static_resource(Path::data_property(), "GlyphGeometryE922")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -654,14 +663,14 @@ fn default_title_bar_style_decorations(
                                             )
                                             .set(Shape::stretch_property(), Stretch::Uniform)
                                             .set(Layoutable::width_property(), 10.0),
-                                    )?
+                                    )
                                     .control(),
                                 t.make(Button::new())
-                                    .name("PART_CloseButton")?
+                                    .name("PART_CloseButton")
                                     .static_resource(
                                         StyledElement::theme_property(),
                                         "WindowDrawnDecorationsCloseButton",
-                                    )?
+                                    )
                                     .set(
                                         WindowDecorationProperties::element_role_property(),
                                         WindowDecorationsElementRole::CloseButton,
@@ -669,7 +678,7 @@ fn default_title_bar_style_decorations(
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE8BB")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE8BB")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -679,7 +688,7 @@ fn default_title_bar_style_decorations(
                                             )
                                             .set(Shape::stretch_property(), Stretch::Uniform)
                                             .set(Layoutable::width_property(), 10.0),
-                                    )?
+                                    )
                                     .control(),
                             ])
                             .control(),
@@ -703,8 +712,8 @@ fn default_title_bar_style_decorations(
                     )
                     .children([
                         t.make(TextBlock::new())
-                            .name("PART_PopoverTitleText")?
-                            .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                            .name("PART_PopoverTitleText")
+                            .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                             .template_bind(TextBlock::text_property(), WindowDrawnDecorations::title_property())
                             .dynamic(TextBlock::foreground_property(), "TitleBarForegroundBrush")
                             .set(Layoutable::margin_property(), Thickness::new(16.0, 0.0, 8.0, 0.0))
@@ -721,8 +730,8 @@ fn default_title_bar_style_decorations(
                             .set(StackPanel::orientation_property(), Orientation::Horizontal)
                             .children([
                                 t.make(Button::new())
-                                    .name("PART_PopoverFullScreenButton")?
-                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")?
+                                    .name("PART_PopoverFullScreenButton")
+                                    .static_resource(StyledElement::theme_property(), "WindowCaptionButton")
                                     .set(
                                         WindowDecorationProperties::element_role_property(),
                                         WindowDecorationsElementRole::FullScreenButton,
@@ -730,7 +739,7 @@ fn default_title_bar_style_decorations(
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE73F")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE73F")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -740,14 +749,14 @@ fn default_title_bar_style_decorations(
                                             )
                                             .set(Shape::stretch_property(), Stretch::Uniform)
                                             .set(Layoutable::width_property(), 10.0),
-                                    )?
+                                    )
                                     .control(),
                                 t.make(Button::new())
-                                    .name("PART_PopoverCloseButton")?
+                                    .name("PART_PopoverCloseButton")
                                     .static_resource(
                                         StyledElement::theme_property(),
                                         "WindowDrawnDecorationsCloseButton",
-                                    )?
+                                    )
                                     .set(
                                         WindowDecorationProperties::element_role_property(),
                                         WindowDecorationsElementRole::CloseButton,
@@ -755,7 +764,7 @@ fn default_title_bar_style_decorations(
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE8BB")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE8BB")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -765,7 +774,7 @@ fn default_title_bar_style_decorations(
                                             )
                                             .set(Shape::stretch_property(), Stretch::Uniform)
                                             .set(Layoutable::width_property(), 10.0),
-                                    )?
+                                    )
                                     .control(),
                             ])
                             .control(),
@@ -795,218 +804,181 @@ fn default_title_bar_style(theme: &StyleBuilder) -> Result {
         Some(decorations_template(theme.scope(), default_title_bar_style_decorations)),
     );
     // The shadow: the layers are inset by the shadow and the frame draws the shadow.
-    theme.style(
-        nesting()
-            .class(":has-shadow")
-            .template()
-            .of::<Panel>()
-            .name("PART_UnderlayWrapper"),
-        |style| {
-            style.template_bind(
-                Layoutable::margin_property(),
-                WindowDrawnDecorations::shadow_thickness_property(),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":has-shadow")
+                .template()
+                .of::<Panel>()
+                .name("PART_UnderlayWrapper"),
+        )
+        .template_bind(
+            Layoutable::margin_property(),
+            WindowDrawnDecorations::shadow_thickness_property(),
+        );
+    theme.style_dynamics(
         nesting()
             .class(":has-shadow")
             .template()
             .of::<Border>()
             .name("PART_WindowBorder"),
-        |style| {
-            style.dynamic(
-                Border::box_shadow_property(),
-                "WindowDrawnDecorationsWindowBorderBoxShadow",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":has-shadow")
-            .template()
-            .of::<Panel>()
-            .name("PART_OverlayWrapper"),
-        |style| {
-            style.template_bind(
-                Layoutable::margin_property(),
-                WindowDrawnDecorations::shadow_thickness_property(),
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::box_shadow_property().property(),
+            "WindowDrawnDecorationsWindowBorderBoxShadow",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":has-shadow")
+                .template()
+                .of::<Panel>()
+                .name("PART_OverlayWrapper"),
+        )
+        .template_bind(
+            Layoutable::margin_property(),
+            WindowDrawnDecorations::shadow_thickness_property(),
+        );
     // The frame: the title bar and the caption buttons inside it.
-    theme.style(
-        nesting()
-            .class(":has-border")
-            .template()
-            .of::<Panel>()
-            .name("PART_TitleTextPanel"),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::new(1.0, 1.0, 1.0, 0.0));
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":has-border")
-            .template()
-            .of::<Panel>()
-            .name("PART_TitleBar"),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::new(1.0, 1.0, 1.0, 0.0));
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":has-border")
-            .template()
-            .of::<StackPanel>()
-            .name("PART_OverlayPanel"),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::new(0.0, 1.0, 1.0, 0.0));
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":has-border")
+                .template()
+                .of::<Panel>()
+                .name("PART_TitleTextPanel"),
+        )
+        .set(Layoutable::margin_property(), Thickness::new(1.0, 1.0, 1.0, 0.0));
+    theme
+        .nested(
+            nesting()
+                .class(":has-border")
+                .template()
+                .of::<Panel>()
+                .name("PART_TitleBar"),
+        )
+        .set(Layoutable::margin_property(), Thickness::new(1.0, 1.0, 1.0, 0.0));
+    theme
+        .nested(
+            nesting()
+                .class(":has-border")
+                .template()
+                .of::<StackPanel>()
+                .name("PART_OverlayPanel"),
+        )
+        .set(Layoutable::margin_property(), Thickness::new(0.0, 1.0, 1.0, 0.0));
     // WindowStateMaximized of MinMaxStates: the restore glyph.
-    theme.style(
-        nesting()
-            .class(":maximized")
-            .template()
-            .of::<Path>()
-            .name("RestoreButtonPath"),
-        |style| {
-            style.static_resource(Path::data_property(), "GlyphGeometryE923")?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":maximized")
+                .template()
+                .of::<Path>()
+                .name("RestoreButtonPath"),
+        )
+        .static_resource(Path::data_property(), "GlyphGeometryE923")?;
     // The elements of the title bar the platform does not support or the hints of the
     // decorations (TitleBarDecorationHints) do not ask for.
-    theme.style(
-        nesting()
-            .not(class(":has-minimize"))
-            .template()
-            .of::<Button>()
-            .name("PART_MinimizeButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-maximize"))
-            .template()
-            .of::<Button>()
-            .name("PART_MaximizeButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-fullscreen"))
-            .template()
-            .of::<Button>()
-            .name("PART_FullScreenButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-fullscreen"))
-            .template()
-            .of::<Button>()
-            .name("PART_PopoverFullScreenButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-close"))
-            .template()
-            .of::<Button>()
-            .name("PART_CloseButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-close"))
-            .template()
-            .of::<Button>()
-            .name("PART_PopoverCloseButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-title"))
-            .template()
-            .of::<Panel>()
-            .name("PART_TitleTextPanel"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":has-title"))
-            .template()
-            .of::<TextBlock>()
-            .name("PART_PopoverTitleText"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-minimize"))
+                .template()
+                .of::<Button>()
+                .name("PART_MinimizeButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-maximize"))
+                .template()
+                .of::<Button>()
+                .name("PART_MaximizeButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-fullscreen"))
+                .template()
+                .of::<Button>()
+                .name("PART_FullScreenButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-fullscreen"))
+                .template()
+                .of::<Button>()
+                .name("PART_PopoverFullScreenButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-close"))
+                .template()
+                .of::<Button>()
+                .name("PART_CloseButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-close"))
+                .template()
+                .of::<Button>()
+                .name("PART_PopoverCloseButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-title"))
+                .template()
+                .of::<Panel>()
+                .name("PART_TitleTextPanel"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .not(class(":has-title"))
+                .template()
+                .of::<TextBlock>()
+                .name("PART_PopoverTitleText"),
+        )
+        .set(Visual::is_visible_property(), false);
     // Full screen: the popover replaces the title bar.
-    theme.style(
-        nesting()
-            .class(":fullscreen")
-            .template()
-            .of::<Panel>()
-            .name("PART_TitleTextPanel"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":fullscreen")
-            .template()
-            .of::<StackPanel>()
-            .name("PART_OverlayPanel"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":fullscreen")
-            .template()
-            .of::<Panel>()
-            .name("PART_TitleBar"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":fullscreen")
+                .template()
+                .of::<Panel>()
+                .name("PART_TitleTextPanel"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":fullscreen")
+                .template()
+                .of::<StackPanel>()
+                .name("PART_OverlayPanel"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":fullscreen")
+                .template()
+                .of::<Panel>()
+                .name("PART_TitleBar"),
+        )
+        .set(Visual::is_visible_property(), false);
     Ok(())
 }
 

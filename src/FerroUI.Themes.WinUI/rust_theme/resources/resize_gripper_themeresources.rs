@@ -23,11 +23,13 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("ResizeGripperSeparatorThickness", Thickness::new(0.0, 0.0, 2.0, 0.0));
-    resources.add(
-        "ResizeGripperSeparatorThicknessVertical",
-        Thickness::new(0.0, 0.0, 0.0, 2.0),
-    );
+    resources.thicknesses(&[
+        ("ResizeGripperSeparatorThickness", Thickness::new(0.0, 0.0, 2.0, 0.0)),
+        (
+            "ResizeGripperSeparatorThicknessVertical",
+            Thickness::new(0.0, 0.0, 0.0, 2.0),
+        ),
+    ]);
     Ok(())
 }
 

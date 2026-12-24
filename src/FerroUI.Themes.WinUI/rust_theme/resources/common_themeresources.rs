@@ -17,7 +17,6 @@ use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Brush;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
@@ -42,9 +41,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("SystemControlTransparentColor", Color::from_uint32(0x00000000));
-    resources.deferred("SystemControlTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brush("SystemControlTransparentBrush", 0x00FFFFFF);
     resources.deferred("SystemControlHighlightListAccentVeryHighBrush", |scope| {
         Ok(value(
             scope
@@ -63,25 +60,27 @@ fn default_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.add("TextControlBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add(
-        "TextControlBorderThemeThicknessFocused",
-        Thickness::new(1.0, 1.0, 1.0, 2.0),
-    );
-    resources.add("TextControlThemePadding", Thickness::new(10.0, 5.0, 6.0, 6.0));
+    resources.thicknesses(&[
+        ("TextControlBorderThemeThickness", Thickness::uniform(1.0)),
+        (
+            "TextControlBorderThemeThicknessFocused",
+            Thickness::new(1.0, 1.0, 1.0, 2.0),
+        ),
+        ("TextControlThemePadding", Thickness::new(10.0, 5.0, 6.0, 6.0)),
+    ]);
     resources.static_color_brush("ApplicationPageBackgroundThemeBrush", "SolidBackgroundFillColorBase");
-    resources.alias("DefaultTextForegroundThemeBrush", "TextFillColorPrimaryBrush");
-    resources.alias("SystemControlFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("SystemControlFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
+    resources.aliases(&[
+        ("DefaultTextForegroundThemeBrush", "TextFillColorPrimaryBrush"),
+        ("SystemControlFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("SystemControlFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("SystemControlTransparentColor", Color::from_uint32(0x00000000));
-    resources.deferred("SystemControlTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brush("SystemControlTransparentBrush", 0x00FFFFFF);
     resources.deferred("SystemControlHighlightListAccentVeryHighBrush", |scope| {
         Ok(value(
             scope
@@ -100,39 +99,47 @@ fn light_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.add("TextControlBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add(
-        "TextControlBorderThemeThicknessFocused",
-        Thickness::new(1.0, 1.0, 1.0, 2.0),
-    );
-    resources.add("TextControlThemePadding", Thickness::new(10.0, 5.0, 6.0, 6.0));
+    resources.thicknesses(&[
+        ("TextControlBorderThemeThickness", Thickness::uniform(1.0)),
+        (
+            "TextControlBorderThemeThicknessFocused",
+            Thickness::new(1.0, 1.0, 1.0, 2.0),
+        ),
+        ("TextControlThemePadding", Thickness::new(10.0, 5.0, 6.0, 6.0)),
+    ]);
     resources.static_color_brush("ApplicationPageBackgroundThemeBrush", "SolidBackgroundFillColorBase");
-    resources.alias("DefaultTextForegroundThemeBrush", "TextFillColorPrimaryBrush");
-    resources.alias("SystemControlFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("SystemControlFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
+    resources.aliases(&[
+        ("DefaultTextForegroundThemeBrush", "TextFillColorPrimaryBrush"),
+        ("SystemControlFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("SystemControlFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("SystemControlTransparentColor", Color::from_uint32(0x00000000));
-    resources.deferred("SystemControlTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush(
-        "SystemControlHighlightListAccentVeryHighBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightListAccentMediumLowBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.add("TextControlBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("TextControlBorderThemeThicknessFocused", Thickness::uniform(2.0));
-    resources.add("TextControlThemePadding", Thickness::new(10.0, 5.0, 6.0, 6.0));
+    resources.color_brush("SystemControlTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        (
+            "SystemControlHighlightListAccentVeryHighBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightListAccentMediumLowBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("TextControlBorderThemeThickness", Thickness::uniform(1.0)),
+        ("TextControlBorderThemeThicknessFocused", Thickness::uniform(2.0)),
+        ("TextControlThemePadding", Thickness::new(10.0, 5.0, 6.0, 6.0)),
+    ]);
     resources.dynamic_color_brush("ApplicationPageBackgroundThemeBrush", "SystemColorWindowColor");
-    resources.alias("DefaultTextForegroundThemeBrush", "TextFillColorPrimaryBrush");
-    resources.alias("SystemControlFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("SystemControlFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
+    resources.aliases(&[
+        ("DefaultTextForegroundThemeBrush", "TextFillColorPrimaryBrush"),
+        ("SystemControlFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("SystemControlFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+    ]);
     Ok(())
 }

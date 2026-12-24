@@ -56,7 +56,7 @@ fn grid_splitter_theme_focus_adorner(t: &Template<Control>) -> Result<Ref<Contro
 /// The template of `GridSplitter` of `grid_splitter_theme`.
 fn grid_splitter_theme_template(t: &Template<GridSplitter>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("SplitterBorder")?
+        .name("SplitterBorder")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -90,12 +90,12 @@ fn grid_splitter_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(grid_splitter_theme_template);
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
+    theme.style_dynamics(
+        nesting().class(":disabled"),
+        &[(
+            TemplatedControl::background_property().property(),
             "ControlStrongFillColorDisabledBrush",
-        );
-        Ok(())
-    })?;
+        )],
+    );
     Ok(())
 }

@@ -49,7 +49,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `FontIcon` of `font_icon_theme`.
 fn font_icon_theme_template(t: &Template<FontIcon>) -> Result<Ref<Control>> {
     Ok(t.make(TextBlock::new())
-        .name("PART_Text")?
+        .name("PART_Text")
         .set(
             Layoutable::horizontal_alignment_property(),
             HorizontalAlignment::Stretch,

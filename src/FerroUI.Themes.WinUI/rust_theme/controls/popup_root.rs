@@ -64,15 +64,15 @@ fn popup_root_theme_template(t: &Template<PopupRoot>) -> Result<Ref<Control>> {
             Decorator::child_property(),
             t.make(Panel::new()).children([
                 t.make(Border::new())
-                    .name("PART_TransparencyFallback")?
+                    .name("PART_TransparencyFallback")
                     .set(InputElement::is_hit_test_visible_property(), false)
                     .control(),
                 t.make(VisualLayerManager::new())
-                    .name("PART_VisualLayerManager")?
+                    .name("PART_VisualLayerManager")
                     .child(
                         Decorator::child_property(),
                         t.make(ContentPresenter::new())
-                            .name("PART_ContentPresenter")?
+                            .name("PART_ContentPresenter")
                             .template_bind(
                                 ContentPresenter::background_property(),
                                 TemplatedControl::background_property(),
@@ -101,16 +101,24 @@ fn popup_root_theme(theme: &StyleBuilder) -> Result {
         TopLevel::transparency_level_hint_property(),
         WindowTransparencyLevelCollection::new([WindowTransparencyLevel::transparent()]),
     );
-    theme.dynamic(
-        TopLevel::transparency_background_fallback_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
+    theme.dynamics(&[
+        (
+            TopLevel::transparency_background_fallback_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+    ]);
     theme.set(
         TextBlock::layout_rounding_placement_property(),
         TextLayoutRoundingPlacement::Above,

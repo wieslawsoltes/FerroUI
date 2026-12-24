@@ -15,11 +15,8 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontFamily;
 use ferroui_base::media::FontWeight;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::CornerRadius;
 use ferroui_base::Thickness;
 
@@ -53,154 +50,158 @@ fn default_theme(resources: &Resources) -> Result {
             "Segoe UI Variable Text, Segoe UI, $Default",
         ))?))
     });
-    resources.add("PivotHeaderItemFontSize", 24.0);
-    resources.add("PivotHeaderItemLockedTranslation", 40.0);
-    resources.add("PivotTitleFontSize", 14.0);
+    resources.doubles(&[
+        ("PivotHeaderItemFontSize", 24.0),
+        ("PivotHeaderItemLockedTranslation", 40.0),
+        ("PivotTitleFontSize", 14.0),
+    ]);
     resources.add("PivotHeaderItemCharacterSpacing", -25_i32);
-    resources.add("PivotHeaderItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0));
-    resources.add("PivotItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0));
-    resources.add("PivotLandscapeThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0));
-    resources.add("PivotNavButtonBorderThemeThickness", Thickness::uniform(0.0));
-    resources.add("PivotNavButtonMargin", Thickness::new(0.0, 6.0, 0.0, 0.0));
-    resources.add("PivotPortraitThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0));
+    resources.thicknesses(&[
+        ("PivotHeaderItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0)),
+        ("PivotItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0)),
+        ("PivotLandscapeThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0)),
+        ("PivotNavButtonBorderThemeThickness", Thickness::uniform(0.0)),
+        ("PivotNavButtonMargin", Thickness::new(0.0, 6.0, 0.0, 0.0)),
+        ("PivotPortraitThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0)),
+    ]);
     resources.add("PivotHeaderItemThemeFontWeight", FontWeight::SemiLight);
     resources.add("PivotTitleThemeFontWeight", FontWeight::Bold);
-    resources.alias("PivotBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotHeaderBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotNextButtonBackground", "SystemControlBackgroundBaseMediumLowBrush");
-    resources.alias(
-        "PivotNextButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotNextButtonBackgroundPressed",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias("PivotNextButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "PivotNextButtonBorderBrushPointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotNextButtonBorderBrushPressed",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias("PivotNextButtonForeground", "SystemControlForegroundAltMediumHighBrush");
-    resources.alias(
-        "PivotNextButtonForegroundPointerOver",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotNextButtonForegroundPressed",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackground",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackgroundPressed",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrush",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrushPointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrushPressed",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForeground",
-        "SystemControlForegroundAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForegroundPointerOver",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForegroundPressed",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias("PivotItemBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotHeaderItemBackgroundUnselected", "SystemControlTransparentBrush");
-    resources.alias(
-        "PivotHeaderItemBackgroundUnselectedPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundUnselectedPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelected",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelectedPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias("PivotHeaderItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias(
-        "PivotHeaderItemForegroundUnselected",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundUnselectedPointerOver",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundUnselectedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelected",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelectedPointerOver",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelectedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("PivotHeaderItemFocusPipeFill", "SystemControlHighlightAltAccentBrush");
-    resources.alias("PivotHeaderItemSelectedPipeFill", "AccentFillColorDefaultBrush");
-    resources.color_brush("PivotForegroundThemeBrush", 0xFFFFFFFF);
-    resources.deferred("PivotHeaderBackgroundSelectedBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("PivotHeaderBackgroundUnselectedBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("PivotHeaderForegroundSelectedBrush", 0xFFFFFFFF);
-    resources.color_brush("PivotHeaderForegroundUnselectedBrush", 0x66FFFFFF);
-    resources.color_brush("PivotNavButtonBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("PivotNavButtonBorderThemeBrush", 0x59D5D5D5);
-    resources.color_brush("PivotNavButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("PivotNavButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7);
-    resources.color_brush("PivotNavButtonPointerOverBorderThemeBrush", 0x9EC1C1C1);
-    resources.color_brush("PivotNavButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("PivotNavButtonPressedBackgroundThemeBrush", 0xBD292929);
-    resources.color_brush("PivotNavButtonPressedBorderThemeBrush", 0xBD292929);
-    resources.color_brush("PivotNavButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("PivotBackground", "SystemControlTransparentBrush"),
+        ("PivotHeaderBackground", "SystemControlTransparentBrush"),
+        ("PivotNextButtonBackground", "SystemControlBackgroundBaseMediumLowBrush"),
+        (
+            "PivotNextButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "PivotNextButtonBackgroundPressed",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        ("PivotNextButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        (
+            "PivotNextButtonBorderBrushPointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotNextButtonBorderBrushPressed",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        ("PivotNextButtonForeground", "SystemControlForegroundAltMediumHighBrush"),
+        (
+            "PivotNextButtonForegroundPointerOver",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotNextButtonForegroundPressed",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonBackground",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        (
+            "PivotPreviousButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "PivotPreviousButtonBackgroundPressed",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrush",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrushPointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrushPressed",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonForeground",
+            "SystemControlForegroundAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonForegroundPointerOver",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonForegroundPressed",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        ("PivotItemBackground", "SystemControlTransparentBrush"),
+        ("PivotHeaderItemBackgroundUnselected", "SystemControlTransparentBrush"),
+        (
+            "PivotHeaderItemBackgroundUnselectedPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundUnselectedPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelected",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelectedPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        ("PivotHeaderItemBackgroundDisabled", "SystemControlTransparentBrush"),
+        (
+            "PivotHeaderItemForegroundUnselected",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundUnselectedPointerOver",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundUnselectedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelected",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelectedPointerOver",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelectedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("PivotHeaderItemFocusPipeFill", "SystemControlHighlightAltAccentBrush"),
+        ("PivotHeaderItemSelectedPipeFill", "AccentFillColorDefaultBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("PivotForegroundThemeBrush", 0xFFFFFFFF),
+        ("PivotHeaderBackgroundSelectedBrush", 0x00FFFFFF),
+        ("PivotHeaderBackgroundUnselectedBrush", 0x00FFFFFF),
+        ("PivotHeaderForegroundSelectedBrush", 0xFFFFFFFF),
+        ("PivotHeaderForegroundUnselectedBrush", 0x66FFFFFF),
+        ("PivotNavButtonBackgroundThemeBrush", 0x59D5D5D5),
+        ("PivotNavButtonBorderThemeBrush", 0x59D5D5D5),
+        ("PivotNavButtonForegroundThemeBrush", 0x99000000),
+        ("PivotNavButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7),
+        ("PivotNavButtonPointerOverBorderThemeBrush", 0x9EC1C1C1),
+        ("PivotNavButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("PivotNavButtonPressedBackgroundThemeBrush", 0xBD292929),
+        ("PivotNavButtonPressedBorderThemeBrush", 0xBD292929),
+        ("PivotNavButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
@@ -216,280 +217,286 @@ fn light_theme(resources: &Resources) -> Result {
             "Segoe UI Variable Text, Segoe UI, $Default",
         ))?))
     });
-    resources.add("PivotHeaderItemFontSize", 24.0);
-    resources.add("PivotHeaderItemLockedTranslation", 40.0);
-    resources.add("PivotTitleFontSize", 14.0);
+    resources.doubles(&[
+        ("PivotHeaderItemFontSize", 24.0),
+        ("PivotHeaderItemLockedTranslation", 40.0),
+        ("PivotTitleFontSize", 14.0),
+    ]);
     resources.add("PivotHeaderItemCharacterSpacing", -25_i32);
-    resources.add("PivotHeaderItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0));
-    resources.add("PivotItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0));
-    resources.add("PivotLandscapeThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0));
-    resources.add("PivotNavButtonBorderThemeThickness", Thickness::uniform(0.0));
-    resources.add("PivotNavButtonMargin", Thickness::new(0.0, 6.0, 0.0, 0.0));
-    resources.add("PivotPortraitThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0));
+    resources.thicknesses(&[
+        ("PivotHeaderItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0)),
+        ("PivotItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0)),
+        ("PivotLandscapeThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0)),
+        ("PivotNavButtonBorderThemeThickness", Thickness::uniform(0.0)),
+        ("PivotNavButtonMargin", Thickness::new(0.0, 6.0, 0.0, 0.0)),
+        ("PivotPortraitThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0)),
+    ]);
     resources.add("PivotHeaderItemThemeFontWeight", FontWeight::SemiLight);
     resources.add("PivotTitleThemeFontWeight", FontWeight::Bold);
-    resources.alias("PivotBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotHeaderBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotNextButtonBackground", "SystemControlBackgroundBaseMediumLowBrush");
-    resources.alias(
-        "PivotNextButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotNextButtonBackgroundPressed",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias("PivotNextButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "PivotNextButtonBorderBrushPointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotNextButtonBorderBrushPressed",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias("PivotNextButtonForeground", "SystemControlForegroundAltMediumHighBrush");
-    resources.alias(
-        "PivotNextButtonForegroundPointerOver",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotNextButtonForegroundPressed",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackground",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackgroundPressed",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrush",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrushPointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrushPressed",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForeground",
-        "SystemControlForegroundAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForegroundPointerOver",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForegroundPressed",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias("PivotItemBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotHeaderItemBackgroundUnselected", "SystemControlTransparentBrush");
-    resources.alias(
-        "PivotHeaderItemBackgroundUnselectedPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundUnselectedPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelected",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelectedPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias("PivotHeaderItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias(
-        "PivotHeaderItemForegroundUnselected",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundUnselectedPointerOver",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundUnselectedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelected",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelectedPointerOver",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelectedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("PivotHeaderItemFocusPipeFill", "SystemControlHighlightAltAccentBrush");
-    resources.alias("PivotHeaderItemSelectedPipeFill", "AccentFillColorDefaultBrush");
-    resources.color_brush("PivotForegroundThemeBrush", 0xFF000000);
-    resources.deferred("PivotHeaderBackgroundSelectedBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("PivotHeaderBackgroundUnselectedBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("PivotHeaderForegroundSelectedBrush", 0xFF000000);
-    resources.color_brush("PivotHeaderForegroundUnselectedBrush", 0x66000000);
-    resources.color_brush("PivotNavButtonBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("PivotNavButtonBorderThemeBrush", 0x59D5D5D5);
-    resources.color_brush("PivotNavButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("PivotNavButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7);
-    resources.color_brush("PivotNavButtonPointerOverBorderThemeBrush", 0x9EC1C1C1);
-    resources.color_brush("PivotNavButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("PivotNavButtonPressedBackgroundThemeBrush", 0xBD292929);
-    resources.color_brush("PivotNavButtonPressedBorderThemeBrush", 0xBD292929);
-    resources.color_brush("PivotNavButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("PivotBackground", "SystemControlTransparentBrush"),
+        ("PivotHeaderBackground", "SystemControlTransparentBrush"),
+        ("PivotNextButtonBackground", "SystemControlBackgroundBaseMediumLowBrush"),
+        (
+            "PivotNextButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "PivotNextButtonBackgroundPressed",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        ("PivotNextButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        (
+            "PivotNextButtonBorderBrushPointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotNextButtonBorderBrushPressed",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        ("PivotNextButtonForeground", "SystemControlForegroundAltMediumHighBrush"),
+        (
+            "PivotNextButtonForegroundPointerOver",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotNextButtonForegroundPressed",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonBackground",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        (
+            "PivotPreviousButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "PivotPreviousButtonBackgroundPressed",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrush",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrushPointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrushPressed",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonForeground",
+            "SystemControlForegroundAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonForegroundPointerOver",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonForegroundPressed",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        ("PivotItemBackground", "SystemControlTransparentBrush"),
+        ("PivotHeaderItemBackgroundUnselected", "SystemControlTransparentBrush"),
+        (
+            "PivotHeaderItemBackgroundUnselectedPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundUnselectedPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelected",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelectedPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        ("PivotHeaderItemBackgroundDisabled", "SystemControlTransparentBrush"),
+        (
+            "PivotHeaderItemForegroundUnselected",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundUnselectedPointerOver",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundUnselectedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelected",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelectedPointerOver",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelectedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("PivotHeaderItemFocusPipeFill", "SystemControlHighlightAltAccentBrush"),
+        ("PivotHeaderItemSelectedPipeFill", "AccentFillColorDefaultBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("PivotForegroundThemeBrush", 0xFF000000),
+        ("PivotHeaderBackgroundSelectedBrush", 0x00FFFFFF),
+        ("PivotHeaderBackgroundUnselectedBrush", 0x00FFFFFF),
+        ("PivotHeaderForegroundSelectedBrush", 0xFF000000),
+        ("PivotHeaderForegroundUnselectedBrush", 0x66000000),
+        ("PivotNavButtonBackgroundThemeBrush", 0x59D5D5D5),
+        ("PivotNavButtonBorderThemeBrush", 0x59D5D5D5),
+        ("PivotNavButtonForegroundThemeBrush", 0x99000000),
+        ("PivotNavButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7),
+        ("PivotNavButtonPointerOverBorderThemeBrush", 0x9EC1C1C1),
+        ("PivotNavButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("PivotNavButtonPressedBackgroundThemeBrush", 0xBD292929),
+        ("PivotNavButtonPressedBorderThemeBrush", 0xBD292929),
+        ("PivotNavButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("PivotBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotHeaderBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotNextButtonBackground", "SystemControlBackgroundBaseMediumLowBrush");
-    resources.alias(
-        "PivotNextButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotNextButtonBackgroundPressed",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias("PivotNextButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "PivotNextButtonBorderBrushPointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotNextButtonBorderBrushPressed",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias("PivotNextButtonForeground", "SystemControlForegroundAltMediumHighBrush");
-    resources.alias(
-        "PivotNextButtonForegroundPointerOver",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotNextButtonForegroundPressed",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackground",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBackgroundPressed",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrush",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrushPointerOver",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonBorderBrushPressed",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForeground",
-        "SystemControlForegroundAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForegroundPointerOver",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias(
-        "PivotPreviousButtonForegroundPressed",
-        "SystemControlHighlightAltAltMediumHighBrush",
-    );
-    resources.alias("PivotItemBackground", "SystemControlTransparentBrush");
-    resources.alias("PivotHeaderItemBackgroundUnselected", "SystemControlTransparentBrush");
-    resources.alias(
-        "PivotHeaderItemBackgroundUnselectedPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundUnselectedPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelected",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemBackgroundSelectedPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias("PivotHeaderItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias(
-        "PivotHeaderItemForegroundUnselected",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundUnselectedPointerOver",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundUnselectedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelected",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelectedPointerOver",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundSelectedPressed",
-        "SystemControlHighlightAltBaseMediumHighBrush",
-    );
-    resources.alias(
-        "PivotHeaderItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("PivotHeaderItemFocusPipeFill", "SystemControlHighlightAltAccentBrush");
-    resources.alias(
-        "PivotHeaderItemSelectedPipeFill",
-        "SystemControlHighlightAltAccentBrush",
-    );
+    resources.aliases(&[
+        ("PivotBackground", "SystemControlTransparentBrush"),
+        ("PivotHeaderBackground", "SystemControlTransparentBrush"),
+        ("PivotNextButtonBackground", "SystemControlBackgroundBaseMediumLowBrush"),
+        (
+            "PivotNextButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "PivotNextButtonBackgroundPressed",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        ("PivotNextButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        (
+            "PivotNextButtonBorderBrushPointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotNextButtonBorderBrushPressed",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        ("PivotNextButtonForeground", "SystemControlForegroundAltMediumHighBrush"),
+        (
+            "PivotNextButtonForegroundPointerOver",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotNextButtonForegroundPressed",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonBackground",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        (
+            "PivotPreviousButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "PivotPreviousButtonBackgroundPressed",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrush",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrushPointerOver",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonBorderBrushPressed",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "PivotPreviousButtonForeground",
+            "SystemControlForegroundAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonForegroundPointerOver",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        (
+            "PivotPreviousButtonForegroundPressed",
+            "SystemControlHighlightAltAltMediumHighBrush",
+        ),
+        ("PivotItemBackground", "SystemControlTransparentBrush"),
+        ("PivotHeaderItemBackgroundUnselected", "SystemControlTransparentBrush"),
+        (
+            "PivotHeaderItemBackgroundUnselectedPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundUnselectedPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelected",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "PivotHeaderItemBackgroundSelectedPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        ("PivotHeaderItemBackgroundDisabled", "SystemControlTransparentBrush"),
+        (
+            "PivotHeaderItemForegroundUnselected",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundUnselectedPointerOver",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundUnselectedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelected",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelectedPointerOver",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundSelectedPressed",
+            "SystemControlHighlightAltBaseMediumHighBrush",
+        ),
+        (
+            "PivotHeaderItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("PivotHeaderItemFocusPipeFill", "SystemControlHighlightAltAccentBrush"),
+        (
+            "PivotHeaderItemSelectedPipeFill",
+            "SystemControlHighlightAltAccentBrush",
+        ),
+    ]);
     resources.deferred("PivotHeaderItemFontFamily", |_| {
         Ok(value(literal(FontFamily::parse(
             "Segoe UI Variable Text, Segoe UI, $Default",
@@ -500,46 +507,52 @@ fn high_contrast_theme(resources: &Resources) -> Result {
             "Segoe UI Variable Text, Segoe UI, $Default",
         ))?))
     });
-    resources.add("PivotHeaderItemFontSize", 24.0);
-    resources.add("PivotTitleFontSize", 14.0);
-    resources.add("PivotHeaderItemLockedTranslation", 40.0);
+    resources.doubles(&[
+        ("PivotHeaderItemFontSize", 24.0),
+        ("PivotTitleFontSize", 14.0),
+        ("PivotHeaderItemLockedTranslation", 40.0),
+    ]);
     resources.add("PivotHeaderItemCharacterSpacing", -25_i32);
-    resources.add("PivotHeaderItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0));
-    resources.add("PivotItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0));
-    resources.add("PivotLandscapeThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0));
-    resources.add("PivotNavButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("PivotNavButtonMargin", Thickness::new(0.0, 6.0, 0.0, 0.0));
-    resources.add("PivotPortraitThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0));
+    resources.thicknesses(&[
+        ("PivotHeaderItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0)),
+        ("PivotItemMargin", Thickness::new(12.0, 0.0, 12.0, 0.0)),
+        ("PivotLandscapeThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0)),
+        ("PivotNavButtonBorderThemeThickness", Thickness::uniform(1.0)),
+        ("PivotNavButtonMargin", Thickness::new(0.0, 6.0, 0.0, 0.0)),
+        ("PivotPortraitThemePadding", Thickness::new(12.0, 14.0, 0.0, 13.0)),
+    ]);
     resources.add("PivotHeaderItemThemeFontWeight", FontWeight::SemiLight);
     resources.add("PivotTitleThemeFontWeight", FontWeight::Bold);
-    resources.dynamic_color_brush("PivotForegroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("PivotHeaderBackgroundSelectedBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("PivotHeaderBackgroundUnselectedBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("PivotHeaderForegroundSelectedBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("PivotHeaderForegroundUnselectedBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("PivotNavButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("PivotNavButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("PivotNavButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "PivotNavButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "PivotNavButtonPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "PivotNavButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "PivotNavButtonPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("PivotNavButtonPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "PivotNavButtonPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
+    resources.dynamic_color_brushes(&[
+        ("PivotForegroundThemeBrush", "SystemColorHighlightColor"),
+        ("PivotHeaderBackgroundSelectedBrush", "SystemColorHighlightColor"),
+        ("PivotHeaderBackgroundUnselectedBrush", "SystemColorHighlightColor"),
+        ("PivotHeaderForegroundSelectedBrush", "SystemColorHighlightTextColor"),
+        ("PivotHeaderForegroundUnselectedBrush", "SystemColorHighlightColor"),
+        ("PivotNavButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("PivotNavButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("PivotNavButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "PivotNavButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "PivotNavButtonPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "PivotNavButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "PivotNavButtonPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("PivotNavButtonPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "PivotNavButtonPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+    ]);
     Ok(())
 }

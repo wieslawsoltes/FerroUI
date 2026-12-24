@@ -47,7 +47,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `CarouselPage` of `carousel_page_theme`.
 fn carousel_page_theme_template(t: &Template<CarouselPage>) -> Result<Ref<Control>> {
     Ok(t.make(Carousel::new())
-        .name("PART_Carousel")?
+        .name("PART_Carousel")
         .template_bind(
             TemplatedControl::background_property(),
             TemplatedControl::background_property(),

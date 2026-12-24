@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
@@ -38,31 +35,25 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.deferred("RefreshVisualizerForeground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.deferred("RefreshVisualizerBackground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brushes(&[
+        ("RefreshVisualizerForeground", 0xFFFFFFFF),
+        ("RefreshVisualizerBackground", 0x00FFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.deferred("RefreshVisualizerForeground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.deferred("RefreshVisualizerBackground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brushes(&[
+        ("RefreshVisualizerForeground", 0xFF000000),
+        ("RefreshVisualizerBackground", 0x00FFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.dynamic_color_brush("RefreshVisualizerForeground", "SystemColorHighlightTextColor");
-    resources.deferred("RefreshVisualizerBackground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brush("RefreshVisualizerBackground", 0x00FFFFFF);
     Ok(())
 }

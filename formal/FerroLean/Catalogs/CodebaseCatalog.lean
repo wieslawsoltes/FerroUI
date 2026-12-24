@@ -72,7 +72,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Automation", .designerAndDevTools, 30, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
   ⟨"src/FerroUI.Base", .coreFramework, 1849, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
-  ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
+  ⟨"src/FerroUI.Build.Tasks", .coreFramework, 21, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 8, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
@@ -208,7 +208,7 @@ private def fcbChunk10 : List CodebaseUnit := [
   ⟨"src/FerroUI.Themes.MacOS", .controlsAndThemes, 34, "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"⟩,
   ⟨"src/FerroUI.Themes.Material", .controlsAndThemes, 69, "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"⟩,
   ⟨"src/FerroUI.Themes.Simple", .controlsAndThemes, 23, "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"⟩,
-  ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 35, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
+  ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 233, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
   ⟨"src/FerroUI.View", .coreFramework, 78, "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"⟩,
   ⟨"src/FerroUI.View.Macros", .coreFramework, 5, "FerroLean.Src.FerroUIViewMacros.Root.view_macros_route_rejects_segment_after_rest"⟩,
   ⟨"src/FerroUI.View.Syntax", .markupAndReload, 2, "FerroLean.Src.FerroUIViewSyntax.Root.view_syntax_macro_path_bounds_and_mod3"⟩,
@@ -224,7 +224,7 @@ private def fcbChunk10 : List CodebaseUnit := [
 
 private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Markup/FerroUI.Markup.Syntax", .markupAndReload, 14, "FerroLean.Src.Markup.FerroUIMarkupSyntax.Root.markup_syntax_reader_byte_offset_sound"⟩,
-  ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 108, "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"⟩,
+  ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 109, "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 163, "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml.WinUI", .markupAndReload, 13, "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Root.markup_xaml_winui_edits_non_overlapping"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩,

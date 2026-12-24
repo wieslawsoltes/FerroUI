@@ -126,7 +126,7 @@ fn navigation_back_button_normal_style_focus_adorner(t: &Template<Control>) -> R
 /// The template of `Button` of `navigation_back_button_normal_style`.
 fn navigation_back_button_normal_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -136,8 +136,8 @@ fn navigation_back_button_normal_style_template(t: &Template<Button>) -> Result<
             Decorator::child_property(),
             t.make(Panel::new()).children([
                 t.make(Path::new())
-                    .name("Content")?
-                    .static_resource(Path::data_property(), "GlyphGeometryE72B")?
+                    .name("Content")
+                    .static_resource(Path::data_property(), "GlyphGeometryE72B")
                     .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                     .set(Shape::stretch_property(), Stretch::Uniform)
                     .set(Layoutable::height_property(), 16.0)
@@ -159,7 +159,7 @@ fn navigation_back_button_normal_style_template(t: &Template<Button>) -> Result<
                     )
                     .control(),
                 t.make(ContentPresenter::new())
-                    .name("PART_ContentPresenter")?
+                    .name("PART_ContentPresenter")
                     .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                     .template_bind(
                         ContentPresenter::content_template_property(),
@@ -188,15 +188,25 @@ fn navigation_back_button_normal_style_template(t: &Template<Button>) -> Result<
 fn navigation_back_button_normal_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "NavigationViewBackButtonBackground",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "NavigationViewItemForeground");
-    theme.dynamic(TemplatedControl::font_family_property(), "SymbolThemeFontFamily");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "NavigationViewBackButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "NavigationViewItemForeground",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "SymbolThemeFontFamily",
+        ),
+    ]);
     theme.set(TemplatedControl::font_size_property(), 16.0);
-    theme.dynamic(Layoutable::height_property(), "NavigationBackButtonHeight");
-    theme.dynamic(Layoutable::width_property(), "NavigationBackButtonWidth");
+    theme.dynamics(&[
+        (Layoutable::height_property().property(), "NavigationBackButtonHeight"),
+        (Layoutable::width_property().property(), "NavigationBackButtonWidth"),
+    ]);
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
         HorizontalAlignment::Center,
@@ -220,119 +230,124 @@ fn navigation_back_button_normal_style(theme: &StyleBuilder) -> Result {
     theme.template(navigation_back_button_normal_style_template);
     // PointerOver (the foreground of the state is also the foreground of the button, which
     // content such as the default icon of NavigationPage follows)
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "NavigationViewButtonForegroundPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[(
+                Border::background_property().property(),
                 "NavigationViewButtonBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "NavigationViewButtonForegroundPointerOver",
+            )],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "NavigationViewButtonForegroundPointerOver",
+            )
+            .set(
+                ContentPresenter::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
             );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "NavigationViewButtonForegroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewButtonForegroundPointerOver",
-                );
-                style.set(
-                    ContentPresenter::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pressed"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "NavigationViewButtonForegroundPressed",
         );
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "NavigationViewButtonBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "NavigationViewButtonForegroundPressed");
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewButtonForegroundPressed",
-                );
-                style.set(
-                    ContentPresenter::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[(
+                Border::background_property().property(),
+                "NavigationViewButtonBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "NavigationViewButtonForegroundPressed",
+            )],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "NavigationViewButtonForegroundPressed",
+            )
+            .set(
+                ContentPresenter::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            );
+    }
     // Disabled (the background of the control stays)
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "NavigationViewButtonForegroundDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.template_bind(Border::background_property(), TemplatedControl::background_property());
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "NavigationViewButtonForegroundDisabled");
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "NavigationViewButtonForegroundDisabled",
-                );
-                style.set(
-                    ContentPresenter::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+        style
+            .nested(nesting().template().of::<Border>().name("RootGrid"))
+            .template_bind(Border::background_property(), TemplatedControl::background_property());
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "NavigationViewButtonForegroundDisabled",
+            )],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "NavigationViewButtonForegroundDisabled",
+            )
+            .set(
+                ContentPresenter::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            );
+    }
     Ok(())
 }
 
@@ -359,7 +374,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                 // The back and front presenters of the slide transitions.
                 .children([
                     t.make(Border::new())
-                        .name("PART_NavBarSpacer")?
+                        .name("PART_NavBarSpacer")
                         .template_bind(
                             Layoutable::height_property(),
                             NavigationPage::effective_bar_height_property(),
@@ -368,7 +383,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                         .set(DockPanel::dock_property(), Dock::Top)
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_BottomCommandBar")?
+                        .name("PART_BottomCommandBar")
                         .set(DockPanel::dock_property(), Dock::Bottom)
                         .set(
                             ContentPresenter::horizontal_content_alignment_property(),
@@ -389,12 +404,12 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                         )
                         .control(),
                     t.make(Grid::new())
-                        .name("PART_ContentHost")?
+                        .name("PART_ContentHost")
                         .template_bind(Panel::background_property(), TemplatedControl::background_property())
                         .set(Visual::clip_to_bounds_property(), true)
                         .children([
                             t.make(ContentPresenter::new())
-                                .name("PART_PageBackPresenter")?
+                                .name("PART_PageBackPresenter")
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
                                     HorizontalAlignment::Stretch,
@@ -402,7 +417,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_PagePresenter")?
+                                .name("PART_PagePresenter")
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
                                     HorizontalAlignment::Stretch,
@@ -414,7 +429,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                 ])
                 .control(),
             t.make(Border::new())
-                .name("PART_NavigationBar")?
+                .name("PART_NavigationBar")
                 .set(Visual::z_index_property(), 1)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                 .set(Visual::clip_to_bounds_property(), true)
@@ -431,21 +446,21 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                         })?
                         .children([
                             t.make(Button::new())
-                                .name("PART_BackButton")?
+                                .name("PART_BackButton")
                                 .set(Grid::column_property(), 0)
-                                .static_resource(StyledElement::theme_property(), "NavigationBackButtonNormalStyle")?
+                                .static_resource(StyledElement::theme_property(), "NavigationBackButtonNormalStyle")
                                 .template_bind(
                                     Visual::is_visible_property(),
                                     NavigationPage::is_back_button_effectively_visible_property(),
                                 )
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
-                                .set_value(ToolTip::tip_property(), None)?
+                                .set_value(ToolTip::tip_property(), None)
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Panel::new()).children([
                                         t.make(Path::new())
-                                            .name("PART_BackButtonDefaultIcon")?
-                                            .static_resource(Path::data_property(), "GlyphGeometryE72B")?
+                                            .name("PART_BackButtonDefaultIcon")
+                                            .static_resource(Path::data_property(), "GlyphGeometryE72B")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -463,7 +478,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                             .control(),
                                         t.make(ContentPresenter::new())
-                                            .name("PART_BackButtonContentPresenter")?
+                                            .name("PART_BackButtonContentPresenter")
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                             .set(
                                                 Layoutable::horizontal_alignment_property(),
@@ -471,12 +486,12 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                                             )
                                             .control(),
                                     ]),
-                                )?
+                                )
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_Header")?
+                                .name("PART_Header")
                                 .set(Grid::column_property(), 1)
-                                .static_resource(ContentPresenter::font_size_property(), "SubtitleTextBlockFontSize")?
+                                .static_resource(ContentPresenter::font_size_property(), "SubtitleTextBlockFontSize")
                                 .set(ContentPresenter::font_weight_property(), FontWeight::SemiBold)
                                 .dynamic(ContentPresenter::foreground_property(), "TextFillColorPrimaryBrush")
                                 .bind(
@@ -509,7 +524,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                                 .set(Layoutable::margin_property(), Thickness::new(12.0, 0.0, 12.0, 0.0))
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_TopCommandBar")?
+                                .name("PART_TopCommandBar")
                                 .set(Grid::column_property(), 2)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                                 .set(
@@ -542,7 +557,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                 )
                 .control(),
             t.make(Border::new())
-                .name("PART_NavBarShadow")?
+                .name("PART_NavBarShadow")
                 .set(Visual::z_index_property(), 1)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                 .set(Visual::is_visible_property(), false)
@@ -551,7 +566,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                 .dynamic(Border::background_property(), "NavigationViewContentGridBorderBrush")
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ModalBackPresenter")?
+                .name("PART_ModalBackPresenter")
                 .set(Visual::z_index_property(), 99)
                 .set(Visual::is_visible_property(), false)
                 .template_bind(
@@ -560,7 +575,7 @@ fn navigation_page_theme_template(t: &Template<NavigationPage>) -> Result<Ref<Co
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ModalPresenter")?
+                .name("PART_ModalPresenter")
                 .set(Visual::z_index_property(), 100)
                 .set(Visual::is_visible_property(), false)
                 .template_bind(
@@ -634,41 +649,37 @@ fn navigation_page_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(navigation_page_theme_template);
     // The background of the bar, which an application overrides with a more specific style.
-    theme.style(
+    theme.style_dynamics(
         nesting().template().of::<Border>().name("PART_NavigationBar"),
-        |style| {
-            style.dynamic(Border::background_property(), "NavigationViewTopPaneBackground");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "NavigationViewTopPaneBackground",
+        )],
+    );
     // :nav-bar-inset: the spacer pushes the content under the bar.
-    theme.style(
-        nesting()
-            .class(":nav-bar-inset")
-            .template()
-            .of::<Border>()
-            .name("PART_NavBarSpacer"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":nav-bar-inset")
+                .template()
+                .of::<Border>()
+                .name("PART_NavBarSpacer"),
+        )
+        .set(Visual::is_visible_property(), true);
     // :nav-bar-compact: a bar lower than 40 px collapses the labels of its command bar.
-    theme.style(
-        nesting()
-            .class(":nav-bar-compact")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_TopCommandBar")
-            .descendant()
-            .of::<CommandBar>(),
-        |style| {
-            style.set(
-                CommandBar::default_label_position_property(),
-                CommandBarDefaultLabelPosition::Collapsed,
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":nav-bar-compact")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_TopCommandBar")
+                .descendant()
+                .of::<CommandBar>(),
+        )
+        .set(
+            CommandBar::default_label_position_property(),
+            CommandBarDefaultLabelPosition::Collapsed,
+        );
     Ok(())
 }

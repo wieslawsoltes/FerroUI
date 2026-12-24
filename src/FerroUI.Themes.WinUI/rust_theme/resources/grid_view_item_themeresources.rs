@@ -37,255 +37,279 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("GridViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("GridViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("GridViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("GridViewItemBackgroundSelected", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "GridViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("GridViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias("GridViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("GridViewItemForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("GridViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("GridViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("GridViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
-    resources.alias("GridViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("GridViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush");
-    resources.alias("GridViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("GridViewItemCheckBoxBrush", "ControlOnImageFillColorDefaultBrush");
-    resources.alias("GridViewItemDragBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("GridViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "GridViewItemPlaceholderBackground",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.add("GridViewItemCornerRadius", CornerRadius::uniform(4.0));
-    resources.add("GridViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0));
+    resources.aliases(&[
+        ("GridViewItemBackground", "SubtleFillColorTransparentBrush"),
+        ("GridViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("GridViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("GridViewItemBackgroundSelected", "SubtleFillColorTertiaryBrush"),
+        (
+            "GridViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("GridViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        ("GridViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("GridViewItemForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("GridViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("GridViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("GridViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+        ("GridViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush"),
+        ("GridViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush"),
+        ("GridViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush"),
+        ("GridViewItemCheckBoxBrush", "ControlOnImageFillColorDefaultBrush"),
+        ("GridViewItemDragBackground", "SubtleFillColorTransparentBrush"),
+        ("GridViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "GridViewItemPlaceholderBackground",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+    ]);
+    resources.corner_radii(&[
+        ("GridViewItemCornerRadius", CornerRadius::uniform(4.0)),
+        ("GridViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0)),
+    ]);
     resources.add("GridViewItemSelectedBorderThickness", Thickness::uniform(2.0));
-    resources.alias(
-        "GridViewItemPointerOverBorderBrush",
-        "ControlStrokeColorOnAccentTertiaryBrush",
-    );
-    resources.alias("GridViewItemSelectedBorderBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "GridViewItemSelectedPointerOverBorderBrush",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias("GridViewItemSelectedPressedBorderBrush", "AccentFillColorTertiaryBrush");
-    resources.alias(
-        "GridViewItemSelectedDisabledBorderBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemSelectedInnerBorderBrush",
-        "ControlSolidFillColorDefaultBrush",
-    );
-    resources.alias("GridViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush");
-    resources.alias("GridViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush");
-    resources.alias(
-        "GridViewItemCheckBoxPointerOverBrush",
-        "ControlOnImageFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxPressedBrush",
-        "ControlOnImageFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxDisabledBrush",
-        "ControlOnImageFillColorDisabledBrush",
-    );
-    resources.alias("GridViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "GridViewItemCheckBoxSelectedPointerOverBrush",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxSelectedPressedBrush",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxSelectedDisabledBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxPointerOverBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxPressedBorderBrush",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxDisabledBorderBrush",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
+    resources.aliases(&[
+        (
+            "GridViewItemPointerOverBorderBrush",
+            "ControlStrokeColorOnAccentTertiaryBrush",
+        ),
+        ("GridViewItemSelectedBorderBrush", "AccentFillColorDefaultBrush"),
+        (
+            "GridViewItemSelectedPointerOverBorderBrush",
+            "AccentFillColorSecondaryBrush",
+        ),
+        ("GridViewItemSelectedPressedBorderBrush", "AccentFillColorTertiaryBrush"),
+        (
+            "GridViewItemSelectedDisabledBorderBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "GridViewItemSelectedInnerBorderBrush",
+            "ControlSolidFillColorDefaultBrush",
+        ),
+        ("GridViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush"),
+        ("GridViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush"),
+        (
+            "GridViewItemCheckBoxPointerOverBrush",
+            "ControlOnImageFillColorSecondaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxPressedBrush",
+            "ControlOnImageFillColorTertiaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxDisabledBrush",
+            "ControlOnImageFillColorDisabledBrush",
+        ),
+        ("GridViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush"),
+        (
+            "GridViewItemCheckBoxSelectedPointerOverBrush",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxSelectedPressedBrush",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxSelectedDisabledBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "GridViewItemCheckBoxBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "GridViewItemCheckBoxPointerOverBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "GridViewItemCheckBoxPressedBorderBrush",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "GridViewItemCheckBoxDisabledBorderBrush",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "GridViewItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("GridViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("GridViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("GridViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("GridViewItemBackgroundSelected", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "GridViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("GridViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias("GridViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("GridViewItemForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("GridViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("GridViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("GridViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
-    resources.alias("GridViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("GridViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush");
-    resources.alias("GridViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("GridViewItemCheckBoxBrush", "ControlOnImageFillColorDefaultBrush");
-    resources.alias("GridViewItemDragBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("GridViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "GridViewItemPlaceholderBackground",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.add("GridViewItemCornerRadius", CornerRadius::uniform(4.0));
-    resources.add("GridViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0));
+    resources.aliases(&[
+        ("GridViewItemBackground", "SubtleFillColorTransparentBrush"),
+        ("GridViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("GridViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("GridViewItemBackgroundSelected", "SubtleFillColorTertiaryBrush"),
+        (
+            "GridViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("GridViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        ("GridViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("GridViewItemForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("GridViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("GridViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("GridViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+        ("GridViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush"),
+        ("GridViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush"),
+        ("GridViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush"),
+        ("GridViewItemCheckBoxBrush", "ControlOnImageFillColorDefaultBrush"),
+        ("GridViewItemDragBackground", "SubtleFillColorTransparentBrush"),
+        ("GridViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "GridViewItemPlaceholderBackground",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+    ]);
+    resources.corner_radii(&[
+        ("GridViewItemCornerRadius", CornerRadius::uniform(4.0)),
+        ("GridViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0)),
+    ]);
     resources.add("GridViewItemSelectedBorderThickness", Thickness::uniform(2.0));
-    resources.alias(
-        "GridViewItemPointerOverBorderBrush",
-        "ControlStrokeColorOnAccentTertiaryBrush",
-    );
-    resources.alias("GridViewItemSelectedBorderBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "GridViewItemSelectedPointerOverBorderBrush",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias("GridViewItemSelectedPressedBorderBrush", "AccentFillColorTertiaryBrush");
-    resources.alias(
-        "GridViewItemSelectedDisabledBorderBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemSelectedInnerBorderBrush",
-        "ControlSolidFillColorDefaultBrush",
-    );
-    resources.alias("GridViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush");
-    resources.alias("GridViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush");
-    resources.alias(
-        "GridViewItemCheckBoxPointerOverBrush",
-        "ControlOnImageFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxPressedBrush",
-        "ControlOnImageFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxDisabledBrush",
-        "ControlOnImageFillColorDisabledBrush",
-    );
-    resources.alias("GridViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "GridViewItemCheckBoxSelectedPointerOverBrush",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxSelectedPressedBrush",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxSelectedDisabledBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxPointerOverBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxPressedBorderBrush",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemCheckBoxDisabledBorderBrush",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "GridViewItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
+    resources.aliases(&[
+        (
+            "GridViewItemPointerOverBorderBrush",
+            "ControlStrokeColorOnAccentTertiaryBrush",
+        ),
+        ("GridViewItemSelectedBorderBrush", "AccentFillColorDefaultBrush"),
+        (
+            "GridViewItemSelectedPointerOverBorderBrush",
+            "AccentFillColorSecondaryBrush",
+        ),
+        ("GridViewItemSelectedPressedBorderBrush", "AccentFillColorTertiaryBrush"),
+        (
+            "GridViewItemSelectedDisabledBorderBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "GridViewItemSelectedInnerBorderBrush",
+            "ControlSolidFillColorDefaultBrush",
+        ),
+        ("GridViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush"),
+        ("GridViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush"),
+        (
+            "GridViewItemCheckBoxPointerOverBrush",
+            "ControlOnImageFillColorSecondaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxPressedBrush",
+            "ControlOnImageFillColorTertiaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxDisabledBrush",
+            "ControlOnImageFillColorDisabledBrush",
+        ),
+        ("GridViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush"),
+        (
+            "GridViewItemCheckBoxSelectedPointerOverBrush",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxSelectedPressedBrush",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "GridViewItemCheckBoxSelectedDisabledBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "GridViewItemCheckBoxBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "GridViewItemCheckBoxPointerOverBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "GridViewItemCheckBoxPressedBorderBrush",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "GridViewItemCheckBoxDisabledBorderBrush",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "GridViewItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.dynamic_color_brush("GridViewItemBackground", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemBackgroundPointerOver", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemBackgroundPressed", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemBackgroundSelected", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemBackgroundSelectedPointerOver", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemBackgroundSelectedPressed", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemForeground", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("GridViewItemForegroundPointerOver", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("GridViewItemForegroundSelected", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("GridViewItemFocusVisualPrimaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("GridViewItemFocusVisualSecondaryBrush", "SystemColorWindowColor");
-    resources.alias("GridViewItemFocusBorderBrush", "SystemControlForegroundAltHighBrush");
-    resources.alias(
-        "GridViewItemFocusSecondaryBorderBrush",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.dynamic_color_brush("GridViewItemCheckBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxBrush", "SystemColorButtonFaceColor");
-    resources.alias("GridViewItemDragBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "GridViewItemDragForeground",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "GridViewItemPlaceholderBackground",
-        "SystemControlDisabledChromeDisabledHighBrush",
-    );
-    resources.add("GridViewItemCornerRadius", CornerRadius::uniform(4.0));
-    resources.add("GridViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0));
+    resources.dynamic_color_brushes(&[
+        ("GridViewItemBackground", "SystemColorWindowColor"),
+        ("GridViewItemBackgroundPointerOver", "SystemColorWindowColor"),
+        ("GridViewItemBackgroundPressed", "SystemColorWindowColor"),
+        ("GridViewItemBackgroundSelected", "SystemColorWindowColor"),
+        ("GridViewItemBackgroundSelectedPointerOver", "SystemColorWindowColor"),
+        ("GridViewItemBackgroundSelectedPressed", "SystemColorWindowColor"),
+        ("GridViewItemForeground", "SystemColorWindowTextColor"),
+        ("GridViewItemForegroundPointerOver", "SystemColorWindowTextColor"),
+        ("GridViewItemForegroundSelected", "SystemColorWindowTextColor"),
+        ("GridViewItemFocusVisualPrimaryBrush", "SystemColorWindowTextColor"),
+        ("GridViewItemFocusVisualSecondaryBrush", "SystemColorWindowColor"),
+    ]);
+    resources.aliases(&[
+        ("GridViewItemFocusBorderBrush", "SystemControlForegroundAltHighBrush"),
+        (
+            "GridViewItemFocusSecondaryBorderBrush",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("GridViewItemCheckBrush", "SystemColorWindowTextColor"),
+        ("GridViewItemCheckBoxBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.aliases(&[
+        ("GridViewItemDragBackground", "SystemControlTransparentBrush"),
+        (
+            "GridViewItemDragForeground",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "GridViewItemPlaceholderBackground",
+            "SystemControlDisabledChromeDisabledHighBrush",
+        ),
+    ]);
+    resources.corner_radii(&[
+        ("GridViewItemCornerRadius", CornerRadius::uniform(4.0)),
+        ("GridViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0)),
+    ]);
     resources.add("GridViewItemSelectedBorderThickness", Thickness::uniform(2.0));
-    resources.dynamic_color_brush("GridViewItemPointerOverBorderBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("GridViewItemSelectedBorderBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "GridViewItemSelectedPointerOverBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("GridViewItemSelectedPressedBorderBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("GridViewItemSelectedDisabledBorderBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("GridViewItemSelectedInnerBorderBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("GridViewItemCheckPressedBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemCheckDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxPointerOverBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxPressedBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxDisabledBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxSelectedBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxSelectedPointerOverBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxSelectedPressedBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxSelectedDisabledBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxBorderBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "GridViewItemCheckBoxPointerOverBorderBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("GridViewItemCheckBoxPressedBorderBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("GridViewItemCheckBoxDisabledBorderBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("GridViewItemBackgroundSelectedDisabled", "SystemColorWindowColor");
+    resources.dynamic_color_brushes(&[
+        ("GridViewItemPointerOverBorderBrush", "SystemColorHighlightColor"),
+        ("GridViewItemSelectedBorderBrush", "SystemColorHighlightColor"),
+        (
+            "GridViewItemSelectedPointerOverBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("GridViewItemSelectedPressedBorderBrush", "SystemColorHighlightColor"),
+        ("GridViewItemSelectedDisabledBorderBrush", "SystemColorGrayTextColor"),
+        ("GridViewItemSelectedInnerBorderBrush", "SystemColorWindowTextColor"),
+        ("GridViewItemCheckPressedBrush", "SystemColorWindowColor"),
+        ("GridViewItemCheckDisabledBrush", "SystemColorGrayTextColor"),
+        ("GridViewItemCheckBoxPointerOverBrush", "SystemColorButtonFaceColor"),
+        ("GridViewItemCheckBoxPressedBrush", "SystemColorButtonFaceColor"),
+        ("GridViewItemCheckBoxDisabledBrush", "SystemColorButtonFaceColor"),
+        ("GridViewItemCheckBoxSelectedBrush", "SystemColorWindowColor"),
+        ("GridViewItemCheckBoxSelectedPointerOverBrush", "SystemColorWindowColor"),
+        ("GridViewItemCheckBoxSelectedPressedBrush", "SystemColorWindowColor"),
+        ("GridViewItemCheckBoxSelectedDisabledBrush", "SystemColorWindowColor"),
+        ("GridViewItemCheckBoxBorderBrush", "SystemColorButtonTextColor"),
+        (
+            "GridViewItemCheckBoxPointerOverBorderBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("GridViewItemCheckBoxPressedBorderBrush", "SystemColorButtonTextColor"),
+        ("GridViewItemCheckBoxDisabledBorderBrush", "SystemColorButtonTextColor"),
+        ("GridViewItemBackgroundSelectedDisabled", "SystemColorWindowColor"),
+    ]);
     Ok(())
 }

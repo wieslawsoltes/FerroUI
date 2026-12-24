@@ -126,7 +126,7 @@ fn expander_header_down_style_focus_adorner(t: &Template<Control>) -> Result<Ref
 /// The template of `ToggleButton` of `expander_header_down_style`.
 fn expander_header_down_style_template(t: &Template<ToggleButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ToggleButtonGrid")?
+        .name("ToggleButtonGrid")
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -158,7 +158,7 @@ fn expander_header_down_style_template(t: &Template<ToggleButton>) -> Result<Ref
                 })?
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -176,7 +176,7 @@ fn expander_header_down_style_template(t: &Template<ToggleButton>) -> Result<Ref
                         .set(ContentPresenter::recognizes_access_key_property(), true)
                         .control(),
                     t.make(Border::new())
-                        .name("ExpandCollapseChevronBorder")?
+                        .name("ExpandCollapseChevronBorder")
                         .set(Grid::column_property(), 1)
                         .dynamic(Layoutable::width_property(), "ExpanderChevronButtonSize")
                         .dynamic(Layoutable::height_property(), "ExpanderChevronButtonSize")
@@ -190,14 +190,14 @@ fn expander_header_down_style_template(t: &Template<ToggleButton>) -> Result<Ref
                         .child(
                             Decorator::child_property(),
                             t.make(Grid::new())
-                                .static_resource(Layoutable::width_property(), "ExpanderChevronGlyphSize")?
-                                .static_resource(Layoutable::height_property(), "ExpanderChevronGlyphSize")?
+                                .static_resource(Layoutable::width_property(), "ExpanderChevronGlyphSize")
+                                .static_resource(Layoutable::height_property(), "ExpanderChevronGlyphSize")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .children([t
                                     .make(Path::new())
-                                    .name("ExpandCollapseChevron")?
-                                    .static_resource(Path::data_property(), "GlyphGeometryE70D")?
+                                    .name("ExpandCollapseChevron")
+                                    .static_resource(Path::data_property(), "GlyphGeometryE70D")
                                     .dynamic(Shape::fill_property(), "ExpanderChevronForeground")
                                     .set(Shape::stretch_property(), Stretch::Uniform)
                                     .set(Layoutable::width_property(), 10.0)
@@ -248,135 +248,139 @@ fn expander_header_down_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(expander_header_down_style_template);
     // PointerOver (and CheckedPointerOver)
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ExpanderHeaderForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("ToggleButtonGrid"), |style| {
-            style.dynamic(Border::border_brush_property(), "ExpanderHeaderBorderPointerOverBrush");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ExpanderHeaderForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ToggleButtonGrid"),
+            &[(
+                Border::border_brush_property().property(),
+                "ExpanderHeaderBorderPointerOverBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Path>().name("ExpandCollapseChevron"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ExpanderChevronPointerOverForeground");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Shape::fill_property().property(),
+                "ExpanderChevronPointerOverForeground",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Border>().name("ExpandCollapseChevronBorder"),
-            |style| {
-                style.dynamic(Border::border_brush_property(), "ExpanderChevronBorderPointerOverBrush");
-                style.dynamic(Border::background_property(), "ExpanderChevronPointerOverBackground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "ExpanderChevronBorderPointerOverBrush",
+                ),
+                (
+                    Border::background_property().property(),
+                    "ExpanderChevronPointerOverBackground",
+                ),
+            ],
+        );
+    }
     // Pressed (and CheckedPressed)
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ExpanderHeaderForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("ToggleButtonGrid"), |style| {
-            style.dynamic(Border::border_brush_property(), "ExpanderHeaderBorderPressedBrush");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ExpanderHeaderForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ToggleButtonGrid"),
+            &[(
+                Border::border_brush_property().property(),
+                "ExpanderHeaderBorderPressedBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Path>().name("ExpandCollapseChevron"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ExpanderChevronPressedForeground");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "ExpanderChevronPressedForeground")],
+        );
+        style.style_dynamics(
             nesting().template().of::<Border>().name("ExpandCollapseChevronBorder"),
-            |style| {
-                style.dynamic(Border::border_brush_property(), "ExpanderChevronBorderPressedBrush");
-                style.dynamic(Border::background_property(), "ExpanderChevronPressedBackground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "ExpanderChevronBorderPressedBrush",
+                ),
+                (
+                    Border::background_property().property(),
+                    "ExpanderChevronPressedBackground",
+                ),
+            ],
+        );
+    }
     // Disabled (and CheckedDisabled)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ExpanderHeaderDisabledForeground",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("ToggleButtonGrid"), |style| {
-            style.dynamic(Border::border_brush_property(), "ExpanderHeaderDisabledBorderBrush");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ExpanderHeaderDisabledForeground",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ToggleButtonGrid"),
+            &[(
+                Border::border_brush_property().property(),
+                "ExpanderHeaderDisabledBorderBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Path>().name("ExpandCollapseChevron"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ExpanderHeaderDisabledForeground");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "ExpanderHeaderDisabledForeground")],
+        );
+        style.style_dynamics(
             nesting().template().of::<Border>().name("ExpandCollapseChevronBorder"),
-            |style| {
-                style.dynamic(Border::border_brush_property(), "ExpanderHeaderDisabledBorderBrush");
-                style.dynamic(Border::background_property(), "ExpanderChevronBackground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "ExpanderHeaderDisabledBorderBrush",
+                ),
+                (Border::background_property().property(), "ExpanderChevronBackground"),
+            ],
+        );
+    }
     // Checked: the AnimatedIcon.State NormalOn, PointerOverOn and PressedOn (the chevron turned over).
-    theme.style(
-        nesting()
-            .class(":checked")
-            .template()
-            .of::<Path>()
-            .name("ExpandCollapseChevron"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("rotate(180deg)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":checked")
+                .template()
+                .of::<Path>()
+                .name("ExpandCollapseChevron"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("rotate(180deg)"))?),
+        );
     Ok(())
 }
 
 /// The template of `ToggleButton` of `expander_header_up_style`.
 fn expander_header_up_style_template(t: &Template<ToggleButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ToggleButtonGrid")?
+        .name("ToggleButtonGrid")
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -408,7 +412,7 @@ fn expander_header_up_style_template(t: &Template<ToggleButton>) -> Result<Ref<C
                 })?
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -426,7 +430,7 @@ fn expander_header_up_style_template(t: &Template<ToggleButton>) -> Result<Ref<C
                         .set(ContentPresenter::recognizes_access_key_property(), true)
                         .control(),
                     t.make(Border::new())
-                        .name("ExpandCollapseChevronBorder")?
+                        .name("ExpandCollapseChevronBorder")
                         .set(Grid::column_property(), 1)
                         .dynamic(Layoutable::width_property(), "ExpanderChevronButtonSize")
                         .dynamic(Layoutable::height_property(), "ExpanderChevronButtonSize")
@@ -440,14 +444,14 @@ fn expander_header_up_style_template(t: &Template<ToggleButton>) -> Result<Ref<C
                         .child(
                             Decorator::child_property(),
                             t.make(Grid::new())
-                                .static_resource(Layoutable::width_property(), "ExpanderChevronGlyphSize")?
-                                .static_resource(Layoutable::height_property(), "ExpanderChevronGlyphSize")?
+                                .static_resource(Layoutable::width_property(), "ExpanderChevronGlyphSize")
+                                .static_resource(Layoutable::height_property(), "ExpanderChevronGlyphSize")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .children([t
                                     .make(Path::new())
-                                    .name("ExpandCollapseChevron")?
-                                    .static_resource(Path::data_property(), "GlyphGeometryE70E")?
+                                    .name("ExpandCollapseChevron")
+                                    .static_resource(Path::data_property(), "GlyphGeometryE70E")
                                     .dynamic(Shape::fill_property(), "ExpanderChevronForeground")
                                     .set(Shape::stretch_property(), Stretch::Uniform)
                                     .set(Layoutable::width_property(), 10.0)
@@ -488,30 +492,24 @@ fn expander_header_up_style(theme: &StyleBuilder) -> Result {
 fn expander_header_left_style(theme: &StyleBuilder) -> Result {
     theme.target::<ToggleButton>();
     theme.based_on("ExpanderHeaderDownStyle")?;
-    theme.style(
-        nesting().template().of::<Path>().name("ExpandCollapseChevron"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("rotate(90deg)"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":checked")
-            .template()
-            .of::<Path>()
-            .name("ExpandCollapseChevron"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("rotate(-90deg)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().template().of::<Path>().name("ExpandCollapseChevron"))
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("rotate(90deg)"))?),
+        );
+    theme
+        .nested(
+            nesting()
+                .class(":checked")
+                .template()
+                .of::<Path>()
+                .name("ExpandCollapseChevron"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("rotate(-90deg)"))?),
+        );
     Ok(())
 }
 
@@ -519,30 +517,24 @@ fn expander_header_left_style(theme: &StyleBuilder) -> Result {
 fn expander_header_right_style(theme: &StyleBuilder) -> Result {
     theme.target::<ToggleButton>();
     theme.based_on("ExpanderHeaderDownStyle")?;
-    theme.style(
-        nesting().template().of::<Path>().name("ExpandCollapseChevron"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("rotate(-90deg)"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":checked")
-            .template()
-            .of::<Path>()
-            .name("ExpandCollapseChevron"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("rotate(90deg)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().template().of::<Path>().name("ExpandCollapseChevron"))
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("rotate(-90deg)"))?),
+        );
+    theme
+        .nested(
+            nesting()
+                .class(":checked")
+                .template()
+                .of::<Path>()
+                .name("ExpandCollapseChevron"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("rotate(90deg)"))?),
+        );
     Ok(())
 }
 
@@ -554,7 +546,7 @@ fn default_expander_style_template(t: &Template<Expander>) -> Result<Ref<Control
         // The clip is a composition clip applied in code in WinUI.
         .children([
             t.make(ToggleButton::new())
-                .name("ExpanderHeader")?
+                .name("ExpanderHeader")
                 .set(DockPanel::dock_property(), Dock::Top)
                 .dynamic(TemplatedControl::background_property(), "ExpanderHeaderBackground")
                 .template_bind(
@@ -572,8 +564,8 @@ fn default_expander_style_template(t: &Template<Expander>) -> Result<Ref<Control
                     TemplatedControl::corner_radius_property(),
                 )
                 .template_bind(InputElement::is_enabled_property(), InputElement::is_enabled_property())
-                .static_resource(TemplatedControl::padding_property(), "ExpanderHeaderPadding")?
-                .static_resource(StyledElement::theme_property(), "ExpanderHeaderDownStyle")?
+                .static_resource(TemplatedControl::padding_property(), "ExpanderHeaderPadding")
+                .static_resource(StyledElement::theme_property(), "ExpanderHeaderDownStyle")
                 .set(
                     Layoutable::horizontal_alignment_property(),
                     HorizontalAlignment::Stretch,
@@ -581,11 +573,11 @@ fn default_expander_style_template(t: &Template<Expander>) -> Result<Ref<Control
                 .static_resource(
                     ContentControl::horizontal_content_alignment_property(),
                     "ExpanderHeaderHorizontalContentAlignment",
-                )?
+                )
                 .static_resource(
                     ContentControl::vertical_content_alignment_property(),
                     "ExpanderHeaderVerticalContentAlignment",
-                )?
+                )
                 .template_bind(
                     ContentControl::content_property(),
                     HeaderedContentControl::header_property(),
@@ -603,12 +595,12 @@ fn default_expander_style_template(t: &Template<Expander>) -> Result<Ref<Control
                 )
                 .control(),
             t.make(Border::new())
-                .name("ExpanderContentClip")?
+                .name("ExpanderContentClip")
                 .set(Visual::clip_to_bounds_property(), true)
                 .child(
                     Decorator::child_property(),
                     t.make(Border::new())
-                        .name("ExpanderContent")?
+                        .name("ExpanderContent")
                         .template_bind(Visual::is_visible_property(), Expander::is_expanded_property())
                         .template_bind(Border::background_property(), TemplatedControl::background_property())
                         .template_bind(
@@ -629,7 +621,7 @@ fn default_expander_style_template(t: &Template<Expander>) -> Result<Ref<Control
                         .static_resource(
                             Border::border_thickness_property(),
                             "ExpanderContentDownBorderThickness",
-                        )?
+                        )
                         .template_bind(Layoutable::min_height_property(), Layoutable::min_height_property())
                         .set(
                             Layoutable::horizontal_alignment_property(),
@@ -640,7 +632,7 @@ fn default_expander_style_template(t: &Template<Expander>) -> Result<Ref<Control
                         .child(
                             Decorator::child_property(),
                             t.make(ContentPresenter::new())
-                                .name("PART_ContentPresenter")?
+                                .name("PART_ContentPresenter")
                                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -672,11 +664,16 @@ fn default_expander_style(theme: &StyleBuilder) -> Result {
     );
     theme.dynamic(Layoutable::min_width_property(), "FlyoutThemeMinWidth");
     theme.static_resource(Layoutable::min_height_property(), "ExpanderMinHeight")?;
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ExpanderContentDownBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "ExpanderContentBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ExpanderContentDownBorderThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ExpanderContentBorderBrush",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ExpanderContentPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -695,136 +692,120 @@ fn default_expander_style(theme: &StyleBuilder) -> Result {
     theme.template(default_expander_style_template);
     // ExpandDirectionStates: Down sets the base values.
     // Up
-    theme.style(nesting().class(":up"), |style| {
-        style.style(
-            nesting().template().of::<ToggleButton>().name("ExpanderHeader"),
-            |style| {
-                style.static_resource(StyledElement::theme_property(), "ExpanderHeaderUpStyle")?;
-                style.set(DockPanel::dock_property(), Dock::Bottom);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("ExpanderContent"), |style| {
+    {
+        let style = theme.nested(nesting().class(":up"));
+        style
+            .nested(nesting().template().of::<ToggleButton>().name("ExpanderHeader"))
+            .static_resource(StyledElement::theme_property(), "ExpanderHeaderUpStyle")?
+            .set(DockPanel::dock_property(), Dock::Bottom);
+        {
+            let style = style.nested(nesting().template().of::<Border>().name("ExpanderContent"));
             style.static_resource(Border::border_thickness_property(), "ExpanderContentUpBorderThickness")?;
             style.bind(
                 Border::corner_radius_property(),
                 TemplateBinding::new(TemplatedControl::corner_radius_property().property())
                     .with_converter_value(Some(style.scope().converter("TopCornerRadiusFilterConverter")?)),
             );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        }
+    }
     // No WinUI counterpart: expanding to the left.
-    theme.style(nesting().class(":left"), |style| {
-        style.style(
-            nesting().template().of::<ToggleButton>().name("ExpanderHeader"),
-            |style| {
-                style.static_resource(StyledElement::theme_property(), "ExpanderHeaderLeftStyle")?;
-                style.set(DockPanel::dock_property(), Dock::Right);
-                style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("ExpanderContent"), |style| {
+    {
+        let style = theme.nested(nesting().class(":left"));
+        style
+            .nested(nesting().template().of::<ToggleButton>().name("ExpanderHeader"))
+            .static_resource(StyledElement::theme_property(), "ExpanderHeaderLeftStyle")?
+            .set(DockPanel::dock_property(), Dock::Right)
+            .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
+        {
+            let style = style.nested(nesting().template().of::<Border>().name("ExpanderContent"));
             style.set(Border::border_thickness_property(), Thickness::new(1.0, 1.0, 0.0, 1.0));
             style.bind(
                 Border::corner_radius_property(),
                 TemplateBinding::new(TemplatedControl::corner_radius_property().property())
                     .with_converter_value(Some(style.scope().converter("LeftCornerRadiusFilterConverter")?)),
             );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        }
+    }
     // No WinUI counterpart: expanding to the right.
-    theme.style(nesting().class(":right"), |style| {
-        style.style(
-            nesting().template().of::<ToggleButton>().name("ExpanderHeader"),
-            |style| {
-                style.static_resource(StyledElement::theme_property(), "ExpanderHeaderRightStyle")?;
-                style.set(DockPanel::dock_property(), Dock::Left);
-                style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("ExpanderContent"), |style| {
+    {
+        let style = theme.nested(nesting().class(":right"));
+        style
+            .nested(nesting().template().of::<ToggleButton>().name("ExpanderHeader"))
+            .static_resource(StyledElement::theme_property(), "ExpanderHeaderRightStyle")?
+            .set(DockPanel::dock_property(), Dock::Left)
+            .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
+        {
+            let style = style.nested(nesting().template().of::<Border>().name("ExpanderContent"));
             style.set(Border::border_thickness_property(), Thickness::new(0.0, 1.0, 1.0, 1.0));
             style.bind(
                 Border::corner_radius_property(),
                 TemplateBinding::new(TemplatedControl::corner_radius_property().property())
                     .with_converter_value(Some(style.scope().converter("RightCornerRadiusFilterConverter")?)),
             );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        }
+    }
     // ExpandStates: ExpandDown and ExpandUp (CollapseDown and CollapseUp keep the corner radius
     // of the header).
-    theme.style(
-        nesting()
-            .class(":expanded")
-            .class(":down")
-            .template()
-            .of::<ToggleButton>()
-            .name("ExpanderHeader"),
-        |style| {
-            style.bind(
-                TemplatedControl::corner_radius_property(),
-                TemplateBinding::new(TemplatedControl::corner_radius_property().property())
-                    .with_converter_value(Some(style.scope().converter("TopCornerRadiusFilterConverter")?)),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":expanded")
-            .class(":up")
-            .template()
-            .of::<ToggleButton>()
-            .name("ExpanderHeader"),
-        |style| {
-            style.bind(
-                TemplatedControl::corner_radius_property(),
-                TemplateBinding::new(TemplatedControl::corner_radius_property().property())
-                    .with_converter_value(Some(style.scope().converter("BottomCornerRadiusFilterConverter")?)),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":expanded")
-            .class(":left")
-            .template()
-            .of::<ToggleButton>()
-            .name("ExpanderHeader"),
-        |style| {
-            style.bind(
-                TemplatedControl::corner_radius_property(),
-                TemplateBinding::new(TemplatedControl::corner_radius_property().property())
-                    .with_converter_value(Some(style.scope().converter("RightCornerRadiusFilterConverter")?)),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":expanded")
-            .class(":right")
-            .template()
-            .of::<ToggleButton>()
-            .name("ExpanderHeader"),
-        |style| {
-            style.bind(
-                TemplatedControl::corner_radius_property(),
-                TemplateBinding::new(TemplatedControl::corner_radius_property().property())
-                    .with_converter_value(Some(style.scope().converter("LeftCornerRadiusFilterConverter")?)),
-            );
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":expanded")
+                .class(":down")
+                .template()
+                .of::<ToggleButton>()
+                .name("ExpanderHeader"),
+        );
+        style.bind(
+            TemplatedControl::corner_radius_property(),
+            TemplateBinding::new(TemplatedControl::corner_radius_property().property())
+                .with_converter_value(Some(style.scope().converter("TopCornerRadiusFilterConverter")?)),
+        );
+    }
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":expanded")
+                .class(":up")
+                .template()
+                .of::<ToggleButton>()
+                .name("ExpanderHeader"),
+        );
+        style.bind(
+            TemplatedControl::corner_radius_property(),
+            TemplateBinding::new(TemplatedControl::corner_radius_property().property())
+                .with_converter_value(Some(style.scope().converter("BottomCornerRadiusFilterConverter")?)),
+        );
+    }
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":expanded")
+                .class(":left")
+                .template()
+                .of::<ToggleButton>()
+                .name("ExpanderHeader"),
+        );
+        style.bind(
+            TemplatedControl::corner_radius_property(),
+            TemplateBinding::new(TemplatedControl::corner_radius_property().property())
+                .with_converter_value(Some(style.scope().converter("RightCornerRadiusFilterConverter")?)),
+        );
+    }
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":expanded")
+                .class(":right")
+                .template()
+                .of::<ToggleButton>()
+                .name("ExpanderHeader"),
+        );
+        style.bind(
+            TemplatedControl::corner_radius_property(),
+            TemplateBinding::new(TemplatedControl::corner_radius_property().property())
+                .with_converter_value(Some(style.scope().converter("LeftCornerRadiusFilterConverter")?)),
+        );
+    }
     Ok(())
 }
 

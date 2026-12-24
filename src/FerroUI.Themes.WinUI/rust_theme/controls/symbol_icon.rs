@@ -50,7 +50,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `SymbolIcon` of `symbol_icon_theme`.
 fn symbol_icon_theme_template(t: &Template<SymbolIcon>) -> Result<Ref<Control>> {
     Ok(t.make(TextBlock::new())
-        .name("PART_Text")?
+        .name("PART_Text")
         .set(
             Layoutable::horizontal_alignment_property(),
             HorizontalAlignment::Stretch,

@@ -110,7 +110,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `TabItem` of `tab_item_theme`.
 fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Decorator::padding_property(), TemplatedControl::padding_property())
         .set(Layoutable::use_layout_rounding_property(), false)
         .child(
@@ -124,14 +124,14 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                 // CloseIconStates: CloseButtonCollapsed (TabViewItemHeaderPaddingWithoutCloseButton).
                 .children([
                     t.make(Border::new())
-                        .name("BottomBorderLine")?
+                        .name("BottomBorderLine")
                         .set(Grid::column_span_property(), 3)
                         .dynamic(Border::background_property(), "TabViewBorderBrush")
                         .set(Layoutable::height_property(), 1.0)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                         .control(),
                     t.make(Path::new())
-                        .name("LeftRadiusRenderArc")?
+                        .name("LeftRadiusRenderArc")
                         .set(Visual::is_visible_property(), false)
                         .dynamic(Shape::fill_property(), "TabViewBorderBrush")
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
@@ -146,7 +146,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(Path::new())
-                        .name("RightRadiusRenderArc")?
+                        .name("RightRadiusRenderArc")
                         .set(Grid::column_property(), 2)
                         .set(Visual::is_visible_property(), false)
                         .dynamic(Shape::fill_property(), "TabViewBorderBrush")
@@ -162,7 +162,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                         )
                         .control(),
                     t.make(Grid::new())
-                        .name("SelectedBackgroundPath")?
+                        .name("SelectedBackgroundPath")
                         .set(Grid::column_span_property(), 3)
                         .set(Layoutable::margin_property(), Thickness::symmetric(-4.0, 0.0))
                         .set(Visual::is_visible_property(), false)
@@ -206,7 +206,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                         ])
                         .control(),
                     t.make(Border::new())
-                        .name("TabSeparator")?
+                        .name("TabSeparator")
                         .set(Grid::column_property(), 1)
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                         .set(Layoutable::width_property(), 1.0)
@@ -214,7 +214,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                         .dynamic(Layoutable::margin_property(), "TabViewItemSeparatorMargin")
                         .control(),
                     t.make(Border::new())
-                        .name("TabContainer")?
+                        .name("TabContainer")
                         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
                         .set(Grid::column_property(), 1)
                         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -229,7 +229,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                         .static_resource(
                             Decorator::padding_property(),
                             "TabViewItemHeaderPaddingWithoutCloseButton",
-                        )?
+                        )
                         .template_bind_with(
                             Border::corner_radius_property(),
                             Some(TemplatedControl::corner_radius_property().property()),
@@ -240,7 +240,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                         .child(
                             Decorator::child_property(),
                             t.make(Grid::new())
-                                .name("TabContentGrid")?
+                                .name("TabContentGrid")
                                 .with(|e| {
                                     e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*"))?);
                                     Ok(())
@@ -251,7 +251,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                                 )
                                 .children([
                                     t.make(Viewbox::new())
-                                        .name("IconBox")?
+                                        .name("IconBox")
                                         .dynamic(Layoutable::max_width_property(), "TabViewItemHeaderIconSize")
                                         .dynamic(Layoutable::max_height_property(), "TabViewItemHeaderIconSize")
                                         .dynamic(Layoutable::margin_property(), "TabViewItemHeaderIconMargin")
@@ -265,7 +265,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                                         .child(
                                             Viewbox::child_property(),
                                             t.make(ContentPresenter::new())
-                                                .name("IconControl")?
+                                                .name("IconControl")
                                                 .template_bind(
                                                     ContentPresenter::content_property(),
                                                     TabItem::icon_property(),
@@ -291,7 +291,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
                                         )
                                         .control(),
                                     t.make(ContentPresenter::new())
-                                        .name("PART_ContentPresenter")?
+                                        .name("PART_ContentPresenter")
                                         .set(Grid::column_property(), 1)
                                         .template_bind(
                                             Layoutable::horizontal_alignment_property(),
@@ -328,7 +328,7 @@ fn tab_item_theme_template(t: &Template<TabItem>) -> Result<Ref<Control>> {
 /// The template of `TabItem` of `tab_item_theme`.
 fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -338,23 +338,23 @@ fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
         .dynamic(Layoutable::margin_property(), "NavigationViewItemButtonMargin")
         .child(
             Decorator::child_property(),
-            t.make(Panel::new()).name("PresenterContentRootGrid")?.children([
+            t.make(Panel::new()).name("PresenterContentRootGrid").children([
                 t.make(Panel::new())
                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                     .children([t
                         .make(Rectangle::new())
-                        .name("SelectionIndicator")?
+                        .name("SelectionIndicator")
                         .dynamic(Layoutable::width_property(), "NavigationViewSelectionIndicatorWidth")
                         .dynamic(Layoutable::height_property(), "NavigationViewSelectionIndicatorHeight")
                         .dynamic(Shape::fill_property(), "NavigationViewSelectionIndicatorForeground")
                         .set(Visual::opacity_property(), 0.0)
-                        .static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")?
-                        .static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")?
+                        .static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")
+                        .static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")
                         .control()])
                     .control(),
                 t.make(Grid::new())
-                    .name("ContentGrid")?
+                    .name("ContentGrid")
                     .dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight")
                     .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 14.0, 0.0))
                     .set(
@@ -369,7 +369,7 @@ fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
                     // without an icon (IconCollapsed).
                     .children([
                         t.make(Border::new())
-                            .name("IconColumn")?
+                            .name("IconColumn")
                             .set(Layoutable::width_property(), 40.0)
                             .template_bind_with(
                                 Visual::is_visible_property(),
@@ -381,14 +381,14 @@ fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
                             .child(
                                 Decorator::child_property(),
                                 t.make(Viewbox::new())
-                                    .name("IconBox")?
+                                    .name("IconBox")
                                     .dynamic(Layoutable::height_property(), "NavigationViewItemOnLeftIconBoxHeight")
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                     .dynamic(Layoutable::margin_property(), "NavigationViewItemOnLeftIconBoxMargin")
                                     .child(
                                         Viewbox::child_property(),
                                         t.make(ContentPresenter::new())
-                                            .name("Icon")?
+                                            .name("Icon")
                                             .template_bind(
                                                 ContentPresenter::content_property(),
                                                 TabItem::icon_property(),
@@ -419,7 +419,7 @@ fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
                             )
                             .control(),
                         t.make(Border::new())
-                            .name("IconColumnCollapsed")?
+                            .name("IconColumnCollapsed")
                             .set(Layoutable::width_property(), 8.0)
                             .template_bind_with(
                                 Visual::is_visible_property(),
@@ -430,7 +430,7 @@ fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
                             )
                             .control(),
                         t.make(ContentPresenter::new())
-                            .name("PART_ContentPresenter")?
+                            .name("PART_ContentPresenter")
                             .set(Grid::column_property(), 1)
                             .dynamic(
                                 Layoutable::margin_property(),
@@ -472,7 +472,7 @@ fn tab_item_theme_template_2(t: &Template<TabItem>) -> Result<Ref<Control>> {
 /// The template of `TabItem` of `tab_item_theme`.
 fn tab_item_theme_template_3(t: &Template<TabItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -482,23 +482,23 @@ fn tab_item_theme_template_3(t: &Template<TabItem>) -> Result<Ref<Control>> {
         .dynamic(Layoutable::margin_property(), "NavigationViewItemButtonMargin")
         .child(
             Decorator::child_property(),
-            t.make(Panel::new()).name("PresenterContentRootGrid")?.children([
+            t.make(Panel::new()).name("PresenterContentRootGrid").children([
                 t.make(Panel::new())
                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                     .children([t
                         .make(Rectangle::new())
-                        .name("SelectionIndicator")?
+                        .name("SelectionIndicator")
                         .dynamic(Layoutable::width_property(), "NavigationViewSelectionIndicatorWidth")
                         .dynamic(Layoutable::height_property(), "NavigationViewSelectionIndicatorHeight")
                         .dynamic(Shape::fill_property(), "NavigationViewSelectionIndicatorForeground")
                         .set(Visual::opacity_property(), 0.0)
-                        .static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")?
-                        .static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")?
+                        .static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")
+                        .static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")
                         .control()])
                     .control(),
                 t.make(Grid::new())
-                    .name("ContentGrid")?
+                    .name("ContentGrid")
                     .dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight")
                     .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 14.0, 0.0))
                     .set(
@@ -513,7 +513,7 @@ fn tab_item_theme_template_3(t: &Template<TabItem>) -> Result<Ref<Control>> {
                     // without an icon (IconCollapsed).
                     .children([
                         t.make(Border::new())
-                            .name("IconColumn")?
+                            .name("IconColumn")
                             .set(Layoutable::width_property(), 40.0)
                             .template_bind_with(
                                 Visual::is_visible_property(),
@@ -525,14 +525,14 @@ fn tab_item_theme_template_3(t: &Template<TabItem>) -> Result<Ref<Control>> {
                             .child(
                                 Decorator::child_property(),
                                 t.make(Viewbox::new())
-                                    .name("IconBox")?
+                                    .name("IconBox")
                                     .dynamic(Layoutable::height_property(), "NavigationViewItemOnLeftIconBoxHeight")
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                     .dynamic(Layoutable::margin_property(), "NavigationViewItemOnLeftIconBoxMargin")
                                     .child(
                                         Viewbox::child_property(),
                                         t.make(ContentPresenter::new())
-                                            .name("Icon")?
+                                            .name("Icon")
                                             .template_bind(
                                                 ContentPresenter::content_property(),
                                                 TabItem::icon_property(),
@@ -563,7 +563,7 @@ fn tab_item_theme_template_3(t: &Template<TabItem>) -> Result<Ref<Control>> {
                             )
                             .control(),
                         t.make(Border::new())
-                            .name("IconColumnCollapsed")?
+                            .name("IconColumnCollapsed")
                             .set(Layoutable::width_property(), 8.0)
                             .template_bind_with(
                                 Visual::is_visible_property(),
@@ -574,7 +574,7 @@ fn tab_item_theme_template_3(t: &Template<TabItem>) -> Result<Ref<Control>> {
                             )
                             .control(),
                         t.make(ContentPresenter::new())
-                            .name("PART_ContentPresenter")?
+                            .name("PART_ContentPresenter")
                             .set(Grid::column_property(), 1)
                             .dynamic(
                                 Layoutable::margin_property(),
@@ -626,21 +626,33 @@ fn tab_item_theme(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(Layoutable::min_height_property(), "TabViewItemMinHeight");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TabViewItemBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "TabViewItemBorderBrush");
+    theme.dynamics(&[
+        (Layoutable::min_height_property().property(), "TabViewItemMinHeight"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "OverlayCornerRadius",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TabViewItemBorderThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TabViewItemBorderBrush",
+        ),
+    ]);
     theme.template(tab_item_theme_template);
     // CommonStates: PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[(
+                Border::background_property().property(),
+                "TabViewItemHeaderBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<Border>()
@@ -648,37 +660,33 @@ fn tab_item_theme(theme: &StyleBuilder) -> Result {
                 .descendant()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemHeaderForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemIconForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("TabSeparator"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemIconForegroundPointerOver",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("TabSeparator"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[(
+                Border::background_property().property(),
+                "TabViewItemHeaderBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<Border>()
@@ -686,111 +694,101 @@ fn tab_item_theme(theme: &StyleBuilder) -> Result {
                 .descendant()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemHeaderForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemIconForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("TabSeparator"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemIconForegroundPressed",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("TabSeparator"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     // Selected (also PointerOverSelected and PressedSelected, which set the same values)
-    theme.style(nesting().class(":selected"), |style| {
+    {
+        let style = theme.nested(nesting().class(":selected"));
         // Canvas.ZIndex 20 of TabViewItem::OnIsSelectedPropertyChanged.
         style.set(Visual::z_index_property(), 20);
-        style.style(nesting().template().of::<Border>().name("BottomBorderLine"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(
-            Selectors::or([
+        style
+            .nested(nesting().template().of::<Border>().name("BottomBorderLine"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(Selectors::or([
                 nesting().template().of::<Path>().name("RightRadiusRenderArc"),
                 nesting().template().of::<Path>().name("LeftRadiusRenderArc"),
                 nesting().template().of::<Grid>().name("SelectedBackgroundPath"),
-            ]),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackground");
-            style.dynamic(Layoutable::margin_property(), "TabViewSelectedItemHeaderMargin");
-            style.dynamic(Border::border_brush_property(), "TabViewSelectedItemBorderBrush");
-            style.dynamic(
-                Border::border_thickness_property(),
-                "TabViewSelectedItemBorderThickness",
-            );
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<Border>()
-                .name("TabContainer")
-                .descendant()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundSelected",
-                );
-                style.set(ContentPresenter::font_weight_property(), FontWeight::SemiBold);
-                Ok(())
-            },
-        )?;
-        style.style(
+            ]))
+            .set(Visual::is_visible_property(), true);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[
+                (Border::background_property().property(), "TabViewItemHeaderBackground"),
+                (
+                    Layoutable::margin_property().property(),
+                    "TabViewSelectedItemHeaderMargin",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TabViewSelectedItemBorderBrush",
+                ),
+                (
+                    Border::border_thickness_property().property(),
+                    "TabViewSelectedItemBorderThickness",
+                ),
+            ],
+        );
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<Border>()
+                    .name("TabContainer")
+                    .descendant()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(
+                ContentPresenter::foreground_property(),
+                "TabViewItemHeaderForegroundSelected",
+            )
+            .set(ContentPresenter::font_weight_property(), FontWeight::SemiBold);
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemIconForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemIconForegroundSelected",
+            )],
+        );
         // TabView::SetTabSeparatorOpacity hides the separator of the selected tab.
-        style.style(nesting().template().of::<Border>().name("TabSeparator"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        style
+            .nested(nesting().template().of::<Border>().name("TabSeparator"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     // DisabledStates: Disabled (IconControl.Foreground is set twice in the source; the second
     // value, TabViewButtonForegroundDisabled, is the one in effect)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("TabContainer"), |style| {
-            style.dynamic(Border::background_property(), "TabViewItemHeaderBackgroundDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("TabContainer"),
+            &[(
+                Border::background_property().property(),
+                "TabViewItemHeaderBackgroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconControl"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewButtonForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<Border>()
@@ -798,379 +796,363 @@ fn tab_item_theme(theme: &StyleBuilder) -> Result {
                 .descendant()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TabViewItemHeaderForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TabViewItemHeaderForegroundDisabled",
+            )],
+        );
+    }
     // The tabs at the bottom: the strip turns them upside down; the header and the icon are
     // turned back.
-    theme.style(
-        nesting()
-            .property_is(TabItem::tab_strip_placement_property(), Some(Dock::Bottom))
-            .template()
-            .of::<Grid>()
-            .name("TabContentGrid"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scaleY(-1)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(TabItem::tab_strip_placement_property(), Some(Dock::Bottom))
+                .template()
+                .of::<Grid>()
+                .name("TabContentGrid"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scaleY(-1)"))?),
+        );
     // The tabs at the left and at the right: the items of the left pane of NavigationView
     // (MUX_NavigationViewItemPresenterStyleWhenOnLeftPane, NavigationViewItem).
-    theme.style(
-        nesting().property_is(TabItem::tab_strip_placement_property(), Some(Dock::Left)),
-        |style| {
-            style.dynamic(TemplatedControl::foreground_property(), "NavigationViewItemForeground");
-            style.dynamic(TemplatedControl::background_property(), "NavigationViewItemBackground");
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
+    {
+        let style = theme.nested(nesting().property_is(TabItem::tab_strip_placement_property(), Some(Dock::Left)));
+        style.dynamics(&[
+            (
+                TemplatedControl::foreground_property().property(),
+                "NavigationViewItemForeground",
+            ),
+            (
+                TemplatedControl::background_property().property(),
+                "NavigationViewItemBackground",
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
                 "NavigationViewItemBorderBrush",
+            ),
+        ]);
+        style.static_resource(
+            TemplatedControl::border_thickness_property(),
+            "NavigationViewItemBorderThickness",
+        )?;
+        style.dynamic(
+            TemplatedControl::font_family_property(),
+            "ContentControlThemeFontFamily",
+        );
+        style.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
+        style.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+        style.set(
+            ContentControl::horizontal_content_alignment_property(),
+            HorizontalAlignment::Stretch,
+        );
+        style.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+        style.template(tab_item_theme_template_2);
+        // PointerStates: PointerOver
+        {
+            let style = style.nested(nesting().class(":pointerover"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundPointerOver",
+                )],
             );
-            style.static_resource(
-                TemplatedControl::border_thickness_property(),
-                "NavigationViewItemBorderThickness",
-            )?;
-            style.dynamic(
-                TemplatedControl::font_family_property(),
-                "ContentControlThemeFontFamily",
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundPointerOver",
+                )],
             );
-            style.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-            style.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-            style.set(
-                ContentControl::horizontal_content_alignment_property(),
-                HorizontalAlignment::Stretch,
+        }
+        // Pressed
+        {
+            let style = style.nested(nesting().class(":pressed"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundPressed",
+                )],
             );
-            style.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
-            style.template(tab_item_theme_template_2);
-            // PointerStates: PointerOver
-            style.style(nesting().class(":pointerover"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(Border::background_property(), "NavigationViewItemBackgroundPointerOver");
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundPointerOver",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // Pressed
-            style.style(nesting().class(":pressed"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(Border::background_property(), "NavigationViewItemBackgroundPressed");
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundPressed",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // Selected, with the selection indicator NavigationView shows on its selected item
-            style.style(nesting().class(":selected"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(Border::background_property(), "NavigationViewItemBackgroundSelected");
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundSelected",
-                        );
-                        Ok(())
-                    },
-                )?;
-                style.style(
-                    nesting().template().of::<Rectangle>().name("SelectionIndicator"),
-                    |style| {
-                        style.set(Visual::opacity_property(), 1.0);
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // PointerOverSelected
-            style.style(nesting().class(":selected").class(":pointerover"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "NavigationViewItemBackgroundSelectedPointerOver",
-                    );
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundSelectedPointerOver",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // PressedSelected
-            style.style(nesting().class(":selected").class(":pressed"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "NavigationViewItemBackgroundSelectedPressed",
-                    );
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundSelectedPressed",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // DisabledStates: Disabled
-            style.style(
-                nesting()
-                    .class(":disabled")
-                    .template()
-                    .of::<Border>()
-                    .name("LayoutRoot"),
-                |style| {
-                    style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().property_is(TabItem::tab_strip_placement_property(), Some(Dock::Right)),
-        |style| {
-            style.dynamic(TemplatedControl::foreground_property(), "NavigationViewItemForeground");
-            style.dynamic(TemplatedControl::background_property(), "NavigationViewItemBackground");
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundPressed",
+                )],
+            );
+        }
+        // Selected, with the selection indicator NavigationView shows on its selected item
+        {
+            let style = style.nested(nesting().class(":selected"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundSelected",
+                )],
+            );
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundSelected",
+                )],
+            );
+            style
+                .nested(nesting().template().of::<Rectangle>().name("SelectionIndicator"))
+                .set(Visual::opacity_property(), 1.0);
+        }
+        // PointerOverSelected
+        {
+            let style = style.nested(nesting().class(":selected").class(":pointerover"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundSelectedPointerOver",
+                )],
+            );
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundSelectedPointerOver",
+                )],
+            );
+        }
+        // PressedSelected
+        {
+            let style = style.nested(nesting().class(":selected").class(":pressed"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundSelectedPressed",
+                )],
+            );
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundSelectedPressed",
+                )],
+            );
+        }
+        // DisabledStates: Disabled
+        style.style_dynamics(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("LayoutRoot"),
+            &[(
+                Visual::opacity_property().property(),
+                "ListViewItemDisabledThemeOpacity",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().property_is(TabItem::tab_strip_placement_property(), Some(Dock::Right)));
+        style.dynamics(&[
+            (
+                TemplatedControl::foreground_property().property(),
+                "NavigationViewItemForeground",
+            ),
+            (
+                TemplatedControl::background_property().property(),
+                "NavigationViewItemBackground",
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
                 "NavigationViewItemBorderBrush",
+            ),
+        ]);
+        style.static_resource(
+            TemplatedControl::border_thickness_property(),
+            "NavigationViewItemBorderThickness",
+        )?;
+        style.dynamic(
+            TemplatedControl::font_family_property(),
+            "ContentControlThemeFontFamily",
+        );
+        style.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
+        style.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+        style.set(
+            ContentControl::horizontal_content_alignment_property(),
+            HorizontalAlignment::Stretch,
+        );
+        style.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+        style.template(tab_item_theme_template_3);
+        // PointerStates: PointerOver
+        {
+            let style = style.nested(nesting().class(":pointerover"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundPointerOver",
+                )],
             );
-            style.static_resource(
-                TemplatedControl::border_thickness_property(),
-                "NavigationViewItemBorderThickness",
-            )?;
-            style.dynamic(
-                TemplatedControl::font_family_property(),
-                "ContentControlThemeFontFamily",
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundPointerOver",
+                )],
             );
-            style.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-            style.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-            style.set(
-                ContentControl::horizontal_content_alignment_property(),
-                HorizontalAlignment::Stretch,
+        }
+        // Pressed
+        {
+            let style = style.nested(nesting().class(":pressed"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundPressed",
+                )],
             );
-            style.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
-            style.template(tab_item_theme_template_3);
-            // PointerStates: PointerOver
-            style.style(nesting().class(":pointerover"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(Border::background_property(), "NavigationViewItemBackgroundPointerOver");
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundPointerOver",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // Pressed
-            style.style(nesting().class(":pressed"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(Border::background_property(), "NavigationViewItemBackgroundPressed");
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundPressed",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // Selected, with the selection indicator NavigationView shows on its selected item
-            style.style(nesting().class(":selected"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(Border::background_property(), "NavigationViewItemBackgroundSelected");
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundSelected",
-                        );
-                        Ok(())
-                    },
-                )?;
-                style.style(
-                    nesting().template().of::<Rectangle>().name("SelectionIndicator"),
-                    |style| {
-                        style.set(Visual::opacity_property(), 1.0);
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // PointerOverSelected
-            style.style(nesting().class(":selected").class(":pointerover"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "NavigationViewItemBackgroundSelectedPointerOver",
-                    );
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundSelectedPointerOver",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // PressedSelected
-            style.style(nesting().class(":selected").class(":pressed"), |style| {
-                style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "NavigationViewItemBackgroundSelectedPressed",
-                    );
-                    Ok(())
-                })?;
-                style.style(
-                    Selectors::or([
-                        nesting().template().of::<ContentPresenter>().name("Icon"),
-                        nesting()
-                            .template()
-                            .of::<ContentPresenter>()
-                            .name("PART_ContentPresenter"),
-                    ]),
-                    |style| {
-                        style.dynamic(
-                            ContentPresenter::foreground_property(),
-                            "NavigationViewItemForegroundSelectedPressed",
-                        );
-                        Ok(())
-                    },
-                )?;
-                Ok(())
-            })?;
-            // DisabledStates: Disabled
-            style.style(
-                nesting()
-                    .class(":disabled")
-                    .template()
-                    .of::<Border>()
-                    .name("LayoutRoot"),
-                |style| {
-                    style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundPressed",
+                )],
+            );
+        }
+        // Selected, with the selection indicator NavigationView shows on its selected item
+        {
+            let style = style.nested(nesting().class(":selected"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundSelected",
+                )],
+            );
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundSelected",
+                )],
+            );
+            style
+                .nested(nesting().template().of::<Rectangle>().name("SelectionIndicator"))
+                .set(Visual::opacity_property(), 1.0);
+        }
+        // PointerOverSelected
+        {
+            let style = style.nested(nesting().class(":selected").class(":pointerover"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundSelectedPointerOver",
+                )],
+            );
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundSelectedPointerOver",
+                )],
+            );
+        }
+        // PressedSelected
+        {
+            let style = style.nested(nesting().class(":selected").class(":pressed"));
+            style.style_dynamics(
+                nesting().template().of::<Border>().name("LayoutRoot"),
+                &[(
+                    Border::background_property().property(),
+                    "NavigationViewItemBackgroundSelectedPressed",
+                )],
+            );
+            style.style_dynamics(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                &[(
+                    ContentPresenter::foreground_property().property(),
+                    "NavigationViewItemForegroundSelectedPressed",
+                )],
+            );
+        }
+        // DisabledStates: Disabled
+        style.style_dynamics(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("LayoutRoot"),
+            &[(
+                Visual::opacity_property().property(),
+                "ListViewItemDisabledThemeOpacity",
+            )],
+        );
+    }
     Ok(())
 }

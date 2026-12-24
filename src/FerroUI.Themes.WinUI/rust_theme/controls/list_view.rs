@@ -121,7 +121,7 @@ fn default_list_view_style_template(t: &Template<ListView>) -> Result<Ref<Contro
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("ScrollViewer")?
+                .name("ScrollViewer")
                 .template_bind(
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -159,7 +159,7 @@ fn default_list_view_style_template(t: &Template<ListView>) -> Result<Ref<Contro
                                 )
                                 .control(),
                             t.make(ItemsPresenter::new())
-                                .name("PART_ItemsPresenter")?
+                                .name("PART_ItemsPresenter")
                                 .template_bind(
                                     ItemsPresenter::items_panel_property(),
                                     ItemsControl::items_panel_property(),
@@ -173,7 +173,7 @@ fn default_list_view_style_template(t: &Template<ListView>) -> Result<Ref<Contro
                                 )
                                 .control(),
                         ]),
-                )?,
+                ),
         )
         .control())
 }
@@ -215,10 +215,10 @@ fn list_view_theme(theme: &StyleBuilder) -> Result {
 /// The template of `ListViewItem` of `list_view_item_theme`.
 fn list_view_item_theme_template(t: &Template<ListViewItem>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("Root")?
+        .name("Root")
         .children([
             t.make(Border::new())
-                .name("Backplate")?
+                .name("Backplate")
                 .set(Layoutable::margin_property(), Thickness::new(4.0, 2.0, 4.0, 2.0))
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
@@ -235,7 +235,7 @@ fn list_view_item_theme_template(t: &Template<ListViewItem>) -> Result<Ref<Contr
                 .set(TemplatedControl::is_template_focus_target_property(), true)
                 .control(),
             t.make(Border::new())
-                .name("MultiSelectSquare")?
+                .name("MultiSelectSquare")
                 .set(Layoutable::margin_property(), Thickness::new(14.0, 0.0, 0.0, 0.0))
                 .set(Layoutable::min_width_property(), 20.0)
                 .set(Layoutable::height_property(), 20.0)
@@ -251,8 +251,8 @@ fn list_view_item_theme_template(t: &Template<ListViewItem>) -> Result<Ref<Contr
                 .child(
                     Decorator::child_property(),
                     t.make(Path::new())
-                        .name("MultiSelectCheck")?
-                        .static_resource(Path::data_property(), "GlyphGeometryE73E")?
+                        .name("MultiSelectCheck")
+                        .static_resource(Path::data_property(), "GlyphGeometryE73E")
                         .dynamic(Shape::fill_property(), "ListViewItemCheckBrush")
                         .set(Shape::stretch_property(), Stretch::Uniform)
                         .set(Layoutable::width_property(), 13.0)
@@ -263,7 +263,7 @@ fn list_view_item_theme_template(t: &Template<ListViewItem>) -> Result<Ref<Contr
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .set(Layoutable::margin_property(), Thickness::new(28.0, 0.0, 0.0, 0.0))
                 .template_bind(
                     ContentPresenter::padding_property(),
@@ -303,41 +303,40 @@ fn list_view_item_theme(theme: &StyleBuilder) -> Result {
     // (s_checkMarkGlyphFontSize), and the content moved by 28 px
     // (s_multiSelectRoundedContentOffset). The selection indicator is not shown in Multiple
     // (IsInSelectionIndicatorMode). Only lists in this mode use this template.
-    theme.style(nesting().class(":multiselect"), |style| {
-        style.template(list_view_item_theme_template);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":multiselect"))
+        .template(list_view_item_theme_template);
     // The brushes of the check box (SetMultiSelectCheckBoxBackground, SetMultiSelectCheckBoxBorder,
     // SetMultiSelectCheckBoxForeground), in the order of their precedence.
-    theme.style(nesting().class(":multiselect").class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemCheckBoxSelectedBrush");
-            style.set(Border::border_thickness_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(
+    {
+        let style = theme.nested(nesting().class(":multiselect").class(":selected"));
+        style
+            .nested(nesting().template().of::<Border>().name("MultiSelectSquare"))
+            .dynamic(Border::background_property(), "ListViewItemCheckBoxSelectedBrush")
+            .set(Border::border_thickness_property(), Thickness::uniform(0.0));
+        style
+            .nested(nesting().template().of::<Path>().name("MultiSelectCheck"))
+            .set(Visual::opacity_property(), 1.0);
+    }
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemCheckBoxPointerOverBrush");
-            style.dynamic(
-                Border::border_brush_property(),
+        &[
+            (
+                Border::background_property().property(),
+                "ListViewItemCheckBoxPointerOverBrush",
+            ),
+            (
+                Border::border_brush_property().property(),
                 "ListViewItemCheckBoxPointerOverBorderBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":selected")
@@ -345,63 +344,64 @@ fn list_view_item_theme(theme: &StyleBuilder) -> Result {
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ListViewItemCheckBoxSelectedPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "ListViewItemCheckBoxSelectedPointerOverBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":pressed")
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(Border::background_property(), "ListViewItemCheckBoxPressedBrush");
-            style.dynamic(
-                Border::border_brush_property(),
+        &[
+            (
+                Border::background_property().property(),
+                "ListViewItemCheckBoxPressedBrush",
+            ),
+            (
+                Border::border_brush_property().property(),
                 "ListViewItemCheckBoxPressedBorderBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":multiselect").class(":selected").class(":pressed"),
-        |style| {
-            style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
-                style.dynamic(
-                    Border::background_property(),
-                    "ListViewItemCheckBoxSelectedPressedBrush",
-                );
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
-                style.dynamic(Shape::fill_property(), "ListViewItemCheckPressedBrush");
-                Ok(())
-            })?;
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":multiselect").class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemCheckBoxDisabledBrush");
-            style.dynamic(
-                Border::border_brush_property(),
-                "ListViewItemCheckBoxDisabledBorderBrush",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
-            style.dynamic(Shape::fill_property(), "ListViewItemCheckDisabledBrush");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(
+            ),
+        ],
+    );
+    {
+        let style = theme.nested(nesting().class(":multiselect").class(":selected").class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("MultiSelectSquare"),
+            &[(
+                Border::background_property().property(),
+                "ListViewItemCheckBoxSelectedPressedBrush",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("MultiSelectCheck"),
+            &[(Shape::fill_property().property(), "ListViewItemCheckPressedBrush")],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":multiselect").class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("MultiSelectSquare"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ListViewItemCheckBoxDisabledBrush",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ListViewItemCheckBoxDisabledBorderBrush",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("MultiSelectCheck"),
+            &[(Shape::fill_property().property(), "ListViewItemCheckDisabledBrush")],
+        );
+    }
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":selected")
@@ -409,14 +409,11 @@ fn list_view_item_theme(theme: &StyleBuilder) -> Result {
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ListViewItemCheckBoxSelectedDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ListViewItemCheckBoxSelectedDisabledBrush",
+        )],
+    );
     Ok(())
 }
 
@@ -426,7 +423,7 @@ fn list_view_header_item_theme_template(t: &Template<ListViewHeaderItem>) -> Res
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(

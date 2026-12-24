@@ -272,7 +272,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIPhysics.UiAndSnapshot.character_controller_coyote_and_jump_buffer_consume" "coreFramework" "src/FerroUI.Physics/src/controller.rs" "L35-L115" "Consuming a buffered jump clears coyote and jump-buffer timers, preventing double jumps.",
   LawEntry.mk "FerroLean.Src.FerroUIPhysics.UiAndSnapshot.softbody_cloth_grid_node_index_in_bounds" "coreFramework" "src/FerroUI.Physics/src/softbody.rs" "L39-L210" "Cloth grid index r*cols+c stays strictly below rows*cols and tearing monotonically reduces constraints.",
   LawEntry.mk "FerroLean.Src.FerroUIPhysics.UiAndSnapshot.fracture_shard_count_bounded_and_mass_conserved" "coreFramework" "src/FerroUI.Physics/src/fracture.rs" "L26-L192" "Radial fracture across k >= 2 shards conserves total body mass exactly.",
-  LawEntry.mk "FerroLean.Src.FerroUIPhysics.UiAndSnapshot.world_history_ring_buffer_len_bounded_by_capacity" "coreFramework" "src/FerroUI.Physics/src/snapshot.rs" "L114-L223" "WorldHistory ring-buffer length never exceeds capacity and stays 0 when capacity is 0."
+  LawEntry.mk "FerroLean.Src.FerroUIPhysics.UiAndSnapshot.world_history_ring_buffer_len_bounded_by_capacity" "coreFramework" "src/FerroUI.Physics/src/snapshot.rs" "L114-L223" "WorldHistory ring-buffer length never exceeds capacity and stays 0 when capacity is 0.",
+  LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_rust_theme_cfg_gate_fail_closed" "BuildTasks/RustTheme" "src/FerroUI.Build.Tasks/rust_theme.rs" "L2295-L2345" "Mode 3 rust_theme stmt_cfg_active evaluates #[cfg(feature = ...)] attributes as a fail-closed conjunction."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

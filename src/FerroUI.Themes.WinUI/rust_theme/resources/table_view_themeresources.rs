@@ -38,63 +38,69 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("TableViewRowMinHeight", 40.0);
-    resources.add("TableViewHeaderFontSize", 14.0);
+    resources.doubles(&[("TableViewRowMinHeight", 40.0), ("TableViewHeaderFontSize", 14.0)]);
     resources.add("TableViewHeaderFontWeight", FontWeight::SemiBold);
-    resources.add("TableViewCellFontSize", 14.0);
-    resources.add("TableViewResizeGripperWidth", 8.0);
+    resources.doubles(&[("TableViewCellFontSize", 14.0), ("TableViewResizeGripperWidth", 8.0)]);
     resources.add("TableViewHeaderCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0));
-    resources.add("TableViewRowMinHeightCompact", 30.0);
-    resources.add("TableViewRowMinHeightComfortable", 48.0);
-    resources.add("TableViewCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0));
-    resources.add("TableViewCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0));
-    resources.add("TableViewCellPaddingComfortable", Thickness::new(8.0, 8.0, 8.0, 8.0));
-    resources.add("TableViewHeaderCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0));
-    resources.add(
-        "TableViewHeaderCellPaddingComfortable",
-        Thickness::new(8.0, 8.0, 8.0, 8.0),
-    );
+    resources.doubles(&[
+        ("TableViewRowMinHeightCompact", 30.0),
+        ("TableViewRowMinHeightComfortable", 48.0),
+    ]);
+    resources.thicknesses(&[
+        ("TableViewCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0)),
+        ("TableViewCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0)),
+        ("TableViewCellPaddingComfortable", Thickness::new(8.0, 8.0, 8.0, 8.0)),
+        ("TableViewHeaderCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0)),
+        (
+            "TableViewHeaderCellPaddingComfortable",
+            Thickness::new(8.0, 8.0, 8.0, 8.0),
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("TableViewRowMinHeight", 40.0);
-    resources.add("TableViewHeaderFontSize", 14.0);
+    resources.doubles(&[("TableViewRowMinHeight", 40.0), ("TableViewHeaderFontSize", 14.0)]);
     resources.add("TableViewHeaderFontWeight", FontWeight::SemiBold);
-    resources.add("TableViewCellFontSize", 14.0);
-    resources.add("TableViewResizeGripperWidth", 8.0);
+    resources.doubles(&[("TableViewCellFontSize", 14.0), ("TableViewResizeGripperWidth", 8.0)]);
     resources.add("TableViewHeaderCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0));
-    resources.add("TableViewRowMinHeightCompact", 30.0);
-    resources.add("TableViewRowMinHeightComfortable", 48.0);
-    resources.add("TableViewCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0));
-    resources.add("TableViewCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0));
-    resources.add("TableViewCellPaddingComfortable", Thickness::new(8.0, 8.0, 8.0, 8.0));
-    resources.add("TableViewHeaderCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0));
-    resources.add(
-        "TableViewHeaderCellPaddingComfortable",
-        Thickness::new(8.0, 8.0, 8.0, 8.0),
-    );
+    resources.doubles(&[
+        ("TableViewRowMinHeightCompact", 30.0),
+        ("TableViewRowMinHeightComfortable", 48.0),
+    ]);
+    resources.thicknesses(&[
+        ("TableViewCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0)),
+        ("TableViewCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0)),
+        ("TableViewCellPaddingComfortable", Thickness::new(8.0, 8.0, 8.0, 8.0)),
+        ("TableViewHeaderCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0)),
+        (
+            "TableViewHeaderCellPaddingComfortable",
+            Thickness::new(8.0, 8.0, 8.0, 8.0),
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("TableViewRowMinHeight", 40.0);
-    resources.add("TableViewHeaderFontSize", 14.0);
+    resources.doubles(&[("TableViewRowMinHeight", 40.0), ("TableViewHeaderFontSize", 14.0)]);
     resources.add("TableViewHeaderFontWeight", FontWeight::SemiBold);
-    resources.add("TableViewCellFontSize", 14.0);
-    resources.add("TableViewResizeGripperWidth", 8.0);
+    resources.doubles(&[("TableViewCellFontSize", 14.0), ("TableViewResizeGripperWidth", 8.0)]);
     resources.add("TableViewHeaderCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0));
-    resources.add("TableViewRowMinHeightCompact", 30.0);
-    resources.add("TableViewRowMinHeightComfortable", 48.0);
-    resources.add("TableViewCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0));
-    resources.add("TableViewCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0));
-    resources.add("TableViewCellPaddingComfortable", Thickness::new(8.0, 8.0, 8.0, 8.0));
-    resources.add("TableViewHeaderCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0));
-    resources.add(
-        "TableViewHeaderCellPaddingComfortable",
-        Thickness::new(8.0, 8.0, 8.0, 8.0),
-    );
+    resources.doubles(&[
+        ("TableViewRowMinHeightCompact", 30.0),
+        ("TableViewRowMinHeightComfortable", 48.0),
+    ]);
+    resources.thicknesses(&[
+        ("TableViewCellPadding", Thickness::new(8.0, 4.0, 8.0, 4.0)),
+        ("TableViewCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0)),
+        ("TableViewCellPaddingComfortable", Thickness::new(8.0, 8.0, 8.0, 8.0)),
+        ("TableViewHeaderCellPaddingCompact", Thickness::new(8.0, 2.0, 8.0, 2.0)),
+        (
+            "TableViewHeaderCellPaddingComfortable",
+            Thickness::new(8.0, 8.0, 8.0, 8.0),
+        ),
+    ]);
     Ok(())
 }

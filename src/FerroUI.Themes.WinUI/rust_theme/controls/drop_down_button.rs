@@ -92,7 +92,7 @@ fn default_drop_down_button_style_focus_adorner(t: &Template<Control>) -> Result
 /// The template of `DropDownButton` of `default_drop_down_button_style`.
 fn default_drop_down_button_style_template(t: &Template<DropDownButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(Decorator::padding_property(), TemplatedControl::padding_property())
         .template_bind(
@@ -141,7 +141,7 @@ fn default_drop_down_button_style_template(t: &Template<DropDownButton>) -> Resu
                 // The AnimatedIcon ChevronIcon (12 x 12) with its fallback glyph E96E at 8 px.
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -168,8 +168,8 @@ fn default_drop_down_button_style_template(t: &Template<DropDownButton>) -> Resu
                         .set(Layoutable::height_property(), 12.0)
                         .children([t
                             .make(Path::new())
-                            .name("ChevronIcon")?
-                            .static_resource(Path::data_property(), "GlyphGeometryE96E")?
+                            .name("ChevronIcon")
+                            .static_resource(Path::data_property(), "GlyphGeometryE96E")
                             .dynamic(Shape::fill_property(), "DropDownButtonForegroundSecondary")
                             .set(Shape::stretch_property(), Stretch::Uniform)
                             .set(Layoutable::width_property(), 8.0)
@@ -195,13 +195,18 @@ fn default_drop_down_button_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "ButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (TemplatedControl::background_property().property(), "ButtonBackground"),
+        (TemplatedControl::foreground_property().property(), "ButtonForeground"),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -210,8 +215,16 @@ fn default_drop_down_button_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
@@ -225,74 +238,89 @@ fn default_drop_down_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_drop_down_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "ButtonBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "ButtonBorderBrushPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (Border::background_property().property(), "ButtonBackgroundPointerOver"),
+                (
+                    Border::border_brush_property().property(),
+                    "ButtonBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("ChevronIcon"), |style| {
-            style.dynamic(Shape::fill_property(), "DropDownButtonForegroundSecondaryPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("ChevronIcon"),
+            &[(
+                Shape::fill_property().property(),
+                "DropDownButtonForegroundSecondaryPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "ButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "ButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (Border::background_property().property(), "ButtonBackgroundPressed"),
+                (Border::border_brush_property().property(), "ButtonBorderBrushPressed"),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("ChevronIcon"), |style| {
-            style.dynamic(Shape::fill_property(), "DropDownButtonForegroundSecondaryPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("ChevronIcon"),
+            &[(
+                Shape::fill_property().property(),
+                "DropDownButtonForegroundSecondaryPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "ButtonBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "ButtonBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (Border::background_property().property(), "ButtonBackgroundDisabled"),
+                (Border::border_brush_property().property(), "ButtonBorderBrushDisabled"),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("ChevronIcon"), |style| {
-            style.dynamic(Shape::fill_property(), "ButtonForegroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("ChevronIcon"),
+            &[(Shape::fill_property().property(), "ButtonForegroundDisabled")],
+        );
+    }
     Ok(())
 }
 

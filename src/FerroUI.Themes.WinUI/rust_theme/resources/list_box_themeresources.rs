@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -41,152 +38,162 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("ListBoxBorderThemeThickness", Thickness::uniform(0.0));
-    resources.alias("ListBoxForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ListBoxBackground", "SystemControlBackgroundChromeMediumLowBrush");
-    resources.alias("ListBoxBorder", "TextFillColorPrimaryBrush");
-    resources.alias("ListBoxItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ListBoxItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ListBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ListBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "ListBoxItemBackgroundSelected",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias(
-        "ListBoxItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightListAccentMediumBrush",
-    );
-    resources.alias(
-        "ListBoxItemBackgroundSelectedPressed",
-        "SystemControlHighlightListAccentHighBrush",
-    );
-    resources.color_brush("ListBoxBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.deferred("ListBoxBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ListBoxDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ListBoxFocusBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListBoxForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ListBoxItemDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ListBoxItemPointerOverBackgroundThemeBrush", 0x21000000);
-    resources.color_brush("ListBoxItemPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ListBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3);
-    resources.color_brush("ListBoxItemPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("ListBoxForeground", "TextFillColorPrimaryBrush"),
+        ("ListBoxBackground", "SystemControlBackgroundChromeMediumLowBrush"),
+        ("ListBoxBorder", "TextFillColorPrimaryBrush"),
+        ("ListBoxItemForeground", "TextFillColorPrimaryBrush"),
+        ("ListBoxItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ListBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ListBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "ListBoxItemBackgroundSelected",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        (
+            "ListBoxItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightListAccentMediumBrush",
+        ),
+        (
+            "ListBoxItemBackgroundSelectedPressed",
+            "SystemControlHighlightListAccentHighBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ListBoxBackgroundThemeBrush", 0xCCFFFFFF),
+        ("ListBoxBorderThemeBrush", 0x00FFFFFF),
+        ("ListBoxDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ListBoxFocusBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ListBoxForegroundThemeBrush", 0xFF000000),
+        ("ListBoxItemDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ListBoxItemPointerOverBackgroundThemeBrush", 0x21000000),
+        ("ListBoxItemPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ListBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3),
+        ("ListBoxItemPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.alias(
         "ListBoxItemSelectedBackgroundThemeBrush",
         "SystemControlHighlightListAccentLowBrush",
     );
-    resources.color_brush("ListBoxItemSelectedDisabledBackgroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ListBoxItemSelectedDisabledForegroundThemeBrush", 0x99000000);
-    resources.deferred("ListBoxItemSelectedForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ListBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
+    resources.color_brushes(&[
+        ("ListBoxItemSelectedDisabledBackgroundThemeBrush", 0x66FFFFFF),
+        ("ListBoxItemSelectedDisabledForegroundThemeBrush", 0x99000000),
+        ("ListBoxItemSelectedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("ListBoxBorderThemeThickness", Thickness::uniform(0.0));
-    resources.alias("ListBoxForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ListBoxBackground", "SystemControlBackgroundChromeMediumLowBrush");
-    resources.alias("ListBoxBorder", "TextFillColorPrimaryBrush");
-    resources.alias("ListBoxItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ListBoxItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ListBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ListBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "ListBoxItemBackgroundSelected",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias(
-        "ListBoxItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightListAccentMediumBrush",
-    );
-    resources.alias(
-        "ListBoxItemBackgroundSelectedPressed",
-        "SystemControlHighlightListAccentHighBrush",
-    );
-    resources.color_brush("ListBoxBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("ListBoxBorderThemeBrush", 0x45000000);
-    resources.color_brush("ListBoxDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ListBoxFocusBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListBoxForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ListBoxItemDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ListBoxItemPointerOverBackgroundThemeBrush", 0x21000000);
-    resources.color_brush("ListBoxItemPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ListBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3);
-    resources.color_brush("ListBoxItemPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("ListBoxForeground", "TextFillColorPrimaryBrush"),
+        ("ListBoxBackground", "SystemControlBackgroundChromeMediumLowBrush"),
+        ("ListBoxBorder", "TextFillColorPrimaryBrush"),
+        ("ListBoxItemForeground", "TextFillColorPrimaryBrush"),
+        ("ListBoxItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ListBoxItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ListBoxItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "ListBoxItemBackgroundSelected",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        (
+            "ListBoxItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightListAccentMediumBrush",
+        ),
+        (
+            "ListBoxItemBackgroundSelectedPressed",
+            "SystemControlHighlightListAccentHighBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ListBoxBackgroundThemeBrush", 0xCCFFFFFF),
+        ("ListBoxBorderThemeBrush", 0x45000000),
+        ("ListBoxDisabledForegroundThemeBrush", 0x66000000),
+        ("ListBoxFocusBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ListBoxForegroundThemeBrush", 0xFF000000),
+        ("ListBoxItemDisabledForegroundThemeBrush", 0x66000000),
+        ("ListBoxItemPointerOverBackgroundThemeBrush", 0x21000000),
+        ("ListBoxItemPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ListBoxItemPressedBackgroundThemeBrush", 0xFFD3D3D3),
+        ("ListBoxItemPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.alias(
         "ListBoxItemSelectedBackgroundThemeBrush",
         "SystemControlHighlightListAccentLowBrush",
     );
-    resources.color_brush("ListBoxItemSelectedDisabledBackgroundThemeBrush", 0x8C000000);
-    resources.color_brush("ListBoxItemSelectedDisabledForegroundThemeBrush", 0x99FFFFFF);
-    resources.deferred("ListBoxItemSelectedForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ListBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
+    resources.color_brushes(&[
+        ("ListBoxItemSelectedDisabledBackgroundThemeBrush", 0x8C000000),
+        ("ListBoxItemSelectedDisabledForegroundThemeBrush", 0x99FFFFFF),
+        ("ListBoxItemSelectedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListBoxItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("ListBoxBorderThemeThickness", Thickness::uniform(2.0));
-    resources.alias("ListBoxForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("ListBoxBackground", "SystemControlBackgroundChromeMediumLowBrush");
-    resources.alias("ListBoxBorder", "SystemControlForegroundBaseHighBrush");
-    resources.alias("ListBoxItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ListBoxItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("ListBoxItemBackgroundPointerOver", "SystemControlHighlightListLowBrush");
-    resources.alias("ListBoxItemBackgroundPressed", "SystemControlHighlightListMediumBrush");
-    resources.alias(
-        "ListBoxItemBackgroundSelected",
-        "SystemControlHighlightListAccentMediumLowBrush",
-    );
-    resources.alias(
-        "ListBoxItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightListAccentLowBrush",
-    );
-    resources.alias(
-        "ListBoxItemBackgroundSelectedPressed",
-        "SystemControlHighlightListAccentVeryHighBrush",
-    );
-    resources.dynamic_color_brush("ListBoxBackgroundThemeBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListBoxBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListBoxDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ListBoxFocusBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ListBoxForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListBoxItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "ListBoxItemPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ListBoxItemPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("ListBoxItemPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListBoxItemPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "ListBoxItemSelectedDisabledBackgroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListBoxItemSelectedDisabledForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("ListBoxItemSelectedBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "ListBoxItemSelectedForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListBoxItemSelectedPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
+    resources.aliases(&[
+        ("ListBoxForeground", "SystemControlForegroundBaseHighBrush"),
+        ("ListBoxBackground", "SystemControlBackgroundChromeMediumLowBrush"),
+        ("ListBoxBorder", "SystemControlForegroundBaseHighBrush"),
+        ("ListBoxItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ListBoxItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("ListBoxItemBackgroundPointerOver", "SystemControlHighlightListLowBrush"),
+        ("ListBoxItemBackgroundPressed", "SystemControlHighlightListMediumBrush"),
+        (
+            "ListBoxItemBackgroundSelected",
+            "SystemControlHighlightListAccentMediumLowBrush",
+        ),
+        (
+            "ListBoxItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightListAccentLowBrush",
+        ),
+        (
+            "ListBoxItemBackgroundSelectedPressed",
+            "SystemControlHighlightListAccentVeryHighBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ListBoxBackgroundThemeBrush", "SystemColorWindowColor"),
+        ("ListBoxBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ListBoxDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("ListBoxFocusBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ListBoxForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ListBoxItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        (
+            "ListBoxItemPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ListBoxItemPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("ListBoxItemPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ListBoxItemPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        (
+            "ListBoxItemSelectedDisabledBackgroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        (
+            "ListBoxItemSelectedDisabledForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("ListBoxItemSelectedBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "ListBoxItemSelectedForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ListBoxItemSelectedPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
     Ok(())
 }

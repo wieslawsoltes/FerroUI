@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -25,28 +22,30 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("AppBarToggleButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add(
-        "AppBarToggleButtonOverflowTextTouchMargin",
-        Thickness::new(0.0, 9.0, 0.0, 12.0),
-    );
-    resources.add(
-        "AppBarToggleButtonOverflowCheckTouchMargin",
-        Thickness::new(12.0, 10.0, 12.0, 10.0),
-    );
-    resources.add(
-        "AppBarToggleButtonOverflowCheckMargin",
-        Thickness::new(12.0, 4.0, 12.0, 4.0),
-    );
-    resources.add("AppBarToggleButtonTextLabelMargin", Thickness::new(2.0, 0.0, 2.0, 8.0));
-    resources.add(
-        "AppBarToggleButtonTextLabelOnRightMargin",
-        Thickness::new(8.0, 16.0, 12.0, 10.0),
-    );
-    resources.add(
-        "AppBarToggleButtonOverflowTextLabelPadding",
-        Thickness::new(0.0, 5.0, 0.0, 8.0),
-    );
+    resources.thicknesses(&[
+        ("AppBarToggleButtonBorderThemeThickness", Thickness::uniform(1.0)),
+        (
+            "AppBarToggleButtonOverflowTextTouchMargin",
+            Thickness::new(0.0, 9.0, 0.0, 12.0),
+        ),
+        (
+            "AppBarToggleButtonOverflowCheckTouchMargin",
+            Thickness::new(12.0, 10.0, 12.0, 10.0),
+        ),
+        (
+            "AppBarToggleButtonOverflowCheckMargin",
+            Thickness::new(12.0, 4.0, 12.0, 4.0),
+        ),
+        ("AppBarToggleButtonTextLabelMargin", Thickness::new(2.0, 0.0, 2.0, 8.0)),
+        (
+            "AppBarToggleButtonTextLabelOnRightMargin",
+            Thickness::new(8.0, 16.0, 12.0, 10.0),
+        ),
+        (
+            "AppBarToggleButtonOverflowTextLabelPadding",
+            Thickness::new(0.0, 5.0, 0.0, 8.0),
+        ),
+    ]);
     Ok(())
 }
 
@@ -61,619 +60,629 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("AppBarToggleButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "AppBarToggleButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("AppBarToggleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("AppBarToggleButtonBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("AppBarToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlay",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayCheckedPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayCheckedPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("AppBarToggleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarToggleButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("AppBarToggleButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "AppBarToggleButtonForegroundChecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedDisabled",
-        "TextOnAccentFillColorDisabled",
-    );
-    resources.alias("AppBarToggleButtonBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias(
-        "AppBarToggleButtonBorderBrushPointerOver",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushChecked",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("AppBarToggleButtonCheckGlyphForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundChecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedDisabled",
-        "TextOnAccentFillColorDisabled",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.color_brush("AppBarToggleButtonCheckedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarToggleButtonCheckedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66FFFFFF);
-    resources.deferred("AppBarToggleButtonCheckedDisabledBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("AppBarToggleButtonCheckedDisabledForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarToggleButtonCheckedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("AppBarToggleButtonCheckedPointerOverBorderThemeBrush", 0x99FFFFFF);
-    resources.deferred("AppBarToggleButtonCheckedPressedBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("AppBarToggleButtonCheckedPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarToggleButtonCheckedPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarToggleButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundChecked",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("AppBarToggleButtonBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "AppBarToggleButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("AppBarToggleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("AppBarToggleButtonBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("AppBarToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush"),
+        (
+            "AppBarToggleButtonBackgroundCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundCheckedPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundCheckedDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlay",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayCheckedPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayCheckedPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("AppBarToggleButtonForeground", "TextFillColorPrimaryBrush"),
+        ("AppBarToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("AppBarToggleButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("AppBarToggleButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "AppBarToggleButtonForegroundChecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedDisabled",
+            "TextOnAccentFillColorDisabled",
+        ),
+        ("AppBarToggleButtonBorderBrush", "ControlFillColorTransparentBrush"),
+        (
+            "AppBarToggleButtonBorderBrushPointerOver",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushChecked",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("AppBarToggleButtonCheckGlyphForeground", "TextFillColorPrimaryBrush"),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundChecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedDisabled",
+            "TextOnAccentFillColorDisabled",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("AppBarToggleButtonCheckedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarToggleButtonCheckedBorderThemeBrush", 0xFFFFFFFF),
+        ("AppBarToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66FFFFFF),
+        ("AppBarToggleButtonCheckedDisabledBorderThemeBrush", 0x00FFFFFF),
+        ("AppBarToggleButtonCheckedDisabledForegroundThemeBrush", 0xFF000000),
+        ("AppBarToggleButtonCheckedForegroundThemeBrush", 0xFF000000),
+        ("AppBarToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99FFFFFF),
+        ("AppBarToggleButtonCheckedPointerOverBorderThemeBrush", 0x99FFFFFF),
+        ("AppBarToggleButtonCheckedPressedBackgroundThemeBrush", 0x00FFFFFF),
+        ("AppBarToggleButtonCheckedPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("AppBarToggleButtonCheckedPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarToggleButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+    ]);
+    resources.aliases(&[
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundChecked",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("AppBarToggleButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "AppBarToggleButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("AppBarToggleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("AppBarToggleButtonBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("AppBarToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlay",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayCheckedPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayCheckedPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("AppBarToggleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("AppBarToggleButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("AppBarToggleButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "AppBarToggleButtonForegroundChecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedDisabled",
-        "TextOnAccentFillColorDisabled",
-    );
-    resources.alias("AppBarToggleButtonBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias(
-        "AppBarToggleButtonBorderBrushPointerOver",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushChecked",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("AppBarToggleButtonCheckGlyphForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundChecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedDisabled",
-        "TextOnAccentFillColorDisabled",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.color_brush("AppBarToggleButtonCheckedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarToggleButtonCheckedBorderThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66000000);
-    resources.deferred("AppBarToggleButtonCheckedDisabledBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("AppBarToggleButtonCheckedDisabledForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("AppBarToggleButtonCheckedPointerOverBorderThemeBrush", 0x99000000);
-    resources.deferred("AppBarToggleButtonCheckedPressedBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("AppBarToggleButtonCheckedPressedBorderThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarToggleButtonCheckedPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarToggleButtonCheckedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarToggleButtonPointerOverBackgroundThemeBrush", 0x3D000000);
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundChecked",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPressed",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("AppBarToggleButtonBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "AppBarToggleButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("AppBarToggleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("AppBarToggleButtonBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("AppBarToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush"),
+        (
+            "AppBarToggleButtonBackgroundCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundCheckedPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundCheckedDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlay",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayCheckedPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayCheckedPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("AppBarToggleButtonForeground", "TextFillColorPrimaryBrush"),
+        ("AppBarToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("AppBarToggleButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("AppBarToggleButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "AppBarToggleButtonForegroundChecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedDisabled",
+            "TextOnAccentFillColorDisabled",
+        ),
+        ("AppBarToggleButtonBorderBrush", "ControlFillColorTransparentBrush"),
+        (
+            "AppBarToggleButtonBorderBrushPointerOver",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushChecked",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("AppBarToggleButtonCheckGlyphForeground", "TextFillColorPrimaryBrush"),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundChecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedDisabled",
+            "TextOnAccentFillColorDisabled",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("AppBarToggleButtonCheckedBackgroundThemeBrush", 0xFF000000),
+        ("AppBarToggleButtonCheckedBorderThemeBrush", 0xFF000000),
+        ("AppBarToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66000000),
+        ("AppBarToggleButtonCheckedDisabledBorderThemeBrush", 0x00FFFFFF),
+        ("AppBarToggleButtonCheckedDisabledForegroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99000000),
+        ("AppBarToggleButtonCheckedPointerOverBorderThemeBrush", 0x99000000),
+        ("AppBarToggleButtonCheckedPressedBackgroundThemeBrush", 0x00FFFFFF),
+        ("AppBarToggleButtonCheckedPressedBorderThemeBrush", 0xFF000000),
+        ("AppBarToggleButtonCheckedPressedForegroundThemeBrush", 0xFF000000),
+        ("AppBarToggleButtonCheckedForegroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarToggleButtonPointerOverBackgroundThemeBrush", 0x3D000000),
+    ]);
+    resources.aliases(&[
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundChecked",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPressed",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("AppBarToggleButtonBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias(
-        "AppBarToggleButtonBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("AppBarToggleButtonBackgroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("AppBarToggleButtonBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("AppBarToggleButtonBackgroundChecked", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundCheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlay",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayCheckedPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBackgroundHighLightOverlayCheckedPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias("AppBarToggleButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "AppBarToggleButtonForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("AppBarToggleButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias(
-        "AppBarToggleButtonForegroundChecked",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonForegroundCheckedDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("AppBarToggleButtonBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "AppBarToggleButtonBorderBrushPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias("AppBarToggleButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("AppBarToggleButtonBorderBrushChecked", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonBorderBrushCheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForeground",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundChecked",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonCheckGlyphForegroundCheckedDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonOverflowLabelForegroundCheckedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedDisabledBackgroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.deferred("AppBarToggleButtonCheckedDisabledBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedDisabledForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedPressedBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonCheckedPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "AppBarToggleButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForeground",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundPointerOver",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundPressed",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundChecked",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPointerOver",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPressed",
-        "SystemControlHighlightAltBaseMediumBrush",
-    );
-    resources.alias(
-        "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("AppBarToggleButtonBackground", "SystemColorButtonFaceColorBrush"),
+        (
+            "AppBarToggleButtonBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("AppBarToggleButtonBackgroundPressed", "SystemColorHighlightColorBrush"),
+        ("AppBarToggleButtonBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("AppBarToggleButtonBackgroundChecked", "SystemColorHighlightColorBrush"),
+        (
+            "AppBarToggleButtonBackgroundCheckedPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundCheckedPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundCheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlay",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayCheckedPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "AppBarToggleButtonBackgroundHighLightOverlayCheckedPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        ("AppBarToggleButtonForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "AppBarToggleButtonForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("AppBarToggleButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        (
+            "AppBarToggleButtonForegroundChecked",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "AppBarToggleButtonForegroundCheckedDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+        ("AppBarToggleButtonBorderBrush", "SystemColorButtonTextColorBrush"),
+        (
+            "AppBarToggleButtonBorderBrushPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+        ("AppBarToggleButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush"),
+        ("AppBarToggleButtonBorderBrushChecked", "SystemColorHighlightColorBrush"),
+        (
+            "AppBarToggleButtonBorderBrushCheckedPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "AppBarToggleButtonBorderBrushCheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForeground",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundChecked",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "AppBarToggleButtonCheckGlyphForegroundCheckedDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarToggleButtonOverflowLabelForegroundCheckedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        (
+            "AppBarToggleButtonCheckedBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedDisabledBackgroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+    ]);
+    resources.color_brush("AppBarToggleButtonCheckedDisabledBorderThemeBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        (
+            "AppBarToggleButtonCheckedDisabledForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedPressedBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "AppBarToggleButtonCheckedPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "AppBarToggleButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
+    resources.aliases(&[
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForeground",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundPointerOver",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundPressed",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundChecked",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPointerOver",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedPressed",
+            "SystemControlHighlightAltBaseMediumBrush",
+        ),
+        (
+            "AppBarToggleButtonKeyboardAcceleratorTextForegroundCheckedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     Ok(())
 }

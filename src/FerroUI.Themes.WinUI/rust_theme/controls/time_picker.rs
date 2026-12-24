@@ -125,7 +125,7 @@ fn time_picker_flyout_button_style_template(t: &Template<Button>) -> Result<Ref<
     Ok(t.make(Panel::new())
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(
                 ContentPresenter::background_property(),
                 TemplatedControl::background_property(),
@@ -168,74 +168,71 @@ fn time_picker_flyout_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.template(time_picker_flyout_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TimePickerButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TimePickerButtonForegroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "TimePickerButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TimePickerButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TimePickerButtonForegroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "TimePickerButtonBorderBrushPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TimePickerButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TimePickerButtonForegroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "TimePickerButtonBorderBrushDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -266,12 +263,12 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
         .content(
             ContentControl::content_property(),
             t.make(Grid::new())
-                .name("LayoutRoot")?
+                .name("LayoutRoot")
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .children([
                     t.make(Button::new())
-                        .name("PART_FlyoutButton")?
-                        .static_resource(StyledElement::theme_property(), "TimePickerFlyoutButtonStyle")?
+                        .name("PART_FlyoutButton")
+                        .static_resource(StyledElement::theme_property(), "TimePickerFlyoutButtonStyle")
                         .template_bind(
                             TemplatedControl::background_property(),
                             TemplatedControl::background_property(),
@@ -308,14 +305,14 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
                         // The columns are set by the control.
                         .content(
                             ContentControl::content_property(),
-                            t.make(Grid::new()).name("PART_FlyoutButtonContentGrid")?.children([
+                            t.make(Grid::new()).name("PART_FlyoutButtonContentGrid").children([
                                 t.make(Border::new())
-                                    .name("PART_FirstPickerHost")?
+                                    .name("PART_FirstPickerHost")
                                     .set(Grid::column_property(), 0)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(TextBlock::new())
-                                            .name("PART_HourTextBlock")?
+                                            .name("PART_HourTextBlock")
                                             .set(TextBlock::text_property(), Some(String::from("hour")))
                                             .set(TextBlock::text_alignment_property(), TextAlignment::Center)
                                             .dynamic(TextBlock::padding_property(), "TimePickerHostPadding")
@@ -334,19 +331,19 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
                                     )
                                     .control(),
                                 t.make(Rectangle::new())
-                                    .name("PART_FirstColumnDivider")?
+                                    .name("PART_FirstColumnDivider")
                                     .dynamic(Shape::fill_property(), "TimePickerSpacerFill")
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                     .dynamic(Layoutable::width_property(), "TimePickerSpacerThemeWidth")
                                     .set(Grid::column_property(), 1)
                                     .control(),
                                 t.make(Border::new())
-                                    .name("PART_SecondPickerHost")?
+                                    .name("PART_SecondPickerHost")
                                     .set(Grid::column_property(), 2)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(TextBlock::new())
-                                            .name("PART_MinuteTextBlock")?
+                                            .name("PART_MinuteTextBlock")
                                             .set(TextBlock::text_property(), Some(String::from("minute")))
                                             .set(TextBlock::text_alignment_property(), TextAlignment::Center)
                                             .dynamic(TextBlock::padding_property(), "TimePickerHostPadding")
@@ -365,19 +362,19 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
                                     )
                                     .control(),
                                 t.make(Rectangle::new())
-                                    .name("PART_SecondColumnDivider")?
+                                    .name("PART_SecondColumnDivider")
                                     .dynamic(Shape::fill_property(), "TimePickerSpacerFill")
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                     .dynamic(Layoutable::width_property(), "TimePickerSpacerThemeWidth")
                                     .set(Grid::column_property(), 3)
                                     .control(),
                                 t.make(Border::new())
-                                    .name("PART_ThirdPickerHost")?
+                                    .name("PART_ThirdPickerHost")
                                     .set(Grid::column_property(), 4)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(TextBlock::new())
-                                            .name("PART_SecondTextBlock")?
+                                            .name("PART_SecondTextBlock")
                                             .set(TextBlock::text_property(), Some(String::from("second")))
                                             .set(TextBlock::text_alignment_property(), TextAlignment::Center)
                                             .dynamic(TextBlock::padding_property(), "TimePickerHostPadding")
@@ -396,19 +393,19 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
                                     )
                                     .control(),
                                 t.make(Rectangle::new())
-                                    .name("PART_ThirdColumnDivider")?
+                                    .name("PART_ThirdColumnDivider")
                                     .dynamic(Shape::fill_property(), "TimePickerSpacerFill")
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                     .dynamic(Layoutable::width_property(), "TimePickerSpacerThemeWidth")
                                     .set(Grid::column_property(), 5)
                                     .control(),
                                 t.make(Border::new())
-                                    .name("PART_FourthPickerHost")?
+                                    .name("PART_FourthPickerHost")
                                     .set(Grid::column_property(), 6)
                                     .child(
                                         Decorator::child_property(),
                                         t.make(TextBlock::new())
-                                            .name("PART_PeriodTextBlock")?
+                                            .name("PART_PeriodTextBlock")
                                             .set(TextBlock::text_alignment_property(), TextAlignment::Center)
                                             .dynamic(TextBlock::padding_property(), "TimePickerHostPadding")
                                             .template_bind(
@@ -426,10 +423,10 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
                                     )
                                     .control(),
                             ]),
-                        )?
+                        )
                         .control(),
                     t.make(Popup::new())
-                        .name("PART_Popup")?
+                        .name("PART_Popup")
                         .set(Popup::window_manager_add_shadow_hint_property(), false)
                         .set(Popup::is_light_dismiss_enabled_property(), true)
                         .template_bind_with(Popup::placement_target_property(), None, None, None, None)
@@ -437,30 +434,44 @@ fn time_picker_theme_template(t: &Template<TimePicker>) -> Result<Ref<Control>> 
                         .child(
                             Popup::child_property(),
                             t.make(TimePickerPresenter::new())
-                                .name("PART_PickerPresenter")?
-                                .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")?,
+                                .name("PART_PickerPresenter")
+                                .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin"),
                         )
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
 /// The default control theme of `TimePicker`.
 fn time_picker_theme(theme: &StyleBuilder) -> Result {
     theme.target::<TimePicker>();
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::background_property(), "DatePickerButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "TimePickerButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "DatePickerButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "DatePickerBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "DatePickerButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TimePickerButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "DatePickerButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "DatePickerBorderThemeThickness",
+        ),
+    ]);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
     // MinWidth and MaxWidth of the flyout button in the source, bound to it from the control.
@@ -474,85 +485,68 @@ fn time_picker_theme(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(time_picker_theme_template);
     // The vertical alignment of the texts (FerroUI's VerticalContentAlignment of the control).
-    theme.style(
-        nesting()
-            .template()
-            .of::<Button>()
-            .name("PART_FlyoutButton")
-            .descendant()
-            .of::<TextBlock>(),
-        |style| {
-            style.template_bind(
-                Layoutable::vertical_alignment_property(),
-                TimePicker::vertical_content_alignment_property(),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Button>()
+                .name("PART_FlyoutButton")
+                .descendant()
+                .of::<TextBlock>(),
+        )
+        .template_bind(
+            Layoutable::vertical_alignment_property(),
+            TimePicker::vertical_content_alignment_property(),
+        );
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PART_FirstColumnDivider"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "TimePickerSpacerFillDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "TimePickerSpacerFillDisabled")],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PART_SecondColumnDivider"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "TimePickerSpacerFillDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "TimePickerSpacerFillDisabled")],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PART_ThirdColumnDivider"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "TimePickerSpacerFillDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(Shape::fill_property().property(), "TimePickerSpacerFillDisabled")],
+        );
+    }
     // HasNoTime
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":hasnotime")
             .template()
             .of::<Button>()
             .name("PART_FlyoutButton"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TimePickerButtonForegroundDefault",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "TimePickerButtonForegroundDefault",
+        )],
+    );
     // Not in WinUI: the :error of FerroUI's data validation (as the text box).
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":error")
             .template()
             .of::<Button>()
             .name("PART_FlyoutButton"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
-                "SystemFillColorCriticalBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::border_brush_property().property(),
+            "SystemFillColorCriticalBrush",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `TimePickerPresenter` of `time_picker_presenter_theme`.
 fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Background")?
+        .name("Background")
         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -571,7 +565,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
         .child(
             Decorator::child_property(),
             t.make(Grid::new())
-                .name("ContentPanel")?
+                .name("ContentPanel")
                 .with(|e| {
                     e.set_row_definitions(literal(RowDefinitions::parse("*,Auto"))?);
                     Ok(())
@@ -579,7 +573,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                 // The columns are set by the presenter.
                 .children([
                     t.make(Grid::new())
-                        .name("PART_PickerContainer")?
+                        .name("PART_PickerContainer")
                         .style(of::<DateTimePickerPanel>().child().of::<ListBoxItem>(), |style| {
                             style.static_resource(
                                 StyledElement::theme_property(),
@@ -589,7 +583,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                         })?
                         .children([
                             t.make(Border::new())
-                                .name("HighlightRect")?
+                                .name("HighlightRect")
                                 .set(Visual::z_index_property(), -1)
                                 .dynamic(Border::background_property(), "TimePickerFlyoutPresenterHighlightFill")
                                 .template_bind(
@@ -607,7 +601,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .set(InputElement::is_hit_test_visible_property(), false)
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_HourHost")?
+                                .name("PART_HourHost")
                                 .set(Grid::column_property(), 0)
                                 .children([
                                     t.make(ScrollViewer::new())
@@ -622,11 +616,11 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_HourSelector")?
+                                                .name("PART_HourSelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::Hour,
@@ -636,26 +630,26 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                                     DateTimePickerPanel::item_height_property(),
                                                     "TimePickerFlyoutPresenterItemHeight",
                                                 ),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_HourUpButton")?
+                                        .name("PART_HourUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_HourDownButton")?
+                                        .name("PART_HourDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("PART_FirstSpacer")?
+                                .name("PART_FirstSpacer")
                                 .set(Visual::z_index_property(), 10000)
                                 .dynamic(Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -663,7 +657,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .set(Grid::column_property(), 1)
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_MinuteHost")?
+                                .name("PART_MinuteHost")
                                 .set(Grid::column_property(), 2)
                                 .children([
                                     t.make(ScrollViewer::new())
@@ -678,11 +672,11 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_MinuteSelector")?
+                                                .name("PART_MinuteSelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::Minute,
@@ -692,26 +686,26 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                                     DateTimePickerPanel::item_height_property(),
                                                     "TimePickerFlyoutPresenterItemHeight",
                                                 ),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_MinuteUpButton")?
+                                        .name("PART_MinuteUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_MinuteDownButton")?
+                                        .name("PART_MinuteDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("PART_SecondSpacer")?
+                                .name("PART_SecondSpacer")
                                 .set(Visual::z_index_property(), 10000)
                                 .dynamic(Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -719,7 +713,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .set(Grid::column_property(), 3)
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_SecondHost")?
+                                .name("PART_SecondHost")
                                 .set(Grid::column_property(), 4)
                                 .children([
                                     t.make(ScrollViewer::new())
@@ -734,11 +728,11 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_SecondSelector")?
+                                                .name("PART_SecondSelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::Second,
@@ -748,26 +742,26 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                                     DateTimePickerPanel::item_height_property(),
                                                     "TimePickerFlyoutPresenterItemHeight",
                                                 ),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_SecondUpButton")?
+                                        .name("PART_SecondUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_SecondDownButton")?
+                                        .name("PART_SecondDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("PART_ThirdSpacer")?
+                                .name("PART_ThirdSpacer")
                                 .set(Visual::z_index_property(), 10000)
                                 .dynamic(Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -775,7 +769,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .set(Grid::column_property(), 5)
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_PeriodHost")?
+                                .name("PART_PeriodHost")
                                 .set(Grid::column_property(), 6)
                                 .children([
                                     t.make(ScrollViewer::new())
@@ -790,11 +784,11 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_PeriodSelector")?
+                                                .name("PART_PeriodSelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::TimePeriod,
@@ -804,28 +798,28 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                                     DateTimePickerPanel::item_height_property(),
                                                     "TimePickerFlyoutPresenterItemHeight",
                                                 ),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_PeriodUpButton")?
+                                        .name("PART_PeriodUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_PeriodDownButton")?
+                                        .name("PART_PeriodDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                         ])
                         .control(),
                     t.make(Grid::new())
-                        .name("AcceptDismissHostGrid")?
+                        .name("AcceptDismissHostGrid")
                         .set(Grid::row_property(), 1)
                         .dynamic(
                             Layoutable::height_property(),
@@ -843,9 +837,9 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .set(Grid::column_span_property(), 2)
                                 .control(),
                             t.make(Button::new())
-                                .name("PART_AcceptButton")?
+                                .name("PART_AcceptButton")
                                 .set(Grid::column_property(), 0)
-                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")
                                 .set(TemplatedControl::font_size_property(), 16.0)
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
@@ -863,13 +857,13 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .static_resource(
                                     Layoutable::margin_property(),
                                     "DatePickerFlyoutPresenterDismissMargin",
-                                )?
+                                )
                                 .set(TemplatedControl::padding_property(), Thickness::uniform(4.0))
                                 // E8FB at 16 px.
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE8FB")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE8FB")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -879,12 +873,12 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 14.0),
-                                )?
+                                )
                                 .control(),
                             t.make(Button::new())
-                                .name("PART_DismissButton")?
+                                .name("PART_DismissButton")
                                 .set(Grid::column_property(), 1)
-                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")
                                 .set(TemplatedControl::font_size_property(), 16.0)
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
@@ -902,13 +896,13 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                 .static_resource(
                                     Layoutable::margin_property(),
                                     "DatePickerFlyoutPresenterDismissMargin",
-                                )?
+                                )
                                 .set(TemplatedControl::padding_property(), Thickness::uniform(4.0))
                                 // E711 at 16 px.
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE711")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE711")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -918,7 +912,7 @@ fn time_picker_presenter_theme_template(t: &Template<TimePickerPresenter>) -> Re
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 12.0),
-                                )?
+                                )
                                 .control(),
                         ])
                         .control(),
@@ -942,72 +936,69 @@ fn time_picker_presenter_theme(theme: &StyleBuilder) -> Result {
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
     theme.set(InputElement::is_tab_stop_property(), false);
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "TimePickerFlyoutPresenterBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "TimePickerFlyoutPresenterBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "DateTimeFlyoutBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "TimePickerFlyoutPresenterBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TimePickerFlyoutPresenterBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "DateTimeFlyoutBorderThickness",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(time_picker_presenter_theme_template);
     // PointerOver of DefaultLoopingSelectorStyle: the up and down buttons of the host under the pointer.
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_HourHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_MinuteHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_SecondHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_PeriodHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_HourHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_MinuteHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_SecondHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_PeriodHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }

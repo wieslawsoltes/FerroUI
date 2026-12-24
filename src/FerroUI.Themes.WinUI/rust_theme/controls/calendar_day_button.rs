@@ -96,7 +96,7 @@ fn calendar_day_button_theme_template(t: &Template<CalendarDayButton>) -> Result
         // 1.25 x 14 px wide and high, centred (CalendarViewBaseItemChrome::SetBlackoutStrikethroughSize).
         .children([
             t.make(Border::new())
-                .name("OuterBorder")?
+                .name("OuterBorder")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -114,7 +114,7 @@ fn calendar_day_button_theme_template(t: &Template<CalendarDayButton>) -> Result
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .control(),
             t.make(Border::new())
-                .name("InnerBorder")?
+                .name("InnerBorder")
                 .template_bind(
                     Layoutable::margin_property(),
                     TemplatedControl::border_thickness_property(),
@@ -130,7 +130,7 @@ fn calendar_day_button_theme_template(t: &Template<CalendarDayButton>) -> Result
                 )
                 .children([t
                     .make(ContentPresenter::new())
-                    .name("PART_ContentPresenter")?
+                    .name("PART_ContentPresenter")
                     .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                     .template_bind(
                         ContentPresenter::content_template_property(),
@@ -153,7 +153,7 @@ fn calendar_day_button_theme_template(t: &Template<CalendarDayButton>) -> Result
                     .control()])
                 .control(),
             t.make(Path::new())
-                .name("BlackoutStrikethrough")?
+                .name("BlackoutStrikethrough")
                 .set(Path::data_property(), Some(literal(Geometry::parse("M 0,0 L 18,18"))?))
                 .dynamic(Shape::stroke_property(), "CalendarViewBlackoutStrikethroughBrush")
                 .set(Shape::stroke_thickness_property(), 1.0)
@@ -163,7 +163,7 @@ fn calendar_day_button_theme_template(t: &Template<CalendarDayButton>) -> Result
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(Border::new())
-                .name("FocusVisual")?
+                .name("FocusVisual")
                 .set(Layoutable::margin_property(), Thickness::uniform(-3.0))
                 .set(Border::border_thickness_property(), Thickness::uniform(2.0))
                 .dynamic(Border::border_brush_property(), "CalendarViewFocusVisualPrimaryBrush")
@@ -188,7 +188,7 @@ fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Resu
         // 1.25 x 14 px wide and high, centred (CalendarViewBaseItemChrome::SetBlackoutStrikethroughSize).
         .children([
             t.make(Border::new())
-                .name("OuterBorder")?
+                .name("OuterBorder")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -206,7 +206,7 @@ fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Resu
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .control(),
             t.make(Border::new())
-                .name("InnerBorder")?
+                .name("InnerBorder")
                 .template_bind(
                     Layoutable::margin_property(),
                     TemplatedControl::border_thickness_property(),
@@ -222,7 +222,7 @@ fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Resu
                 )
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -244,7 +244,7 @@ fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Resu
                         )
                         .control(),
                     t.make(TextBlock::new())
-                        .name("PART_GroupLabel")?
+                        .name("PART_GroupLabel")
                         .dynamic(TextBlock::font_size_property(), "CalendarViewFirstOfMonthLabelFontSize")
                         .set(TextBlock::font_weight_property(), FontWeight::Normal)
                         .dynamic(Layoutable::margin_property(), "CalendarViewFirstOfMonthLabelMargin")
@@ -261,7 +261,7 @@ fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Resu
                 ])
                 .control(),
             t.make(Path::new())
-                .name("BlackoutStrikethrough")?
+                .name("BlackoutStrikethrough")
                 .set(Path::data_property(), Some(literal(Geometry::parse("M 0,0 L 18,18"))?))
                 .dynamic(Shape::stroke_property(), "CalendarViewBlackoutStrikethroughBrush")
                 .set(Shape::stroke_thickness_property(), 1.0)
@@ -271,7 +271,7 @@ fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Resu
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(Border::new())
-                .name("FocusVisual")?
+                .name("FocusVisual")
                 .set(Layoutable::margin_property(), Thickness::uniform(-3.0))
                 .set(Border::border_thickness_property(), Thickness::uniform(2.0))
                 .dynamic(Border::border_brush_property(), "CalendarViewFocusVisualPrimaryBrush")
@@ -299,18 +299,20 @@ fn calendar_day_button_theme(theme: &StyleBuilder) -> Result {
     theme.set(Layoutable::margin_property(), Thickness::uniform(1.0));
     // Not the Padding 0,0,0,4 of the implicit style of CalendarViewDayItem but 0,0,0,2 (CDB-10).
     theme.set(TemplatedControl::padding_property(), Thickness::new(0.0, 0.0, 0.0, 2.0));
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "CalendarViewCalendarItemForeground",
-    );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "CalendarViewCalendarItemBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "CalendarViewCalendarItemBorderBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "CalendarViewCalendarItemForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "CalendarViewCalendarItemBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "CalendarViewCalendarItemBorderBrush",
+        ),
+    ]);
     // CalendarItemBorderThickness of DefaultCalendarViewStyle.
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(1.0));
     // DayItemFontFamily (XamlAutoFontFamily) and DayItemFontSize of DefaultCalendarViewStyle.
@@ -340,339 +342,335 @@ fn calendar_day_button_theme(theme: &StyleBuilder) -> Result {
     // and the foreground of the text of the day (UpdateTextBlockForeground). Only the first days
     // of the months use this template while the labels are shown, so a calendar without labels
     // creates nothing more.
-    theme.style(nesting().class(":grouplabel"), |style| {
-        style.template(calendar_day_button_theme_template_2);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":grouplabel"))
+        .template(calendar_day_button_theme_template_2);
     // Hovered
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewCalendarItemHoverBackground");
-            style.dynamic(Border::border_brush_property(), "CalendarViewHoverBorderBrush");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CalendarViewCalendarItemHoverBackground",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarViewHoverBorderBrush",
+                ),
+            ],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "CalendarViewCalendarItemPressedBackground",
-            );
-            style.dynamic(Border::border_brush_property(), "CalendarViewPressedBorderBrush");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CalendarViewCalendarItemPressedBackground",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarViewPressedBorderBrush",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "CalendarViewPressedForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewPressedForeground",
+            )],
+        );
+    }
     // Out of scope (the days of the previous and the next month)
-    theme.style(nesting().class(":inactive"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewOutOfScopeBackground");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":inactive"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::background_property().property(),
+                "CalendarViewOutOfScopeBackground",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewOutOfScopeForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":inactive").class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewCalendarItemHoverBackground");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewOutOfScopeForeground",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":inactive").class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::background_property().property(),
+                "CalendarViewCalendarItemHoverBackground",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewOutOfScopeHoverForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":inactive").class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(
-                Border::background_property(),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewOutOfScopeHoverForeground",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":inactive").class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::background_property().property(),
                 "CalendarViewCalendarItemPressedBackground",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewOutOfScopePressedForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewOutOfScopePressedForeground",
+            )],
+        );
+    }
     // Selected
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::border_brush_property(), "CalendarViewSelectedBorderBrush");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::border_brush_property().property(),
+                "CalendarViewSelectedBorderBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewSelectedForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::border_brush_property(), "CalendarViewSelectedHoverBorderBrush");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewSelectedForeground",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::border_brush_property().property(),
+                "CalendarViewSelectedHoverBorderBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewSelectedHoverForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewSelectedHoverForeground",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::border_brush_property().property(),
                 "CalendarViewSelectedPressedBorderBrush",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewSelectedPressedForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewSelectedPressedForeground",
+            )],
+        );
+    }
     // Blackout: the background and the border of the item do not follow the pointer.
-    theme.style(nesting().class(":blackout"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewBlackoutBackground");
-            style.dynamic(Border::border_brush_property(), "CalendarViewCalendarItemBorderBrush");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":blackout"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CalendarViewBlackoutBackground",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarViewCalendarItemBorderBrush",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewBlackoutForeground",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Path>().name("BlackoutStrikethrough"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewBlackoutForeground",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("BlackoutStrikethrough"))
+            .set(Visual::is_visible_property(), true);
+    }
     // Today: no border while enabled.
-    theme.style(nesting().class(":today"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewTodayBackground");
-            style.set_null(Border::border_brush_property());
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":today"));
+        style
+            .nested(nesting().template().of::<Border>().name("OuterBorder"))
+            .dynamic(Border::background_property(), "CalendarViewTodayBackground")
+            .set_null(Border::border_brush_property());
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "CalendarViewTodayForeground");
-                style.dynamic(ContentPresenter::font_weight_property(), "CalendarViewTodayFontWeight");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(
+            &[
+                (
+                    ContentPresenter::foreground_property().property(),
+                    "CalendarViewTodayForeground",
+                ),
+                (
+                    ContentPresenter::font_weight_property().property(),
+                    "CalendarViewTodayFontWeight",
+                ),
+            ],
+        );
+    }
+    theme.style_dynamics(
         nesting()
             .class(":today")
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("OuterBorder"),
-        |style| {
-            style.dynamic(Border::background_property(), "CalendarViewTodayHoverBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "CalendarViewTodayHoverBackground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":today")
             .class(":pressed")
             .template()
             .of::<Border>()
             .name("OuterBorder"),
-        |style| {
-            style.dynamic(Border::background_property(), "CalendarViewTodayPressedBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":today").class(":blackout"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewTodayBlackoutBackground");
-            Ok(())
-        })?;
-        style.style(
+        &[(
+            Border::background_property().property(),
+            "CalendarViewTodayPressedBackground",
+        )],
+    );
+    {
+        let style = theme.nested(nesting().class(":today").class(":blackout"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::background_property().property(),
+                "CalendarViewTodayBlackoutBackground",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewTodayBlackoutForeground",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewTodayBlackoutForeground",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Path>().name("BlackoutStrikethrough"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CalendarViewTodayForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(
+            &[(Shape::stroke_property().property(), "CalendarViewTodayForeground")],
+        );
+    }
+    theme.style_dynamics(
         nesting()
             .class(":today")
             .class(":selected")
             .template()
             .of::<Border>()
             .name("InnerBorder"),
-        |style| {
-            style.dynamic(
-                Border::border_brush_property(),
-                "CalendarViewTodaySelectedInnerBorderBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::border_brush_property().property(),
+            "CalendarViewTodaySelectedInnerBorderBrush",
+        )],
+    );
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::background_property().property(),
                 "CalendarViewCalendarItemDisabledBackground",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewDisabledForeground",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewDisabledForeground",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Path>().name("BlackoutStrikethrough"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CalendarViewDisabledForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+            &[(Shape::stroke_property().property(), "CalendarViewDisabledForeground")],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":selected").class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[(
+                Border::border_brush_property().property(),
                 "CalendarViewSelectedDisabledBorderBrush",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewSelectedDisabledForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewSelectedDisabledForeground",
+            )],
+        );
+    }
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":blackout")
@@ -680,50 +678,50 @@ fn calendar_day_button_theme(theme: &StyleBuilder) -> Result {
             .template()
             .of::<Border>()
             .name("OuterBorder"),
-        |style| {
-            style.dynamic(Border::border_brush_property(), "CalendarViewCalendarItemBorderBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":today").class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {
-            style.dynamic(Border::background_property(), "CalendarViewTodayDisabledBackground");
-            style.dynamic(
-                Border::border_brush_property(),
-                "CalendarViewSelectedDisabledBorderBrush",
-            );
-            Ok(())
-        })?;
-        style.style(
+        &[(
+            Border::border_brush_property().property(),
+            "CalendarViewCalendarItemBorderBrush",
+        )],
+    );
+    {
+        let style = theme.nested(nesting().class(":today").class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("OuterBorder"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CalendarViewTodayDisabledBackground",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarViewSelectedDisabledBorderBrush",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "CalendarViewTodayForeground");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewTodayForeground",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Path>().name("BlackoutStrikethrough"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CalendarViewTodayForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(Shape::stroke_property().property(), "CalendarViewTodayForeground")],
+        );
+    }
     // The focus visual of the day that has the focus of the calendar.
-    theme.style(
-        nesting()
-            .class(":dayfocused")
-            .template()
-            .of::<Border>()
-            .name("FocusVisual"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":dayfocused")
+                .template()
+                .of::<Border>()
+                .name("FocusVisual"),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }

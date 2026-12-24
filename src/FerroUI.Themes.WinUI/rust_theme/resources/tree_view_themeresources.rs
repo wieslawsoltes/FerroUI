@@ -36,240 +36,258 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("TreeViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("TreeViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TreeViewItemBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("TreeViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "TreeViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("TreeViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias("TreeViewItemBackgroundSelectedDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("TreeViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TreeViewItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TreeViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundSelectedPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TreeViewItemForegroundSelectedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TreeViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushSelected", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemMultiSelectBorderBrushSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemCheckBoxBackgroundSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TreeViewItemCheckBoxBorderSelected", "TextFillColorSecondaryBrush");
-    resources.alias("TreeViewItemCheckGlyphSelected", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForeground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundPointerOver",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundPressed",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.add("TreeViewItemBorderThemeThickness", Thickness::uniform(0.0));
-    resources.add("TreeViewItemPresenterMargin", Thickness::symmetric(4.0, 2.0));
-    resources.add("TreeViewItemPresenterPadding", Thickness::new(0.0, 3.0, 0.0, 5.0));
-    resources.add(
-        "TreeViewItemMultiSelectSelectedItemBorderMargin",
-        Thickness::uniform(0.0),
-    );
-    resources.add("TreeViewItemMinHeight", 28.0);
-    resources.add("TreeViewItemMultiSelectCheckBoxMinHeight", 28.0);
-    resources.add("TreeViewItemContentHeight", 20.0);
+    resources.aliases(&[
+        ("TreeViewItemBackground", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("TreeViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TreeViewItemBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("TreeViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "TreeViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("TreeViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        ("TreeViewItemBackgroundSelectedDisabled", "SubtleFillColorDisabledBrush"),
+        ("TreeViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TreeViewItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TreeViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundSelectedPressed", "TextFillColorSecondaryBrush"),
+        ("TreeViewItemForegroundSelectedDisabled", "TextFillColorDisabledBrush"),
+        ("TreeViewItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushPointerOver", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushSelected", "SubtleFillColorTransparentBrush"),
+        (
+            "TreeViewItemBorderBrushSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemBorderBrushSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemBorderBrushSelectedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemMultiSelectBorderBrushSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemCheckBoxBackgroundSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TreeViewItemCheckBoxBorderSelected", "TextFillColorSecondaryBrush"),
+        ("TreeViewItemCheckGlyphSelected", "TextFillColorSecondaryBrush"),
+        (
+            "TreeViewItemSelectionIndicatorForeground",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundPointerOver",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundPressed",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("TreeViewItemBorderThemeThickness", Thickness::uniform(0.0)),
+        ("TreeViewItemPresenterMargin", Thickness::symmetric(4.0, 2.0)),
+        ("TreeViewItemPresenterPadding", Thickness::new(0.0, 3.0, 0.0, 5.0)),
+        (
+            "TreeViewItemMultiSelectSelectedItemBorderMargin",
+            Thickness::uniform(0.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("TreeViewItemMinHeight", 28.0),
+        ("TreeViewItemMultiSelectCheckBoxMinHeight", 28.0),
+        ("TreeViewItemContentHeight", 20.0),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("TreeViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("TreeViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TreeViewItemBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("TreeViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "TreeViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("TreeViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias("TreeViewItemBackgroundSelectedDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("TreeViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TreeViewItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TreeViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TreeViewItemForegroundSelectedPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TreeViewItemForegroundSelectedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TreeViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("TreeViewItemBorderBrushSelected", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemMultiSelectBorderBrushSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TreeViewItemCheckBoxBackgroundSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TreeViewItemCheckBoxBorderSelected", "TextFillColorSecondaryBrush");
-    resources.alias("TreeViewItemCheckGlyphSelected", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForeground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundPointerOver",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundPressed",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.add("TreeViewItemBorderThemeThickness", Thickness::uniform(0.0));
-    resources.add("TreeViewItemPresenterMargin", Thickness::symmetric(4.0, 2.0));
-    resources.add("TreeViewItemPresenterPadding", Thickness::new(0.0, 3.0, 0.0, 5.0));
-    resources.add(
-        "TreeViewItemMultiSelectSelectedItemBorderMargin",
-        Thickness::uniform(0.0),
-    );
-    resources.add("TreeViewItemMinHeight", 28.0);
-    resources.add("TreeViewItemMultiSelectCheckBoxMinHeight", 28.0);
-    resources.add("TreeViewItemContentHeight", 20.0);
+    resources.aliases(&[
+        ("TreeViewItemBackground", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("TreeViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TreeViewItemBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("TreeViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "TreeViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("TreeViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        ("TreeViewItemBackgroundSelectedDisabled", "SubtleFillColorDisabledBrush"),
+        ("TreeViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TreeViewItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TreeViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush"),
+        ("TreeViewItemForegroundSelectedPressed", "TextFillColorSecondaryBrush"),
+        ("TreeViewItemForegroundSelectedDisabled", "TextFillColorDisabledBrush"),
+        ("TreeViewItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushPointerOver", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("TreeViewItemBorderBrushSelected", "SubtleFillColorTransparentBrush"),
+        (
+            "TreeViewItemBorderBrushSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemBorderBrushSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemBorderBrushSelectedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemMultiSelectBorderBrushSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TreeViewItemCheckBoxBackgroundSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TreeViewItemCheckBoxBorderSelected", "TextFillColorSecondaryBrush"),
+        ("TreeViewItemCheckGlyphSelected", "TextFillColorSecondaryBrush"),
+        (
+            "TreeViewItemSelectionIndicatorForeground",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundPointerOver",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundPressed",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("TreeViewItemBorderThemeThickness", Thickness::uniform(0.0)),
+        ("TreeViewItemPresenterMargin", Thickness::symmetric(4.0, 2.0)),
+        ("TreeViewItemPresenterPadding", Thickness::new(0.0, 3.0, 0.0, 5.0)),
+        (
+            "TreeViewItemMultiSelectSelectedItemBorderMargin",
+            Thickness::uniform(0.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("TreeViewItemMinHeight", 28.0),
+        ("TreeViewItemMultiSelectCheckBoxMinHeight", 28.0),
+        ("TreeViewItemContentHeight", 20.0),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("TreeViewItemBackground", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBackgroundPointerOver", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBackgroundPressed", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBackgroundSelected", "SystemColorWindowColorBrush");
-    resources.alias(
-        "TreeViewItemBackgroundSelectedPointerOver",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemBackgroundSelectedPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias("TreeViewItemBackgroundSelectedDisabled", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("TreeViewItemForegroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("TreeViewItemForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("TreeViewItemForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TreeViewItemForegroundSelected", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "TreeViewItemForegroundSelectedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemForegroundSelectedPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemForegroundSelectedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("TreeViewItemBorderBrush", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBorderBrushPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("TreeViewItemBorderBrushPressed", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBorderBrushDisabled", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemBorderBrushSelected", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemBorderBrushSelectedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemMultiSelectBorderBrushSelected",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias("TreeViewItemCheckBoxBackgroundSelected", "SystemColorWindowColorBrush");
-    resources.alias("TreeViewItemCheckBoxBorderSelected", "SystemColorButtonTextColorBrush");
-    resources.alias("TreeViewItemCheckGlyphSelected", "SystemColorWindowTextColorBrush");
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForeground",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TreeViewItemSelectionIndicatorForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.add("TreeViewItemBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("TreeViewItemPresenterMargin", Thickness::symmetric(4.0, 2.0));
-    resources.add("TreeViewItemPresenterPadding", Thickness::new(0.0, 3.0, 0.0, 5.0));
-    resources.add(
-        "TreeViewItemMultiSelectSelectedItemBorderMargin",
-        Thickness::uniform(1.0),
-    );
-    resources.add("TreeViewItemMinHeight", 28.0);
-    resources.add("TreeViewItemMultiSelectCheckBoxMinHeight", 28.0);
-    resources.add("TreeViewItemContentHeight", 20.0);
+    resources.aliases(&[
+        ("TreeViewItemBackground", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBackgroundPointerOver", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBackgroundPressed", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBackgroundSelected", "SystemColorWindowColorBrush"),
+        (
+            "TreeViewItemBackgroundSelectedPointerOver",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "TreeViewItemBackgroundSelectedPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        ("TreeViewItemBackgroundSelectedDisabled", "SystemColorWindowColorBrush"),
+        ("TreeViewItemForeground", "SystemColorButtonTextColorBrush"),
+        ("TreeViewItemForegroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("TreeViewItemForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("TreeViewItemForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TreeViewItemForegroundSelected", "SystemColorHighlightColorBrush"),
+        (
+            "TreeViewItemForegroundSelectedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TreeViewItemForegroundSelectedPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TreeViewItemForegroundSelectedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("TreeViewItemBorderBrush", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBorderBrushPointerOver", "SystemColorHighlightColorBrush"),
+        ("TreeViewItemBorderBrushPressed", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBorderBrushDisabled", "SystemColorWindowColorBrush"),
+        ("TreeViewItemBorderBrushSelected", "SystemColorHighlightColorBrush"),
+        (
+            "TreeViewItemBorderBrushSelectedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TreeViewItemBorderBrushSelectedPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "TreeViewItemBorderBrushSelectedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "TreeViewItemMultiSelectBorderBrushSelected",
+            "SystemColorButtonTextColorBrush",
+        ),
+        ("TreeViewItemCheckBoxBackgroundSelected", "SystemColorWindowColorBrush"),
+        ("TreeViewItemCheckBoxBorderSelected", "SystemColorButtonTextColorBrush"),
+        ("TreeViewItemCheckGlyphSelected", "SystemColorWindowTextColorBrush"),
+        (
+            "TreeViewItemSelectionIndicatorForeground",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TreeViewItemSelectionIndicatorForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("TreeViewItemBorderThemeThickness", Thickness::uniform(1.0)),
+        ("TreeViewItemPresenterMargin", Thickness::symmetric(4.0, 2.0)),
+        ("TreeViewItemPresenterPadding", Thickness::new(0.0, 3.0, 0.0, 5.0)),
+        (
+            "TreeViewItemMultiSelectSelectedItemBorderMargin",
+            Thickness::uniform(1.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("TreeViewItemMinHeight", 28.0),
+        ("TreeViewItemMultiSelectCheckBoxMinHeight", 28.0),
+        ("TreeViewItemContentHeight", 20.0),
+    ]);
     Ok(())
 }

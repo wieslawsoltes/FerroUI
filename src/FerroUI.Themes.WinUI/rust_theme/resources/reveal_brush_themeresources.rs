@@ -16,8 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::media::XamlCompositionBrushBase;
 use ferroui_base::Thickness;
 use ferroui_controls::media::ApplicationTheme;
@@ -46,39 +44,41 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("SystemRevealAltHighColor", Color::from_uint32(0xF2000000));
-    resources.add("SystemRevealAltLowColor", Color::from_uint32(0x30000000));
-    resources.add("SystemRevealAltMediumColor", Color::from_uint32(0x91000000));
-    resources.add("SystemRevealAltMediumHighColor", Color::from_uint32(0xC2000000));
-    resources.add("SystemRevealAltMediumLowColor", Color::from_uint32(0x61000000));
-    resources.add("SystemRevealBaseHighColor", Color::from_uint32(0xF2FFFFFF));
-    resources.add("SystemRevealBaseLowColor", Color::from_uint32(0x30FFFFFF));
-    resources.add("SystemRevealBaseMediumColor", Color::from_uint32(0x91FFFFFF));
-    resources.add("SystemRevealBaseMediumHighColor", Color::from_uint32(0xC2FFFFFF));
-    resources.add("SystemRevealBaseMediumLowColor", Color::from_uint32(0x61FFFFFF));
-    resources.add("SystemRevealChromeAltLowColor", Color::from_uint32(0xF2F9F9F9));
-    resources.add("SystemRevealChromeBlackHighColor", Color::from_uint32(0xF2000000));
-    resources.add("SystemRevealChromeBlackLowColor", Color::from_uint32(0x30000000));
-    resources.add("SystemRevealChromeBlackMediumLowColor", Color::from_uint32(0x61000000));
-    resources.add("SystemRevealChromeBlackMediumColor", Color::from_uint32(0xC2000000));
-    resources.add("SystemRevealChromeHighColor", Color::from_uint32(0xF2767676));
-    resources.add("SystemRevealChromeLowColor", Color::from_uint32(0xF21F1F1F));
-    resources.add("SystemRevealChromeMediumColor", Color::from_uint32(0xF2393939));
-    resources.add("SystemRevealChromeMediumLowColor", Color::from_uint32(0xF22B2B2B));
-    resources.add("SystemRevealChromeWhiteColor", Color::from_uint32(0xF2FFFFFF));
-    resources.add("SystemRevealChromeGrayColor", Color::from_uint32(0xF2767676));
-    resources.add("SystemRevealListLowColor", Color::from_uint32(0x18FFFFFF));
-    resources.add("SystemRevealListMediumColor", Color::from_uint32(0x30FFFFFF));
+    resources.colors(&[
+        ("SystemRevealAltHighColor", 0xF2000000),
+        ("SystemRevealAltLowColor", 0x30000000),
+        ("SystemRevealAltMediumColor", 0x91000000),
+        ("SystemRevealAltMediumHighColor", 0xC2000000),
+        ("SystemRevealAltMediumLowColor", 0x61000000),
+        ("SystemRevealBaseHighColor", 0xF2FFFFFF),
+        ("SystemRevealBaseLowColor", 0x30FFFFFF),
+        ("SystemRevealBaseMediumColor", 0x91FFFFFF),
+        ("SystemRevealBaseMediumHighColor", 0xC2FFFFFF),
+        ("SystemRevealBaseMediumLowColor", 0x61FFFFFF),
+        ("SystemRevealChromeAltLowColor", 0xF2F9F9F9),
+        ("SystemRevealChromeBlackHighColor", 0xF2000000),
+        ("SystemRevealChromeBlackLowColor", 0x30000000),
+        ("SystemRevealChromeBlackMediumLowColor", 0x61000000),
+        ("SystemRevealChromeBlackMediumColor", 0xC2000000),
+        ("SystemRevealChromeHighColor", 0xF2767676),
+        ("SystemRevealChromeLowColor", 0xF21F1F1F),
+        ("SystemRevealChromeMediumColor", 0xF2393939),
+        ("SystemRevealChromeMediumLowColor", 0xF22B2B2B),
+        ("SystemRevealChromeWhiteColor", 0xF2FFFFFF),
+        ("SystemRevealChromeGrayColor", 0xF2767676),
+        ("SystemRevealListLowColor", 0x18FFFFFF),
+        ("SystemRevealListMediumColor", 0x30FFFFFF),
+    ]);
     resources.deferred("SystemControlBackgroundBaseLowRevealBackgroundBrush", |scope| {
         Ok(value(
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -87,8 +87,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -97,11 +100,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealAltHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealAltHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -146,11 +149,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -159,11 +162,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -174,11 +177,11 @@ fn default_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBackgroundBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemBaseMediumLowColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -190,11 +193,11 @@ fn default_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBackgroundBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemBaseMediumLowColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -206,11 +209,11 @@ fn default_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBackgroundBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemListMediumColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -243,11 +246,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -256,11 +259,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -269,11 +272,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -282,11 +285,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -295,11 +298,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -308,11 +311,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeBlackHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -323,11 +326,11 @@ fn default_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBorderBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackMediumColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackMediumColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemChromeBlackMediumColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -337,11 +340,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -350,11 +353,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -363,11 +366,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeWhiteColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeWhiteColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeWhiteColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -376,8 +379,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -386,11 +392,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -399,11 +405,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -412,8 +418,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -422,8 +431,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -432,8 +444,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -442,8 +457,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -452,8 +470,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -472,11 +493,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -485,11 +506,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -498,11 +519,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -511,11 +532,11 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -524,197 +545,203 @@ fn default_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Dark)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
-    resources.add("ButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("RepeatButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("ToggleButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias(
-        "ButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("ButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush");
-    resources.alias(
-        "ButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias("ButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias(
-        "RepeatButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("RepeatButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush");
-    resources.alias(
-        "RepeatButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias("RepeatButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias(
-        "ToggleButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("ToggleButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush");
-    resources.alias(
-        "ToggleButtonRevealBackgroundChecked",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedPointerOver",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedPressed",
-        "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminate",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminatePointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminatePressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminateDisabled",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias("ToggleButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias(
-        "ToggleButtonRevealBorderBrushChecked",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedDisabled",
-        "SubtleFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminate",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminatePressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminateDisabled",
-        "SubtleFillColorDisabledBrush",
-    );
+    resources.thicknesses(&[
+        ("ButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+        ("RepeatButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+        ("ToggleButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+    ]);
+    resources.aliases(&[
+        (
+            "ButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("ButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush"),
+        (
+            "ButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        ("ButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        (
+            "RepeatButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("RepeatButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush"),
+        (
+            "RepeatButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        ("RepeatButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        (
+            "ToggleButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("ToggleButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush"),
+        (
+            "ToggleButtonRevealBackgroundChecked",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedPointerOver",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedPressed",
+            "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminate",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminatePointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminatePressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminateDisabled",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        ("ToggleButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        (
+            "ToggleButtonRevealBorderBrushChecked",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedDisabled",
+            "SubtleFillColorDisabledBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminate",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminatePressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminateDisabled",
+            "SubtleFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("SystemRevealAltHighColor", Color::from_uint32(0xE6FFFFFF));
-    resources.add("SystemRevealAltLowColor", Color::from_uint32(0x2EFFFFFF));
-    resources.add("SystemRevealAltMediumColor", Color::from_uint32(0x8AFFFFFF));
-    resources.add("SystemRevealAltMediumHighColor", Color::from_uint32(0xB8FFFFFF));
-    resources.add("SystemRevealAltMediumLowColor", Color::from_uint32(0x61FFFFFF));
-    resources.add("SystemRevealBaseHighColor", Color::from_uint32(0xE6000000));
-    resources.add("SystemRevealBaseLowColor", Color::from_uint32(0x2E000000));
-    resources.add("SystemRevealBaseMediumColor", Color::from_uint32(0x8A000000));
-    resources.add("SystemRevealBaseMediumHighColor", Color::from_uint32(0xB8000000));
-    resources.add("SystemRevealBaseMediumLowColor", Color::from_uint32(0x61000000));
-    resources.add("SystemRevealChromeAltLowColor", Color::from_uint32(0xE6171717));
-    resources.add("SystemRevealChromeBlackHighColor", Color::from_uint32(0xE6000000));
-    resources.add("SystemRevealChromeBlackLowColor", Color::from_uint32(0x2E000000));
-    resources.add("SystemRevealChromeBlackMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemRevealChromeBlackMediumColor", Color::from_uint32(0xB8000000));
-    resources.add("SystemRevealChromeHighColor", Color::from_uint32(0xE6CCCCCC));
-    resources.add("SystemRevealChromeLowColor", Color::from_uint32(0xE6F2F2F2));
-    resources.add("SystemRevealChromeMediumColor", Color::from_uint32(0xE6E6E6E6));
-    resources.add("SystemRevealChromeMediumLowColor", Color::from_uint32(0xE6F2F2F2));
-    resources.add("SystemRevealChromeWhiteColor", Color::from_uint32(0xE6FFFFFF));
-    resources.add("SystemRevealChromeGrayColor", Color::from_uint32(0xE6767676));
-    resources.add("SystemRevealListLowColor", Color::from_uint32(0x17000000));
-    resources.add("SystemRevealListMediumColor", Color::from_uint32(0x2E000000));
+    resources.colors(&[
+        ("SystemRevealAltHighColor", 0xE6FFFFFF),
+        ("SystemRevealAltLowColor", 0x2EFFFFFF),
+        ("SystemRevealAltMediumColor", 0x8AFFFFFF),
+        ("SystemRevealAltMediumHighColor", 0xB8FFFFFF),
+        ("SystemRevealAltMediumLowColor", 0x61FFFFFF),
+        ("SystemRevealBaseHighColor", 0xE6000000),
+        ("SystemRevealBaseLowColor", 0x2E000000),
+        ("SystemRevealBaseMediumColor", 0x8A000000),
+        ("SystemRevealBaseMediumHighColor", 0xB8000000),
+        ("SystemRevealBaseMediumLowColor", 0x61000000),
+        ("SystemRevealChromeAltLowColor", 0xE6171717),
+        ("SystemRevealChromeBlackHighColor", 0xE6000000),
+        ("SystemRevealChromeBlackLowColor", 0x2E000000),
+        ("SystemRevealChromeBlackMediumLowColor", 0x66000000),
+        ("SystemRevealChromeBlackMediumColor", 0xB8000000),
+        ("SystemRevealChromeHighColor", 0xE6CCCCCC),
+        ("SystemRevealChromeLowColor", 0xE6F2F2F2),
+        ("SystemRevealChromeMediumColor", 0xE6E6E6E6),
+        ("SystemRevealChromeMediumLowColor", 0xE6F2F2F2),
+        ("SystemRevealChromeWhiteColor", 0xE6FFFFFF),
+        ("SystemRevealChromeGrayColor", 0xE6767676),
+        ("SystemRevealListLowColor", 0x17000000),
+        ("SystemRevealListMediumColor", 0x2E000000),
+    ]);
     resources.deferred("SystemControlBackgroundBaseLowRevealBackgroundBrush", |scope| {
         Ok(value(
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -723,8 +750,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -733,11 +763,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealAltHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealAltHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemAltHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -782,11 +812,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -795,11 +825,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBackgroundBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -810,11 +840,11 @@ fn light_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBackgroundBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemBaseMediumLowColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -826,11 +856,11 @@ fn light_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBackgroundBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemBaseMediumLowColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -842,11 +872,11 @@ fn light_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBackgroundBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemListMediumColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -879,11 +909,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -892,11 +922,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -905,11 +935,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -918,11 +948,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -931,11 +961,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -944,11 +974,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeBlackHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -959,11 +989,11 @@ fn light_theme(resources: &Resources) -> Result {
                 scope
                     .make(RevealBorderBrush::new())
                     .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                    .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackMediumColor")?
+                    .static_resource(RevealBrush::color_property(), "SystemRevealChromeBlackMediumColor")
                     .static_resource(
                         XamlCompositionBrushBase::fallback_color_property(),
                         "SystemChromeBlackMediumColor",
-                    )?
+                    )
                     .end(),
             ))
         },
@@ -973,11 +1003,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -986,11 +1016,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeMediumLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -999,11 +1029,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealChromeWhiteColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealChromeWhiteColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemChromeWhiteColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1012,8 +1042,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -1022,11 +1055,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1035,11 +1068,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealListMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemListMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1048,8 +1081,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -1058,8 +1094,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -1068,8 +1107,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -1078,8 +1120,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -1088,8 +1133,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .set(RevealBrush::color_property(), Colors::TRANSPARENT)
-                .set(XamlCompositionBrushBase::fallback_color_property(), Colors::TRANSPARENT)
+                .set(RevealBrush::color_property(), Color::from_uint32(0x00FFFFFF))
+                .set(
+                    XamlCompositionBrushBase::fallback_color_property(),
+                    Color::from_uint32(0x00FFFFFF),
+                )
                 .end(),
         ))
     });
@@ -1108,11 +1156,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1121,11 +1169,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseLowColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1134,11 +1182,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1147,11 +1195,11 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumHighColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumHighColor",
-                )?
+                )
                 .end(),
         ))
     });
@@ -1160,491 +1208,501 @@ fn light_theme(resources: &Resources) -> Result {
             scope
                 .make(RevealBorderBrush::new())
                 .set(RevealBrush::target_theme_property(), ApplicationTheme::Light)
-                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")?
+                .static_resource(RevealBrush::color_property(), "SystemRevealBaseMediumLowColor")
                 .static_resource(
                     XamlCompositionBrushBase::fallback_color_property(),
                     "SystemBaseMediumLowColor",
-                )?
+                )
                 .end(),
         ))
     });
-    resources.add("ButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("RepeatButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("ToggleButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias(
-        "ButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("ButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush");
-    resources.alias(
-        "ButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias("ButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias(
-        "RepeatButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("RepeatButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush");
-    resources.alias(
-        "RepeatButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias("RepeatButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias(
-        "ToggleButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("ToggleButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush");
-    resources.alias(
-        "ToggleButtonRevealBackgroundChecked",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedPointerOver",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedPressed",
-        "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminate",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminatePointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminatePressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminateDisabled",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias("ToggleButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias(
-        "ToggleButtonRevealBorderBrushChecked",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedDisabled",
-        "SubtleFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminate",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminatePressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminateDisabled",
-        "SubtleFillColorDisabledBrush",
-    );
+    resources.thicknesses(&[
+        ("ButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+        ("RepeatButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+        ("ToggleButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+    ]);
+    resources.aliases(&[
+        (
+            "ButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("ButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush"),
+        (
+            "ButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        ("ButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        (
+            "RepeatButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("RepeatButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush"),
+        (
+            "RepeatButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        ("RepeatButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        (
+            "ToggleButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("ToggleButtonRevealBackgroundDisabled", "ControlFillColorTertiaryBrush"),
+        (
+            "ToggleButtonRevealBackgroundChecked",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedPointerOver",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedPressed",
+            "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminate",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminatePointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminatePressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminateDisabled",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        ("ToggleButtonRevealBorderBrushDisabled", "SubtleFillColorDisabledBrush"),
+        (
+            "ToggleButtonRevealBorderBrushChecked",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedDisabled",
+            "SubtleFillColorDisabledBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminate",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminatePressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminateDisabled",
+            "SubtleFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("SystemRevealAltHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemRevealAltLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemRevealAltMediumColor", Color::from_uint32(0x99000000));
-    resources.add("SystemRevealAltMediumHighColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemRevealAltMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemRevealBaseHighColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemRevealBaseLowColor", Color::from_uint32(0x33FFFFFF));
-    resources.add("SystemRevealBaseMediumColor", Color::from_uint32(0x99FFFFFF));
-    resources.add("SystemRevealBaseMediumHighColor", Color::from_uint32(0xCCFFFFFF));
-    resources.add("SystemRevealBaseMediumLowColor", Color::from_uint32(0x66FFFFFF));
-    resources.add("SystemRevealChromeAltLowColor", Color::from_uint32(0xFFF9F9F9));
-    resources.add("SystemRevealChromeBlackHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemRevealChromeBlackLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemRevealChromeBlackMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemRevealChromeBlackMediumColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemRevealChromeHighColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemRevealChromeLowColor", Color::from_uint32(0xFF1F1F1F));
-    resources.add("SystemRevealChromeMediumColor", Color::from_uint32(0xFF393939));
-    resources.add("SystemRevealChromeMediumLowColor", Color::from_uint32(0xFF2B2B2B));
-    resources.add("SystemRevealChromeWhiteColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemRevealChromeGrayColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemRevealListLowColor", Color::from_uint32(0x19FFFFFF));
-    resources.add("SystemRevealListMediumColor", Color::from_uint32(0x33FFFFFF));
+    resources.colors(&[
+        ("SystemRevealAltHighColor", 0xFF000000),
+        ("SystemRevealAltLowColor", 0x33000000),
+        ("SystemRevealAltMediumColor", 0x99000000),
+        ("SystemRevealAltMediumHighColor", 0xCC000000),
+        ("SystemRevealAltMediumLowColor", 0x66000000),
+        ("SystemRevealBaseHighColor", 0xFFFFFFFF),
+        ("SystemRevealBaseLowColor", 0x33FFFFFF),
+        ("SystemRevealBaseMediumColor", 0x99FFFFFF),
+        ("SystemRevealBaseMediumHighColor", 0xCCFFFFFF),
+        ("SystemRevealBaseMediumLowColor", 0x66FFFFFF),
+        ("SystemRevealChromeAltLowColor", 0xFFF9F9F9),
+        ("SystemRevealChromeBlackHighColor", 0xFF000000),
+        ("SystemRevealChromeBlackLowColor", 0x33000000),
+        ("SystemRevealChromeBlackMediumLowColor", 0x66000000),
+        ("SystemRevealChromeBlackMediumColor", 0xCC000000),
+        ("SystemRevealChromeHighColor", 0xFF767676),
+        ("SystemRevealChromeLowColor", 0xFF1F1F1F),
+        ("SystemRevealChromeMediumColor", 0xFF393939),
+        ("SystemRevealChromeMediumLowColor", 0xFF2B2B2B),
+        ("SystemRevealChromeWhiteColor", 0xFFFFFFFF),
+        ("SystemRevealChromeGrayColor", 0xFF767676),
+        ("SystemRevealListLowColor", 0x19FFFFFF),
+        ("SystemRevealListMediumColor", 0x33FFFFFF),
+    ]);
     resources.dynamic_color_brush(
         "SystemControlBackgroundBaseLowRevealBackgroundBrush",
         "SystemColorButtonFaceColor",
     );
-    resources.deferred("SystemControlTransparentRevealBackgroundBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundAltHighRevealBackgroundBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAccent3RevealBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAccent2RevealBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightListMediumRevealListLowBackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAccent3RevealAccent2BackgroundBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundAccentRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseHighRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseLowRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseMediumRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseMediumHighRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseMediumLowRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeBlackHighRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeBlackMediumRevealChromeBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeMediumRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeMediumLowRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeWhiteRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.deferred("SystemControlTransparentRevealListLowBorderBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundListLowRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundListMediumRevealBorderBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.deferred("SystemControlTransparentRevealBorderBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush(
-        "SystemControlForegroundRevealTransparentBorderBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightTransparentRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAccentRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightBaseHighRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightBaseLowRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightBaseMediumRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightBaseMediumHighRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.add("ButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("RepeatButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("ToggleButtonRevealBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias(
-        "ButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias("ButtonRevealBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "ButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ButtonRevealBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBackgroundDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "RepeatButtonRevealBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackground",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundChecked",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedPointerOver",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedPressed",
-        "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundCheckedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminate",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminatePointerOver",
-        "SystemControlBackgroundBaseLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminatePressed",
-        "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBackgroundIndeterminateDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrush",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushChecked",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedPointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedPressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushCheckedDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminate",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
-        "SystemControlHighlightBaseMediumLowRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminatePressed",
-        "SystemControlHighlightTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonRevealBorderBrushIndeterminateDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
+    resources.color_brush("SystemControlTransparentRevealBackgroundBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        (
+            "SystemControlBackgroundAltHighRevealBackgroundBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightAccent3RevealBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightAccent2RevealBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightListMediumRevealListLowBackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightAccent3RevealAccent2BackgroundBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlBackgroundAccentRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundBaseHighRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundBaseLowRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundBaseMediumRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundBaseMediumHighRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundBaseMediumLowRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackHighRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumRevealChromeBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeMediumRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeMediumLowRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeWhiteRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+    ]);
+    resources.color_brush("SystemControlTransparentRevealListLowBorderBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        (
+            "SystemControlBackgroundListLowRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundListMediumRevealBorderBrush",
+            "SystemColorButtonFaceColor",
+        ),
+    ]);
+    resources.color_brush("SystemControlTransparentRevealBorderBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        (
+            "SystemControlForegroundRevealTransparentBorderBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SystemControlHighlightTransparentRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAccentRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightBaseHighRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightBaseLowRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightBaseMediumRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightBaseMediumHighRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("ButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+        ("RepeatButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+        ("ToggleButtonRevealBorderThemeThickness", Thickness::uniform(1.0)),
+    ]);
+    resources.aliases(&[
+        (
+            "ButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        ("ButtonRevealBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "ButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ButtonRevealBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "RepeatButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        (
+            "RepeatButtonRevealBackgroundDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "RepeatButtonRevealBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "ToggleButtonRevealBackground",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundChecked",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedPointerOver",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedPressed",
+            "SystemControlHighlightBaseMediumLowRevealAccentBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundCheckedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminate",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminatePointerOver",
+            "SystemControlBackgroundBaseLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminatePressed",
+            "SystemControlBackgroundBaseMediumLowRevealBaseLowBackgroundBrush",
+        ),
+        (
+            "ToggleButtonRevealBackgroundIndeterminateDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrush",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushChecked",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedPointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedPressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushCheckedDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminate",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminatePointerOver",
+            "SystemControlHighlightBaseMediumLowRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminatePressed",
+            "SystemControlHighlightTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleButtonRevealBorderBrushIndeterminateDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+    ]);
     Ok(())
 }

@@ -64,7 +64,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `TextSelectionHandle` of `text_selection_handle_theme`.
 fn text_selection_handle_theme_template(t: &Template<TextSelectionHandle>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("HitTestBox")?
+        .name("HitTestBox")
         .set(Layoutable::width_property(), 30.24)
         .set(Layoutable::height_property(), 35.15)
         .set(
@@ -73,14 +73,14 @@ fn text_selection_handle_theme_template(t: &Template<TextSelectionHandle>) -> Re
         )
         .children([
             t.make(Border::new())
-                .name("PART_Indicator")?
+                .name("PART_Indicator")
                 .set(Layoutable::width_property(), 1.0)
                 .set(Layoutable::height_property(), 1.0)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                 .control(),
             t.make(Ellipse::new())
-                .name("EllipseExternal")?
+                .name("EllipseExternal")
                 .set(Layoutable::width_property(), 18.14)
                 .set(Layoutable::height_property(), 18.14)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -88,7 +88,7 @@ fn text_selection_handle_theme_template(t: &Template<TextSelectionHandle>) -> Re
                 .dynamic(Shape::fill_property(), "SystemColorWindowColor")
                 .control(),
             t.make(Ellipse::new())
-                .name("EllipseInternal")?
+                .name("EllipseInternal")
                 .set(Layoutable::width_property(), 13.98)
                 .set(Layoutable::height_property(), 13.98)
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 2.08, 0.0, 0.0))

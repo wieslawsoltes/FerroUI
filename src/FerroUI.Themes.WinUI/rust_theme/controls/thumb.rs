@@ -50,7 +50,7 @@ fn thumb_theme_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
         .children([
             t.make(Border::new())
-                .name("Background")?
+                .name("Background")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -67,7 +67,7 @@ fn thumb_theme_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
                 )
                 .control(),
             t.make(Border::new())
-                .name("BackgroundPointerOver")?
+                .name("BackgroundPointerOver")
                 .dynamic(Border::background_property(), "ThumbBackgroundPointerOver")
                 .dynamic(Border::border_brush_property(), "ThumbBorderBrushPointerOver")
                 .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -82,7 +82,7 @@ fn thumb_theme_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
                 .set(Visual::opacity_property(), 0.0)
                 .control(),
             t.make(Border::new())
-                .name("BackgroundPressed")?
+                .name("BackgroundPressed")
                 .dynamic(Border::background_property(), "ThumbBackgroundPressed")
                 .dynamic(Border::border_brush_property(), "ThumbBorderBrushPressed")
                 .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -109,38 +109,27 @@ fn thumb_theme(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::border_brush_property(), "ThumbBorderBrush");
     theme.template(thumb_theme_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
-            nesting().template().of::<Border>().name("BackgroundPointerOver"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style
+            .nested(nesting().template().of::<Border>().name("BackgroundPointerOver"))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Border>().name("Background"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     // Pressed (the state replaces PointerOver)
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("BackgroundPressed"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<Border>().name("BackgroundPointerOver"),
-            |style| {
-                style.set(Visual::opacity_property(), 0.0);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style
+            .nested(nesting().template().of::<Border>().name("BackgroundPressed"))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Border>().name("BackgroundPointerOver"))
+            .set(Visual::opacity_property(), 0.0);
+        style
+            .nested(nesting().template().of::<Border>().name("Background"))
+            .set(Visual::opacity_property(), 0.0);
+    }
     Ok(())
 }

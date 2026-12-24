@@ -151,7 +151,7 @@ fn calendar_item_header_navigation_button_style_focus_adorner(t: &Template<Contr
 /// The template of `Button` of `calendar_item_header_navigation_button_style`.
 fn calendar_item_header_navigation_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::foreground_property(),
             TemplatedControl::foreground_property(),
@@ -214,34 +214,36 @@ fn calendar_item_header_navigation_button_style(theme: &StyleBuilder) -> Result 
         HorizontalAlignment::Stretch,
     );
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(
-        TemplatedControl::font_size_property(),
-        "CalendarViewHeaderNavigationButtonFontSize",
-    );
-    theme.dynamic(
-        TemplatedControl::font_weight_property(),
-        "CalendarViewHeaderNavigationFontWeight",
-    );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "CalendarViewNavigationButtonBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonBorderThemeThickness",
-    );
-    theme.dynamic(
-        Layoutable::margin_property(),
-        "CalendarViewHeaderNavigationButtonMargin",
-    );
-    theme.dynamic(
-        TemplatedControl::padding_property(),
-        "CalendarViewHeaderNavigationButtonPadding",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "CalendarViewHeaderNavigationButtonFontSize",
+        ),
+        (
+            TemplatedControl::font_weight_property().property(),
+            "CalendarViewHeaderNavigationFontWeight",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "CalendarViewNavigationButtonBackground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonBorderThemeThickness",
+        ),
+        (
+            Layoutable::margin_property().property(),
+            "CalendarViewHeaderNavigationButtonMargin",
+        ),
+        (
+            TemplatedControl::padding_property().property(),
+            "CalendarViewHeaderNavigationButtonPadding",
+        ),
+    ]);
     theme.set(
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
@@ -257,62 +259,57 @@ fn calendar_item_header_navigation_button_style(theme: &StyleBuilder) -> Result 
     );
     theme.template(calendar_item_header_navigation_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "CalendarViewNavigationButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "CalendarViewNavigationButtonBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "CalendarViewHeaderNavigationButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "CalendarViewNavigationButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "CalendarViewHeaderNavigationButtonForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "CalendarViewHeaderNavigationButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "CalendarViewHeaderNavigationButtonForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
@@ -339,7 +336,7 @@ fn calendar_item_navigation_button_style_focus_adorner(t: &Template<Control>) ->
 /// The template of `Button` of `calendar_item_navigation_button_style`.
 fn calendar_item_navigation_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -398,18 +395,20 @@ fn calendar_item_navigation_button_style(theme: &StyleBuilder) -> Result {
         HorizontalAlignment::Stretch,
     );
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "CalendarViewNavigationButtonBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::padding_property(),
-        "CalendarViewNavigationButtonPadding",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "CalendarViewNavigationButtonBackground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::padding_property().property(),
+            "CalendarViewNavigationButtonPadding",
+        ),
+    ]);
     theme.set(
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
@@ -429,80 +428,75 @@ fn calendar_item_navigation_button_style(theme: &StyleBuilder) -> Result {
     // content take (a path does not inherit the foreground of the content presenter as the
     // glyph of a FontIcon does), over the foreground the CalendarItem template binds.
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "CalendarViewNavigationButtonForegroundPointerOver",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "CalendarViewNavigationButtonBackgroundPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "CalendarViewNavigationButtonBorderBrushPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "CalendarViewNavigationButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pressed"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "CalendarViewNavigationButtonForegroundPressed",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "CalendarViewNavigationButtonBackgroundPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "CalendarViewNavigationButtonForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "CalendarViewNavigationButtonForegroundDisabled",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CalendarViewNavigationButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CalendarViewNavigationButtonForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -510,14 +504,14 @@ fn calendar_item_navigation_button_style(theme: &StyleBuilder) -> Result {
 fn calendar_item_theme_focus_adorner(t: &Template<Control>) -> Result<Ref<Control>> {
     Ok(t.make(TextBlock::new())
         .bind(TextBlock::text_property(), path().binding())
-        .static_resource(StyledElement::theme_property(), "CalendarItemWeekDayNameStyle")?
+        .static_resource(StyledElement::theme_property(), "CalendarItemWeekDayNameStyle")
         .control())
 }
 
 /// The template of `CalendarItem` of `calendar_item_theme`.
 fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootBorder")?
+        .name("RootBorder")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -550,11 +544,11 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                         .template_bind(Panel::background_property(), CalendarItem::header_background_property())
                         .children([
                             t.make(Button::new())
-                                .name("PART_HeaderButton")?
+                                .name("PART_HeaderButton")
                                 .static_resource(
                                     StyledElement::theme_property(),
                                     "CalendarItemHeaderNavigationButtonStyle",
-                                )?
+                                )
                                 .template_bind(
                                     TemplatedControl::foreground_property(),
                                     TemplatedControl::foreground_property(),
@@ -565,9 +559,9 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                 )
                                 .control(),
                             t.make(Button::new())
-                                .name("PART_PreviousButton")?
+                                .name("PART_PreviousButton")
                                 .set(Grid::column_property(), 1)
-                                .static_resource(StyledElement::theme_property(), "CalendarItemNavigationButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "CalendarItemNavigationButtonStyle")
                                 .template_bind(
                                     TemplatedControl::foreground_property(),
                                     TemplatedControl::foreground_property(),
@@ -588,7 +582,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                         .set(Layoutable::height_property(), 8.0)
                                         .children([t
                                             .make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryEDDB")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryEDDB")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -604,12 +598,12 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                             )
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                             .control()]),
-                                )?
+                                )
                                 .control(),
                             t.make(Button::new())
-                                .name("PART_NextButton")?
+                                .name("PART_NextButton")
                                 .set(Grid::column_property(), 2)
-                                .static_resource(StyledElement::theme_property(), "CalendarItemNavigationButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "CalendarItemNavigationButtonStyle")
                                 .template_bind(
                                     TemplatedControl::foreground_property(),
                                     TemplatedControl::foreground_property(),
@@ -627,7 +621,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                         .set(Layoutable::height_property(), 8.0)
                                         .children([t
                                             .make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryEDDC")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryEDDC")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -643,7 +637,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                             )
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                             .control()]),
-                                )?
+                                )
                                 .control(),
                         ])
                         .control(),
@@ -653,7 +647,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                         .template_bind(Border::background_property(), TemplatedControl::border_brush_property())
                         .control(),
                     t.make(Grid::new())
-                        .name("Views")?
+                        .name("Views")
                         .set(Grid::row_property(), 2)
                         .with(|e| {
                             e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*"))?);
@@ -664,7 +658,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                         .set(Grid::is_shared_size_scope_property(), true)
                         .children([
                             t.make(Grid::new())
-                                .name("PART_ElementWeekNumberLabels")?
+                                .name("PART_ElementWeekNumberLabels")
                                 .set(Grid::column_property(), 0)
                                 .set(Layoutable::margin_property(), Thickness::new(2.0, 2.0, 0.0, 2.0))
                                 .set(Visual::is_visible_property(), false)
@@ -744,7 +738,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                 })?
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_MonthView")?
+                                .name("PART_MonthView")
                                 .set(Grid::column_property(), 1)
                                 .set(Layoutable::margin_property(), Thickness::uniform(2.0))
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -871,7 +865,7 @@ fn calendar_item_theme_template(t: &Template<CalendarItem>) -> Result<Ref<Contro
                                 })?
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_YearView")?
+                                .name("PART_YearView")
                                 .set(Grid::column_span_property(), 2)
                                 .set(Layoutable::margin_property(), Thickness::uniform(2.0))
                                 .set(Visual::is_visible_property(), false)
@@ -949,48 +943,46 @@ fn calendar_item_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(calendar_item_theme_template);
     // The foreground of the day names (WeekDay1..WeekDay7, TemplateBinding CalendarItemForeground).
-    theme.style(nesting().template().of::<Grid>().name("PART_MonthView"), |style| {
-        style.dynamic(TextElement::foreground_property(), "CalendarViewCalendarItemForeground");
-        Ok(())
-    })?;
+    theme.style_dynamics(
+        nesting().template().of::<Grid>().name("PART_MonthView"),
+        &[(
+            TextElement::foreground_property().property(),
+            "CalendarViewCalendarItemForeground",
+        )],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":calendardisabled")
             .template()
             .of::<Grid>()
             .name("PART_MonthView"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "CalendarViewWeekDayForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "CalendarViewWeekDayForegroundDisabled",
+        )],
+    );
     // The week numbers (FerroUI only).
-    theme.style(
-        nesting()
-            .class(":hasweeknumbers")
-            .template()
-            .of::<Grid>()
-            .name("PART_ElementWeekNumberLabels")
-            .descendant()
-            .of::<ContentControl>(),
-        |style| {
-            style.static_resource(TemplatedControl::font_size_property(), "CaptionTextBlockFontSize")?;
-            style.dynamic(TemplatedControl::foreground_property(), "TextFillColorSecondaryBrush");
-            style.set(TemplatedControl::padding_property(), Thickness::new(8.0, 0.0, 8.0, 0.0));
-            style.set(
-                ContentControl::horizontal_content_alignment_property(),
-                HorizontalAlignment::Center,
-            );
-            style.set(
-                ContentControl::vertical_content_alignment_property(),
-                VerticalAlignment::Center,
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":hasweeknumbers")
+                .template()
+                .of::<Grid>()
+                .name("PART_ElementWeekNumberLabels")
+                .descendant()
+                .of::<ContentControl>(),
+        )
+        .static_resource(TemplatedControl::font_size_property(), "CaptionTextBlockFontSize")?
+        .dynamic(TemplatedControl::foreground_property(), "TextFillColorSecondaryBrush")
+        .set(TemplatedControl::padding_property(), Thickness::new(8.0, 0.0, 8.0, 0.0))
+        .set(
+            ContentControl::horizontal_content_alignment_property(),
+            HorizontalAlignment::Center,
+        )
+        .set(
+            ContentControl::vertical_content_alignment_property(),
+            VerticalAlignment::Center,
+        );
     Ok(())
 }

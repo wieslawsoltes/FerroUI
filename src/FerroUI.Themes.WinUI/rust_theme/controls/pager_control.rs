@@ -125,7 +125,7 @@ fn pager_control_page_navigation_button_style_focus_adorner(t: &Template<Control
 /// The template of `Button` of `pager_control_page_navigation_button_style`.
 fn pager_control_page_navigation_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -134,7 +134,7 @@ fn pager_control_page_navigation_button_style_template(t: &Template<Button>) -> 
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("Content")?
+                .name("Content")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::font_size_property(),
@@ -188,66 +188,66 @@ fn pager_control_page_navigation_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(pager_control_page_navigation_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[(
+                Border::background_property().property(),
                 "PagerControlPageNavigationButtonBackgroundPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<ContentPresenter>().name("Content"), |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentPresenter>().name("Content"),
+            &[(
+                ContentPresenter::foreground_property().property(),
                 "PagerControlPageNavigationButtonForegroundPointerOver",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[(
+                Border::background_property().property(),
                 "PagerControlPageNavigationButtonBackgroundPressed",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<ContentPresenter>().name("Content"), |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentPresenter>().name("Content"),
+            &[(
+                ContentPresenter::foreground_property().property(),
                 "PagerControlPageNavigationButtonForegroundPressed",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[(
+                Border::background_property().property(),
                 "PagerControlPageNavigationButtonBackgroundDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<ContentPresenter>().name("Content"), |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentPresenter>().name("Content"),
+            &[(
+                ContentPresenter::foreground_property().property(),
                 "PagerControlPageNavigationButtonForegroundDisabled",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     Ok(())
 }
 
 /// The template of `Button` of `pager_control_number_panel_button_style`.
 fn pager_control_number_panel_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("ContentPresenter")?
+        .name("ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -300,62 +300,59 @@ fn pager_control_number_panel_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(pager_control_number_panel_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "PagerControlPageNavigationButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "PagerControlPageNavigationButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "PagerControlPageNavigationButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "PagerControlPageNavigationButtonForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "PagerControlPageNavigationButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "PagerControlPageNavigationButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -371,7 +368,7 @@ fn template_items_panel(t: &Template<Control>) -> Result<Ref<Panel>> {
 /// The template of `PagerControl` of `pager_control_theme`.
 fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .with(|e| {
             e.set_column_definitions(literal(ColumnDefinitions::parse("*,Auto,*"))?);
@@ -387,7 +384,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                 .children([
                     t.make(Button::new())
-                        .name("FirstPageButton")?
+                        .name("FirstPageButton")
                         .template_bind(
                             StyledElement::theme_property(),
                             PagerControl::first_button_style_property(),
@@ -399,7 +396,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("PreviousPageButton")?
+                        .name("PreviousPageButton")
                         .template_bind(
                             StyledElement::theme_property(),
                             PagerControl::previous_button_style_property(),
@@ -413,7 +410,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                 ])
                 .control(),
             t.make(StackPanel::new())
-                .name("BoxPanels")?
+                .name("BoxPanels")
                 .set(Visual::is_visible_property(), false)
                 .set(StackPanel::orientation_property(), Orientation::Horizontal)
                 .set(Grid::column_property(), 1)
@@ -426,7 +423,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                         .set(Layoutable::margin_property(), Thickness::new(5.0, 0.0, 5.0, 0.0))
                         .control(),
                     t.make(NumberBox::new())
-                        .name("NumberBoxDisplay")?
+                        .name("NumberBoxDisplay")
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                         .set(NumberBox::minimum_property(), 1.0)
@@ -435,7 +432,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                         .set(Visual::is_visible_property(), false)
                         .control(),
                     t.make(ComboBox::new())
-                        .name("ComboBoxDisplay")?
+                        .name("ComboBoxDisplay")
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                         .bind(
@@ -449,13 +446,13 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                         .set(Visual::is_visible_property(), false)
                         .control(),
                     t.make(TextBlock::new())
-                        .name("SuffixTextLabel")?
+                        .name("SuffixTextLabel")
                         .template_bind(TextBlock::text_property(), PagerControl::suffix_text_property())
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                         .set(Layoutable::margin_property(), Thickness::new(5.0, 0.0, 0.0, 0.0))
                         .control(),
                     t.make(TextBlock::new())
-                        .name("TotalNumberOfPagesLabel")?
+                        .name("TotalNumberOfPagesLabel")
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                         .set(Layoutable::margin_property(), Thickness::new(5.0, 0.0, 5.0, 0.0))
                         .bind(
@@ -469,7 +466,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                 ])
                 .control(),
             t.make(ItemsControl::new())
-                .name("NumberPanelItemsRepeater")?
+                .name("NumberPanelItemsRepeater")
                 .bind(
                     ItemsControl::items_source_property(),
                     path()
@@ -486,7 +483,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                 )
                 .control(),
             t.make(Rectangle::new())
-                .name("NumberPanelCurrentPageIndicator")?
+                .name("NumberPanelCurrentPageIndicator")
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                 .set(Grid::column_property(), 1)
@@ -502,7 +499,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                 .children([
                     t.make(Button::new())
-                        .name("NextPageButton")?
+                        .name("NextPageButton")
                         .template_bind(
                             StyledElement::theme_property(),
                             PagerControl::next_button_style_property(),
@@ -514,7 +511,7 @@ fn pager_control_theme_template(t: &Template<PagerControl>) -> Result<Ref<Contro
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("LastPageButton")?
+                        .name("LastPageButton")
                         .template_bind(
                             StyledElement::theme_property(),
                             PagerControl::last_button_style_property(),
@@ -556,220 +553,175 @@ fn pager_control_theme(theme: &StyleBuilder) -> Result {
     )?;
     theme.template(pager_control_theme_template);
     // FirstPageButtonVisibilityStates and FirstPageButtonIsEnabledStates
-    theme.style(
-        nesting()
-            .class(":firstcollapsed")
-            .template()
-            .of::<Button>()
-            .name("FirstPageButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":firsthidden")
-            .template()
-            .of::<Button>()
-            .name("FirstPageButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":firstdisabled")
-            .template()
-            .of::<Button>()
-            .name("FirstPageButton"),
-        |style| {
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":firstcollapsed")
+                .template()
+                .of::<Button>()
+                .name("FirstPageButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":firsthidden")
+                .template()
+                .of::<Button>()
+                .name("FirstPageButton"),
+        )
+        .set(Visual::opacity_property(), 0.0)
+        .set(InputElement::is_enabled_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":firstdisabled")
+                .template()
+                .of::<Button>()
+                .name("FirstPageButton"),
+        )
+        .set(InputElement::is_enabled_property(), false);
     // PreviousPageButtonVisibilityStates and PreviousPageButtonIsEnabledStates
-    theme.style(
-        nesting()
-            .class(":previouscollapsed")
-            .template()
-            .of::<Button>()
-            .name("PreviousPageButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":previoushidden")
-            .template()
-            .of::<Button>()
-            .name("PreviousPageButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":previousdisabled")
-            .template()
-            .of::<Button>()
-            .name("PreviousPageButton"),
-        |style| {
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":previouscollapsed")
+                .template()
+                .of::<Button>()
+                .name("PreviousPageButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":previoushidden")
+                .template()
+                .of::<Button>()
+                .name("PreviousPageButton"),
+        )
+        .set(Visual::opacity_property(), 0.0)
+        .set(InputElement::is_enabled_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":previousdisabled")
+                .template()
+                .of::<Button>()
+                .name("PreviousPageButton"),
+        )
+        .set(InputElement::is_enabled_property(), false);
     // NextPageButtonVisibilityStates and NextPageButtonIsEnabledStates
-    theme.style(
-        nesting()
-            .class(":nextcollapsed")
-            .template()
-            .of::<Button>()
-            .name("NextPageButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":nextdisabled")
-            .template()
-            .of::<Button>()
-            .name("NextPageButton"),
-        |style| {
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":nexthidden")
-            .template()
-            .of::<Button>()
-            .name("NextPageButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":nextcollapsed")
+                .template()
+                .of::<Button>()
+                .name("NextPageButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":nextdisabled")
+                .template()
+                .of::<Button>()
+                .name("NextPageButton"),
+        )
+        .set(InputElement::is_enabled_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":nexthidden")
+                .template()
+                .of::<Button>()
+                .name("NextPageButton"),
+        )
+        .set(Visual::opacity_property(), 0.0)
+        .set(InputElement::is_enabled_property(), false);
     // LastPageButtonStates and the enabled states of the last button
-    theme.style(
-        nesting()
-            .class(":lastcollapsed")
-            .template()
-            .of::<Button>()
-            .name("LastPageButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":lastdisabled")
-            .template()
-            .of::<Button>()
-            .name("LastPageButton"),
-        |style| {
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":lasthidden")
-            .template()
-            .of::<Button>()
-            .name("LastPageButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.set(InputElement::is_enabled_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":lastcollapsed")
+                .template()
+                .of::<Button>()
+                .name("LastPageButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":lastdisabled")
+                .template()
+                .of::<Button>()
+                .name("LastPageButton"),
+        )
+        .set(InputElement::is_enabled_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":lasthidden")
+                .template()
+                .of::<Button>()
+                .name("LastPageButton"),
+        )
+        .set(Visual::opacity_property(), 0.0)
+        .set(InputElement::is_enabled_property(), false);
     // PagerDisplayModeStates
-    theme.style(nesting().class(":numberbox"), |style| {
-        style.style(nesting().template().of::<StackPanel>().name("BoxPanels"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<NumberBox>().name("NumberBoxDisplay"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":combobox"), |style| {
-        style.style(nesting().template().of::<StackPanel>().name("BoxPanels"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<ComboBox>().name("ComboBoxDisplay"), |style| {
-            style.set(InputElement::is_enabled_property(), true);
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":numberpanel"), |style| {
-        style.style(nesting().template().of::<StackPanel>().name("BoxPanels"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(
-            nesting()
-                .template()
-                .of::<ItemsControl>()
-                .name("NumberPanelItemsRepeater"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting()
-                .template()
-                .of::<Rectangle>()
-                .name("NumberPanelCurrentPageIndicator"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":numberbox"));
+        style
+            .nested(nesting().template().of::<StackPanel>().name("BoxPanels"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<NumberBox>().name("NumberBoxDisplay"))
+            .set(Visual::is_visible_property(), true);
+    }
+    {
+        let style = theme.nested(nesting().class(":combobox"));
+        style
+            .nested(nesting().template().of::<StackPanel>().name("BoxPanels"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<ComboBox>().name("ComboBoxDisplay"))
+            .set(InputElement::is_enabled_property(), true)
+            .set(Visual::is_visible_property(), true);
+    }
+    {
+        let style = theme.nested(nesting().class(":numberpanel"));
+        style
+            .nested(nesting().template().of::<StackPanel>().name("BoxPanels"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ItemsControl>()
+                    .name("NumberPanelItemsRepeater"),
+            )
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<Rectangle>()
+                    .name("NumberPanelCurrentPageIndicator"),
+            )
+            .set(Visual::is_visible_property(), true);
+    }
     // InfiniteItemsDisplayMode
-    theme.style(nesting().class(":infinite"), |style| {
-        style.style(
-            nesting().template().of::<TextBlock>().name("SuffixTextLabel"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<TextBlock>().name("TotalNumberOfPagesLabel"),
-            |style| {
-                style.set(Visual::is_visible_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Button>().name("LastPageButton"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":infinite"));
+        style
+            .nested(nesting().template().of::<TextBlock>().name("SuffixTextLabel"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(nesting().template().of::<TextBlock>().name("TotalNumberOfPagesLabel"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(nesting().template().of::<Button>().name("LastPageButton"))
+            .set(Visual::is_visible_property(), false);
+    }
     Ok(())
 }

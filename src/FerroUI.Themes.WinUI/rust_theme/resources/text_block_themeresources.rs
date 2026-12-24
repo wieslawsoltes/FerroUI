@@ -17,11 +17,13 @@ use ferroui_base::controls::ResourceDictionary;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
-    resources.add("CaptionTextBlockFontSize", 12.0);
-    resources.add("BodyTextBlockFontSize", 14.0);
-    resources.add("BodyLargeTextBlockFontSize", 18.0);
-    resources.add("SubtitleTextBlockFontSize", 20.0);
-    resources.add("TitleTextBlockFontSize", 28.0);
+    resources.doubles(&[
+        ("CaptionTextBlockFontSize", 12.0),
+        ("BodyTextBlockFontSize", 14.0),
+        ("BodyLargeTextBlockFontSize", 18.0),
+        ("SubtitleTextBlockFontSize", 20.0),
+        ("TitleTextBlockFontSize", 28.0),
+    ]);
     Ok(())
 }
 

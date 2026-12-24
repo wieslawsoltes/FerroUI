@@ -868,21 +868,24 @@ pub(crate) fn merge(resources: &Resources) -> Result {
 fn default_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Center);
-    theme.dynamic(TemplatedControl::background_property(), "ButtonBackground");
+    theme.dynamics(&[
+        (TemplatedControl::background_property().property(), "ButtonBackground"),
+        (TemplatedControl::foreground_property().property(), "ButtonForeground"),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.template(default_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover").template().of::<ContentPresenter>().name("PART_ContentPresenter"), |style| {
-        style.dynamic(ContentPresenter::background_property(), "ButtonBackgroundPointerOver");
-        Ok(())
-    })?;
+    theme.style_dynamics(
+        nesting().class(":pointerover").template().of::<ContentPresenter>().name("PART_ContentPresenter"),
+        &[(ContentPresenter::background_property().property(), "ButtonBackgroundPointerOver")],
+    );
     Ok(())
 }
 
 /// The template of `Button` of `default_button_style`.
 fn default_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(ContentPresenter::background_property(), TemplatedControl::background_property())
         .set(ContentPresenter::recognizes_access_key_property(), true)
         .control())
@@ -891,38 +894,42 @@ fn default_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
 
 | XAML | Rust |
 |---|---|
-| `<x:Double x:Key="K">8</x:Double>`, `Thickness`, `CornerRadius`, `Color`, `x:String` | `resources.add("K", 8.0)`, `resources.text(..)`: values added at once |
-| `<SolidColorBrush x:Key="K" Color="#.."/>`, with `{StaticResource}` or `{DynamicResource}` | `resources.color_brush(..)`, `static_color_brush(..)`, `dynamic_color_brush(..)`: built when first looked up |
-| `<StaticResource x:Key="K" ResourceKey="T"/>` | `resources.alias("K", "T")` |
+| `<x:Double x:Key="K">8</x:Double>`, `Thickness`, `CornerRadius`, `Color`, `x:String` | `resources.add("K", 8.0)`, `resources.text(..)`, or bulk slices `colors`, `doubles`, `thicknesses`, `corner_radii`, `texts` |
+| `<SolidColorBrush x:Key="K" Color="#.."/>`, with `{StaticResource}` or `{DynamicResource}` | `color_brushes(&[..])`, `static_color_brushes(&[..])`, `dynamic_color_brushes(&[..])` (one `DeferredResourceGroup` per slice), or single `color_brush` / `static_color_brush` / `dynamic_color_brush` |
+| `<StaticResource x:Key="K" ResourceKey="T"/>` | `resources.aliases(&[..])` (one `DeferredResourceGroup` per slice) or `resources.alias("K", "T")` |
 | Any other object | `resources.deferred("K", \|scope\| Ok(value(..)))` |
 | `<ControlTheme>` | `resources.control_theme(key, function)`, built when first looked up |
 | Theme dictionaries | `resources.theme(ThemeVariant::light(), function)` |
-| `MergeResourceInclude` of a document | `resources.include(unit)`: the unit of the document, which an application that trims the theme leaves out |
-| `<Setter>` | `set`, `dynamic`, `static_resource`, `template_bind`, `bind`, `set_null`, `set_value` of `StyleBuilder` |
-| A nested `<Style>` | `style(selector, \|style\| ..)`, the selector built with the selectors API by class identity; the closure captures nothing and is passed as a function |
-| A template | a function `fn ..(t: &Template<T>) -> Result<Ref<Control>>` of builder chains `t.make(X::new()).set(..)..` |
+| `MergeResourceInclude` of a document | `resources.includes(&[..])` or `resources.include(unit)`: the units of the documents, which an application that trims the theme leaves out |
+| `<Setter>` | `set`, `dynamic`, `dynamics`, `static_resource`, `template_bind`, `bind`, `set_null`, `set_value` of `StyleBuilder`; `{OnPlatform}` / `{OnFormFactor}` via `on_platform` / `on_form_factor` |
+| A nested `<Style>` | `style_dynamics(selector, &[..])` for dynamic-resource leaf styles, `nested(selector)` chains or `{ let style = parent.nested(selector); .. }` blocks (zero closures), or `style(selector, \|style\| ..)` |
+| A template | a function `fn ..(t: &Template<T>) -> Result<Ref<Control>>` of builder chains `t.make(X::new()).set(..)..` with owned panel arrays `.children([..])` and deferred template-error checking on `name`, `static_resource`, `set_value`, and `content` |
 | `{TemplateBinding}`, `{DynamicResource}`, `{StaticResource}`, `{Binding}` in a template | `template_bind`, `dynamic`, `static_resource`, `bind(.., path()..binding())` |
 
 The API does what the compiled markup of the same document does, in the same order and with
 the same lookups: values set in a template have the template priority, a `{StaticResource}`
 is looked up in the dictionaries and styles the place is declared in (the `Scope`), a dynamic
 resource of a setter is the same extension, and a styled element is initialised between
-`make` and `end` as compiled markup initialises it. The few things the converter cannot write
-with public functions use the typed functions of the markup metadata (`__markup_parse` of a
-type whose parser is not public).
+`make` and `end` as compiled markup initialises it. Every WinUI theme document converts with
+zero unsupported constructs and zero `__markup_parse` calls. Optional control themes (`dialogs`,
+`media-controls`) are feature-gated in both Mode 2 (`#[cfg(feature = "...")]`) and Mode 3
+(`stmt_cfg_active`).
 
-The steps a theme calls many times (`StyleBuilder::style`, `Resources::deferred`) take
-functions, not generic closures, and are not inlined: a step is compiled once, and its call
-site is a call with a selector or a key and a function. Generic steps would compile once per
-call site, and thin generic wrappers over non-generic steps would grow every call site
-instead (measured in #992).
+The runtime API (`ferroui_markup_xaml::rust_theme`) is opt-in behind the `rust-theme` feature of
+`ferroui-markup-xaml` (enabled by `ferroui-themes-winui/rust-theme`), so default builds compile
+none of it. Hot builder methods split into `#[inline(always)]` typed wrappers forwarding to
+`#[inline(never)]` non-generic cores; bulk resource slices share a single `DeferredResourceGroup`
+and pre-reserve dictionary capacity; nested styles avoid closures via `style_dynamics` and
+`nested`; and `Element` carries a `Copy` `ElementCtx` without `Rc` or custom `Drop` while
+recording template element errors on `TemplateContext` to eliminate `?` landing pads across
+nested `.children([..])` trees.
 
 ### 10.2 The three forms of a theme
 
 | Form | Feature of the theme crate | What is compiled |
 |---|---|---|
 | 1. XAML through the XAML compiler | none (the default) | The documents, by the build script, into `compiled_xaml.rs` (sections 2 and 3) |
-| 2. Rust, compiled directly | `rust-theme` | The modules of `rust_theme/` as code of the crate. The build script compiles no markup and exports the checked-in `compiled_xaml.xamlmeta`, whose unit graph the applications that trim the theme read. `rust_theme/units.rs` has the units with the same names and paths (`compiled_xaml::THEME_UNIT_<n>`) |
+| 2. Rust, compiled directly | `rust-theme` | The modules of `rust_theme/` as code of the crate (enabling `ferroui-markup-xaml/rust-theme`). The build script compiles no markup and exports the checked-in `compiled_xaml.xamlmeta`, whose unit graph the applications that trim the theme read. `rust_theme/units.rs` has the units with the same names and paths (`compiled_xaml::THEME_UNIT_<n>`) |
 | 3. Rust through the XAML compiler | `rust-theme-compiled` | The modules of `rust_theme/`, read back by the front end of the compiler (`ferroui_build::rust_theme`, `XamlGroup::rust_theme`), which gives the documents they describe to the compiler, so units, trimming by roots, packed rows, shared helpers and compiled bindings apply as in form 1. The front end is the feature `rust-theme` of ferroui-build, which this feature turns on; other builds compile neither it nor `syn` with `visit` |
 
 The front end of form 3 parses the Rust with `syn`, resolves the types and properties through
@@ -940,4 +947,17 @@ properties; writing the text keeps one path into the compiler.
 
 ### 10.3 Measurements
 
-See the PR of #988.
+Measured on Apple M3 Pro (`release`, `--cfg ferro_skia_apple_ganesh`, warm dependencies):
+
+| Metric | Mode 1 (XAML) | Mode 2 Baseline | Mode 2 Optimized | Mode 3 (`rust-theme-compiled`) | Mode 2 Opt vs Mode 1 |
+|---|---:|---:|---:|---:|---:|
+| `ferroui-themes-winui` compile (warm deps) | 19.68 s | 1.59 s | **1.52 s** | 19.83 s | **12.9x faster** |
+| Cold `theme_start` (9-launch alternating median) | 2,236 us | 1,727 us | **1,550 us** | matches Mode 1 | **1.44x faster (-30.7%)** |
+| Cold `first_templates` (9-launch alternating median) | 5,122 us | 3,980 us | **4,205 us** | matches Mode 1 | **1.22x faster (-17.9%)** |
+| Cold `second_templates` (9-launch alternating median) | 3,518 us | 2,536 us | **2,839 us** | matches Mode 1 | **1.24x faster (-19.3%)** |
+| Warm `WinUITheme::new()` (200-iter median) | 1,031 us | 691 us | **519 us** | matches Mode 1 | **1.99x faster (-49.7%)** |
+| Warm `templates` (200-iter median) | 22,838 us | — | **17,633 us** | matches Mode 1 | **1.30x faster (-22.8%)** |
+| `hello-world` stripped / `__text` | 16.69 / 13.77 MB | 16.59 / 13.74 MB | **16.49 / 13.60 MB** | matches Mode 1 | **-200 / -170 KB** |
+| `winui-theme-gallery` stripped / `__text` | 32.23 / 26.48 MB | 32.62 / 27.60 MB | **30.78 / 25.66 MB** | matches Mode 1 | **-1.45 MB / -823 KB** |
+| `control-catalog-desktop` stripped / `__text` | 87.90 / 64.46 MB | 88.37 / 65.66 MB | **86.54 / 63.74 MB** | matches Mode 1 | **-1.36 MB / -721 KB** |
+| Mode 3 `.xamlmeta` unit parity | 185 units | — | — | **185/185 identical** | 100% parity |

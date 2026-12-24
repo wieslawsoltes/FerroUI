@@ -85,7 +85,7 @@ fn refresh_visualizer_theme_content_template(t: &Template<Control>) -> Result<Op
                     )
                     .children([t
                         .make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE72C")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE72C")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -271,7 +271,7 @@ fn refresh_visualizer_theme_content_template(t: &Template<Control>) -> Result<Op
 /// The template of `RefreshVisualizer` of `refresh_visualizer_theme`.
 fn refresh_visualizer_theme_template(t: &Template<RefreshVisualizer>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("PART_Root")?
+        .name("PART_Root")
         .set(Layoutable::min_height_property(), 80.0)
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .control())
@@ -280,8 +280,16 @@ fn refresh_visualizer_theme_template(t: &Template<RefreshVisualizer>) -> Result<
 /// The default control theme of `RefreshVisualizer`.
 fn refresh_visualizer_theme(theme: &StyleBuilder) -> Result {
     theme.target::<RefreshVisualizer>();
-    theme.dynamic(TemplatedControl::background_property(), "RefreshVisualizerBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "RefreshVisualizerForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "RefreshVisualizerBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "RefreshVisualizerForeground",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.set(InputElement::is_hit_test_visible_property(), false);
     theme.set(Layoutable::height_property(), 100.0);

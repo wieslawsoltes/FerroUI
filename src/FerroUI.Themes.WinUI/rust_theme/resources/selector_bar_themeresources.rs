@@ -22,10 +22,12 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("SelectorBarItemPillHeight", 3.0);
-    resources.add("SelectorBarItemPillWidth", 4.0);
-    resources.add("SelectorBarItemIconScale", 0.8);
-    resources.add("SelectorBarItemSpacing", 8.0);
+    resources.doubles(&[
+        ("SelectorBarItemPillHeight", 3.0),
+        ("SelectorBarItemPillWidth", 4.0),
+        ("SelectorBarItemIconScale", 0.8),
+        ("SelectorBarItemSpacing", 8.0),
+    ]);
     Ok(())
 }
 
@@ -40,99 +42,111 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("SelectorBarBackground", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemPillFill", "AccentFillColorDefaultBrush");
-    resources.alias("SelectorBarItemDisabledPillFill", "AccentFillColorDisabledBrush");
-    resources.alias("SelectorBarItemBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushSelected", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SelectorBarItemForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("SelectorBarItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("SelectorBarItemForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("SelectorBarItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SelectorBarItemBackground", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundSelected", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundPressed", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.add("SelectorBarPadding", Thickness::symmetric(0.0, 4.0));
-    resources.add("SelectorBarBorderThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarItemBorderThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarSelectedInnerThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarItemIconVisualMargin", Thickness::symmetric(-2.0, 0.0));
-    resources.add("SelectorBarItemTextVisualMargin", Thickness::uniform(0.0));
-    resources.add("SelectorBarItemPadding", Thickness::new(12.0, 10.0, 12.0, 7.0));
-    resources.add("SelectorBarItemSelectionVisualMargin", Thickness::uniform(0.0));
-    resources.add("SelectorBarItemFocusVisualMargin", Thickness::uniform(-2.0));
+    resources.aliases(&[
+        ("SelectorBarBackground", "SystemControlTransparentBrush"),
+        ("SelectorBarItemPillFill", "AccentFillColorDefaultBrush"),
+        ("SelectorBarItemDisabledPillFill", "AccentFillColorDisabledBrush"),
+        ("SelectorBarItemBorderBrush", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushSelected", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("SelectorBarItemForeground", "TextFillColorPrimaryBrush"),
+        ("SelectorBarItemForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("SelectorBarItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("SelectorBarItemForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("SelectorBarItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SelectorBarItemBackground", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundPointerOver", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundSelected", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundPressed", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundDisabled", "SystemControlTransparentBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("SelectorBarPadding", Thickness::symmetric(0.0, 4.0)),
+        ("SelectorBarBorderThickness", Thickness::uniform(1.0)),
+        ("SelectorBarItemBorderThickness", Thickness::uniform(1.0)),
+        ("SelectorBarSelectedInnerThickness", Thickness::uniform(1.0)),
+        ("SelectorBarItemIconVisualMargin", Thickness::symmetric(-2.0, 0.0)),
+        ("SelectorBarItemTextVisualMargin", Thickness::uniform(0.0)),
+        ("SelectorBarItemPadding", Thickness::new(12.0, 10.0, 12.0, 7.0)),
+        ("SelectorBarItemSelectionVisualMargin", Thickness::uniform(0.0)),
+        ("SelectorBarItemFocusVisualMargin", Thickness::uniform(-2.0)),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("SelectorBarBackground", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemPillFill", "AccentFillColorDefaultBrush");
-    resources.alias("SelectorBarItemDisabledPillFill", "AccentFillColorDisabledBrush");
-    resources.alias("SelectorBarItemBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushSelected", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SelectorBarItemForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("SelectorBarItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("SelectorBarItemForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("SelectorBarItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SelectorBarItemBackground", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundSelected", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundPressed", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.add("SelectorBarPadding", Thickness::symmetric(0.0, 4.0));
-    resources.add("SelectorBarBorderThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarItemBorderThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarSelectedInnerThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarItemIconVisualMargin", Thickness::symmetric(-2.0, 0.0));
-    resources.add("SelectorBarItemTextVisualMargin", Thickness::uniform(0.0));
-    resources.add("SelectorBarItemPadding", Thickness::new(12.0, 10.0, 12.0, 7.0));
-    resources.add("SelectorBarItemSelectionVisualMargin", Thickness::uniform(0.0));
-    resources.add("SelectorBarItemFocusVisualMargin", Thickness::uniform(-2.0));
+    resources.aliases(&[
+        ("SelectorBarBackground", "SystemControlTransparentBrush"),
+        ("SelectorBarItemPillFill", "AccentFillColorDefaultBrush"),
+        ("SelectorBarItemDisabledPillFill", "AccentFillColorDisabledBrush"),
+        ("SelectorBarItemBorderBrush", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushSelected", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("SelectorBarItemForeground", "TextFillColorPrimaryBrush"),
+        ("SelectorBarItemForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("SelectorBarItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("SelectorBarItemForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("SelectorBarItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SelectorBarItemBackground", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundPointerOver", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundSelected", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundPressed", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundDisabled", "SystemControlTransparentBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("SelectorBarPadding", Thickness::symmetric(0.0, 4.0)),
+        ("SelectorBarBorderThickness", Thickness::uniform(1.0)),
+        ("SelectorBarItemBorderThickness", Thickness::uniform(1.0)),
+        ("SelectorBarSelectedInnerThickness", Thickness::uniform(1.0)),
+        ("SelectorBarItemIconVisualMargin", Thickness::symmetric(-2.0, 0.0)),
+        ("SelectorBarItemTextVisualMargin", Thickness::uniform(0.0)),
+        ("SelectorBarItemPadding", Thickness::new(12.0, 10.0, 12.0, 7.0)),
+        ("SelectorBarItemSelectionVisualMargin", Thickness::uniform(0.0)),
+        ("SelectorBarItemFocusVisualMargin", Thickness::uniform(-2.0)),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("SelectorBarBackground", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemPillFill", "SystemColorHighlightColor");
-    resources.alias("SelectorBarItemDisabledPillFill", "AccentFillColorDisabledBrush");
-    resources.alias("SelectorBarItemBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushSelected", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("SelectorBarItemForegroundPointerOver", "SystemColorGrayTextColor");
-    resources.alias(
-        "SelectorBarItemForegroundSelected",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias("SelectorBarItemForegroundPressed", "SystemColorGrayTextColor");
-    resources.alias("SelectorBarItemForegroundDisabled", "SystemColorGrayTextColor");
-    resources.alias("SelectorBarItemBackground", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundSelected", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundPressed", "SystemControlTransparentBrush");
-    resources.alias("SelectorBarItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.add("SelectorBarPadding", Thickness::symmetric(0.0, 4.0));
-    resources.add("SelectorBarBorderThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarItemBorderThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarSelectedInnerThickness", Thickness::uniform(1.0));
-    resources.add("SelectorBarItemIconVisualMargin", Thickness::symmetric(-2.0, 0.0));
-    resources.add("SelectorBarItemTextVisualMargin", Thickness::uniform(0.0));
-    resources.add("SelectorBarItemPadding", Thickness::new(12.0, 10.0, 12.0, 7.0));
-    resources.add("SelectorBarItemSelectionVisualMargin", Thickness::uniform(0.0));
-    resources.add("SelectorBarItemFocusVisualMargin", Thickness::uniform(-2.0));
+    resources.aliases(&[
+        ("SelectorBarBackground", "SystemControlTransparentBrush"),
+        ("SelectorBarItemPillFill", "SystemColorHighlightColor"),
+        ("SelectorBarItemDisabledPillFill", "AccentFillColorDisabledBrush"),
+        ("SelectorBarItemBorderBrush", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushSelected", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("SelectorBarItemForeground", "SystemControlForegroundBaseHighBrush"),
+        ("SelectorBarItemForegroundPointerOver", "SystemColorGrayTextColor"),
+        (
+            "SelectorBarItemForegroundSelected",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        ("SelectorBarItemForegroundPressed", "SystemColorGrayTextColor"),
+        ("SelectorBarItemForegroundDisabled", "SystemColorGrayTextColor"),
+        ("SelectorBarItemBackground", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundPointerOver", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundSelected", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundPressed", "SystemControlTransparentBrush"),
+        ("SelectorBarItemBackgroundDisabled", "SystemControlTransparentBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("SelectorBarPadding", Thickness::symmetric(0.0, 4.0)),
+        ("SelectorBarBorderThickness", Thickness::uniform(1.0)),
+        ("SelectorBarItemBorderThickness", Thickness::uniform(1.0)),
+        ("SelectorBarSelectedInnerThickness", Thickness::uniform(1.0)),
+        ("SelectorBarItemIconVisualMargin", Thickness::symmetric(-2.0, 0.0)),
+        ("SelectorBarItemTextVisualMargin", Thickness::uniform(0.0)),
+        ("SelectorBarItemPadding", Thickness::new(12.0, 10.0, 12.0, 7.0)),
+        ("SelectorBarItemSelectionVisualMargin", Thickness::uniform(0.0)),
+        ("SelectorBarItemFocusVisualMargin", Thickness::uniform(-2.0)),
+    ]);
     Ok(())
 }

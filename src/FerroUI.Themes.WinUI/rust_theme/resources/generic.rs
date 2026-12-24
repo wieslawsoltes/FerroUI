@@ -16,8 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Brush;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontFamily;
 use ferroui_base::media::SolidColorBrush;
 use ferroui_base::CornerRadius;
@@ -29,23 +27,27 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("TimePickerLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0));
-    resources.add("DatePickerLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0));
-    resources.add(
-        "CalendarDatePickerLeftHeaderMargin",
-        Thickness::new(0.0, 5.0, 32.0, 0.0),
-    );
-    resources.add("SliderLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0));
-    resources.add("ComboBoxLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0));
-    resources.add("ToggleSwitchLeftHeaderMargin", Thickness::new(0.0, 6.0, 32.0, 0.0));
-    resources.add("ToggleSwitchHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("HyperlinkButtonPadding", Thickness::new(0.0, 6.0, 0.0, 7.0));
-    resources.add("CalendarDatePickerLeftHeaderMaxWidth", 296.0);
-    resources.add("ComboBoxLeftHeaderMaxWidth", 296.0);
-    resources.add("DatePickerLeftHeaderMaxWidth", 296.0);
-    resources.add("SliderLeftHeaderMaxWidth", 296.0);
-    resources.add("TimePickerLeftHeaderMaxWidth", 296.0);
-    resources.add("ToggleSwitchLeftHeaderMaxWidth", 296.0);
+    resources.thicknesses(&[
+        ("TimePickerLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0)),
+        ("DatePickerLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0)),
+        (
+            "CalendarDatePickerLeftHeaderMargin",
+            Thickness::new(0.0, 5.0, 32.0, 0.0),
+        ),
+        ("SliderLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0)),
+        ("ComboBoxLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0)),
+        ("ToggleSwitchLeftHeaderMargin", Thickness::new(0.0, 6.0, 32.0, 0.0)),
+        ("ToggleSwitchHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+        ("HyperlinkButtonPadding", Thickness::new(0.0, 6.0, 0.0, 7.0)),
+    ]);
+    resources.doubles(&[
+        ("CalendarDatePickerLeftHeaderMaxWidth", 296.0),
+        ("ComboBoxLeftHeaderMaxWidth", 296.0),
+        ("DatePickerLeftHeaderMaxWidth", 296.0),
+        ("SliderLeftHeaderMaxWidth", 296.0),
+        ("TimePickerLeftHeaderMaxWidth", 296.0),
+        ("ToggleSwitchLeftHeaderMaxWidth", 296.0),
+    ]);
     resources.add("RichEditBoxLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0));
     resources.add("RichEditBoxLeftHeaderMaxWidth", 296.0);
     resources.add("PasswordBoxLeftHeaderMargin", Thickness::new(0.0, 5.0, 32.0, 0.0));
@@ -78,216 +80,232 @@ fn default_theme(resources: &Resources) -> Result {
             "Segoe Fluent Icons,Segoe MDL2 Assets",
         ))?))
     });
-    resources.add("AppBarExpandButtonThemeHeight", 24.0);
-    resources.add("AppBarExpandButtonThemeWidth", 48.0);
-    resources.add("AppBarThemeMinimalHeight", 24.0);
-    resources.add("AppBarExpandButtonCircleDiameter", 3.0);
-    resources.add("AutoSuggestListMaxHeight", 374.0);
-    resources.add("AutoSuggestListBorderOpacity", 0.0);
-    resources.add("ControlContentThemeFontSize", 14.0);
-    resources.add("ContentControlFontSize", 14.0);
-    resources.add("FlyoutThemeMaxHeight", 758.0);
-    resources.add("FlyoutThemeMaxWidth", 456.0);
-    resources.add("FlyoutThemeMinHeight", 40.0);
-    resources.add("FlyoutThemeMinWidth", 96.0);
-    resources.add("FlyoutThemeTouchMinWidth", 240.0);
-    resources.add("GridViewItemSelectedBorderThemeThickness", 4.0);
-    resources.add("GridViewItemReorderHintThemeOffset", 16.0);
-    resources.add("SemanticZoomButtonFontSize", 4.0);
-    resources.add("TextControlBackgroundThemeOpacity", 0.8);
-    resources.add("TextControlBorderThemeOpacity", 0.8);
-    resources.add("TextControlBorderThemeBrushOpacity", 1.0);
-    resources.add("TextControlPointerOverBackgroundThemeOpacity", 0.87);
-    resources.add("TextControlPointerOverBorderThemeOpacity", 0.87);
-    resources.add("TextControlPointerOverBorderThemeBrushOpacity", 1.0);
-    resources.add("TextControlBackgroundRestOpacity", 0.4);
-    resources.add("TextControlBackgroundHoverOpacity", 0.6);
-    resources.add("TextControlBackgroundFocusedOpacity", 1.0);
-    resources.add("TextControlThemeMinHeight", 32.0);
-    resources.add("TextControlThemeMinWidth", 64.0);
-    resources.add("TextStyleLargeFontSize", 18.14);
-    resources.add("TextStyleExtraLargeFontSize", 25.5);
-    resources.add("GridViewItemMinWidth", 44.0);
-    resources.add("GridViewItemMinHeight", 44.0);
-    resources.add("AppBarBottomBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarBottomThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarTopBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarTopThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "AppBarExpandButtonCircleInnerPadding",
-        Thickness::new(3.0, 0.0, 3.0, 0.0),
-    );
-    resources.add("AutoSuggestListBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("AutoSuggestListMargin", Thickness::new(0.0, 2.0, 0.0, 2.0));
-    resources.add("AutoSuggestListPadding", Thickness::new(-1.0, 0.0, -1.0, 0.0));
-    resources.add("AutoSuggestListViewItemMargin", Thickness::new(12.0, 11.0, 0.0, 13.0));
-    resources.add("DateTimeFlyoutBorderThickness", Thickness::uniform(1.0));
-    resources.add("DateTimeFlyoutButtonBorderThickness", Thickness::uniform(0.0));
-    resources.add(
-        "DateTimeFlyoutContentPanelPortraitThemeMargin",
-        Thickness::new(0.0, 37.0, 0.0, 0.0),
-    );
-    resources.add(
-        "DateTimeFlyoutContentPanelLandscapeThemeMargin",
-        Thickness::new(0.0, 19.0, 0.0, 0.0),
-    );
-    resources.add("DateTimeFlyoutTitleThemeMargin", Thickness::new(19.0, 0.0, 19.0, 17.5));
-    resources.add("FlyoutContentThemeMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("FlyoutContentThemePadding", Thickness::new(12.0, 11.0, 12.0, 12.0));
-    resources.add(
-        "GridViewItemCompactSelectedBorderThemeThickness",
-        Thickness::uniform(4.0),
-    );
-    resources.add("GridViewItemMultiselectBorderThickness", Thickness::uniform(2.5));
-    resources.add("TextControlMarginThemeThickness", Thickness::new(0.0, 9.5, 0.0, 9.5));
-    resources.add("HelperButtonThemePadding", Thickness::new(0.0, 0.0, -2.0, 0.0));
-    resources.add(
-        "TextControlPlaceholderThemePadding",
-        Thickness::new(12.0, 5.0, 10.0, 5.0),
-    );
+    resources.doubles(&[
+        ("AppBarExpandButtonThemeHeight", 24.0),
+        ("AppBarExpandButtonThemeWidth", 48.0),
+        ("AppBarThemeMinimalHeight", 24.0),
+        ("AppBarExpandButtonCircleDiameter", 3.0),
+        ("AutoSuggestListMaxHeight", 374.0),
+        ("AutoSuggestListBorderOpacity", 0.0),
+        ("ControlContentThemeFontSize", 14.0),
+        ("ContentControlFontSize", 14.0),
+        ("FlyoutThemeMaxHeight", 758.0),
+        ("FlyoutThemeMaxWidth", 456.0),
+        ("FlyoutThemeMinHeight", 40.0),
+        ("FlyoutThemeMinWidth", 96.0),
+        ("FlyoutThemeTouchMinWidth", 240.0),
+        ("GridViewItemSelectedBorderThemeThickness", 4.0),
+        ("GridViewItemReorderHintThemeOffset", 16.0),
+        ("SemanticZoomButtonFontSize", 4.0),
+        ("TextControlBackgroundThemeOpacity", 0.8),
+        ("TextControlBorderThemeOpacity", 0.8),
+        ("TextControlBorderThemeBrushOpacity", 1.0),
+        ("TextControlPointerOverBackgroundThemeOpacity", 0.87),
+        ("TextControlPointerOverBorderThemeOpacity", 0.87),
+        ("TextControlPointerOverBorderThemeBrushOpacity", 1.0),
+        ("TextControlBackgroundRestOpacity", 0.4),
+        ("TextControlBackgroundHoverOpacity", 0.6),
+        ("TextControlBackgroundFocusedOpacity", 1.0),
+        ("TextControlThemeMinHeight", 32.0),
+        ("TextControlThemeMinWidth", 64.0),
+        ("TextStyleLargeFontSize", 18.14),
+        ("TextStyleExtraLargeFontSize", 25.5),
+        ("GridViewItemMinWidth", 44.0),
+        ("GridViewItemMinHeight", 44.0),
+    ]);
+    resources.thicknesses(&[
+        ("AppBarBottomBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarBottomThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarTopBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarTopThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        (
+            "AppBarExpandButtonCircleInnerPadding",
+            Thickness::new(3.0, 0.0, 3.0, 0.0),
+        ),
+        ("AutoSuggestListBorderThemeThickness", Thickness::uniform(1.0)),
+        ("AutoSuggestListMargin", Thickness::new(0.0, 2.0, 0.0, 2.0)),
+        ("AutoSuggestListPadding", Thickness::new(-1.0, 0.0, -1.0, 0.0)),
+        ("AutoSuggestListViewItemMargin", Thickness::new(12.0, 11.0, 0.0, 13.0)),
+        ("DateTimeFlyoutBorderThickness", Thickness::uniform(1.0)),
+        ("DateTimeFlyoutButtonBorderThickness", Thickness::uniform(0.0)),
+        (
+            "DateTimeFlyoutContentPanelPortraitThemeMargin",
+            Thickness::new(0.0, 37.0, 0.0, 0.0),
+        ),
+        (
+            "DateTimeFlyoutContentPanelLandscapeThemeMargin",
+            Thickness::new(0.0, 19.0, 0.0, 0.0),
+        ),
+        ("DateTimeFlyoutTitleThemeMargin", Thickness::new(19.0, 0.0, 19.0, 17.5)),
+        ("FlyoutContentThemeMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("FlyoutContentThemePadding", Thickness::new(12.0, 11.0, 12.0, 12.0)),
+        (
+            "GridViewItemCompactSelectedBorderThemeThickness",
+            Thickness::uniform(4.0),
+        ),
+        ("GridViewItemMultiselectBorderThickness", Thickness::uniform(2.5)),
+        ("TextControlMarginThemeThickness", Thickness::new(0.0, 9.5, 0.0, 9.5)),
+        ("HelperButtonThemePadding", Thickness::new(0.0, 0.0, -2.0, 0.0)),
+        (
+            "TextControlPlaceholderThemePadding",
+            Thickness::new(12.0, 5.0, 10.0, 5.0),
+        ),
+    ]);
     resources.deferred("AppBarExpandButtonThemeWidthGridLength", |_| {
         Ok(value(literal(GridLength::parse("48"))?))
     });
     resources.add("HyperlinkFocusRectCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0));
-    resources.add("SystemAltHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemAltLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemAltMediumColor", Color::from_uint32(0x99000000));
-    resources.add("SystemAltMediumHighColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemAltMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemBaseHighColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemBaseLowColor", Color::from_uint32(0x33FFFFFF));
-    resources.add("SystemBaseMediumColor", Color::from_uint32(0x99FFFFFF));
-    resources.add("SystemBaseMediumHighColor", Color::from_uint32(0xCCFFFFFF));
-    resources.add("SystemBaseMediumLowColor", Color::from_uint32(0x66FFFFFF));
-    resources.add("SystemChromeAltLowColor", Color::from_uint32(0xFFF2F2F2));
-    resources.add("SystemChromeBlackHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemChromeBlackLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemChromeBlackMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemChromeBlackMediumColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemChromeDisabledHighColor", Color::from_uint32(0xFF333333));
-    resources.add("SystemChromeDisabledLowColor", Color::from_uint32(0xFF858585));
-    resources.add("SystemChromeHighColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemChromeLowColor", Color::from_uint32(0xFF171717));
-    resources.add("SystemChromeMediumColor", Color::from_uint32(0xFF1F1F1F));
-    resources.add("SystemChromeMediumLowColor", Color::from_uint32(0xFF2B2B2B));
-    resources.add("SystemChromeWhiteColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemChromeGrayColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemListLowColor", Color::from_uint32(0x19FFFFFF));
-    resources.add("SystemListMediumColor", Color::from_uint32(0x33FFFFFF));
-    resources.add("SystemErrorTextColor", Color::from_uint32(0xFFFFF000));
+    resources.colors(&[
+        ("SystemAltHighColor", 0xFF000000),
+        ("SystemAltLowColor", 0x33000000),
+        ("SystemAltMediumColor", 0x99000000),
+        ("SystemAltMediumHighColor", 0xCC000000),
+        ("SystemAltMediumLowColor", 0x66000000),
+        ("SystemBaseHighColor", 0xFFFFFFFF),
+        ("SystemBaseLowColor", 0x33FFFFFF),
+        ("SystemBaseMediumColor", 0x99FFFFFF),
+        ("SystemBaseMediumHighColor", 0xCCFFFFFF),
+        ("SystemBaseMediumLowColor", 0x66FFFFFF),
+        ("SystemChromeAltLowColor", 0xFFF2F2F2),
+        ("SystemChromeBlackHighColor", 0xFF000000),
+        ("SystemChromeBlackLowColor", 0x33000000),
+        ("SystemChromeBlackMediumLowColor", 0x66000000),
+        ("SystemChromeBlackMediumColor", 0xCC000000),
+        ("SystemChromeDisabledHighColor", 0xFF333333),
+        ("SystemChromeDisabledLowColor", 0xFF858585),
+        ("SystemChromeHighColor", 0xFF767676),
+        ("SystemChromeLowColor", 0xFF171717),
+        ("SystemChromeMediumColor", 0xFF1F1F1F),
+        ("SystemChromeMediumLowColor", 0xFF2B2B2B),
+        ("SystemChromeWhiteColor", 0xFFFFFFFF),
+        ("SystemChromeGrayColor", 0xFF767676),
+        ("SystemListLowColor", 0x19FFFFFF),
+        ("SystemListMediumColor", 0x33FFFFFF),
+        ("SystemErrorTextColor", 0xFFFFF000),
+    ]);
     resources.dynamic_color_brush("SystemControlBackgroundAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlBackgroundAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush("SystemControlBackgroundAltMediumHighBrush", "SystemAltMediumHighColor");
-    resources.static_color_brush("SystemControlBackgroundAltMediumBrush", "SystemAltMediumColor");
-    resources.static_color_brush("SystemControlBackgroundAltMediumLowBrush", "SystemAltMediumLowColor");
-    resources.static_color_brush("SystemControlBackgroundBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlBackgroundBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlBackgroundBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlBackgroundBaseMediumHighBrush",
-        "SystemBaseMediumHighColor",
-    );
-    resources.static_color_brush("SystemControlBackgroundBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackHighBrush",
-        "SystemChromeBlackHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackMediumBrush",
-        "SystemChromeBlackMediumColor",
-    );
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackLowBrush",
-        "SystemChromeBlackLowColor",
-    );
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlBackgroundChromeMediumBrush", "SystemChromeMediumColor");
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeMediumLowBrush",
-        "SystemChromeMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlBackgroundChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.static_color_brush("SystemControlBackgroundListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlBackgroundListMediumBrush", "SystemListMediumColor");
+    resources.static_color_brushes(&[
+        ("SystemControlBackgroundAltHighBrush", "SystemAltHighColor"),
+        ("SystemControlBackgroundAltMediumHighBrush", "SystemAltMediumHighColor"),
+        ("SystemControlBackgroundAltMediumBrush", "SystemAltMediumColor"),
+        ("SystemControlBackgroundAltMediumLowBrush", "SystemAltMediumLowColor"),
+        ("SystemControlBackgroundBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlBackgroundBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlBackgroundBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlBackgroundBaseMediumHighBrush",
+            "SystemBaseMediumHighColor",
+        ),
+        ("SystemControlBackgroundBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        (
+            "SystemControlBackgroundChromeBlackHighBrush",
+            "SystemChromeBlackHighColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumBrush",
+            "SystemChromeBlackMediumColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackLowBrush",
+            "SystemChromeBlackLowColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+        ("SystemControlBackgroundChromeMediumBrush", "SystemChromeMediumColor"),
+        (
+            "SystemControlBackgroundChromeMediumLowBrush",
+            "SystemChromeMediumLowColor",
+        ),
+        ("SystemControlBackgroundChromeWhiteBrush", "SystemChromeWhiteColor"),
+        ("SystemControlBackgroundListLowBrush", "SystemListLowColor"),
+        ("SystemControlBackgroundListMediumBrush", "SystemListMediumColor"),
+    ]);
     resources.dynamic_color_brush("SystemControlDisabledAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlDisabledBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlDisabledBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlDisabledBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush(
-        "SystemControlDisabledChromeDisabledHighBrush",
-        "SystemChromeDisabledHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlDisabledChromeDisabledLowBrush",
-        "SystemChromeDisabledLowColor",
-    );
-    resources.static_color_brush("SystemControlDisabledChromeHighBrush", "SystemChromeHighColor");
-    resources.static_color_brush(
-        "SystemControlDisabledChromeMediumLowBrush",
-        "SystemChromeMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlDisabledListMediumBrush", "SystemListMediumColor");
-    resources.deferred("SystemControlDisabledTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("SystemControlRevealFocusVisualBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("SystemControlForegroundAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlForegroundAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush("SystemControlForegroundAltMediumHighBrush", "SystemAltMediumHighColor");
-    resources.static_color_brush("SystemControlForegroundBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlForegroundBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlForegroundBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlForegroundBaseMediumHighBrush",
-        "SystemBaseMediumHighColor",
-    );
-    resources.static_color_brush("SystemControlForegroundBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush(
-        "SystemControlForegroundChromeBlackHighBrush",
-        "SystemChromeBlackHighColor",
-    );
-    resources.static_color_brush("SystemControlForegroundChromeHighBrush", "SystemChromeHighColor");
-    resources.static_color_brush("SystemControlForegroundChromeMediumBrush", "SystemChromeMediumColor");
-    resources.static_color_brush("SystemControlForegroundChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.static_color_brush(
-        "SystemControlForegroundChromeDisabledLowBrush",
-        "SystemChromeDisabledLowColor",
-    );
-    resources.static_color_brush("SystemControlForegroundChromeGrayBrush", "SystemChromeGrayColor");
-    resources.static_color_brush("SystemControlForegroundListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlForegroundListMediumBrush", "SystemListMediumColor");
-    resources.deferred("SystemControlForegroundTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.static_color_brush(
-        "SystemControlForegroundChromeBlackMediumBrush",
-        "SystemChromeBlackMediumColor",
-    );
-    resources.static_color_brush(
-        "SystemControlForegroundChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.dynamic_color_brush("SystemControlHighlightAccentBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("SystemControlHighlightAltAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlHighlightAltAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush("SystemControlHighlightAltBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlHighlightAltBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlHighlightAltBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlHighlightAltBaseMediumHighBrush",
-        "SystemBaseMediumHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlHighlightAltAltMediumHighBrush",
-        "SystemAltMediumHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlHighlightAltBaseMediumLowBrush",
-        "SystemBaseMediumLowColor",
-    );
+    resources.static_color_brushes(&[
+        ("SystemControlDisabledBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlDisabledBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlDisabledBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        (
+            "SystemControlDisabledChromeDisabledHighBrush",
+            "SystemChromeDisabledHighColor",
+        ),
+        (
+            "SystemControlDisabledChromeDisabledLowBrush",
+            "SystemChromeDisabledLowColor",
+        ),
+        ("SystemControlDisabledChromeHighBrush", "SystemChromeHighColor"),
+        (
+            "SystemControlDisabledChromeMediumLowBrush",
+            "SystemChromeMediumLowColor",
+        ),
+        ("SystemControlDisabledListMediumBrush", "SystemListMediumColor"),
+    ]);
+    resources.color_brush("SystemControlDisabledTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("SystemControlRevealFocusVisualBrush", "SystemAccentColor"),
+        ("SystemControlForegroundAccentBrush", "SystemAccentColor"),
+    ]);
+    resources.static_color_brushes(&[
+        ("SystemControlForegroundAltHighBrush", "SystemAltHighColor"),
+        ("SystemControlForegroundAltMediumHighBrush", "SystemAltMediumHighColor"),
+        ("SystemControlForegroundBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlForegroundBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlForegroundBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlForegroundBaseMediumHighBrush",
+            "SystemBaseMediumHighColor",
+        ),
+        ("SystemControlForegroundBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        (
+            "SystemControlForegroundChromeBlackHighBrush",
+            "SystemChromeBlackHighColor",
+        ),
+        ("SystemControlForegroundChromeHighBrush", "SystemChromeHighColor"),
+        ("SystemControlForegroundChromeMediumBrush", "SystemChromeMediumColor"),
+        ("SystemControlForegroundChromeWhiteBrush", "SystemChromeWhiteColor"),
+        (
+            "SystemControlForegroundChromeDisabledLowBrush",
+            "SystemChromeDisabledLowColor",
+        ),
+        ("SystemControlForegroundChromeGrayBrush", "SystemChromeGrayColor"),
+        ("SystemControlForegroundListLowBrush", "SystemListLowColor"),
+        ("SystemControlForegroundListMediumBrush", "SystemListMediumColor"),
+    ]);
+    resources.color_brush("SystemControlForegroundTransparentBrush", 0x00FFFFFF);
+    resources.static_color_brushes(&[
+        (
+            "SystemControlForegroundChromeBlackMediumBrush",
+            "SystemChromeBlackMediumColor",
+        ),
+        (
+            "SystemControlForegroundChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("SystemControlHighlightAccentBrush", "SystemAccentColor"),
+        ("SystemControlHighlightAltAccentBrush", "SystemAccentColor"),
+    ]);
+    resources.static_color_brushes(&[
+        ("SystemControlHighlightAltAltHighBrush", "SystemAltHighColor"),
+        ("SystemControlHighlightAltBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlHighlightAltBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlHighlightAltBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlHighlightAltBaseMediumHighBrush",
+            "SystemBaseMediumHighColor",
+        ),
+        (
+            "SystemControlHighlightAltAltMediumHighBrush",
+            "SystemAltMediumHighColor",
+        ),
+        (
+            "SystemControlHighlightAltBaseMediumLowBrush",
+            "SystemBaseMediumLowColor",
+        ),
+    ]);
     resources.deferred("SystemControlHighlightAltListAccentHighBrush", |scope| {
         Ok(value(
             scope
@@ -316,16 +334,16 @@ fn default_theme(resources: &Resources) -> Result {
         ))
     });
     resources.static_color_brush("SystemControlHighlightAltChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.deferred("SystemControlHighlightAltTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.static_color_brush("SystemControlHighlightBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlHighlightBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlHighlightBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush("SystemControlHighlightBaseMediumHighBrush", "SystemBaseMediumHighColor");
-    resources.static_color_brush("SystemControlHighlightBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush("SystemControlHighlightChromeAltLowBrush", "SystemChromeAltLowColor");
-    resources.static_color_brush("SystemControlHighlightChromeHighBrush", "SystemChromeHighColor");
+    resources.color_brush("SystemControlHighlightAltTransparentBrush", 0x00FFFFFF);
+    resources.static_color_brushes(&[
+        ("SystemControlHighlightBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlHighlightBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlHighlightBaseMediumBrush", "SystemBaseMediumColor"),
+        ("SystemControlHighlightBaseMediumHighBrush", "SystemBaseMediumHighColor"),
+        ("SystemControlHighlightBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        ("SystemControlHighlightChromeAltLowBrush", "SystemChromeAltLowColor"),
+        ("SystemControlHighlightChromeHighBrush", "SystemChromeHighColor"),
+    ]);
     resources.deferred("SystemControlHighlightListAccentHighBrush", |scope| {
         Ok(value(
             scope
@@ -353,294 +371,291 @@ fn default_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.static_color_brush("SystemControlHighlightListMediumBrush", "SystemListMediumColor");
-    resources.static_color_brush("SystemControlHighlightListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlHighlightChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.deferred("SystemControlHighlightTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.static_color_brushes(&[
+        ("SystemControlHighlightListMediumBrush", "SystemListMediumColor"),
+        ("SystemControlHighlightListLowBrush", "SystemListLowColor"),
+        ("SystemControlHighlightChromeWhiteBrush", "SystemChromeWhiteColor"),
+    ]);
+    resources.color_brush("SystemControlHighlightTransparentBrush", 0x00FFFFFF);
     resources.dynamic_color_brush("SystemControlHyperlinkTextBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlHyperlinkBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlHyperlinkBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush("SystemControlHyperlinkBaseMediumHighBrush", "SystemBaseMediumHighColor");
-    resources.static_color_brush("SystemControlPageBackgroundAltMediumBrush", "SystemAltMediumColor");
-    resources.static_color_brush("SystemControlPageBackgroundAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush(
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-        "SystemAltMediumColor",
-    );
-    resources.static_color_brush("SystemControlPageBackgroundBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlPageBackgroundBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush("SystemControlPageBackgroundListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlPageBackgroundChromeLowBrush", "SystemChromeLowColor");
-    resources.static_color_brush(
-        "SystemControlPageBackgroundChromeMediumLowBrush",
-        "SystemChromeMediumLowColor",
-    );
-    resources.deferred("SystemControlPageBackgroundTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.static_color_brush("SystemControlPageTextBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlPageTextBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlPageTextChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlErrorTextForegroundBrush", "SystemErrorTextColor");
-    resources.alias(
-        "SystemControlDescriptionTextForegroundBrush",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias("SliderContainerBackground", "SystemControlTransparentBrush");
-    resources.alias("ThumbBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("ThumbBackgroundPointerOver", "SystemControlHighlightBaseMediumLowBrush");
-    resources.alias("ThumbBackgroundPressed", "SystemControlHighlightBaseMediumBrush");
-    resources.alias("ThumbBorderBrush", "SystemControlHighlightTransparentBrush");
-    resources.alias("ThumbBorderBrushPointerOver", "SystemControlHighlightTransparentBrush");
-    resources.alias("ThumbBorderBrushPressed", "SystemControlHighlightTransparentBrush");
-    resources.add("SmallScrollThumbScale", 0.125);
-    resources.add("SmallScrollThumbOffset", -2.0);
-    resources.alias("AppBarEllipsisButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("AppBarEllipsisButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "AppBarEllipsisButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonForegroundPressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("AppBarEllipsisButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushPressed",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("AppBarBackground", "SystemControlBackgroundChromeMediumBrush");
-    resources.alias("AppBarForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("AppBarHighContrastBorder", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "LoopingSelectorButtonBackground",
-        "SystemControlBackgroundChromeMediumBrush",
-    );
-    resources.alias("TextControlHeaderForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TextControlHeaderForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("TextControlButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "TextControlHighlighterForeground",
-        "SystemControlForegroundAltHighBrush",
-    );
+    resources.static_color_brushes(&[
+        ("SystemControlHyperlinkBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlHyperlinkBaseMediumBrush", "SystemBaseMediumColor"),
+        ("SystemControlHyperlinkBaseMediumHighBrush", "SystemBaseMediumHighColor"),
+        ("SystemControlPageBackgroundAltMediumBrush", "SystemAltMediumColor"),
+        ("SystemControlPageBackgroundAltHighBrush", "SystemAltHighColor"),
+        (
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+            "SystemAltMediumColor",
+        ),
+        ("SystemControlPageBackgroundBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlPageBackgroundBaseMediumBrush", "SystemBaseMediumColor"),
+        ("SystemControlPageBackgroundListLowBrush", "SystemListLowColor"),
+        ("SystemControlPageBackgroundChromeLowBrush", "SystemChromeLowColor"),
+        (
+            "SystemControlPageBackgroundChromeMediumLowBrush",
+            "SystemChromeMediumLowColor",
+        ),
+    ]);
+    resources.color_brush("SystemControlPageBackgroundTransparentBrush", 0x00FFFFFF);
+    resources.static_color_brushes(&[
+        ("SystemControlPageTextBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlPageTextBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlPageTextChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+        ("SystemControlErrorTextForegroundBrush", "SystemErrorTextColor"),
+    ]);
+    resources.aliases(&[
+        (
+            "SystemControlDescriptionTextForegroundBrush",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        ("SliderContainerBackground", "SystemControlTransparentBrush"),
+        ("ThumbBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("ThumbBackgroundPointerOver", "SystemControlHighlightBaseMediumLowBrush"),
+        ("ThumbBackgroundPressed", "SystemControlHighlightBaseMediumBrush"),
+        ("ThumbBorderBrush", "SystemControlHighlightTransparentBrush"),
+        ("ThumbBorderBrushPointerOver", "SystemControlHighlightTransparentBrush"),
+        ("ThumbBorderBrushPressed", "SystemControlHighlightTransparentBrush"),
+    ]);
+    resources.doubles(&[("SmallScrollThumbScale", 0.125), ("SmallScrollThumbOffset", -2.0)]);
+    resources.aliases(&[
+        ("AppBarEllipsisButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "AppBarEllipsisButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("AppBarEllipsisButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "AppBarEllipsisButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarEllipsisButtonForegroundPressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "AppBarEllipsisButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("AppBarEllipsisButtonBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "AppBarEllipsisButtonBorderBrushPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBorderBrushPressed",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBorderBrushDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("AppBarBackground", "SystemControlBackgroundChromeMediumBrush"),
+        ("AppBarForeground", "SystemControlForegroundBaseHighBrush"),
+        ("AppBarHighContrastBorder", "SystemControlForegroundTransparentBrush"),
+        (
+            "LoopingSelectorButtonBackground",
+            "SystemControlBackgroundChromeMediumBrush",
+        ),
+        ("TextControlHeaderForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TextControlHeaderForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("TextControlButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "TextControlHighlighterForeground",
+            "SystemControlForegroundAltHighBrush",
+        ),
+    ]);
     resources.color_brush("TextControlHighlighterBackground", 0xFFFFFF00);
-    resources.alias("ToggleMenuFlyoutItemBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("ToggleMenuFlyoutItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AppBarLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "FlyoutLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "PopupLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias("JumpListDefaultEnabledBackground", "SystemControlBackgroundAccentBrush");
-    resources.alias(
-        "JumpListDefaultEnabledForeground",
-        "SystemControlForegroundChromeWhiteBrush",
-    );
-    resources.alias(
-        "JumpListDefaultDisabledBackground",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "JumpListDefaultDisabledForeground",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.color_brush("AppBarBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarBorderThemeBrush", 0xFF000000);
-    resources.deferred("AppBarItemBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("AppBarItemDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("AppBarItemForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarItemPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("AppBarItemPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarItemPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarSeparatorForegroundThemeBrush", 0xFF7B7B7B);
-    resources.color_brush("ApplicationForegroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("ApplicationHeaderForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ApplicationPointerOverForegroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("ApplicationPressedForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ApplicationSecondaryForegroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("AutoSuggestBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.deferred("BackButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("BackButtonDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("BackButtonForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("BackButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("BackButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("BackButtonPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("FlyoutBackgroundThemeBrush", 0xFF000000);
-    resources.deferred("FocusVisualBlackStrokeThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.deferred("FocusVisualWhiteStrokeThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.deferred("HyperlinkButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("HyperlinkButtonBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("HyperlinkDisabledThemeBrush", 0x66FFFFFF);
-    resources.color_brush("HyperlinkForegroundThemeBrush", 0xFF9C72FF);
-    resources.color_brush("HyperlinkPointerOverForegroundThemeBrush", 0xCC9C72FF);
-    resources.color_brush("HyperlinkPressedForegroundThemeBrush", 0x999C72FF);
-    resources.color_brush("ListViewGroupHeaderForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewGroupHeaderPointerOverForegroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("ListViewGroupHeaderPressedForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("LoopingSelectorForegroundThemeBrush", 0x73FFFFFF);
+    resources.aliases(&[
+        ("ToggleMenuFlyoutItemBackground", "SystemControlTransparentBrush"),
+        (
+            "ToggleMenuFlyoutItemBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("ToggleMenuFlyoutItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ToggleMenuFlyoutItemForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "AppBarLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "FlyoutLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "PopupLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        ("JumpListDefaultEnabledBackground", "SystemControlBackgroundAccentBrush"),
+        (
+            "JumpListDefaultEnabledForeground",
+            "SystemControlForegroundChromeWhiteBrush",
+        ),
+        (
+            "JumpListDefaultDisabledBackground",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "JumpListDefaultDisabledForeground",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("AppBarBackgroundThemeBrush", 0xFF000000),
+        ("AppBarBorderThemeBrush", 0xFF000000),
+        ("AppBarItemBackgroundThemeBrush", 0x00FFFFFF),
+        ("AppBarItemDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("AppBarItemForegroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarItemPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("AppBarItemPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarItemPressedForegroundThemeBrush", 0xFF000000),
+        ("AppBarSeparatorForegroundThemeBrush", 0xFF7B7B7B),
+        ("ApplicationForegroundThemeBrush", 0xDEFFFFFF),
+        ("ApplicationHeaderForegroundThemeBrush", 0xFFFFFFFF),
+        ("ApplicationPointerOverForegroundThemeBrush", 0xCCFFFFFF),
+        ("ApplicationPressedForegroundThemeBrush", 0x66FFFFFF),
+        ("ApplicationSecondaryForegroundThemeBrush", 0x99FFFFFF),
+        ("AutoSuggestBackgroundThemeBrush", 0xFFFFFFFF),
+        ("BackButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("BackButtonDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("BackButtonForegroundThemeBrush", 0xFFFFFFFF),
+        ("BackButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("BackButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("BackButtonPressedForegroundThemeBrush", 0xFF000000),
+        ("FlyoutBackgroundThemeBrush", 0xFF000000),
+        ("FocusVisualBlackStrokeThemeBrush", 0xFF000000),
+        ("FocusVisualWhiteStrokeThemeBrush", 0xFFFFFFFF),
+        ("HyperlinkButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("HyperlinkButtonBorderThemeBrush", 0x00FFFFFF),
+        ("HyperlinkDisabledThemeBrush", 0x66FFFFFF),
+        ("HyperlinkForegroundThemeBrush", 0xFF9C72FF),
+        ("HyperlinkPointerOverForegroundThemeBrush", 0xCC9C72FF),
+        ("HyperlinkPressedForegroundThemeBrush", 0x999C72FF),
+        ("ListViewGroupHeaderForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListViewGroupHeaderPointerOverForegroundThemeBrush", 0xCCFFFFFF),
+        ("ListViewGroupHeaderPressedForegroundThemeBrush", 0x66FFFFFF),
+        ("LoopingSelectorForegroundThemeBrush", 0x73FFFFFF),
+    ]);
     resources.dynamic_color_brush(
         "LoopingSelectorSelectionBackgroundThemeBrush",
         "SystemColorHighlightColor",
     );
-    resources.color_brush("LoopingSelectorSelectionForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaButtonForegroundThemeBrush", 0xFFFFFFFF);
-    resources.deferred("MediaButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("MediaButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("MediaButtonPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MediaButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaButtonPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaControlPanelVideoThemeBrush", 0xFF000000);
-    resources.color_brush("MediaControlPanelAudioThemeBrush", 0xFF000000);
-    resources.color_brush("MediaDownloadProgressIndicatorThemeBrush", 0x38FFFFFF);
-    resources.color_brush("MediaErrorBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("MediaTextThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SemanticZoomButtonBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("SemanticZoomButtonBorderThemeBrush", 0x59D5D5D5);
-    resources.color_brush("SemanticZoomButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("SemanticZoomButtonPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("SemanticZoomButtonPointerOverBorderThemeBrush", 0xFFDADADA);
-    resources.color_brush("SemanticZoomButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("SemanticZoomButtonPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("SemanticZoomButtonPressedBorderThemeBrush", 0x99000000);
-    resources.color_brush("SemanticZoomButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TextSelectionHighlightColorThemeBrush", 0xFF4617B4);
-    resources.color_brush("ThumbBackgroundThemeBrush", 0xFFCDCDCD);
-    resources.color_brush("ThumbBorderThemeBrush", 0x3B555555);
-    resources.color_brush("ThumbPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("ThumbPointerOverBorderThemeBrush", 0x6BB7B7B7);
-    resources.color_brush("ThumbPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ThumbPressedBorderThemeBrush", 0xED555555);
-    resources.alias("WindowCaptionBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("WindowCaptionBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("WindowCaptionForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "WindowCaptionForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.color_brushes(&[
+        ("LoopingSelectorSelectionForegroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonForegroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("MediaButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("MediaButtonPressedForegroundThemeBrush", 0xFF000000),
+        ("MediaButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("MediaControlPanelVideoThemeBrush", 0xFF000000),
+        ("MediaControlPanelAudioThemeBrush", 0xFF000000),
+        ("MediaDownloadProgressIndicatorThemeBrush", 0x38FFFFFF),
+        ("MediaErrorBackgroundThemeBrush", 0xFF000000),
+        ("MediaTextThemeBrush", 0xFFFFFFFF),
+        ("SemanticZoomButtonBackgroundThemeBrush", 0x59D5D5D5),
+        ("SemanticZoomButtonBorderThemeBrush", 0x59D5D5D5),
+        ("SemanticZoomButtonForegroundThemeBrush", 0x99000000),
+        ("SemanticZoomButtonPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("SemanticZoomButtonPointerOverBorderThemeBrush", 0xFFDADADA),
+        ("SemanticZoomButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("SemanticZoomButtonPressedBackgroundThemeBrush", 0x99000000),
+        ("SemanticZoomButtonPressedBorderThemeBrush", 0x99000000),
+        ("SemanticZoomButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("TextSelectionHighlightColorThemeBrush", 0xFF4617B4),
+        ("ThumbBackgroundThemeBrush", 0xFFCDCDCD),
+        ("ThumbBorderThemeBrush", 0x3B555555),
+        ("ThumbPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("ThumbPointerOverBorderThemeBrush", 0x6BB7B7B7),
+        ("ThumbPressedBackgroundThemeBrush", 0x99000000),
+        ("ThumbPressedBorderThemeBrush", 0xED555555),
+    ]);
+    resources.aliases(&[
+        ("WindowCaptionBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("WindowCaptionBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("WindowCaptionForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "WindowCaptionForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     resources.add("WindowCaptionButtonStrokeWidth", 0.5);
-    resources.alias(
-        "WindowCaptionButtonBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "WindowCaptionButtonBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias("WindowCaptionButtonStroke", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "WindowCaptionButtonStrokePointerOver",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "WindowCaptionButtonStrokePressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.deferred("WindowCaptionButtonBackground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("CloseButtonBackgroundPointerOver", 0xFFE81123);
-    resources.deferred("CloseButtonStrokePointerOver", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("CloseButtonBackgroundPressed", 0xFFF1707A);
-    resources.deferred("CloseButtonStrokePressed", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
+    resources.aliases(&[
+        (
+            "WindowCaptionButtonBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "WindowCaptionButtonBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        ("WindowCaptionButtonStroke", "SystemControlForegroundBaseHighBrush"),
+        (
+            "WindowCaptionButtonStrokePointerOver",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "WindowCaptionButtonStrokePressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("WindowCaptionButtonBackground", 0x00FFFFFF),
+        ("CloseButtonBackgroundPointerOver", 0xFFE81123),
+        ("CloseButtonStrokePointerOver", 0xFFFFFFFF),
+        ("CloseButtonBackgroundPressed", 0xFFF1707A),
+        ("CloseButtonStrokePressed", 0xFF000000),
+    ]);
     Ok(())
 }
 
@@ -656,216 +671,230 @@ fn light_theme(resources: &Resources) -> Result {
             "Segoe Fluent Icons,Segoe MDL2 Assets",
         ))?))
     });
-    resources.add("AppBarExpandButtonThemeHeight", 24.0);
-    resources.add("AppBarExpandButtonThemeWidth", 48.0);
-    resources.add("AppBarThemeMinimalHeight", 24.0);
-    resources.add("AppBarExpandButtonCircleDiameter", 3.0);
-    resources.add("AutoSuggestListMaxHeight", 374.0);
-    resources.add("AutoSuggestListBorderOpacity", 0.0);
-    resources.add("ControlContentThemeFontSize", 14.0);
-    resources.add("ContentControlFontSize", 14.0);
-    resources.add("FlyoutThemeMaxHeight", 758.0);
-    resources.add("FlyoutThemeMaxWidth", 456.0);
-    resources.add("FlyoutThemeMinHeight", 40.0);
-    resources.add("FlyoutThemeMinWidth", 96.0);
-    resources.add("FlyoutThemeTouchMinWidth", 240.0);
-    resources.add("GridViewItemSelectedBorderThemeThickness", 4.0);
-    resources.add("GridViewItemReorderHintThemeOffset", 16.0);
-    resources.add("SemanticZoomButtonFontSize", 4.0);
-    resources.add("TextControlBackgroundThemeOpacity", 0.8);
-    resources.add("TextControlBorderThemeOpacity", 0.45);
-    resources.add("TextControlBorderThemeBrushOpacity", 0.5625);
-    resources.add("TextControlPointerOverBackgroundThemeOpacity", 0.87);
-    resources.add("TextControlPointerOverBorderThemeOpacity", 0.73);
-    resources.add("TextControlPointerOverBorderThemeBrushOpacity", 0.839);
-    resources.add("TextControlBackgroundRestOpacity", 0.4);
-    resources.add("TextControlBackgroundHoverOpacity", 0.6);
-    resources.add("TextControlBackgroundFocusedOpacity", 1.0);
-    resources.add("TextControlThemeMinHeight", 32.0);
-    resources.add("TextControlThemeMinWidth", 64.0);
-    resources.add("TextStyleLargeFontSize", 18.14);
-    resources.add("TextStyleExtraLargeFontSize", 25.5);
-    resources.add("GridViewItemMinWidth", 44.0);
-    resources.add("GridViewItemMinHeight", 44.0);
-    resources.add("AppBarBottomBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarBottomThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarTopBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarTopThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "AppBarExpandButtonCircleInnerPadding",
-        Thickness::new(3.0, 0.0, 3.0, 0.0),
-    );
-    resources.add("AutoSuggestListBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("AutoSuggestListMargin", Thickness::new(0.0, 2.0, 0.0, 2.0));
-    resources.add("AutoSuggestListPadding", Thickness::new(-1.0, 0.0, -1.0, 0.0));
-    resources.add("AutoSuggestListViewItemMargin", Thickness::new(12.0, 11.0, 0.0, 13.0));
-    resources.add("DateTimeFlyoutBorderThickness", Thickness::uniform(1.0));
-    resources.add("DateTimeFlyoutButtonBorderThickness", Thickness::uniform(0.0));
-    resources.add(
-        "DateTimeFlyoutContentPanelPortraitThemeMargin",
-        Thickness::new(0.0, 37.0, 0.0, 0.0),
-    );
-    resources.add(
-        "DateTimeFlyoutContentPanelLandscapeThemeMargin",
-        Thickness::new(0.0, 19.0, 0.0, 0.0),
-    );
-    resources.add("DateTimeFlyoutTitleThemeMargin", Thickness::new(19.0, 0.0, 19.0, 17.5));
-    resources.add("FlyoutContentThemeMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("FlyoutContentThemePadding", Thickness::new(12.0, 11.0, 12.0, 12.0));
-    resources.add(
-        "GridViewItemCompactSelectedBorderThemeThickness",
-        Thickness::uniform(4.0),
-    );
-    resources.add("GridViewItemMultiselectBorderThickness", Thickness::uniform(2.5));
-    resources.add("TextControlMarginThemeThickness", Thickness::new(0.0, 9.5, 0.0, 9.5));
-    resources.add("HelperButtonThemePadding", Thickness::new(0.0, 0.0, -2.0, 0.0));
-    resources.add(
-        "TextControlPlaceholderThemePadding",
-        Thickness::new(12.0, 5.0, 10.0, 5.0),
-    );
+    resources.doubles(&[
+        ("AppBarExpandButtonThemeHeight", 24.0),
+        ("AppBarExpandButtonThemeWidth", 48.0),
+        ("AppBarThemeMinimalHeight", 24.0),
+        ("AppBarExpandButtonCircleDiameter", 3.0),
+        ("AutoSuggestListMaxHeight", 374.0),
+        ("AutoSuggestListBorderOpacity", 0.0),
+        ("ControlContentThemeFontSize", 14.0),
+        ("ContentControlFontSize", 14.0),
+        ("FlyoutThemeMaxHeight", 758.0),
+        ("FlyoutThemeMaxWidth", 456.0),
+        ("FlyoutThemeMinHeight", 40.0),
+        ("FlyoutThemeMinWidth", 96.0),
+        ("FlyoutThemeTouchMinWidth", 240.0),
+        ("GridViewItemSelectedBorderThemeThickness", 4.0),
+        ("GridViewItemReorderHintThemeOffset", 16.0),
+        ("SemanticZoomButtonFontSize", 4.0),
+        ("TextControlBackgroundThemeOpacity", 0.8),
+        ("TextControlBorderThemeOpacity", 0.45),
+        ("TextControlBorderThemeBrushOpacity", 0.5625),
+        ("TextControlPointerOverBackgroundThemeOpacity", 0.87),
+        ("TextControlPointerOverBorderThemeOpacity", 0.73),
+        ("TextControlPointerOverBorderThemeBrushOpacity", 0.839),
+        ("TextControlBackgroundRestOpacity", 0.4),
+        ("TextControlBackgroundHoverOpacity", 0.6),
+        ("TextControlBackgroundFocusedOpacity", 1.0),
+        ("TextControlThemeMinHeight", 32.0),
+        ("TextControlThemeMinWidth", 64.0),
+        ("TextStyleLargeFontSize", 18.14),
+        ("TextStyleExtraLargeFontSize", 25.5),
+        ("GridViewItemMinWidth", 44.0),
+        ("GridViewItemMinHeight", 44.0),
+    ]);
+    resources.thicknesses(&[
+        ("AppBarBottomBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarBottomThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarTopBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarTopThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        (
+            "AppBarExpandButtonCircleInnerPadding",
+            Thickness::new(3.0, 0.0, 3.0, 0.0),
+        ),
+        ("AutoSuggestListBorderThemeThickness", Thickness::uniform(1.0)),
+        ("AutoSuggestListMargin", Thickness::new(0.0, 2.0, 0.0, 2.0)),
+        ("AutoSuggestListPadding", Thickness::new(-1.0, 0.0, -1.0, 0.0)),
+        ("AutoSuggestListViewItemMargin", Thickness::new(12.0, 11.0, 0.0, 13.0)),
+        ("DateTimeFlyoutBorderThickness", Thickness::uniform(1.0)),
+        ("DateTimeFlyoutButtonBorderThickness", Thickness::uniform(0.0)),
+        (
+            "DateTimeFlyoutContentPanelPortraitThemeMargin",
+            Thickness::new(0.0, 37.0, 0.0, 0.0),
+        ),
+        (
+            "DateTimeFlyoutContentPanelLandscapeThemeMargin",
+            Thickness::new(0.0, 19.0, 0.0, 0.0),
+        ),
+        ("DateTimeFlyoutTitleThemeMargin", Thickness::new(19.0, 0.0, 19.0, 17.5)),
+        ("FlyoutContentThemeMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("FlyoutContentThemePadding", Thickness::new(12.0, 11.0, 12.0, 12.0)),
+        (
+            "GridViewItemCompactSelectedBorderThemeThickness",
+            Thickness::uniform(4.0),
+        ),
+        ("GridViewItemMultiselectBorderThickness", Thickness::uniform(2.5)),
+        ("TextControlMarginThemeThickness", Thickness::new(0.0, 9.5, 0.0, 9.5)),
+        ("HelperButtonThemePadding", Thickness::new(0.0, 0.0, -2.0, 0.0)),
+        (
+            "TextControlPlaceholderThemePadding",
+            Thickness::new(12.0, 5.0, 10.0, 5.0),
+        ),
+    ]);
     resources.deferred("AppBarExpandButtonThemeWidthGridLength", |_| {
         Ok(value(literal(GridLength::parse("48"))?))
     });
     resources.add("HyperlinkFocusRectCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0));
-    resources.add("SystemAltHighColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemAltLowColor", Color::from_uint32(0x33FFFFFF));
-    resources.add("SystemAltMediumColor", Color::from_uint32(0x99FFFFFF));
-    resources.add("SystemAltMediumHighColor", Color::from_uint32(0xCCFFFFFF));
-    resources.add("SystemAltMediumLowColor", Color::from_uint32(0x66FFFFFF));
-    resources.add("SystemBaseHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemBaseLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemBaseMediumColor", Color::from_uint32(0x99000000));
-    resources.add("SystemBaseMediumHighColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemBaseMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemChromeAltLowColor", Color::from_uint32(0xFF171717));
-    resources.add("SystemChromeBlackHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemChromeBlackLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemChromeBlackMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemChromeBlackMediumColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemChromeDisabledHighColor", Color::from_uint32(0xFFCCCCCC));
-    resources.add("SystemChromeDisabledLowColor", Color::from_uint32(0xFF7A7A7A));
-    resources.add("SystemChromeHighColor", Color::from_uint32(0xFFCCCCCC));
-    resources.add("SystemChromeLowColor", Color::from_uint32(0xFFF2F2F2));
-    resources.add("SystemChromeMediumColor", Color::from_uint32(0xFFE6E6E6));
-    resources.add("SystemChromeMediumLowColor", Color::from_uint32(0xFFF2F2F2));
-    resources.add("SystemChromeWhiteColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemChromeGrayColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemListLowColor", Color::from_uint32(0x19000000));
-    resources.add("SystemListMediumColor", Color::from_uint32(0x33000000));
-    resources.add("SystemErrorTextColor", Color::from_uint32(0xFFC50500));
+    resources.colors(&[
+        ("SystemAltHighColor", 0xFFFFFFFF),
+        ("SystemAltLowColor", 0x33FFFFFF),
+        ("SystemAltMediumColor", 0x99FFFFFF),
+        ("SystemAltMediumHighColor", 0xCCFFFFFF),
+        ("SystemAltMediumLowColor", 0x66FFFFFF),
+        ("SystemBaseHighColor", 0xFF000000),
+        ("SystemBaseLowColor", 0x33000000),
+        ("SystemBaseMediumColor", 0x99000000),
+        ("SystemBaseMediumHighColor", 0xCC000000),
+        ("SystemBaseMediumLowColor", 0x66000000),
+        ("SystemChromeAltLowColor", 0xFF171717),
+        ("SystemChromeBlackHighColor", 0xFF000000),
+        ("SystemChromeBlackLowColor", 0x33000000),
+        ("SystemChromeBlackMediumLowColor", 0x66000000),
+        ("SystemChromeBlackMediumColor", 0xCC000000),
+        ("SystemChromeDisabledHighColor", 0xFFCCCCCC),
+        ("SystemChromeDisabledLowColor", 0xFF7A7A7A),
+        ("SystemChromeHighColor", 0xFFCCCCCC),
+        ("SystemChromeLowColor", 0xFFF2F2F2),
+        ("SystemChromeMediumColor", 0xFFE6E6E6),
+        ("SystemChromeMediumLowColor", 0xFFF2F2F2),
+        ("SystemChromeWhiteColor", 0xFFFFFFFF),
+        ("SystemChromeGrayColor", 0xFF767676),
+        ("SystemListLowColor", 0x19000000),
+        ("SystemListMediumColor", 0x33000000),
+        ("SystemErrorTextColor", 0xFFC50500),
+    ]);
     resources.dynamic_color_brush("SystemControlBackgroundAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlBackgroundAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush("SystemControlBackgroundAltMediumHighBrush", "SystemAltMediumHighColor");
-    resources.static_color_brush("SystemControlBackgroundAltMediumBrush", "SystemAltMediumColor");
-    resources.static_color_brush("SystemControlBackgroundAltMediumLowBrush", "SystemAltMediumLowColor");
-    resources.static_color_brush("SystemControlBackgroundBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlBackgroundBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlBackgroundBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlBackgroundBaseMediumHighBrush",
-        "SystemBaseMediumHighColor",
-    );
-    resources.static_color_brush("SystemControlBackgroundBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackHighBrush",
-        "SystemChromeBlackHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackMediumBrush",
-        "SystemChromeBlackMediumColor",
-    );
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackLowBrush",
-        "SystemChromeBlackLowColor",
-    );
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlBackgroundChromeMediumBrush", "SystemChromeMediumColor");
-    resources.static_color_brush(
-        "SystemControlBackgroundChromeMediumLowBrush",
-        "SystemChromeMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlBackgroundChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.static_color_brush("SystemControlBackgroundListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlBackgroundListMediumBrush", "SystemListMediumColor");
+    resources.static_color_brushes(&[
+        ("SystemControlBackgroundAltHighBrush", "SystemAltHighColor"),
+        ("SystemControlBackgroundAltMediumHighBrush", "SystemAltMediumHighColor"),
+        ("SystemControlBackgroundAltMediumBrush", "SystemAltMediumColor"),
+        ("SystemControlBackgroundAltMediumLowBrush", "SystemAltMediumLowColor"),
+        ("SystemControlBackgroundBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlBackgroundBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlBackgroundBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlBackgroundBaseMediumHighBrush",
+            "SystemBaseMediumHighColor",
+        ),
+        ("SystemControlBackgroundBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        (
+            "SystemControlBackgroundChromeBlackHighBrush",
+            "SystemChromeBlackHighColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumBrush",
+            "SystemChromeBlackMediumColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackLowBrush",
+            "SystemChromeBlackLowColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+        ("SystemControlBackgroundChromeMediumBrush", "SystemChromeMediumColor"),
+        (
+            "SystemControlBackgroundChromeMediumLowBrush",
+            "SystemChromeMediumLowColor",
+        ),
+        ("SystemControlBackgroundChromeWhiteBrush", "SystemChromeWhiteColor"),
+        ("SystemControlBackgroundListLowBrush", "SystemListLowColor"),
+        ("SystemControlBackgroundListMediumBrush", "SystemListMediumColor"),
+    ]);
     resources.dynamic_color_brush("SystemControlDisabledAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlDisabledBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlDisabledBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlDisabledBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush(
-        "SystemControlDisabledChromeDisabledHighBrush",
-        "SystemChromeDisabledHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlDisabledChromeDisabledLowBrush",
-        "SystemChromeDisabledLowColor",
-    );
-    resources.static_color_brush("SystemControlDisabledChromeHighBrush", "SystemChromeHighColor");
-    resources.static_color_brush(
-        "SystemControlDisabledChromeMediumLowBrush",
-        "SystemChromeMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlDisabledListMediumBrush", "SystemListMediumColor");
-    resources.deferred("SystemControlDisabledTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("SystemControlRevealFocusVisualBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("SystemControlForegroundAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlForegroundAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush("SystemControlForegroundAltMediumHighBrush", "SystemAltMediumHighColor");
-    resources.static_color_brush("SystemControlForegroundBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlForegroundBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlForegroundBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlForegroundBaseMediumHighBrush",
-        "SystemBaseMediumHighColor",
-    );
-    resources.static_color_brush("SystemControlForegroundBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush(
-        "SystemControlForegroundChromeBlackHighBrush",
-        "SystemChromeBlackHighColor",
-    );
-    resources.static_color_brush("SystemControlForegroundChromeHighBrush", "SystemChromeHighColor");
-    resources.static_color_brush("SystemControlForegroundChromeMediumBrush", "SystemChromeMediumColor");
-    resources.static_color_brush(
-        "SystemControlForegroundChromeDisabledLowBrush",
-        "SystemChromeDisabledLowColor",
-    );
-    resources.static_color_brush("SystemControlForegroundChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.static_color_brush(
-        "SystemControlForegroundChromeBlackMediumBrush",
-        "SystemChromeBlackMediumColor",
-    );
-    resources.static_color_brush(
-        "SystemControlForegroundChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlForegroundChromeGrayBrush", "SystemChromeGrayColor");
-    resources.static_color_brush("SystemControlForegroundListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlForegroundListMediumBrush", "SystemListMediumColor");
-    resources.deferred("SystemControlForegroundTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("SystemControlHighlightAccentBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("SystemControlHighlightAltAccentBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlHighlightAltAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush("SystemControlHighlightAltBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlHighlightAltBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlHighlightAltBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlHighlightAltBaseMediumHighBrush",
-        "SystemBaseMediumHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlHighlightAltAltMediumHighBrush",
-        "SystemAltMediumHighColor",
-    );
-    resources.static_color_brush(
-        "SystemControlHighlightAltBaseMediumLowBrush",
-        "SystemBaseMediumLowColor",
-    );
+    resources.static_color_brushes(&[
+        ("SystemControlDisabledBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlDisabledBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlDisabledBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        (
+            "SystemControlDisabledChromeDisabledHighBrush",
+            "SystemChromeDisabledHighColor",
+        ),
+        (
+            "SystemControlDisabledChromeDisabledLowBrush",
+            "SystemChromeDisabledLowColor",
+        ),
+        ("SystemControlDisabledChromeHighBrush", "SystemChromeHighColor"),
+        (
+            "SystemControlDisabledChromeMediumLowBrush",
+            "SystemChromeMediumLowColor",
+        ),
+        ("SystemControlDisabledListMediumBrush", "SystemListMediumColor"),
+    ]);
+    resources.color_brush("SystemControlDisabledTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("SystemControlRevealFocusVisualBrush", "SystemAccentColor"),
+        ("SystemControlForegroundAccentBrush", "SystemAccentColor"),
+    ]);
+    resources.static_color_brushes(&[
+        ("SystemControlForegroundAltHighBrush", "SystemAltHighColor"),
+        ("SystemControlForegroundAltMediumHighBrush", "SystemAltMediumHighColor"),
+        ("SystemControlForegroundBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlForegroundBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlForegroundBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlForegroundBaseMediumHighBrush",
+            "SystemBaseMediumHighColor",
+        ),
+        ("SystemControlForegroundBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        (
+            "SystemControlForegroundChromeBlackHighBrush",
+            "SystemChromeBlackHighColor",
+        ),
+        ("SystemControlForegroundChromeHighBrush", "SystemChromeHighColor"),
+        ("SystemControlForegroundChromeMediumBrush", "SystemChromeMediumColor"),
+        (
+            "SystemControlForegroundChromeDisabledLowBrush",
+            "SystemChromeDisabledLowColor",
+        ),
+        ("SystemControlForegroundChromeWhiteBrush", "SystemChromeWhiteColor"),
+        (
+            "SystemControlForegroundChromeBlackMediumBrush",
+            "SystemChromeBlackMediumColor",
+        ),
+        (
+            "SystemControlForegroundChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+        ("SystemControlForegroundChromeGrayBrush", "SystemChromeGrayColor"),
+        ("SystemControlForegroundListLowBrush", "SystemListLowColor"),
+        ("SystemControlForegroundListMediumBrush", "SystemListMediumColor"),
+    ]);
+    resources.color_brush("SystemControlForegroundTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("SystemControlHighlightAccentBrush", "SystemAccentColor"),
+        ("SystemControlHighlightAltAccentBrush", "SystemAccentColor"),
+    ]);
+    resources.static_color_brushes(&[
+        ("SystemControlHighlightAltAltHighBrush", "SystemAltHighColor"),
+        ("SystemControlHighlightAltBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlHighlightAltBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlHighlightAltBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlHighlightAltBaseMediumHighBrush",
+            "SystemBaseMediumHighColor",
+        ),
+        (
+            "SystemControlHighlightAltAltMediumHighBrush",
+            "SystemAltMediumHighColor",
+        ),
+        (
+            "SystemControlHighlightAltBaseMediumLowBrush",
+            "SystemBaseMediumLowColor",
+        ),
+    ]);
     resources.deferred("SystemControlHighlightAltListAccentHighBrush", |scope| {
         Ok(value(
             scope
@@ -894,16 +923,16 @@ fn light_theme(resources: &Resources) -> Result {
         ))
     });
     resources.static_color_brush("SystemControlHighlightAltChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.deferred("SystemControlHighlightAltTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.static_color_brush("SystemControlHighlightBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlHighlightBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlHighlightBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush("SystemControlHighlightBaseMediumHighBrush", "SystemBaseMediumHighColor");
-    resources.static_color_brush("SystemControlHighlightBaseMediumLowBrush", "SystemBaseMediumLowColor");
-    resources.static_color_brush("SystemControlHighlightChromeAltLowBrush", "SystemChromeAltLowColor");
-    resources.static_color_brush("SystemControlHighlightChromeHighBrush", "SystemChromeHighColor");
+    resources.color_brush("SystemControlHighlightAltTransparentBrush", 0x00FFFFFF);
+    resources.static_color_brushes(&[
+        ("SystemControlHighlightBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlHighlightBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlHighlightBaseMediumBrush", "SystemBaseMediumColor"),
+        ("SystemControlHighlightBaseMediumHighBrush", "SystemBaseMediumHighColor"),
+        ("SystemControlHighlightBaseMediumLowBrush", "SystemBaseMediumLowColor"),
+        ("SystemControlHighlightChromeAltLowBrush", "SystemChromeAltLowColor"),
+        ("SystemControlHighlightChromeHighBrush", "SystemChromeHighColor"),
+    ]);
     resources.deferred("SystemControlHighlightListAccentHighBrush", |scope| {
         Ok(value(
             scope
@@ -931,494 +960,495 @@ fn light_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.static_color_brush("SystemControlHighlightListMediumBrush", "SystemListMediumColor");
-    resources.static_color_brush("SystemControlHighlightListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlHighlightChromeWhiteBrush", "SystemChromeWhiteColor");
-    resources.deferred("SystemControlHighlightTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.static_color_brushes(&[
+        ("SystemControlHighlightListMediumBrush", "SystemListMediumColor"),
+        ("SystemControlHighlightListLowBrush", "SystemListLowColor"),
+        ("SystemControlHighlightChromeWhiteBrush", "SystemChromeWhiteColor"),
+    ]);
+    resources.color_brush("SystemControlHighlightTransparentBrush", 0x00FFFFFF);
     resources.dynamic_color_brush("SystemControlHyperlinkTextBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemControlHyperlinkBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlHyperlinkBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush("SystemControlHyperlinkBaseMediumHighBrush", "SystemBaseMediumHighColor");
-    resources.static_color_brush("SystemControlPageBackgroundAltMediumBrush", "SystemAltMediumColor");
-    resources.static_color_brush("SystemControlPageBackgroundAltHighBrush", "SystemAltHighColor");
-    resources.static_color_brush(
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-        "SystemAltMediumColor",
-    );
-    resources.static_color_brush("SystemControlPageBackgroundBaseLowBrush", "SystemBaseLowColor");
-    resources.static_color_brush("SystemControlPageBackgroundBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush("SystemControlPageBackgroundListLowBrush", "SystemListLowColor");
-    resources.static_color_brush("SystemControlPageBackgroundChromeLowBrush", "SystemChromeLowColor");
-    resources.static_color_brush(
-        "SystemControlPageBackgroundChromeMediumLowBrush",
-        "SystemChromeMediumLowColor",
-    );
-    resources.deferred("SystemControlPageBackgroundTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.static_color_brush("SystemControlPageTextBaseHighBrush", "SystemBaseHighColor");
-    resources.static_color_brush("SystemControlPageTextBaseMediumBrush", "SystemBaseMediumColor");
-    resources.static_color_brush(
-        "SystemControlPageTextChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.static_color_brush("SystemControlErrorTextForegroundBrush", "SystemErrorTextColor");
-    resources.alias(
-        "SystemControlDescriptionTextForegroundBrush",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias("ThumbBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("ThumbBackgroundPointerOver", "SystemControlHighlightBaseMediumLowBrush");
-    resources.alias("ThumbBackgroundPressed", "SystemControlHighlightBaseMediumBrush");
-    resources.alias("ThumbBorderBrush", "SystemControlHighlightTransparentBrush");
-    resources.alias("ThumbBorderBrushPointerOver", "SystemControlHighlightTransparentBrush");
-    resources.alias("ThumbBorderBrushPressed", "SystemControlHighlightTransparentBrush");
-    resources.add("SmallScrollThumbScale", 0.125);
-    resources.add("SmallScrollThumbOffset", -2.0);
-    resources.alias("AppBarEllipsisButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("AppBarEllipsisButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "AppBarEllipsisButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonForegroundPressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("AppBarEllipsisButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushPressed",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("AppBarBackground", "SystemControlBackgroundChromeMediumBrush");
-    resources.alias("AppBarForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("AppBarHighContrastBorder", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "LoopingSelectorButtonBackground",
-        "SystemControlBackgroundChromeMediumBrush",
-    );
-    resources.alias("TextControlHeaderForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TextControlHeaderForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("TextControlButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "TextControlHighlighterForeground",
-        "SystemControlForegroundBaseHighBrush",
-    );
+    resources.static_color_brushes(&[
+        ("SystemControlHyperlinkBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlHyperlinkBaseMediumBrush", "SystemBaseMediumColor"),
+        ("SystemControlHyperlinkBaseMediumHighBrush", "SystemBaseMediumHighColor"),
+        ("SystemControlPageBackgroundAltMediumBrush", "SystemAltMediumColor"),
+        ("SystemControlPageBackgroundAltHighBrush", "SystemAltHighColor"),
+        (
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+            "SystemAltMediumColor",
+        ),
+        ("SystemControlPageBackgroundBaseLowBrush", "SystemBaseLowColor"),
+        ("SystemControlPageBackgroundBaseMediumBrush", "SystemBaseMediumColor"),
+        ("SystemControlPageBackgroundListLowBrush", "SystemListLowColor"),
+        ("SystemControlPageBackgroundChromeLowBrush", "SystemChromeLowColor"),
+        (
+            "SystemControlPageBackgroundChromeMediumLowBrush",
+            "SystemChromeMediumLowColor",
+        ),
+    ]);
+    resources.color_brush("SystemControlPageBackgroundTransparentBrush", 0x00FFFFFF);
+    resources.static_color_brushes(&[
+        ("SystemControlPageTextBaseHighBrush", "SystemBaseHighColor"),
+        ("SystemControlPageTextBaseMediumBrush", "SystemBaseMediumColor"),
+        (
+            "SystemControlPageTextChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+        ("SystemControlErrorTextForegroundBrush", "SystemErrorTextColor"),
+    ]);
+    resources.aliases(&[
+        (
+            "SystemControlDescriptionTextForegroundBrush",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        ("ThumbBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("ThumbBackgroundPointerOver", "SystemControlHighlightBaseMediumLowBrush"),
+        ("ThumbBackgroundPressed", "SystemControlHighlightBaseMediumBrush"),
+        ("ThumbBorderBrush", "SystemControlHighlightTransparentBrush"),
+        ("ThumbBorderBrushPointerOver", "SystemControlHighlightTransparentBrush"),
+        ("ThumbBorderBrushPressed", "SystemControlHighlightTransparentBrush"),
+    ]);
+    resources.doubles(&[("SmallScrollThumbScale", 0.125), ("SmallScrollThumbOffset", -2.0)]);
+    resources.aliases(&[
+        ("AppBarEllipsisButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "AppBarEllipsisButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("AppBarEllipsisButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "AppBarEllipsisButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarEllipsisButtonForegroundPressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "AppBarEllipsisButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("AppBarEllipsisButtonBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "AppBarEllipsisButtonBorderBrushPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBorderBrushPressed",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBorderBrushDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("AppBarBackground", "SystemControlBackgroundChromeMediumBrush"),
+        ("AppBarForeground", "SystemControlForegroundBaseHighBrush"),
+        ("AppBarHighContrastBorder", "SystemControlForegroundTransparentBrush"),
+        (
+            "LoopingSelectorButtonBackground",
+            "SystemControlBackgroundChromeMediumBrush",
+        ),
+        ("TextControlHeaderForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TextControlHeaderForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("TextControlButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "TextControlHighlighterForeground",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+    ]);
     resources.color_brush("TextControlHighlighterBackground", 0xFFFFFF00);
-    resources.alias("ToggleMenuFlyoutItemBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("ToggleMenuFlyoutItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AppBarLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "FlyoutLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "PopupLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias("JumpListDefaultEnabledBackground", "SystemControlBackgroundAccentBrush");
-    resources.alias(
-        "JumpListDefaultEnabledForeground",
-        "SystemControlForegroundChromeWhiteBrush",
-    );
-    resources.alias(
-        "JumpListDefaultDisabledBackground",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "JumpListDefaultDisabledForeground",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.color_brush("AppBarBackgroundThemeBrush", 0xFFF0F0F0);
-    resources.color_brush("AppBarBorderThemeBrush", 0xFFF0F0F0);
-    resources.deferred("AppBarItemBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("AppBarItemDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("AppBarItemForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarItemPointerOverBackgroundThemeBrush", 0x3D000000);
-    resources.color_brush("AppBarItemPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("AppBarItemPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("AppBarSeparatorForegroundThemeBrush", 0xFF7B7B7B);
-    resources.color_brush("AutoSuggestBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ApplicationForegroundThemeBrush", 0xDE000000);
-    resources.color_brush("ApplicationHeaderForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ApplicationPointerOverForegroundThemeBrush", 0xCC000000);
-    resources.color_brush("ApplicationPressedForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ApplicationSecondaryForegroundThemeBrush", 0x99000000);
-    resources.deferred("BackButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("BackButtonDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("BackButtonForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("BackButtonPointerOverBackgroundThemeBrush", 0x3D000000);
-    resources.color_brush("BackButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("BackButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("FlyoutBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.deferred("FocusVisualBlackStrokeThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.deferred("FocusVisualWhiteStrokeThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.deferred("HyperlinkButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("HyperlinkButtonBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("HyperlinkDisabledThemeBrush", 0x66000000);
-    resources.color_brush("HyperlinkForegroundThemeBrush", 0xFF4F1ACB);
-    resources.color_brush("HyperlinkPointerOverForegroundThemeBrush", 0xCC4F1ACB);
-    resources.color_brush("HyperlinkPressedForegroundThemeBrush", 0x994F1ACB);
-    resources.color_brush("ListViewGroupHeaderForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ListViewGroupHeaderPointerOverForegroundThemeBrush", 0xCC000000);
-    resources.color_brush("ListViewGroupHeaderPressedForegroundThemeBrush", 0x66000000);
-    resources.color_brush("LoopingSelectorForegroundThemeBrush", 0x40000000);
+    resources.aliases(&[
+        ("ToggleMenuFlyoutItemBackground", "SystemControlTransparentBrush"),
+        (
+            "ToggleMenuFlyoutItemBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("ToggleMenuFlyoutItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ToggleMenuFlyoutItemForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "AppBarLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "FlyoutLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "PopupLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        ("JumpListDefaultEnabledBackground", "SystemControlBackgroundAccentBrush"),
+        (
+            "JumpListDefaultEnabledForeground",
+            "SystemControlForegroundChromeWhiteBrush",
+        ),
+        (
+            "JumpListDefaultDisabledBackground",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "JumpListDefaultDisabledForeground",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("AppBarBackgroundThemeBrush", 0xFFF0F0F0),
+        ("AppBarBorderThemeBrush", 0xFFF0F0F0),
+        ("AppBarItemBackgroundThemeBrush", 0x00FFFFFF),
+        ("AppBarItemDisabledForegroundThemeBrush", 0x66000000),
+        ("AppBarItemForegroundThemeBrush", 0xFF000000),
+        ("AppBarItemPointerOverBackgroundThemeBrush", 0x3D000000),
+        ("AppBarItemPointerOverForegroundThemeBrush", 0xFF000000),
+        ("AppBarItemPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("AppBarSeparatorForegroundThemeBrush", 0xFF7B7B7B),
+        ("AutoSuggestBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ApplicationForegroundThemeBrush", 0xDE000000),
+        ("ApplicationHeaderForegroundThemeBrush", 0xFF000000),
+        ("ApplicationPointerOverForegroundThemeBrush", 0xCC000000),
+        ("ApplicationPressedForegroundThemeBrush", 0x66000000),
+        ("ApplicationSecondaryForegroundThemeBrush", 0x99000000),
+        ("BackButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("BackButtonDisabledForegroundThemeBrush", 0x66000000),
+        ("BackButtonForegroundThemeBrush", 0xFF000000),
+        ("BackButtonPointerOverBackgroundThemeBrush", 0x3D000000),
+        ("BackButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("BackButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("FlyoutBackgroundThemeBrush", 0xFFFFFFFF),
+        ("FocusVisualBlackStrokeThemeBrush", 0xFF000000),
+        ("FocusVisualWhiteStrokeThemeBrush", 0xFFFFFFFF),
+        ("HyperlinkButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("HyperlinkButtonBorderThemeBrush", 0x00FFFFFF),
+        ("HyperlinkDisabledThemeBrush", 0x66000000),
+        ("HyperlinkForegroundThemeBrush", 0xFF4F1ACB),
+        ("HyperlinkPointerOverForegroundThemeBrush", 0xCC4F1ACB),
+        ("HyperlinkPressedForegroundThemeBrush", 0x994F1ACB),
+        ("ListViewGroupHeaderForegroundThemeBrush", 0xFF000000),
+        ("ListViewGroupHeaderPointerOverForegroundThemeBrush", 0xCC000000),
+        ("ListViewGroupHeaderPressedForegroundThemeBrush", 0x66000000),
+        ("LoopingSelectorForegroundThemeBrush", 0x40000000),
+    ]);
     resources.dynamic_color_brush(
         "LoopingSelectorSelectionBackgroundThemeBrush",
         "SystemColorHighlightColor",
     );
-    resources.color_brush("LoopingSelectorSelectionForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MediaButtonForegroundThemeBrush", 0xFFFFFFFF);
-    resources.deferred("MediaButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("MediaButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("MediaButtonPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MediaButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaButtonPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaControlPanelVideoThemeBrush", 0xFF000000);
-    resources.color_brush("MediaControlPanelAudioThemeBrush", 0xFF000000);
-    resources.color_brush("MediaDownloadProgressIndicatorThemeBrush", 0x38FFFFFF);
-    resources.color_brush("MediaErrorBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("MediaTextThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SemanticZoomButtonBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("SemanticZoomButtonBorderThemeBrush", 0x59D5D5D5);
-    resources.color_brush("SemanticZoomButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("SemanticZoomButtonPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("SemanticZoomButtonPointerOverBorderThemeBrush", 0xFFDADADA);
-    resources.color_brush("SemanticZoomButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("SemanticZoomButtonPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("SemanticZoomButtonPressedBorderThemeBrush", 0x99000000);
-    resources.color_brush("SemanticZoomButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TextSelectionHighlightColorThemeBrush", 0xFF4617B4);
-    resources.color_brush("ThumbBackgroundThemeBrush", 0xFFCDCDCD);
-    resources.color_brush("ThumbBorderThemeBrush", 0x3B555555);
-    resources.color_brush("ThumbPointerOverBackgroundThemeBrush", 0xFFDADADA);
-    resources.color_brush("ThumbPointerOverBorderThemeBrush", 0x6BB7B7B7);
-    resources.color_brush("ThumbPressedBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ThumbPressedBorderThemeBrush", 0xED555555);
-    resources.alias("WindowCaptionBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("WindowCaptionBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("WindowCaptionForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "WindowCaptionForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.color_brushes(&[
+        ("LoopingSelectorSelectionForegroundThemeBrush", 0xFF000000),
+        ("MediaButtonForegroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("MediaButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("MediaButtonPressedForegroundThemeBrush", 0xFF000000),
+        ("MediaButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("MediaControlPanelVideoThemeBrush", 0xFF000000),
+        ("MediaControlPanelAudioThemeBrush", 0xFF000000),
+        ("MediaDownloadProgressIndicatorThemeBrush", 0x38FFFFFF),
+        ("MediaErrorBackgroundThemeBrush", 0xFF000000),
+        ("MediaTextThemeBrush", 0xFFFFFFFF),
+        ("SemanticZoomButtonBackgroundThemeBrush", 0x59D5D5D5),
+        ("SemanticZoomButtonBorderThemeBrush", 0x59D5D5D5),
+        ("SemanticZoomButtonForegroundThemeBrush", 0x99000000),
+        ("SemanticZoomButtonPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("SemanticZoomButtonPointerOverBorderThemeBrush", 0xFFDADADA),
+        ("SemanticZoomButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("SemanticZoomButtonPressedBackgroundThemeBrush", 0x99000000),
+        ("SemanticZoomButtonPressedBorderThemeBrush", 0x99000000),
+        ("SemanticZoomButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("TextSelectionHighlightColorThemeBrush", 0xFF4617B4),
+        ("ThumbBackgroundThemeBrush", 0xFFCDCDCD),
+        ("ThumbBorderThemeBrush", 0x3B555555),
+        ("ThumbPointerOverBackgroundThemeBrush", 0xFFDADADA),
+        ("ThumbPointerOverBorderThemeBrush", 0x6BB7B7B7),
+        ("ThumbPressedBackgroundThemeBrush", 0x99000000),
+        ("ThumbPressedBorderThemeBrush", 0xED555555),
+    ]);
+    resources.aliases(&[
+        ("WindowCaptionBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("WindowCaptionBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("WindowCaptionForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "WindowCaptionForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     resources.add("WindowCaptionButtonStrokeWidth", 0.5);
-    resources.alias(
-        "WindowCaptionButtonBackgroundPointerOver",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "WindowCaptionButtonBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias("WindowCaptionButtonStroke", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "WindowCaptionButtonStrokePointerOver",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "WindowCaptionButtonStrokePressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.deferred("WindowCaptionButtonBackground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("CloseButtonBackgroundPointerOver", 0xFFE81123);
-    resources.deferred("CloseButtonStrokePointerOver", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("CloseButtonBackgroundPressed", 0xFFF1707A);
-    resources.deferred("CloseButtonStrokePressed", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
+    resources.aliases(&[
+        (
+            "WindowCaptionButtonBackgroundPointerOver",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "WindowCaptionButtonBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        ("WindowCaptionButtonStroke", "SystemControlForegroundBaseHighBrush"),
+        (
+            "WindowCaptionButtonStrokePointerOver",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "WindowCaptionButtonStrokePressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("WindowCaptionButtonBackground", 0x00FFFFFF),
+        ("CloseButtonBackgroundPointerOver", 0xFFE81123),
+        ("CloseButtonStrokePointerOver", 0xFFFFFFFF),
+        ("CloseButtonBackgroundPressed", 0xFFF1707A),
+        ("CloseButtonStrokePressed", 0xFF000000),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("SystemAltHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemAltLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemAltMediumColor", Color::from_uint32(0x99000000));
-    resources.add("SystemAltMediumHighColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemAltMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemBaseHighColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemBaseLowColor", Color::from_uint32(0x33FFFFFF));
-    resources.add("SystemBaseMediumColor", Color::from_uint32(0x99FFFFFF));
-    resources.add("SystemBaseMediumHighColor", Color::from_uint32(0xCCFFFFFF));
-    resources.add("SystemBaseMediumLowColor", Color::from_uint32(0x66FFFFFF));
-    resources.add("SystemChromeAltLowColor", Color::from_uint32(0xFFF9F9F9));
-    resources.add("SystemChromeBlackHighColor", Color::from_uint32(0xFF000000));
-    resources.add("SystemChromeBlackLowColor", Color::from_uint32(0x33000000));
-    resources.add("SystemChromeBlackMediumLowColor", Color::from_uint32(0x66000000));
-    resources.add("SystemChromeBlackMediumColor", Color::from_uint32(0xCC000000));
-    resources.add("SystemChromeDisabledHighColor", Color::from_uint32(0xFF333333));
-    resources.add("SystemChromeDisabledLowColor", Color::from_uint32(0xFF7A7A7A));
-    resources.add("SystemChromeHighColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemChromeLowColor", Color::from_uint32(0xFF1F1F1F));
-    resources.add("SystemChromeMediumColor", Color::from_uint32(0xFF393939));
-    resources.add("SystemChromeMediumLowColor", Color::from_uint32(0xFF2B2B2B));
-    resources.add("SystemChromeWhiteColor", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SystemChromeGrayColor", Color::from_uint32(0xFF767676));
-    resources.add("SystemListLowColor", Color::from_uint32(0x19FFFFFF));
-    resources.add("SystemListMediumColor", Color::from_uint32(0x33FFFFFF));
-    resources.add("SystemErrorTextColor", Color::from_uint32(0xFFFFF000));
-    resources.dynamic_color_brush("SystemControlBackgroundAccentBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundAltHighBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundAltMediumHighBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("SystemControlBackgroundAltMediumBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundAltMediumLowBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundBaseHighBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundBaseLowBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundBaseMediumBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseMediumHighBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundBaseMediumLowBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeBlackHighBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeBlackMediumBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeBlackLowBrush",
-        "SystemChromeBlackLowColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeBlackMediumLowBrush",
-        "SystemChromeBlackMediumLowColor",
-    );
-    resources.dynamic_color_brush("SystemControlBackgroundChromeMediumBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "SystemControlBackgroundChromeMediumLowBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("SystemControlBackgroundChromeWhiteBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundListLowBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlBackgroundListMediumBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SystemControlDisabledAccentBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("SystemControlDisabledBaseHighBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("SystemControlDisabledBaseLowBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("SystemControlDisabledBaseMediumLowBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlDisabledChromeDisabledHighBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlDisabledChromeDisabledLowBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlDisabledChromeHighBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlDisabledChromeMediumLowBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("SystemControlDisabledListMediumBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("SystemControlDisabledTransparentBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("SystemControlRevealFocusVisualBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("SystemControlForegroundAccentBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundAltHighBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlForegroundAltMediumHighBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlForegroundBaseHighBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundBaseLowBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundBaseMediumBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlForegroundBaseMediumHighBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlForegroundBaseMediumLowBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlForegroundChromeBlackHighBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlForegroundChromeHighBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundChromeMediumBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlForegroundChromeDisabledLowBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlForegroundChromeWhiteBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlForegroundChromeBlackMediumBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlForegroundChromeBlackMediumLowBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("SystemControlForegroundChromeGrayBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundListLowBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundListMediumBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlForegroundTransparentBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SystemControlHighlightAccentBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightAltAccentBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("SystemControlHighlightAltAltHighBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltBaseHighBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlHighlightAltBaseLowBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltBaseMediumBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltBaseMediumHighBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltAltMediumHighBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltBaseMediumLowBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltListAccentHighBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltListAccentLowBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltListAccentMediumBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltChromeWhiteBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SystemControlHighlightAltTransparentBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlHighlightBaseHighBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightBaseLowBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightBaseMediumBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightBaseMediumHighBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightBaseMediumLowBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightChromeAltLowBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightChromeHighBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightListAccentHighBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightListAccentLowBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "SystemControlHighlightListAccentMediumBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("SystemControlHighlightListMediumBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightListLowBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightChromeWhiteBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHighlightTransparentBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("SystemControlHyperlinkTextBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("SystemControlHyperlinkBaseHighBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("SystemControlHyperlinkBaseMediumBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemControlHyperlinkBaseMediumHighBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("SystemControlPageBackgroundAltMediumBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlPageBackgroundAltHighBrush", "SystemColorWindowColor");
+    resources.colors(&[
+        ("SystemAltHighColor", 0xFF000000),
+        ("SystemAltLowColor", 0x33000000),
+        ("SystemAltMediumColor", 0x99000000),
+        ("SystemAltMediumHighColor", 0xCC000000),
+        ("SystemAltMediumLowColor", 0x66000000),
+        ("SystemBaseHighColor", 0xFFFFFFFF),
+        ("SystemBaseLowColor", 0x33FFFFFF),
+        ("SystemBaseMediumColor", 0x99FFFFFF),
+        ("SystemBaseMediumHighColor", 0xCCFFFFFF),
+        ("SystemBaseMediumLowColor", 0x66FFFFFF),
+        ("SystemChromeAltLowColor", 0xFFF9F9F9),
+        ("SystemChromeBlackHighColor", 0xFF000000),
+        ("SystemChromeBlackLowColor", 0x33000000),
+        ("SystemChromeBlackMediumLowColor", 0x66000000),
+        ("SystemChromeBlackMediumColor", 0xCC000000),
+        ("SystemChromeDisabledHighColor", 0xFF333333),
+        ("SystemChromeDisabledLowColor", 0xFF7A7A7A),
+        ("SystemChromeHighColor", 0xFF767676),
+        ("SystemChromeLowColor", 0xFF1F1F1F),
+        ("SystemChromeMediumColor", 0xFF393939),
+        ("SystemChromeMediumLowColor", 0xFF2B2B2B),
+        ("SystemChromeWhiteColor", 0xFFFFFFFF),
+        ("SystemChromeGrayColor", 0xFF767676),
+        ("SystemListLowColor", 0x19FFFFFF),
+        ("SystemListMediumColor", 0x33FFFFFF),
+        ("SystemErrorTextColor", 0xFFFFF000),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("SystemControlBackgroundAccentBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundAltHighBrush", "SystemColorButtonFaceColor"),
+        (
+            "SystemControlBackgroundAltMediumHighBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("SystemControlBackgroundAltMediumBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundAltMediumLowBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundBaseHighBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundBaseLowBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundBaseMediumBrush", "SystemColorButtonFaceColor"),
+        (
+            "SystemControlBackgroundBaseMediumHighBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundBaseMediumLowBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackHighBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackLowBrush",
+            "SystemChromeBlackLowColor",
+        ),
+        (
+            "SystemControlBackgroundChromeBlackMediumLowBrush",
+            "SystemChromeBlackMediumLowColor",
+        ),
+        ("SystemControlBackgroundChromeMediumBrush", "SystemColorButtonFaceColor"),
+        (
+            "SystemControlBackgroundChromeMediumLowBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("SystemControlBackgroundChromeWhiteBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundListLowBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlBackgroundListMediumBrush", "SystemColorButtonFaceColor"),
+        ("SystemControlDisabledAccentBrush", "SystemColorGrayTextColor"),
+        ("SystemControlDisabledBaseHighBrush", "SystemColorGrayTextColor"),
+        ("SystemControlDisabledBaseLowBrush", "SystemColorGrayTextColor"),
+        ("SystemControlDisabledBaseMediumLowBrush", "SystemColorGrayTextColor"),
+        (
+            "SystemControlDisabledChromeDisabledHighBrush",
+            "SystemColorGrayTextColor",
+        ),
+        (
+            "SystemControlDisabledChromeDisabledLowBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("SystemControlDisabledChromeHighBrush", "SystemColorGrayTextColor"),
+        (
+            "SystemControlDisabledChromeMediumLowBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("SystemControlDisabledListMediumBrush", "SystemColorGrayTextColor"),
+        ("SystemControlDisabledTransparentBrush", "SystemColorGrayTextColor"),
+        ("SystemControlRevealFocusVisualBrush", "SystemAccentColor"),
+        ("SystemControlForegroundAccentBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundAltHighBrush", "SystemColorButtonTextColor"),
+        (
+            "SystemControlForegroundAltMediumHighBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("SystemControlForegroundBaseHighBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundBaseLowBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundBaseMediumBrush", "SystemColorButtonTextColor"),
+        (
+            "SystemControlForegroundBaseMediumHighBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SystemControlForegroundBaseMediumLowBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SystemControlForegroundChromeBlackHighBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("SystemControlForegroundChromeHighBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundChromeMediumBrush", "SystemColorButtonTextColor"),
+        (
+            "SystemControlForegroundChromeDisabledLowBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("SystemControlForegroundChromeWhiteBrush", "SystemColorButtonTextColor"),
+        (
+            "SystemControlForegroundChromeBlackMediumBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SystemControlForegroundChromeBlackMediumLowBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("SystemControlForegroundChromeGrayBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundListLowBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundListMediumBrush", "SystemColorButtonTextColor"),
+        ("SystemControlForegroundTransparentBrush", "SystemColorButtonTextColor"),
+        ("SystemControlHighlightAccentBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightAltAccentBrush", "SystemColorHighlightTextColor"),
+        ("SystemControlHighlightAltAltHighBrush", "SystemColorHighlightTextColor"),
+        (
+            "SystemControlHighlightAltBaseHighBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("SystemControlHighlightAltBaseLowBrush", "SystemColorHighlightTextColor"),
+        (
+            "SystemControlHighlightAltBaseMediumBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltBaseMediumHighBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltAltMediumHighBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltBaseMediumLowBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltListAccentHighBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltListAccentLowBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltListAccentMediumBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltChromeWhiteBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SystemControlHighlightAltTransparentBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("SystemControlHighlightBaseHighBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightBaseLowBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightBaseMediumBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightBaseMediumHighBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightBaseMediumLowBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightChromeAltLowBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightChromeHighBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightListAccentHighBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightListAccentLowBrush", "SystemColorHighlightColor"),
+        (
+            "SystemControlHighlightListAccentMediumBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("SystemControlHighlightListMediumBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightListLowBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightChromeWhiteBrush", "SystemColorHighlightColor"),
+        ("SystemControlHighlightTransparentBrush", "SystemColorHighlightColor"),
+        ("SystemControlHyperlinkTextBrush", "SystemColorHotlightColor"),
+        ("SystemControlHyperlinkBaseHighBrush", "SystemColorHotlightColor"),
+        ("SystemControlHyperlinkBaseMediumBrush", "SystemColorWindowTextColor"),
+        ("SystemControlHyperlinkBaseMediumHighBrush", "SystemColorHotlightColor"),
+        ("SystemControlPageBackgroundAltMediumBrush", "SystemColorWindowColor"),
+        ("SystemControlPageBackgroundAltHighBrush", "SystemColorWindowColor"),
+    ]);
     resources.deferred("SystemControlPageBackgroundMediumAltMediumBrush", |scope| {
         Ok(value(
             scope
@@ -1428,213 +1458,218 @@ fn high_contrast_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.dynamic_color_brush("SystemControlPageBackgroundBaseLowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlPageBackgroundBaseMediumBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlPageBackgroundListLowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlPageBackgroundChromeLowBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "SystemControlPageBackgroundChromeMediumLowBrush",
-        "SystemColorWindowColor",
-    );
-    resources.dynamic_color_brush("SystemControlPageBackgroundTransparentBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemControlPageTextBaseHighBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemControlPageTextBaseMediumBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush(
-        "SystemControlPageTextChromeBlackMediumLowBrush",
-        "SystemColorWindowTextColor",
-    );
-    resources.dynamic_color_brush("SystemControlErrorTextForegroundBrush", "SystemColorWindowTextColor");
-    resources.alias(
-        "SystemControlDescriptionTextForegroundBrush",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias("ThumbBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("ThumbBackgroundPointerOver", "SystemControlHighlightBaseMediumLowBrush");
-    resources.alias("ThumbBackgroundPressed", "SystemControlHighlightBaseMediumBrush");
-    resources.alias("ThumbBorderBrush", "SystemControlHighlightTransparentBrush");
-    resources.alias("ThumbBorderBrushPointerOver", "SystemControlHighlightTransparentBrush");
-    resources.alias("ThumbBorderBrushPressed", "SystemControlHighlightTransparentBrush");
-    resources.add("SmallScrollThumbScale", 0.125);
-    resources.add("SmallScrollThumbOffset", -2.0);
-    resources.alias("AppBarEllipsisButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("AppBarEllipsisButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "AppBarEllipsisButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonForegroundPressed",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("AppBarEllipsisButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushPressed",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "AppBarEllipsisButtonBorderBrushDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("AppBarBackground", "SystemControlBackgroundChromeMediumBrush");
-    resources.alias("AppBarForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("AppBarHighContrastBorder", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "LoopingSelectorButtonBackground",
-        "SystemControlBackgroundChromeMediumBrush",
-    );
-    resources.alias("TextControlForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TextControlForegroundPointerOver",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "TextControlForegroundDisabled",
-        "SystemControlDisabledChromeDisabledLowBrush",
-    );
-    resources.alias("TextControlBackground", "SystemControlBackgroundAltMediumLowBrush");
-    resources.alias(
-        "TextControlBackgroundPointerOver",
-        "SystemControlBackgroundAltMediumBrush",
-    );
-    resources.alias("TextControlBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("TextControlBorderBrushFocused", "SystemControlHighlightAccentBrush");
-    resources.alias("TextControlBorderBrushDisabled", "SystemControlDisabledBaseLowBrush");
-    resources.alias(
-        "TextControlPlaceholderForeground",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "TextControlPlaceholderForegroundPointerOver",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "TextControlPlaceholderForegroundDisabled",
-        "SystemControlDisabledChromeDisabledLowBrush",
-    );
-    resources.alias("TextControlHeaderForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TextControlHeaderForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "TextControlSelectionHighlightColor",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias("TextControlButtonBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "TextControlButtonBackgroundPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "TextControlButtonBackgroundPressed",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias("TextControlButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "TextControlButtonBorderBrushPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("TextControlButtonBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias(
-        "TextControlButtonForegroundPointerOver",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias(
-        "TextControlButtonForegroundPressed",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "TextControlHighlighterForeground",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias("TextControlHighlighterBackground", "SystemControlHyperlinkTextBrush");
-    resources.alias("ToggleMenuFlyoutItemBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("ToggleMenuFlyoutItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemCheckGlyphForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AppBarLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "FlyoutLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "PopupLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias("JumpListDefaultEnabledBackground", "SystemControlBackgroundAccentBrush");
-    resources.alias(
-        "JumpListDefaultEnabledForeground",
-        "SystemControlForegroundChromeWhiteBrush",
-    );
-    resources.alias(
-        "JumpListDefaultDisabledBackground",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "JumpListDefaultDisabledForeground",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.dynamic_color_brushes(&[
+        ("SystemControlPageBackgroundBaseLowBrush", "SystemColorWindowColor"),
+        ("SystemControlPageBackgroundBaseMediumBrush", "SystemColorWindowColor"),
+        ("SystemControlPageBackgroundListLowBrush", "SystemColorWindowColor"),
+        ("SystemControlPageBackgroundChromeLowBrush", "SystemColorWindowColor"),
+        (
+            "SystemControlPageBackgroundChromeMediumLowBrush",
+            "SystemColorWindowColor",
+        ),
+        ("SystemControlPageBackgroundTransparentBrush", "SystemColorWindowColor"),
+        ("SystemControlPageTextBaseHighBrush", "SystemColorWindowTextColor"),
+        ("SystemControlPageTextBaseMediumBrush", "SystemColorWindowTextColor"),
+        (
+            "SystemControlPageTextChromeBlackMediumLowBrush",
+            "SystemColorWindowTextColor",
+        ),
+        ("SystemControlErrorTextForegroundBrush", "SystemColorWindowTextColor"),
+    ]);
+    resources.aliases(&[
+        (
+            "SystemControlDescriptionTextForegroundBrush",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        ("ThumbBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("ThumbBackgroundPointerOver", "SystemControlHighlightBaseMediumLowBrush"),
+        ("ThumbBackgroundPressed", "SystemControlHighlightBaseMediumBrush"),
+        ("ThumbBorderBrush", "SystemControlHighlightTransparentBrush"),
+        ("ThumbBorderBrushPointerOver", "SystemControlHighlightTransparentBrush"),
+        ("ThumbBorderBrushPressed", "SystemControlHighlightTransparentBrush"),
+    ]);
+    resources.doubles(&[("SmallScrollThumbScale", 0.125), ("SmallScrollThumbOffset", -2.0)]);
+    resources.aliases(&[
+        ("AppBarEllipsisButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "AppBarEllipsisButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("AppBarEllipsisButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "AppBarEllipsisButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "AppBarEllipsisButtonForegroundPressed",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "AppBarEllipsisButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("AppBarEllipsisButtonBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "AppBarEllipsisButtonBorderBrushPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBorderBrushPressed",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "AppBarEllipsisButtonBorderBrushDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("AppBarBackground", "SystemControlBackgroundChromeMediumBrush"),
+        ("AppBarForeground", "SystemControlForegroundBaseHighBrush"),
+        ("AppBarHighContrastBorder", "SystemControlForegroundTransparentBrush"),
+        (
+            "LoopingSelectorButtonBackground",
+            "SystemControlBackgroundChromeMediumBrush",
+        ),
+        ("TextControlForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TextControlForegroundPointerOver",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "TextControlForegroundDisabled",
+            "SystemControlDisabledChromeDisabledLowBrush",
+        ),
+        ("TextControlBackground", "SystemControlBackgroundAltMediumLowBrush"),
+        (
+            "TextControlBackgroundPointerOver",
+            "SystemControlBackgroundAltMediumBrush",
+        ),
+        ("TextControlBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("TextControlBorderBrushFocused", "SystemControlHighlightAccentBrush"),
+        ("TextControlBorderBrushDisabled", "SystemControlDisabledBaseLowBrush"),
+        (
+            "TextControlPlaceholderForeground",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "TextControlPlaceholderForegroundPointerOver",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "TextControlPlaceholderForegroundDisabled",
+            "SystemControlDisabledChromeDisabledLowBrush",
+        ),
+        ("TextControlHeaderForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TextControlHeaderForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "TextControlSelectionHighlightColor",
+            "SystemControlHighlightAccentBrush",
+        ),
+        ("TextControlButtonBackground", "SystemControlTransparentBrush"),
+        (
+            "TextControlButtonBackgroundPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "TextControlButtonBackgroundPressed",
+            "SystemControlHighlightAccentBrush",
+        ),
+        ("TextControlButtonBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "TextControlButtonBorderBrushPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        ("TextControlButtonBorderBrushPressed", "SystemControlTransparentBrush"),
+        (
+            "TextControlButtonForegroundPointerOver",
+            "SystemControlHighlightAccentBrush",
+        ),
+        (
+            "TextControlButtonForegroundPressed",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "TextControlHighlighterForeground",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        ("TextControlHighlighterBackground", "SystemControlHyperlinkTextBrush"),
+        ("ToggleMenuFlyoutItemBackground", "SystemControlTransparentBrush"),
+        (
+            "ToggleMenuFlyoutItemBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("ToggleMenuFlyoutItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ToggleMenuFlyoutItemForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemCheckGlyphForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "AppBarLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "FlyoutLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "PopupLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        ("JumpListDefaultEnabledBackground", "SystemControlBackgroundAccentBrush"),
+        (
+            "JumpListDefaultEnabledForeground",
+            "SystemControlForegroundChromeWhiteBrush",
+        ),
+        (
+            "JumpListDefaultDisabledBackground",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "JumpListDefaultDisabledForeground",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     resources.deferred("ContentControlThemeFontFamily", |_| {
         Ok(value(literal(FontFamily::parse(
             "Segoe UI Variable Text, Segoe UI, $Default",
@@ -1645,198 +1680,214 @@ fn high_contrast_theme(resources: &Resources) -> Result {
             "Segoe Fluent Icons,Segoe MDL2 Assets",
         ))?))
     });
-    resources.add("AppBarExpandButtonThemeHeight", 24.0);
-    resources.add("AppBarExpandButtonThemeWidth", 48.0);
-    resources.add("AppBarThemeMinimalHeight", 24.0);
-    resources.add("AppBarExpandButtonCircleDiameter", 3.0);
-    resources.add("AutoSuggestListMaxHeight", 374.0);
-    resources.add("AutoSuggestListBorderOpacity", 1.0);
-    resources.add("ControlContentThemeFontSize", 14.0);
-    resources.add("ContentControlFontSize", 14.0);
-    resources.add("FlyoutThemeMaxHeight", 758.0);
-    resources.add("FlyoutThemeMaxWidth", 456.0);
-    resources.add("FlyoutThemeMinHeight", 40.0);
-    resources.add("FlyoutThemeMinWidth", 96.0);
-    resources.add("FlyoutThemeTouchMinWidth", 240.0);
-    resources.add("GridViewItemSelectedBorderThemeThickness", 4.0);
-    resources.add("GridViewItemReorderHintThemeOffset", 16.0);
-    resources.add("SemanticZoomButtonFontSize", 4.0);
-    resources.add("TextControlBackgroundThemeOpacity", 1.0);
-    resources.add("TextControlBorderThemeOpacity", 1.0);
-    resources.add("TextControlBorderThemeBrushOpacity", 1.0);
-    resources.add("TextControlPointerOverBackgroundThemeOpacity", 1.0);
-    resources.add("TextControlPointerOverBorderThemeOpacity", 1.0);
-    resources.add("TextControlPointerOverBorderThemeBrushOpacity", 1.0);
-    resources.add("TextControlThemeMinHeight", 32.0);
-    resources.add("TextControlThemeMinWidth", 64.0);
-    resources.add("TextStyleLargeFontSize", 18.14);
-    resources.add("TextStyleExtraLargeFontSize", 25.5);
-    resources.add("TextControlBackgroundRestOpacity", 0.4);
-    resources.add("TextControlBackgroundHoverOpacity", 0.6);
-    resources.add("TextControlBackgroundFocusedOpacity", 1.0);
-    resources.add("GridViewItemMinWidth", 44.0);
-    resources.add("GridViewItemMinHeight", 44.0);
-    resources.add("AppBarBottomBorderThemeThickness", Thickness::new(0.0, 2.0, 0.0, 0.0));
-    resources.add("AppBarBottomThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("AppBarTopBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 2.0));
-    resources.add("AppBarTopThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "AppBarExpandButtonCircleInnerPadding",
-        Thickness::new(3.0, 0.0, 3.0, 0.0),
-    );
-    resources.add("AutoSuggestListBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("AutoSuggestListMargin", Thickness::new(0.0, 2.0, 0.0, 2.0));
-    resources.add("AutoSuggestListPadding", Thickness::new(-1.0, 0.0, -1.0, 0.0));
-    resources.add("AutoSuggestListViewItemMargin", Thickness::new(10.0, 11.0, 0.0, 13.0));
-    resources.add("DateTimeFlyoutBorderThickness", Thickness::uniform(1.0));
-    resources.add("DateTimeFlyoutButtonBorderThickness", Thickness::uniform(1.0));
-    resources.add(
-        "DateTimeFlyoutContentPanelPortraitThemeMargin",
-        Thickness::new(0.0, 37.0, 0.0, 0.0),
-    );
-    resources.add(
-        "DateTimeFlyoutContentPanelLandscapeThemeMargin",
-        Thickness::new(0.0, 19.0, 0.0, 0.0),
-    );
-    resources.add("DateTimeFlyoutTitleThemeMargin", Thickness::new(19.0, 0.0, 19.0, 17.5));
-    resources.add("FlyoutContentThemeMargin", Thickness::new(0.0, 0.0, 0.0, 0.0));
-    resources.add("FlyoutContentThemePadding", Thickness::new(12.0, 11.0, 12.0, 12.0));
-    resources.add(
-        "GridViewItemCompactSelectedBorderThemeThickness",
-        Thickness::uniform(4.0),
-    );
-    resources.add("GridViewItemMultiselectBorderThickness", Thickness::uniform(2.5));
-    resources.add("TextControlMarginThemeThickness", Thickness::new(0.0, 9.5, 0.0, 9.5));
-    resources.add("HelperButtonThemePadding", Thickness::new(0.0, 0.0, -2.0, 0.0));
-    resources.add(
-        "TextControlPlaceholderThemePadding",
-        Thickness::new(12.0, 5.0, 10.0, 5.0),
-    );
+    resources.doubles(&[
+        ("AppBarExpandButtonThemeHeight", 24.0),
+        ("AppBarExpandButtonThemeWidth", 48.0),
+        ("AppBarThemeMinimalHeight", 24.0),
+        ("AppBarExpandButtonCircleDiameter", 3.0),
+        ("AutoSuggestListMaxHeight", 374.0),
+        ("AutoSuggestListBorderOpacity", 1.0),
+        ("ControlContentThemeFontSize", 14.0),
+        ("ContentControlFontSize", 14.0),
+        ("FlyoutThemeMaxHeight", 758.0),
+        ("FlyoutThemeMaxWidth", 456.0),
+        ("FlyoutThemeMinHeight", 40.0),
+        ("FlyoutThemeMinWidth", 96.0),
+        ("FlyoutThemeTouchMinWidth", 240.0),
+        ("GridViewItemSelectedBorderThemeThickness", 4.0),
+        ("GridViewItemReorderHintThemeOffset", 16.0),
+        ("SemanticZoomButtonFontSize", 4.0),
+        ("TextControlBackgroundThemeOpacity", 1.0),
+        ("TextControlBorderThemeOpacity", 1.0),
+        ("TextControlBorderThemeBrushOpacity", 1.0),
+        ("TextControlPointerOverBackgroundThemeOpacity", 1.0),
+        ("TextControlPointerOverBorderThemeOpacity", 1.0),
+        ("TextControlPointerOverBorderThemeBrushOpacity", 1.0),
+        ("TextControlThemeMinHeight", 32.0),
+        ("TextControlThemeMinWidth", 64.0),
+        ("TextStyleLargeFontSize", 18.14),
+        ("TextStyleExtraLargeFontSize", 25.5),
+        ("TextControlBackgroundRestOpacity", 0.4),
+        ("TextControlBackgroundHoverOpacity", 0.6),
+        ("TextControlBackgroundFocusedOpacity", 1.0),
+        ("GridViewItemMinWidth", 44.0),
+        ("GridViewItemMinHeight", 44.0),
+    ]);
+    resources.thicknesses(&[
+        ("AppBarBottomBorderThemeThickness", Thickness::new(0.0, 2.0, 0.0, 0.0)),
+        ("AppBarBottomThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("AppBarTopBorderThemeThickness", Thickness::new(0.0, 0.0, 0.0, 2.0)),
+        ("AppBarTopThemePadding", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        (
+            "AppBarExpandButtonCircleInnerPadding",
+            Thickness::new(3.0, 0.0, 3.0, 0.0),
+        ),
+        ("AutoSuggestListBorderThemeThickness", Thickness::uniform(1.0)),
+        ("AutoSuggestListMargin", Thickness::new(0.0, 2.0, 0.0, 2.0)),
+        ("AutoSuggestListPadding", Thickness::new(-1.0, 0.0, -1.0, 0.0)),
+        ("AutoSuggestListViewItemMargin", Thickness::new(10.0, 11.0, 0.0, 13.0)),
+        ("DateTimeFlyoutBorderThickness", Thickness::uniform(1.0)),
+        ("DateTimeFlyoutButtonBorderThickness", Thickness::uniform(1.0)),
+        (
+            "DateTimeFlyoutContentPanelPortraitThemeMargin",
+            Thickness::new(0.0, 37.0, 0.0, 0.0),
+        ),
+        (
+            "DateTimeFlyoutContentPanelLandscapeThemeMargin",
+            Thickness::new(0.0, 19.0, 0.0, 0.0),
+        ),
+        ("DateTimeFlyoutTitleThemeMargin", Thickness::new(19.0, 0.0, 19.0, 17.5)),
+        ("FlyoutContentThemeMargin", Thickness::new(0.0, 0.0, 0.0, 0.0)),
+        ("FlyoutContentThemePadding", Thickness::new(12.0, 11.0, 12.0, 12.0)),
+        (
+            "GridViewItemCompactSelectedBorderThemeThickness",
+            Thickness::uniform(4.0),
+        ),
+        ("GridViewItemMultiselectBorderThickness", Thickness::uniform(2.5)),
+        ("TextControlMarginThemeThickness", Thickness::new(0.0, 9.5, 0.0, 9.5)),
+        ("HelperButtonThemePadding", Thickness::new(0.0, 0.0, -2.0, 0.0)),
+        (
+            "TextControlPlaceholderThemePadding",
+            Thickness::new(12.0, 5.0, 10.0, 5.0),
+        ),
+    ]);
     resources.deferred("AppBarExpandButtonThemeWidthGridLength", |_| {
         Ok(value(literal(GridLength::parse("48"))?))
     });
     resources.add("HyperlinkFocusRectCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0));
-    resources.dynamic_color_brush("AppBarBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("AppBarBorderThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("AppBarItemBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("AppBarItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("AppBarItemForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("AppBarItemPointerOverBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "AppBarItemPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("AppBarItemPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("AppBarSeparatorForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ApplicationForegroundThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ApplicationHeaderForegroundThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ApplicationPointerOverForegroundThemeBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("ApplicationPressedForegroundThemeBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("ApplicationSecondaryForegroundThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AutoSuggestBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("BackButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("BackButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("BackButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("BackButtonPointerOverBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "BackButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("BackButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("FlyoutBackgroundThemeBrush", "SystemColorWindowColor");
-    resources.deferred("FocusVisualBlackStrokeThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.deferred("FocusVisualWhiteStrokeThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.dynamic_color_brush("HyperlinkButtonBackgroundThemeBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("HyperlinkButtonBorderThemeBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("HyperlinkDisabledThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("HyperlinkForegroundThemeBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("HyperlinkPointerOverForegroundThemeBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("HyperlinkPressedForegroundThemeBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("ListViewGroupHeaderForegroundThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush(
-        "ListViewGroupHeaderPointerOverForegroundThemeBrush",
-        "SystemColorHotlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewGroupHeaderPressedForegroundThemeBrush",
-        "SystemColorHotlightColor",
-    );
+    resources.dynamic_color_brushes(&[
+        ("AppBarBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("AppBarBorderThemeBrush", "SystemColorHighlightColor"),
+        ("AppBarItemBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("AppBarItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("AppBarItemForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("AppBarItemPointerOverBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "AppBarItemPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("AppBarItemPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("AppBarSeparatorForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ApplicationForegroundThemeBrush", "SystemColorWindowTextColor"),
+        ("ApplicationHeaderForegroundThemeBrush", "SystemColorWindowTextColor"),
+        ("ApplicationPointerOverForegroundThemeBrush", "SystemColorHotlightColor"),
+        ("ApplicationPressedForegroundThemeBrush", "SystemColorHotlightColor"),
+        ("ApplicationSecondaryForegroundThemeBrush", "SystemColorWindowTextColor"),
+        ("AutoSuggestBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("BackButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("BackButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("BackButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("BackButtonPointerOverBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "BackButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("BackButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("FlyoutBackgroundThemeBrush", "SystemColorWindowColor"),
+    ]);
+    resources.color_brushes(&[
+        ("FocusVisualBlackStrokeThemeBrush", 0xFF000000),
+        ("FocusVisualWhiteStrokeThemeBrush", 0xFFFFFFFF),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("HyperlinkButtonBackgroundThemeBrush", "SystemColorWindowColor"),
+        ("HyperlinkButtonBorderThemeBrush", "SystemColorWindowColor"),
+        ("HyperlinkDisabledThemeBrush", "SystemColorGrayTextColor"),
+        ("HyperlinkForegroundThemeBrush", "SystemColorHotlightColor"),
+        ("HyperlinkPointerOverForegroundThemeBrush", "SystemColorHotlightColor"),
+        ("HyperlinkPressedForegroundThemeBrush", "SystemColorHotlightColor"),
+        ("ListViewGroupHeaderForegroundThemeBrush", "SystemColorWindowTextColor"),
+        (
+            "ListViewGroupHeaderPointerOverForegroundThemeBrush",
+            "SystemColorHotlightColor",
+        ),
+        (
+            "ListViewGroupHeaderPressedForegroundThemeBrush",
+            "SystemColorHotlightColor",
+        ),
+    ]);
     resources.color_brush("LoopingSelectorForegroundThemeBrush", 0xFF000000);
     resources.dynamic_color_brush(
         "LoopingSelectorSelectionBackgroundThemeBrush",
         "SystemColorHighlightColor",
     );
     resources.color_brush("LoopingSelectorSelectionForegroundThemeBrush", 0xFFFFFFFF);
-    resources.dynamic_color_brush("MediaButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("MediaButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.color_brush("MediaButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MediaButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("MediaButtonPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MediaButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("MediaButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("MediaButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.color_brushes(&[
+        ("MediaButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("MediaButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("MediaButtonPressedForegroundThemeBrush", 0xFF000000),
+        ("MediaButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+    ]);
     resources.dynamic_color_brush("MediaButtonPressedBorderThemeBrush", "SystemColorHighlightColor");
     resources.color_brush("MediaControlPanelVideoThemeBrush", 0xFF000000);
-    resources.dynamic_color_brush("MediaControlPanelAudioThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("MediaDownloadProgressIndicatorThemeBrush", "SystemColorHotlightColor");
-    resources.dynamic_color_brush("MediaErrorBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("MediaTextThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SemanticZoomButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SemanticZoomButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SemanticZoomButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "SemanticZoomButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SemanticZoomButtonPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SemanticZoomButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SemanticZoomButtonPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SemanticZoomButtonPressedBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SemanticZoomButtonPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("TextSelectionHighlightColorThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ThumbBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ThumbBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ThumbPointerOverBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ThumbPointerOverBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ThumbPressedBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ThumbPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.alias("WindowCaptionBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("WindowCaptionBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("WindowCaptionForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "WindowCaptionForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.dynamic_color_brushes(&[
+        ("MediaControlPanelAudioThemeBrush", "SystemColorButtonFaceColor"),
+        ("MediaDownloadProgressIndicatorThemeBrush", "SystemColorHotlightColor"),
+        ("MediaErrorBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("MediaTextThemeBrush", "SystemColorButtonTextColor"),
+        ("SemanticZoomButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("SemanticZoomButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("SemanticZoomButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "SemanticZoomButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SemanticZoomButtonPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SemanticZoomButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SemanticZoomButtonPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SemanticZoomButtonPressedBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SemanticZoomButtonPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("TextSelectionHighlightColorThemeBrush", "SystemColorHighlightColor"),
+        ("ThumbBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ThumbBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ThumbPointerOverBackgroundThemeBrush", "SystemColorHighlightColor"),
+        ("ThumbPointerOverBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ThumbPressedBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ThumbPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+    ]);
+    resources.aliases(&[
+        ("WindowCaptionBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("WindowCaptionBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("WindowCaptionForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "WindowCaptionForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     resources.add("WindowCaptionButtonStrokeWidth", 3.0);
-    resources.dynamic_color_brush("WindowCaptionButtonBackground", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "WindowCaptionButtonBackgroundPointerOver",
-        "SystemControlHighlightBaseLowBrush",
-    );
-    resources.dynamic_color_brush("WindowCaptionButtonBackgroundPressed", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("WindowCaptionButtonStroke", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("WindowCaptionButtonStrokePointerOver", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("WindowCaptionButtonStrokePressed", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("CloseButtonBackgroundPointerOver", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("CloseButtonStrokePointerOver", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("CloseButtonBackgroundPressed", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("CloseButtonStrokePressed", "SystemColorHighlightTextColor");
+    resources.dynamic_color_brushes(&[
+        ("WindowCaptionButtonBackground", "SystemColorButtonFaceColor"),
+        (
+            "WindowCaptionButtonBackgroundPointerOver",
+            "SystemControlHighlightBaseLowBrush",
+        ),
+        ("WindowCaptionButtonBackgroundPressed", "SystemColorHighlightColor"),
+        ("WindowCaptionButtonStroke", "SystemColorButtonTextColor"),
+        ("WindowCaptionButtonStrokePointerOver", "SystemColorHighlightTextColor"),
+        ("WindowCaptionButtonStrokePressed", "SystemColorHighlightTextColor"),
+        ("CloseButtonBackgroundPointerOver", "SystemColorHighlightColor"),
+        ("CloseButtonStrokePointerOver", "SystemColorHighlightTextColor"),
+        ("CloseButtonBackgroundPressed", "SystemColorHighlightColor"),
+        ("CloseButtonStrokePressed", "SystemColorHighlightTextColor"),
+    ]);
     Ok(())
 }

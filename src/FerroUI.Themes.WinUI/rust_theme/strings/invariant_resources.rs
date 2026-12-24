@@ -21,12 +21,14 @@ use ferroui_base::controls::ResourceDictionary;
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
     // TextBox, PasswordBox and SelectableTextBlock context flyout
-    resources.text("StringTextFlyoutCutText", "Cut");
-    resources.text("StringTextFlyoutCopyText", "Copy");
-    resources.text("StringTextFlyoutPasteText", "Paste");
-    resources.text("StringTextFlyoutUndoText", "Undo");
-    resources.text("StringTextFlyoutRedoText", "Redo");
-    resources.text("StringTextFlyoutSelectAllText", "Select All");
+    resources.texts(&[
+        ("StringTextFlyoutCutText", "Cut"),
+        ("StringTextFlyoutCopyText", "Copy"),
+        ("StringTextFlyoutPasteText", "Paste"),
+        ("StringTextFlyoutUndoText", "Undo"),
+        ("StringTextFlyoutRedoText", "Redo"),
+        ("StringTextFlyoutSelectAllText", "Select All"),
+    ]);
     Ok(())
 }
 

@@ -15,7 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -26,13 +25,17 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.add("MenuFlyoutSeparatorHeight", 1.0);
     resources.add("MenuFlyoutPresenterThemePadding", Thickness::new(0.0, 2.0, 0.0, 2.0));
     resources.add("MenuFlyoutThemeMinHeight", 32.0);
-    resources.add("MenuFlyoutItemChevronMargin", Thickness::new(24.0, 0.0, 0.0, -1.0));
-    resources.add("MenuFlyoutSeparatorThemePadding", Thickness::new(-4.0, 1.0, -4.0, 1.0));
-    resources.add("MenuFlyoutItemMargin", Thickness::new(4.0, 2.0, 4.0, 2.0));
-    resources.add("MenuFlyoutItemThemePadding", Thickness::new(11.0, 8.0, 11.0, 9.0));
-    resources.add("MenuFlyoutItemThemePaddingNarrow", Thickness::new(11.0, 4.0, 11.0, 5.0));
-    resources.add("SplitMenuFlyoutItemSeparatorHeight", 18.0);
-    resources.add("SplitMenuFlyoutItemChevronButtonWidth", 38.0);
+    resources.thicknesses(&[
+        ("MenuFlyoutItemChevronMargin", Thickness::new(24.0, 0.0, 0.0, -1.0)),
+        ("MenuFlyoutSeparatorThemePadding", Thickness::new(-4.0, 1.0, -4.0, 1.0)),
+        ("MenuFlyoutItemMargin", Thickness::new(4.0, 2.0, 4.0, 2.0)),
+        ("MenuFlyoutItemThemePadding", Thickness::new(11.0, 8.0, 11.0, 9.0)),
+        ("MenuFlyoutItemThemePaddingNarrow", Thickness::new(11.0, 4.0, 11.0, 5.0)),
+    ]);
+    resources.doubles(&[
+        ("SplitMenuFlyoutItemSeparatorHeight", 18.0),
+        ("SplitMenuFlyoutItemChevronButtonWidth", 38.0),
+    ]);
     resources.alias("MenuFlyoutSystemBackdrop", "AcrylicBackgroundFillColorDefaultBackdrop");
     Ok(())
 }
@@ -48,627 +51,651 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("MenuFlyoutSeparatorBackground", "DividerStrokeColorDefaultBrush");
-    resources.alias("MenuFlyoutItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("MenuFlyoutItemBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutItemBackgroundBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutItemForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("MenuFlyoutSubItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "MenuFlyoutSubItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("MenuFlyoutSubItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "MenuFlyoutSubItemBackgroundSubMenuOpened",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("MenuFlyoutSubItemBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutSubItemBackgroundBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutSubItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundSubMenuOpened", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("MenuFlyoutSubItemChevron", "TextFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronPressed", "TextFillColorTertiaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronSubMenuOpened", "TextFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "SplitMenuFlyoutItemButtonDividerBrush",
-        "DividerStrokeColorDefaultBrush",
-    );
-    resources.alias("MenuFlyoutPresenterBackground", "DesktopAcrylicTransparentBrush");
-    resources.alias("MenuFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.add("MenuFlyoutPresenterBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("MenuFlyoutItemBorderThickness", Thickness::uniform(0.0));
-    resources.add("MenuFlyoutSubItemBorderThickness", Thickness::uniform(0.0));
-    resources.add(
-        "MenuFlyoutItemPlaceholderThemeThickness",
-        Thickness::new(28.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "MenuFlyoutItemDoublePlaceholderThemeThickness",
-        Thickness::new(56.0, 0.0, 0.0, 0.0),
-    );
-    resources.add("MenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.add("ToggleMenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.add("MenuFlyoutSubItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.color_brush("MenuFlyoutItemFocusedBackgroundThemeBrush", 0xFF212121);
-    resources.color_brush("MenuFlyoutItemFocusedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MenuFlyoutItemDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("MenuFlyoutItemPointerOverBackgroundThemeBrush", 0xFF212121);
-    resources.color_brush("MenuFlyoutItemPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MenuFlyoutItemPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MenuFlyoutItemPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MenuFlyoutSeparatorThemeBrush", 0xFF7A7A7A);
-    resources.alias(
-        "MenuFlyoutLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("MenuFlyoutItemRevealBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundPressed",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundSubMenuOpened",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("MenuFlyoutSubItemRevealBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushSubMenuOpened",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
+    resources.aliases(&[
+        ("MenuFlyoutSeparatorBackground", "DividerStrokeColorDefaultBrush"),
+        ("MenuFlyoutItemBackground", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("MenuFlyoutItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("MenuFlyoutItemBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutItemBackgroundBrush", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutItemForeground", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutItemForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("MenuFlyoutSubItemBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "MenuFlyoutSubItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("MenuFlyoutSubItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "MenuFlyoutSubItemBackgroundSubMenuOpened",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("MenuFlyoutSubItemBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutSubItemBackgroundBrush", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutSubItemForeground", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundSubMenuOpened", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("MenuFlyoutSubItemChevron", "TextFillColorSecondaryBrush"),
+        ("MenuFlyoutSubItemChevronPointerOver", "TextFillColorSecondaryBrush"),
+        ("MenuFlyoutSubItemChevronPressed", "TextFillColorTertiaryBrush"),
+        ("MenuFlyoutSubItemChevronSubMenuOpened", "TextFillColorSecondaryBrush"),
+        ("MenuFlyoutSubItemChevronDisabled", "TextFillColorDisabledBrush"),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "SplitMenuFlyoutItemButtonDividerBrush",
+            "DividerStrokeColorDefaultBrush",
+        ),
+        ("MenuFlyoutPresenterBackground", "DesktopAcrylicTransparentBrush"),
+        ("MenuFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("MenuFlyoutPresenterBorderThemeThickness", Thickness::uniform(1.0)),
+        ("MenuFlyoutItemBorderThickness", Thickness::uniform(0.0)),
+        ("MenuFlyoutSubItemBorderThickness", Thickness::uniform(0.0)),
+        (
+            "MenuFlyoutItemPlaceholderThemeThickness",
+            Thickness::new(28.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "MenuFlyoutItemDoublePlaceholderThemeThickness",
+            Thickness::new(56.0, 0.0, 0.0, 0.0),
+        ),
+        ("MenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0)),
+        ("ToggleMenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0)),
+        ("MenuFlyoutSubItemRevealBorderThickness", Thickness::uniform(1.0)),
+    ]);
+    resources.color_brushes(&[
+        ("MenuFlyoutItemFocusedBackgroundThemeBrush", 0xFF212121),
+        ("MenuFlyoutItemFocusedForegroundThemeBrush", 0xFFFFFFFF),
+        ("MenuFlyoutItemDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("MenuFlyoutItemPointerOverBackgroundThemeBrush", 0xFF212121),
+        ("MenuFlyoutItemPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("MenuFlyoutItemPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("MenuFlyoutItemPressedForegroundThemeBrush", 0xFF000000),
+        ("MenuFlyoutSeparatorThemeBrush", 0xFF7A7A7A),
+    ]);
+    resources.aliases(&[
+        (
+            "MenuFlyoutLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("MenuFlyoutItemRevealBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "MenuFlyoutItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundPressed",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundSubMenuOpened",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("MenuFlyoutSubItemRevealBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushSubMenuOpened",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("MenuFlyoutSeparatorBackground", "DividerStrokeColorDefaultBrush");
-    resources.alias("MenuFlyoutItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("MenuFlyoutItemBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutItemBackgroundBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutItemForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("MenuFlyoutSubItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "MenuFlyoutSubItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("MenuFlyoutSubItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "MenuFlyoutSubItemBackgroundSubMenuOpened",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("MenuFlyoutSubItemBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutSubItemBackgroundBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("MenuFlyoutSubItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundSubMenuOpened", "TextFillColorPrimaryBrush");
-    resources.alias("MenuFlyoutSubItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("MenuFlyoutSubItemChevron", "TextFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronPressed", "TextFillColorTertiaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronSubMenuOpened", "TextFillColorSecondaryBrush");
-    resources.alias("MenuFlyoutSubItemChevronDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "SplitMenuFlyoutItemButtonDividerBrush",
-        "DividerStrokeColorDefaultBrush",
-    );
-    resources.alias("MenuFlyoutPresenterBackground", "DesktopAcrylicTransparentBrush");
-    resources.alias("MenuFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.add("MenuFlyoutPresenterBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("MenuFlyoutItemBorderThickness", Thickness::uniform(0.0));
-    resources.add("MenuFlyoutSubItemBorderThickness", Thickness::uniform(0.0));
-    resources.add(
-        "MenuFlyoutItemPlaceholderThemeThickness",
-        Thickness::new(28.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "MenuFlyoutItemDoublePlaceholderThemeThickness",
-        Thickness::new(56.0, 0.0, 0.0, 0.0),
-    );
-    resources.add("MenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.add("ToggleMenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.add("MenuFlyoutSubItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.color_brush("MenuFlyoutItemFocusedBackgroundThemeBrush", 0xFFE5E5E5);
-    resources.color_brush("MenuFlyoutItemFocusedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MenuFlyoutItemDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("MenuFlyoutItemPointerOverBackgroundThemeBrush", 0xFFE5E5E5);
-    resources.color_brush("MenuFlyoutItemPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("MenuFlyoutItemPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("MenuFlyoutItemPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("MenuFlyoutSeparatorThemeBrush", 0xFF7A7A7A);
-    resources.alias(
-        "MenuFlyoutLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("MenuFlyoutItemRevealBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundPressed",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundSubMenuOpened",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("MenuFlyoutSubItemRevealBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushSubMenuOpened",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
+    resources.aliases(&[
+        ("MenuFlyoutSeparatorBackground", "DividerStrokeColorDefaultBrush"),
+        ("MenuFlyoutItemBackground", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("MenuFlyoutItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("MenuFlyoutItemBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutItemBackgroundBrush", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutItemForeground", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutItemForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("MenuFlyoutSubItemBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "MenuFlyoutSubItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("MenuFlyoutSubItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "MenuFlyoutSubItemBackgroundSubMenuOpened",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("MenuFlyoutSubItemBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutSubItemBackgroundBrush", "SubtleFillColorTransparentBrush"),
+        ("MenuFlyoutSubItemForeground", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundSubMenuOpened", "TextFillColorPrimaryBrush"),
+        ("MenuFlyoutSubItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("MenuFlyoutSubItemChevron", "TextFillColorSecondaryBrush"),
+        ("MenuFlyoutSubItemChevronPointerOver", "TextFillColorSecondaryBrush"),
+        ("MenuFlyoutSubItemChevronPressed", "TextFillColorTertiaryBrush"),
+        ("MenuFlyoutSubItemChevronSubMenuOpened", "TextFillColorSecondaryBrush"),
+        ("MenuFlyoutSubItemChevronDisabled", "TextFillColorDisabledBrush"),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "SplitMenuFlyoutItemButtonDividerBrush",
+            "DividerStrokeColorDefaultBrush",
+        ),
+        ("MenuFlyoutPresenterBackground", "DesktopAcrylicTransparentBrush"),
+        ("MenuFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("MenuFlyoutPresenterBorderThemeThickness", Thickness::uniform(1.0)),
+        ("MenuFlyoutItemBorderThickness", Thickness::uniform(0.0)),
+        ("MenuFlyoutSubItemBorderThickness", Thickness::uniform(0.0)),
+        (
+            "MenuFlyoutItemPlaceholderThemeThickness",
+            Thickness::new(28.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "MenuFlyoutItemDoublePlaceholderThemeThickness",
+            Thickness::new(56.0, 0.0, 0.0, 0.0),
+        ),
+        ("MenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0)),
+        ("ToggleMenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0)),
+        ("MenuFlyoutSubItemRevealBorderThickness", Thickness::uniform(1.0)),
+    ]);
+    resources.color_brushes(&[
+        ("MenuFlyoutItemFocusedBackgroundThemeBrush", 0xFFE5E5E5),
+        ("MenuFlyoutItemFocusedForegroundThemeBrush", 0xFF000000),
+        ("MenuFlyoutItemDisabledForegroundThemeBrush", 0x66000000),
+        ("MenuFlyoutItemPointerOverBackgroundThemeBrush", 0xFFE5E5E5),
+        ("MenuFlyoutItemPointerOverForegroundThemeBrush", 0xFF000000),
+        ("MenuFlyoutItemPressedBackgroundThemeBrush", 0xFF000000),
+        ("MenuFlyoutItemPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("MenuFlyoutSeparatorThemeBrush", 0xFF7A7A7A),
+    ]);
+    resources.aliases(&[
+        (
+            "MenuFlyoutLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("MenuFlyoutItemRevealBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "MenuFlyoutItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundPressed",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundSubMenuOpened",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("MenuFlyoutSubItemRevealBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushSubMenuOpened",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("MenuFlyoutSeparatorBackground", "SystemColorWindowTextColorBrush");
-    resources.alias("MenuFlyoutItemBackground", "SystemControlTransparentBrush");
-    resources.alias("MenuFlyoutItemBackgroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("MenuFlyoutItemBackgroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("MenuFlyoutItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("MenuFlyoutItemBackgroundBrush", "SystemControlTransparentBrush");
-    resources.alias("MenuFlyoutItemForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "MenuFlyoutItemForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("MenuFlyoutItemForegroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("MenuFlyoutItemForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("MenuFlyoutSubItemBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "MenuFlyoutSubItemBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("MenuFlyoutSubItemBackgroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "MenuFlyoutSubItemBackgroundSubMenuOpened",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("MenuFlyoutSubItemBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("MenuFlyoutSubItemBackgroundBrush", "SystemControlTransparentBrush");
-    resources.alias("MenuFlyoutSubItemForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "MenuFlyoutSubItemForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemForegroundSubMenuOpened",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("MenuFlyoutSubItemForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("MenuFlyoutSubItemChevron", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "MenuFlyoutSubItemChevronPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("MenuFlyoutSubItemChevronPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias(
-        "MenuFlyoutSubItemChevronSubMenuOpened",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("MenuFlyoutSubItemChevronDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForeground",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "SplitMenuFlyoutItemButtonDividerBrush",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias("MenuFlyoutPresenterBackground", "SystemColorWindowColorBrush");
-    resources.alias("MenuFlyoutPresenterBorderBrush", "SystemColorWindowTextColorBrush");
-    resources.add("MenuFlyoutPresenterBorderThemeThickness", Thickness::uniform(2.0));
-    resources.add("MenuFlyoutItemBorderThickness", Thickness::uniform(0.0));
-    resources.add("MenuFlyoutSubItemBorderThickness", Thickness::uniform(0.0));
-    resources.add(
-        "MenuFlyoutItemPlaceholderThemeThickness",
-        Thickness::new(28.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "MenuFlyoutItemDoublePlaceholderThemeThickness",
-        Thickness::new(56.0, 0.0, 0.0, 0.0),
-    );
-    resources.add("MenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.add("ToggleMenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.add("MenuFlyoutSubItemRevealBorderThickness", Thickness::uniform(1.0));
-    resources.dynamic_color_brush("MenuFlyoutItemFocusedBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "MenuFlyoutItemFocusedForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("MenuFlyoutItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "MenuFlyoutItemPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "MenuFlyoutItemPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "MenuFlyoutItemPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "MenuFlyoutItemPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("MenuFlyoutSeparatorThemeBrush", "SystemColorWindowTextColor");
-    resources.alias(
-        "MenuFlyoutLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("MenuFlyoutItemRevealBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutItemRevealBorderBrushDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("ToggleMenuFlyoutItemRevealBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "ToggleMenuFlyoutItemRevealBorderBrushDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundPressed",
-        "SystemControlHighlightAccentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundSubMenuOpened",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("MenuFlyoutSubItemRevealBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushPressed",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushPointerOver",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushSubMenuOpened",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "MenuFlyoutSubItemRevealBorderBrushDisabled",
-        "SystemControlTransparentBrush",
-    );
+    resources.aliases(&[
+        ("MenuFlyoutSeparatorBackground", "SystemColorWindowTextColorBrush"),
+        ("MenuFlyoutItemBackground", "SystemControlTransparentBrush"),
+        ("MenuFlyoutItemBackgroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("MenuFlyoutItemBackgroundPressed", "SystemColorHighlightColorBrush"),
+        ("MenuFlyoutItemBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("MenuFlyoutItemBackgroundBrush", "SystemControlTransparentBrush"),
+        ("MenuFlyoutItemForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "MenuFlyoutItemForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("MenuFlyoutItemForegroundPressed", "SystemColorHighlightTextColorBrush"),
+        ("MenuFlyoutItemForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("MenuFlyoutSubItemBackground", "SystemControlTransparentBrush"),
+        (
+            "MenuFlyoutSubItemBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("MenuFlyoutSubItemBackgroundPressed", "SystemColorHighlightColorBrush"),
+        (
+            "MenuFlyoutSubItemBackgroundSubMenuOpened",
+            "SystemControlTransparentBrush",
+        ),
+        ("MenuFlyoutSubItemBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("MenuFlyoutSubItemBackgroundBrush", "SystemControlTransparentBrush"),
+        ("MenuFlyoutSubItemForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "MenuFlyoutSubItemForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "MenuFlyoutSubItemForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "MenuFlyoutSubItemForegroundSubMenuOpened",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("MenuFlyoutSubItemForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("MenuFlyoutSubItemChevron", "SystemColorButtonTextColorBrush"),
+        (
+            "MenuFlyoutSubItemChevronPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("MenuFlyoutSubItemChevronPressed", "SystemColorHighlightTextColorBrush"),
+        (
+            "MenuFlyoutSubItemChevronSubMenuOpened",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("MenuFlyoutSubItemChevronDisabled", "SystemColorGrayTextColorBrush"),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForeground",
+            "SystemColorWindowTextColorBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
+            "SystemColorWindowTextColorBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "SplitMenuFlyoutItemButtonDividerBrush",
+            "SystemColorWindowTextColorBrush",
+        ),
+        ("MenuFlyoutPresenterBackground", "SystemColorWindowColorBrush"),
+        ("MenuFlyoutPresenterBorderBrush", "SystemColorWindowTextColorBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("MenuFlyoutPresenterBorderThemeThickness", Thickness::uniform(2.0)),
+        ("MenuFlyoutItemBorderThickness", Thickness::uniform(0.0)),
+        ("MenuFlyoutSubItemBorderThickness", Thickness::uniform(0.0)),
+        (
+            "MenuFlyoutItemPlaceholderThemeThickness",
+            Thickness::new(28.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "MenuFlyoutItemDoublePlaceholderThemeThickness",
+            Thickness::new(56.0, 0.0, 0.0, 0.0),
+        ),
+        ("MenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0)),
+        ("ToggleMenuFlyoutItemRevealBorderThickness", Thickness::uniform(1.0)),
+        ("MenuFlyoutSubItemRevealBorderThickness", Thickness::uniform(1.0)),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("MenuFlyoutItemFocusedBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "MenuFlyoutItemFocusedForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("MenuFlyoutItemDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        (
+            "MenuFlyoutItemPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "MenuFlyoutItemPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "MenuFlyoutItemPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "MenuFlyoutItemPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("MenuFlyoutSeparatorThemeBrush", "SystemColorWindowTextColor"),
+    ]);
+    resources.aliases(&[
+        (
+            "MenuFlyoutLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("MenuFlyoutItemRevealBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "MenuFlyoutItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutItemRevealBorderBrushDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("ToggleMenuFlyoutItemRevealBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "ToggleMenuFlyoutItemRevealBorderBrushDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundPressed",
+            "SystemControlHighlightAccentRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundSubMenuOpened",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("MenuFlyoutSubItemRevealBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushPressed",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushPointerOver",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushSubMenuOpened",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "MenuFlyoutSubItemRevealBorderBrushDisabled",
+            "SystemControlTransparentBrush",
+        ),
+    ]);
     Ok(())
 }

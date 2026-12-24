@@ -134,14 +134,14 @@ fn split_button_inner_button_style_focus_adorner(t: &Template<Control>) -> Resul
 /// The template of `Button` of `split_button_inner_button_style`.
 fn split_button_inner_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .set(
             Panel::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
         )
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(
                 ContentPresenter::foreground_property(),
                 TemplatedControl::foreground_property(),
@@ -216,27 +216,25 @@ fn split_button_inner_button_style(theme: &StyleBuilder) -> Result {
     theme.template(split_button_inner_button_style_template);
     // PointerOver and Pressed set only the state of an animated icon in the content.
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
-            nesting()
-                .template()
-                .of::<ContentPresenter>()
-                .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "SplitButtonForegroundDisabled");
-                style.set(
-                    ContentPresenter::border_brush_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Grid>().name("RootGrid"), |style| {
-            style.dynamic(Panel::background_property(), "SplitButtonBackgroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style
+            .nested(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+            )
+            .dynamic(ContentPresenter::foreground_property(), "SplitButtonForegroundDisabled")
+            .set(
+                ContentPresenter::border_brush_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            );
+        style.style_dynamics(
+            nesting().template().of::<Grid>().name("RootGrid"),
+            &[(Panel::background_property().property(), "SplitButtonBackgroundDisabled")],
+        );
+    }
     Ok(())
 }
 
@@ -263,7 +261,7 @@ fn split_button_style_focus_adorner(t: &Template<Control>) -> Result<Ref<Control
 /// The template of `SplitButton` of `split_button_style`.
 fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .set(
             Border::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
@@ -301,7 +299,7 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                 })?
                 .children([
                     t.make(Grid::new())
-                        .name("PrimaryBackgroundGrid")?
+                        .name("PrimaryBackgroundGrid")
                         .set(Grid::column_span_property(), 2)
                         .bind(
                             Panel::background_property(),
@@ -312,13 +310,13 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                         )
                         .control(),
                     t.make(Grid::new())
-                        .name("DividerBackgroundGrid")?
+                        .name("DividerBackgroundGrid")
                         .set(Grid::column_property(), 1)
                         .set(Layoutable::width_property(), 1.0)
                         .dynamic(Panel::background_property(), "SplitButtonBorderBrushDivider")
                         .control(),
                     t.make(Grid::new())
-                        .name("SecondaryBackgroundGrid")?
+                        .name("SecondaryBackgroundGrid")
                         .set(Grid::column_property(), 2)
                         .bind(
                             Panel::background_property(),
@@ -329,9 +327,9 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("PART_PrimaryButton")?
+                        .name("PART_PrimaryButton")
                         .set(Grid::column_property(), 0)
-                        .static_resource(StyledElement::theme_property(), "SplitButtonInnerButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "SplitButtonInnerButtonStyle")
                         .template_bind(
                             TemplatedControl::foreground_property(),
                             TemplatedControl::foreground_property(),
@@ -388,9 +386,9 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                         .set(InputElement::focusable_property(), false)
                         .control(),
                     t.make(Button::new())
-                        .name("PART_SecondaryButton")?
+                        .name("PART_SecondaryButton")
                         .set(Grid::column_property(), 2)
-                        .static_resource(StyledElement::theme_property(), "SplitButtonInnerButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "SplitButtonInnerButtonStyle")
                         .dynamic(
                             TemplatedControl::foreground_property(),
                             "SplitButtonForegroundSecondary",
@@ -433,7 +431,7 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                                 .children([t
                                     .make(Path::new())
-                                    .static_resource(Path::data_property(), "GlyphGeometryE96E")?
+                                    .static_resource(Path::data_property(), "GlyphGeometryE96E")
                                     .bind(
                                         Shape::fill_property(),
                                         path()
@@ -446,10 +444,10 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                     .control()]),
-                        )?
+                        )
                         .control(),
                     t.make(Border::new())
-                        .name("PrimaryButtonBorder")?
+                        .name("PrimaryButtonBorder")
                         .set(Grid::column_property(), 0)
                         .bind(
                             Border::border_brush_property(),
@@ -462,7 +460,7 @@ fn split_button_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>
                         .set(Border::corner_radius_property(), CornerRadius::new(4.0, 0.0, 0.0, 4.0))
                         .control(),
                     t.make(Border::new())
-                        .name("SecondaryButtonBorder")?
+                        .name("SecondaryButtonBorder")
                         .set(Grid::column_property(), 2)
                         .bind(
                             Border::border_brush_property(),
@@ -492,13 +490,24 @@ fn split_button_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "SplitButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "SplitButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "SplitButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "SplitButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "SplitButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "SplitButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "SplitButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "SplitButtonBorderThemeThickness",
+        ),
+    ]);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
     theme.dynamic(
@@ -513,411 +522,432 @@ fn split_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.set(InputElement::is_tab_stop_property(), true);
     theme.set(InputElement::focusable_property(), true);
-    theme.dynamic(TemplatedControl::padding_property(), "SplitButtonPadding");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (TemplatedControl::padding_property().property(), "SplitButtonPadding"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(split_button_style_template);
     // The values PrimaryPointerOver, PrimaryPressed, SecondaryPointerOver and SecondaryPressed
     // give the half that is not under the pointer.
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackground");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                TemplatedControl::background_property().property(),
+                "SplitButtonBackground",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::background_property().property(),
+                "SplitButtonBackground",
+            )],
+        );
+    }
     // PrimaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "SplitButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // PrimaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundPressed");
-            style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundPressed");
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "SplitButtonBackgroundPressed",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "SplitButtonForegroundPressed",
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
                 "SplitButtonBorderBrushPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // SecondaryPointerOver (its setter of SecondaryButton.BorderBrush, a brush the inner
     // template draws with a thickness of 0, has no effect in WinUI and is left out)
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "SplitButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // SecondaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundPressed");
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "SplitButtonBackgroundPressed",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundSecondaryPressed",
-            );
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
                 "SplitButtonBorderBrushPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // TouchPressed, with SecondaryButtonSpan of SecondaryButtonPlacementStates
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundPressed");
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "SplitButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushPressed",
-                );
-                style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundPressed");
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "SplitButtonForegroundPressed",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Button>().name("PART_SecondaryButton"))
+            .dynamics(&[
+                (
+                    TemplatedControl::background_property().property(),
+                    "SplitButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "SplitButtonForegroundSecondaryPressed",
-                );
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 3);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ])
+            .set(Grid::column_property(), 0)
+            .set(Grid::column_span_property(), 3);
+    }
     // FlyoutOpen
-    theme.style(nesting().class(":flyout-open"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":flyout-open"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundPressed");
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "SplitButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushPressed",
-                );
-                style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "SplitButtonForegroundPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundPressed");
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "SplitButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "SplitButtonForegroundSecondaryPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Checked
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundChecked");
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "SplitButtonBackgroundChecked",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushChecked",
-                );
-                style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundChecked");
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "SplitButtonForegroundChecked",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SplitButtonBackgroundChecked");
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "SplitButtonBackgroundChecked",
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushChecked",
-                );
-                style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundChecked");
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "SplitButtonForegroundChecked",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Grid>().name("DividerBackgroundGrid"),
-            |style| {
-                style.dynamic(Panel::background_property(), "SplitButtonBorderBrushCheckedDivider");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                Panel::background_property().property(),
+                "SplitButtonBorderBrushCheckedDivider",
+            )],
+        );
+    }
     // CheckedPrimaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "SplitButtonBackgroundCheckedPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundCheckedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedPrimaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "SplitButtonBackgroundCheckedPressed",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundCheckedPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedSecondaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "SplitButtonBackgroundCheckedPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundCheckedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedSecondaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "SplitButtonBackgroundCheckedPressed",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "SplitButtonForegroundCheckedPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedTouchPressed
-    theme.style(nesting().class(":checked").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "SplitButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "SplitButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "SplitButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "SplitButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // CheckedFlyoutOpen
-    theme.style(nesting().class(":checked").class(":flyout-open"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":flyout-open"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "SplitButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "SplitButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "SplitButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
+                ),
+                (
+                    TemplatedControl::border_brush_property().property(),
                     "SplitButtonBorderBrushCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "SplitButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Disabled (the state replaces every other state of the group)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
-            nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.set(
-                    TemplatedControl::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
-                    "SplitButtonBorderBrushDisabled",
-                );
-                style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.set(
-                    TemplatedControl::background_property(),
-                    Some(literal(Brush::parse("Transparent"))?),
-                );
-                style.dynamic(
-                    TemplatedControl::border_brush_property(),
-                    "SplitButtonBorderBrushDisabled",
-                );
-                style.dynamic(TemplatedControl::foreground_property(), "SplitButtonForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Grid>().name("DividerBackgroundGrid"),
-            |style| {
-                style.dynamic(Panel::background_property(), "SplitButtonBorderBrushDivider");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.set(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style
+            .nested(nesting().template().of::<Button>().name("PART_PrimaryButton"))
+            .set(
+                TemplatedControl::background_property(),
                 Some(literal(Brush::parse("Transparent"))?),
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .dynamics(&[
+                (
+                    TemplatedControl::border_brush_property().property(),
+                    "SplitButtonBorderBrushDisabled",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "SplitButtonForegroundDisabled",
+                ),
+            ]);
+        style
+            .nested(nesting().template().of::<Button>().name("PART_SecondaryButton"))
+            .set(
+                TemplatedControl::background_property(),
+                Some(literal(Brush::parse("Transparent"))?),
+            )
+            .dynamics(&[
+                (
+                    TemplatedControl::border_brush_property().property(),
+                    "SplitButtonBorderBrushDisabled",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "SplitButtonForegroundDisabled",
+                ),
+            ]);
+        style.style_dynamics(
+            nesting().template().of::<Grid>().name("DividerBackgroundGrid"),
+            &[(Panel::background_property().property(), "SplitButtonBorderBrushDivider")],
+        );
+        style.nested(nesting().template().of::<Border>().name("RootGrid")).set(
+            Border::background_property(),
+            Some(literal(Brush::parse("Transparent"))?),
+        );
+    }
     Ok(())
 }
 
@@ -951,14 +981,14 @@ fn split_button_command_bar_inner_button_style_focus_adorner(t: &Template<Contro
 /// The template of `Button` of `split_button_command_bar_inner_button_style`.
 fn split_button_command_bar_inner_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .set(
             Panel::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
         )
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(
                 ContentPresenter::foreground_property(),
                 TemplatedControl::foreground_property(),
@@ -1019,30 +1049,30 @@ fn split_button_command_bar_inner_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(split_button_command_bar_inner_button_style_template);
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "AppBarButtonForegroundDisabled",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "AppBarButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Grid>().name("RootGrid"), |style| {
-            style.dynamic(Panel::background_property(), "AppBarButtonBackgroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "AppBarButtonForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Grid>().name("RootGrid"),
+            &[(
+                Panel::background_property().property(),
+                "AppBarButtonBackgroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -1069,7 +1099,7 @@ fn split_button_command_bar_style_focus_adorner(t: &Template<Control>) -> Result
 /// The template of `SplitButton` of `split_button_command_bar_style`.
 fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .set(
             Border::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
@@ -1086,7 +1116,7 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                 // in WinUI; the CornerRadius of the control, which this theme sets to it, here.
                 .children([
                     t.make(Border::new())
-                        .name("PrimaryBackgroundGrid")?
+                        .name("PrimaryBackgroundGrid")
                         .bind(
                             Border::background_property(),
                             path()
@@ -1103,7 +1133,7 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                         )
                         .control(),
                     t.make(Border::new())
-                        .name("SecondaryBackgroundGrid")?
+                        .name("SecondaryBackgroundGrid")
                         .set(Grid::column_property(), 1)
                         .bind(
                             Border::background_property(),
@@ -1121,7 +1151,7 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                         )
                         .control(),
                     t.make(Border::new())
-                        .name("Border")?
+                        .name("Border")
                         .set(Grid::column_span_property(), 2)
                         .template_bind(
                             Border::border_brush_property(),
@@ -1137,9 +1167,9 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("PART_PrimaryButton")?
+                        .name("PART_PrimaryButton")
                         .set(Grid::column_property(), 0)
-                        .static_resource(StyledElement::theme_property(), "SplitButtonCommandBarInnerButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "SplitButtonCommandBarInnerButtonStyle")
                         .template_bind(
                             TemplatedControl::foreground_property(),
                             TemplatedControl::foreground_property(),
@@ -1199,9 +1229,9 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                         .set(InputElement::focusable_property(), false)
                         .control(),
                     t.make(Button::new())
-                        .name("PART_SecondaryButton")?
+                        .name("PART_SecondaryButton")
                         .set(Grid::column_property(), 1)
-                        .static_resource(StyledElement::theme_property(), "SplitButtonCommandBarInnerButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "SplitButtonCommandBarInnerButtonStyle")
                         .dynamic(TemplatedControl::foreground_property(), "AppBarButtonForeground")
                         .template_bind(
                             TemplatedControl::background_property(),
@@ -1235,7 +1265,7 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                         .content(
                             ContentControl::content_property(),
                             t.make(Path::new())
-                                .static_resource(Path::data_property(), "GlyphGeometryE972")?
+                                .static_resource(Path::data_property(), "GlyphGeometryE972")
                                 .bind(
                                     Shape::fill_property(),
                                     path()
@@ -1248,7 +1278,7 @@ fn split_button_command_bar_style_template(t: &Template<SplitButton>) -> Result<
                                 .set(Layoutable::margin_property(), Thickness::new(2.0, 1.0, 2.0, 0.0))
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right),
-                        )?
+                        )
                         .control(),
                 ]),
         )
@@ -1264,13 +1294,24 @@ fn split_button_command_bar_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::background_property(), "AppBarButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "AppBarButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "SplitButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "AppBarButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "AppBarButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "AppBarButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "SplitButtonBorderThemeThickness",
+        ),
+    ]);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
     theme.set(
@@ -1296,374 +1337,397 @@ fn split_button_command_bar_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::padding_property(),
         Thickness::new(12.0, 8.0, 4.0, 8.0),
     );
-    theme.dynamic(Layoutable::min_height_property(), "AppBarThemeCompactHeight");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (Layoutable::min_height_property().property(), "AppBarThemeCompactHeight"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(split_button_command_bar_style_template);
     // The values PrimaryPointerOver, PrimaryPressed, SecondaryPointerOver and SecondaryPressed
     // give the half that is not under the pointer.
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
-                    "SplitButtonInAppBarUnfocusedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                TemplatedControl::background_property().property(),
+                "SplitButtonInAppBarUnfocusedPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
-                    "SplitButtonInAppBarUnfocusedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::background_property().property(),
+                "SplitButtonInAppBarUnfocusedPointerOver",
+            )],
+        );
+    }
     // PrimaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "AppBarButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "AppBarButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // PrimaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(TemplatedControl::background_property(), "AppBarButtonBackgroundPressed");
-            style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "AppBarButtonBackgroundPressed",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "AppBarButtonForegroundPressed",
+            ),
+        ],
+    );
     // SecondaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "AppBarButtonBackgroundPointerOver",
-            );
-            style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForeground");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "AppBarButtonForeground",
+            ),
+        ],
+    );
     // SecondaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(TemplatedControl::background_property(), "AppBarButtonBackgroundPressed");
-            style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "AppBarButtonBackgroundPressed",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "AppBarButtonForegroundPressed",
+            ),
+        ],
+    );
     // TouchPressed, with SecondaryButtonSpan of SecondaryButtonPlacementStates
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "AppBarButtonBackgroundPressed");
-                style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "AppBarButtonBackgroundPressed");
-                style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 3);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Border"), |style| {
-            style.dynamic(Border::border_brush_property(), "AppBarButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "AppBarButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "AppBarButtonForegroundPressed",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Button>().name("PART_SecondaryButton"))
+            .dynamics(&[
+                (
+                    TemplatedControl::background_property().property(),
+                    "AppBarButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "AppBarButtonForegroundPressed",
+                ),
+            ])
+            .set(Grid::column_property(), 0)
+            .set(Grid::column_span_property(), 3);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Border"),
+            &[(
+                Border::border_brush_property().property(),
+                "AppBarButtonBorderBrushPressed",
+            )],
+        );
+    }
     // FlyoutOpen
-    theme.style(nesting().class(":flyout-open"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":flyout-open"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "AppBarButtonBackgroundPressed");
-                style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "AppBarButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "AppBarButtonForegroundPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "AppBarButtonBackgroundPressed");
-                style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Border"), |style| {
-            style.dynamic(Border::border_brush_property(), "AppBarButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    TemplatedControl::background_property().property(),
+                    "AppBarButtonBackgroundPressed",
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "AppBarButtonForegroundPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Border"),
+            &[(
+                Border::border_brush_property().property(),
+                "AppBarButtonBorderBrushPressed",
+            )],
+        );
+    }
     // Checked
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "AppBarToggleButtonBackgroundChecked",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "AppBarToggleButtonForegroundChecked",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "AppBarToggleButtonBackgroundChecked",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "AppBarToggleButtonForegroundChecked",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Border"), |style| {
-            style.dynamic(Border::border_brush_property(), "AppBarToggleButtonBorderBrushChecked");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Border"),
+            &[(
+                Border::border_brush_property().property(),
+                "AppBarToggleButtonBorderBrushChecked",
+            )],
+        );
+    }
     // CheckedPrimaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "AppBarToggleButtonBackgroundCheckedPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "AppBarToggleButtonForegroundCheckedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedPrimaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_PrimaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "AppBarToggleButtonBackgroundCheckedPressed",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "AppBarToggleButtonForegroundCheckedPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedSecondaryPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "AppBarToggleButtonBackgroundCheckedPointerOver",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "AppBarToggleButtonForegroundCheckedPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedSecondaryPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":checked")
             .template()
             .of::<Button>()
             .name("PART_SecondaryButton")
             .class(":pressed"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        &[
+            (
+                TemplatedControl::background_property().property(),
                 "AppBarToggleButtonBackgroundCheckedPressed",
-            );
-            style.dynamic(
-                TemplatedControl::foreground_property(),
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
                 "AppBarToggleButtonForegroundCheckedPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // CheckedTouchPressed
-    theme.style(nesting().class(":checked").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "AppBarToggleButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "AppBarToggleButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "AppBarToggleButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "AppBarToggleButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Border"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Border"),
+            &[(
+                Border::border_brush_property().property(),
                 "AppBarToggleButtonBorderBrushCheckedPressed",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // CheckedFlyoutOpen
-    theme.style(nesting().class(":checked").class(":flyout-open"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":flyout-open"));
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "AppBarToggleButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "AppBarToggleButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
+            &[
+                (
+                    TemplatedControl::background_property().property(),
                     "AppBarToggleButtonBackgroundCheckedPressed",
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
+                ),
+                (
+                    TemplatedControl::foreground_property().property(),
                     "AppBarToggleButtonForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Border"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Border"),
+            &[(
+                Border::border_brush_property().property(),
                 "AppBarToggleButtonBorderBrushCheckedPressed",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Disabled (the state replaces every other state of the group)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
-            nesting().template().of::<Button>().name("PART_PrimaryButton"),
-            |style| {
-                style.template_bind(
-                    TemplatedControl::background_property(),
-                    TemplatedControl::background_property(),
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
-                    "AppBarButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Button>().name("PART_SecondaryButton"),
-            |style| {
-                style.template_bind(
-                    TemplatedControl::background_property(),
-                    TemplatedControl::background_property(),
-                );
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
-                    "AppBarButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("Border"), |style| {
-            style.dynamic(Border::border_brush_property(), "AppBarButtonBorderBrushDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style
+            .nested(nesting().template().of::<Button>().name("PART_PrimaryButton"))
+            .template_bind(
+                TemplatedControl::background_property(),
+                TemplatedControl::background_property(),
+            )
+            .dynamic(
+                TemplatedControl::foreground_property(),
+                "AppBarButtonForegroundDisabled",
+            );
+        style
+            .nested(nesting().template().of::<Button>().name("PART_SecondaryButton"))
+            .template_bind(
+                TemplatedControl::background_property(),
+                TemplatedControl::background_property(),
+            )
+            .dynamic(
+                TemplatedControl::foreground_property(),
+                "AppBarButtonForegroundDisabled",
+            );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Border"),
+            &[(
+                Border::border_brush_property().property(),
+                "AppBarButtonBorderBrushDisabled",
+            )],
+        );
+    }
     Ok(())
 }

@@ -23,12 +23,14 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("ThumbHeight", 3.0);
-    resources.add("ThumbWidth", 30.0);
-    resources.add("LabelsGridMinWidth", 44.0);
-    resources.add("AnnotatedScrollBarTooltipMaxWidth", 360.0);
-    resources.add("AnnotatedScrollBarTooltipMinHeight", 40.0);
-    resources.add("ScrollButtonFontSize", 8.0);
+    resources.doubles(&[
+        ("ThumbHeight", 3.0),
+        ("ThumbWidth", 30.0),
+        ("LabelsGridMinWidth", 44.0),
+        ("AnnotatedScrollBarTooltipMaxWidth", 360.0),
+        ("AnnotatedScrollBarTooltipMinHeight", 40.0),
+        ("ScrollButtonFontSize", 8.0),
+    ]);
     resources.add("ThumbCornerRadius", CornerRadius::uniform(1.5));
     Ok(())
 }
@@ -44,39 +46,45 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("ScrollButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ScrollButtonForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("ScrollButtonForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("ScrollButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ScrollButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("VerticalThumbBrush", "AccentFillColorDefaultBrush");
+    resources.aliases(&[
+        ("ScrollButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollButtonForeground", "TextFillColorPrimaryBrush"),
+        ("ScrollButtonForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("ScrollButtonForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("ScrollButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ScrollButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("VerticalThumbBrush", "AccentFillColorDefaultBrush"),
+    ]);
     resources.add("ScrollButtonStyleBorderThickness", Thickness::uniform(0.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("ScrollButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ScrollButtonForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("ScrollButtonForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("ScrollButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ScrollButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("VerticalThumbBrush", "AccentFillColorDefaultBrush");
+    resources.aliases(&[
+        ("ScrollButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollButtonForeground", "TextFillColorPrimaryBrush"),
+        ("ScrollButtonForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("ScrollButtonForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("ScrollButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ScrollButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("VerticalThumbBrush", "AccentFillColorDefaultBrush"),
+    ]);
     resources.add("ScrollButtonStyleBorderThickness", Thickness::uniform(0.0));
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("ScrollButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ScrollButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("ScrollButtonForegroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("ScrollButtonForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("ScrollButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("ScrollButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("VerticalThumbBrush", "SystemColorHighlightColorBrush");
+    resources.aliases(&[
+        ("ScrollButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("ScrollButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("ScrollButtonForegroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("ScrollButtonForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("ScrollButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("ScrollButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("VerticalThumbBrush", "SystemColorHighlightColorBrush"),
+    ]);
     resources.add("ScrollButtonStyleBorderThickness", Thickness::uniform(1.0));
     Ok(())
 }

@@ -115,7 +115,7 @@ fn default_flip_view_style_template(t: &Template<Carousel>) -> Result<Ref<Contro
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("PART_ScrollViewer")?
+                .name("PART_ScrollViewer")
                 .template_bind(
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -129,13 +129,13 @@ fn default_flip_view_style_template(t: &Template<Carousel>) -> Result<Ref<Contro
                 .content(
                     ContentControl::content_property(),
                     t.make(ItemsPresenter::new())
-                        .name("PART_ItemsPresenter")?
+                        .name("PART_ItemsPresenter")
                         .template_bind(
                             ItemsPresenter::items_panel_property(),
                             ItemsControl::items_panel_property(),
                         )
                         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property()),
-                )?,
+                ),
         )
         .control())
 }

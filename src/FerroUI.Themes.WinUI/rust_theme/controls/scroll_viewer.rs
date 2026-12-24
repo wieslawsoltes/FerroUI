@@ -110,7 +110,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ScrollViewer` of `default_scroll_viewer_style`.
 fn default_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .template_bind(
             Border::border_brush_property(),
             TemplatedControl::border_brush_property(),
@@ -138,7 +138,7 @@ fn default_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Re
                 // Opacity 0: NoIndicator; the opacity animates over ScrollBarOpacityChangeDuration.
                 .children([
                     t.make(ScrollContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(
                             ContentPresenter::background_property(),
                             Some(literal(Brush::parse("Transparent"))?),
@@ -229,7 +229,7 @@ fn default_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Re
                         .set(Grid::column_span_property(), 2)
                         .control(),
                     t.make(ScrollBar::new())
-                        .name("PART_VerticalScrollBar")?
+                        .name("PART_VerticalScrollBar")
                         .set(Grid::column_property(), 1)
                         .dynamic(Layoutable::margin_property(), "ScrollViewerScrollBarMargin")
                         .set(InputElement::is_tab_stop_property(), false)
@@ -258,7 +258,7 @@ fn default_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Re
                         )
                         .control(),
                     t.make(ScrollBar::new())
-                        .name("PART_HorizontalScrollBar")?
+                        .name("PART_HorizontalScrollBar")
                         .set(Grid::row_property(), 1)
                         .dynamic(Layoutable::margin_property(), "ScrollViewerScrollBarMargin")
                         .set(InputElement::is_tab_stop_property(), false)
@@ -286,7 +286,7 @@ fn default_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Re
                         )
                         .control(),
                     t.make(Border::new())
-                        .name("ScrollBarSeparator")?
+                        .name("ScrollBarSeparator")
                         .set(Grid::row_property(), 1)
                         .set(Grid::column_property(), 1)
                         .set(Visual::opacity_property(), 0.0)
@@ -345,8 +345,8 @@ fn default_scroll_viewer_style(theme: &StyleBuilder) -> Result {
     theme.template(default_scroll_viewer_style_template);
     // MouseIndicator (ScrollingIndicatorStates): the bars are shown while the pointer is over the
     // scroll viewer or a bar is expanded; NoIndicator otherwise (the opacity 0 of the template).
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":pointerover")
                 .template()
@@ -357,14 +357,10 @@ fn default_scroll_viewer_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<ScrollBar>()
                 .name("PART_HorizontalScrollBar"),
-        ]),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .set(Visual::opacity_property(), 1.0);
+    theme
+        .nested(Selectors::or([
             nesting()
                 .property_is(ScrollViewer::is_expanded_property(), true)
                 .template()
@@ -375,24 +371,18 @@ fn default_scroll_viewer_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<ScrollBar>()
                 .name("PART_HorizontalScrollBar"),
-        ]),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+        ]))
+        .set(Visual::opacity_property(), 1.0);
     // ScrollBarSeparatorExpanded
-    theme.style(
-        nesting()
-            .property_is(ScrollViewer::is_expanded_property(), true)
-            .template()
-            .of::<Border>()
-            .name("ScrollBarSeparator"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(ScrollViewer::is_expanded_property(), true)
+                .template()
+                .of::<Border>()
+                .name("ScrollBarSeparator"),
+        )
+        .set(Visual::opacity_property(), 1.0);
     Ok(())
 }
 
@@ -409,7 +399,7 @@ fn scroll_viewer_scroll_barless_template_template(t: &Template<ScrollViewer>) ->
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([t
             .make(ScrollContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .set(
                 ContentPresenter::background_property(),
                 Some(literal(Brush::parse("Transparent"))?),

@@ -124,7 +124,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Button` of `auto_suggest_box_query_button_style`.
 fn auto_suggest_box_query_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .dynamic(ContentPresenter::background_property(), "TextControlButtonBackground")
         .template_bind(
             ContentPresenter::background_sizing_property(),
@@ -170,70 +170,66 @@ fn auto_suggest_box_query_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.template(auto_suggest_box_query_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TextControlButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "TextControlButtonBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TextControlButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TextControlButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "TextControlButtonBorderBrushPressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TextControlButtonForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_ContentPresenter"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_ContentPresenter"),
+        )
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 
 /// The template of `SymbolIcon` of `AutoSuggestBoxQuerySymbolIconTemplate`.
 fn auto_suggest_box_query_symbol_icon_template_template(t: &Template<SymbolIcon>) -> Result<Ref<Control>> {
     Ok(t.make(TextBlock::new())
-        .name("PART_Text")?
+        .name("PART_Text")
         .set(
             Layoutable::horizontal_alignment_property(),
             HorizontalAlignment::Stretch,
@@ -254,14 +250,14 @@ fn auto_suggest_box_query_symbol_icon_template_template(t: &Template<SymbolIcon>
 /// The template of `AutoSuggestBox` of `auto_suggest_box_theme`.
 fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .with(|e| {
             e.set_row_definitions(literal(RowDefinitions::parse("Auto,*,Auto"))?);
             Ok(())
         })?
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_HeaderPresenter")?
+                .name("PART_HeaderPresenter")
                 .set(Grid::row_property(), 0)
                 .template_bind(
                     ContentPresenter::content_property(),
@@ -284,9 +280,9 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                 .set(ContentPresenter::text_wrapping_property(), TextWrapping::Wrap)
                 .control(),
             t.make(TextBox::new())
-                .name("TextBox")?
+                .name("TextBox")
                 .set(Grid::row_property(), 1)
-                .static_resource(StyledElement::theme_property(), "AutoSuggestBoxTextBoxStyle")?
+                .static_resource(StyledElement::theme_property(), "AutoSuggestBoxTextBoxStyle")
                 .template_bind(
                     TextBox::placeholder_text_property(),
                     AutoSuggestBox::placeholder_text_property(),
@@ -333,8 +329,8 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                 .content(
                     TextBox::inner_right_content_property(),
                     t.make(Button::new())
-                        .name("QueryButton")?
-                        .static_resource(StyledElement::theme_property(), "AutoSuggestBoxQueryButtonStyle")?
+                        .name("QueryButton")
+                        .static_resource(StyledElement::theme_property(), "AutoSuggestBoxQueryButtonStyle")
                         .template_bind(
                             TemplatedControl::corner_radius_property(),
                             TemplatedControl::corner_radius_property(),
@@ -355,10 +351,10 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                         .set(Layoutable::width_property(), 32.0)
                         .set(Layoutable::height_property(), 28.0)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch),
-                )?
+                )
                 .control(),
             t.make(Popup::new())
-                .name("SuggestionsPopup")?
+                .name("SuggestionsPopup")
                 .set(Popup::window_manager_add_shadow_hint_property(), false)
                 .set(Popup::is_light_dismiss_enabled_property(), true)
                 .bind(
@@ -369,10 +365,10 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                 .child(
                     Popup::child_property(),
                     t.make(Border::new())
-                        .name("SuggestionsContainer")?
+                        .name("SuggestionsContainer")
                         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
-                        .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")?
+                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
+                        .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")
                         .dynamic(Decorator::padding_property(), "AutoSuggestListMargin")
                         .dynamic(
                             Border::border_thickness_property(),
@@ -387,7 +383,7 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                         .child(
                             Decorator::child_property(),
                             t.make(ListBox::new())
-                                .name("SuggestionsList")?
+                                .name("SuggestionsList")
                                 .template_bind(
                                     ItemsControl::item_template_property(),
                                     ItemsControl::item_template_property(),
@@ -395,7 +391,7 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                                 .static_resource(
                                     ItemsControl::item_container_theme_property(),
                                     "DefaultListViewItemStyle",
-                                )?
+                                )
                                 .dynamic(Layoutable::max_height_property(), "AutoSuggestListMaxHeight")
                                 .dynamic(Layoutable::margin_property(), "AutoSuggestListPadding")
                                 .set(InputElement::focusable_property(), false)
@@ -409,7 +405,7 @@ fn auto_suggest_box_theme_template(t: &Template<AutoSuggestBox>) -> Result<Ref<C
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("DescriptionPresenter")?
+                .name("DescriptionPresenter")
                 .set(Grid::row_property(), 2)
                 .template_bind(
                     ContentPresenter::content_property(),
@@ -439,38 +435,50 @@ fn auto_suggest_box_theme(theme: &StyleBuilder) -> Result {
     // FerroUI's AutoSuggestBox is a headered items control, which has neither (ASB-8); the text box
     // of the template stretches by its own defaults.
     theme.set(InputElement::is_tab_stop_property(), false);
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set_null(Control::focus_adorner_property());
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(auto_suggest_box_theme_template);
     // The glyph of a SymbolIcon query icon at AutoSuggestBoxIconFontSize (ASB-3): the icon gets the
     // template of SymbolIcon with that size, since a style cannot reach into the template of a
     // part of the template (one /template/ per selector).
-    theme.style(
-        nesting()
-            .template()
-            .of::<Button>()
-            .name("QueryButton")
-            .descendant()
-            .of::<SymbolIcon>(),
-        |style| {
-            style.static_resource(
-                TemplatedControl::template_property(),
-                "AutoSuggestBoxQuerySymbolIconTemplate",
-            )?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Button>()
+                .name("QueryButton")
+                .descendant()
+                .of::<SymbolIcon>(),
+        )
+        .static_resource(
+            TemplatedControl::template_property(),
+            "AutoSuggestBoxQuerySymbolIconTemplate",
+        )?;
     Ok(())
 }

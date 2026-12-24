@@ -79,7 +79,7 @@ fn default_hyperlink_button_style_focus_adorner(t: &Template<Control>) -> Result
 /// The template of `HyperlinkButton` of `default_hyperlink_button_style`.
 fn default_hyperlink_button_style_template(t: &Template<HyperlinkButton>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -161,21 +161,37 @@ fn default_hyperlink_button_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::OuterBorderEdge,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "HyperlinkButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "HyperlinkButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "HyperlinkButtonBorderThemeThickness",
-    );
-    theme.dynamic(TemplatedControl::padding_property(), "ButtonPadding");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "HyperlinkButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "HyperlinkButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "HyperlinkButtonBorderThemeThickness",
+        ),
+        (TemplatedControl::padding_property().property(), "ButtonPadding"),
+    ]);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(
@@ -185,74 +201,71 @@ fn default_hyperlink_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_hyperlink_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "HyperlinkButtonForegroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::background_property(),
+            ),
+            (
+                ContentPresenter::background_property().property(),
                 "HyperlinkButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "HyperlinkButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "HyperlinkButtonForegroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::background_property(),
+            ),
+            (
+                ContentPresenter::background_property().property(),
                 "HyperlinkButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "HyperlinkButtonBorderBrushPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "HyperlinkButtonForegroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::background_property(),
+            ),
+            (
+                ContentPresenter::background_property().property(),
                 "HyperlinkButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "HyperlinkButtonBorderBrushDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 

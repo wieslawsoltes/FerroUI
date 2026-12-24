@@ -23,40 +23,52 @@ use ferroui_markup_xaml::rust_theme::type_key;
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
     resources.control_theme(type_key::<TextBlock>(), text_block_theme);
-    resources.add("ControlContentThemeFontSize", 14.0);
-    resources.add("ContentControlFontSize", 14.0);
-    resources.add("TextControlThemeMinHeight", 24.0);
+    resources.doubles(&[
+        ("ControlContentThemeFontSize", 14.0),
+        ("ContentControlFontSize", 14.0),
+        ("TextControlThemeMinHeight", 24.0),
+    ]);
     resources.add("TextControlThemePadding", Thickness::new(2.0, 2.0, 6.0, 1.0));
-    resources.add("ListViewItemMinHeight", 32.0);
-    resources.add("TreeViewItemMinHeight", 24.0);
-    resources.add("TreeViewItemMultiSelectCheckBoxMinHeight", 24.0);
-    resources.add("TreeViewItemPresenterMargin", 0.0);
-    resources.add("TreeViewItemPresenterPadding", 0.0);
-    resources.add("TimePickerHostPadding", Thickness::new(0.0, 1.0, 0.0, 2.0));
-    resources.add("DatePickerHostPadding", Thickness::new(0.0, 1.0, 0.0, 2.0));
-    resources.add("DatePickerHostMonthPadding", Thickness::new(9.0, 0.0, 0.0, 1.0));
-    resources.add("ComboBoxEditableTextPadding", Thickness::new(10.0, 0.0, 30.0, 0.0));
+    resources.doubles(&[
+        ("ListViewItemMinHeight", 32.0),
+        ("TreeViewItemMinHeight", 24.0),
+        ("TreeViewItemMultiSelectCheckBoxMinHeight", 24.0),
+        ("TreeViewItemPresenterMargin", 0.0),
+        ("TreeViewItemPresenterPadding", 0.0),
+    ]);
+    resources.thicknesses(&[
+        ("TimePickerHostPadding", Thickness::new(0.0, 1.0, 0.0, 2.0)),
+        ("DatePickerHostPadding", Thickness::new(0.0, 1.0, 0.0, 2.0)),
+        ("DatePickerHostMonthPadding", Thickness::new(9.0, 0.0, 0.0, 1.0)),
+        ("ComboBoxEditableTextPadding", Thickness::new(10.0, 0.0, 30.0, 0.0)),
+    ]);
     resources.add("ComboBoxMinHeight", 24.0);
     resources.add("ComboBoxPadding", Thickness::new(12.0, 1.0, 0.0, 3.0));
-    resources.add("NavigationViewItemOnLeftMinHeight", 32.0);
-    resources.add("TimePickerFlyoutPresenterItemHeight", 32.0);
-    resources.add("TimePickerFlyoutPresenterHighlightHeight", 32.0);
-    resources.add("TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 33.0);
+    resources.doubles(&[
+        ("NavigationViewItemOnLeftMinHeight", 32.0),
+        ("TimePickerFlyoutPresenterItemHeight", 32.0),
+        ("TimePickerFlyoutPresenterHighlightHeight", 32.0),
+        ("TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 33.0),
+    ]);
     resources.add(
         "TimePickerFlyoutPresenterItemPadding",
         Thickness::new(0.0, 0.0, 0.0, 1.0),
     );
-    resources.add("DatePickerFlyoutPresenterItemHeight", 32.0);
-    resources.add("DatePickerFlyoutPresenterHighlightHeight", 32.0);
-    resources.add("DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 33.0);
-    resources.add(
-        "DatePickerFlyoutPresenterItemPadding",
-        Thickness::new(0.0, 0.0, 0.0, 1.0),
-    );
-    resources.add(
-        "DatePickerFlyoutPresenterMonthPadding",
-        Thickness::new(9.0, 0.0, 0.0, 1.0),
-    );
+    resources.doubles(&[
+        ("DatePickerFlyoutPresenterItemHeight", 32.0),
+        ("DatePickerFlyoutPresenterHighlightHeight", 32.0),
+        ("DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 33.0),
+    ]);
+    resources.thicknesses(&[
+        (
+            "DatePickerFlyoutPresenterItemPadding",
+            Thickness::new(0.0, 0.0, 0.0, 1.0),
+        ),
+        (
+            "DatePickerFlyoutPresenterMonthPadding",
+            Thickness::new(9.0, 0.0, 0.0, 1.0),
+        ),
+    ]);
     Ok(())
 }
 

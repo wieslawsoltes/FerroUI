@@ -80,7 +80,7 @@ fn table_view_row_theme_template(t: &Template<TableViewRow>) -> Result<Ref<Contr
         // The horizontal grid line of the row.
         .children([
             t.make(Border::new())
-                .name("PART_RootBorder")?
+                .name("PART_RootBorder")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_thickness_property(),
@@ -107,15 +107,15 @@ fn table_view_row_theme_template(t: &Template<TableViewRow>) -> Result<Ref<Contr
                         // states.
                         .children([
                             t.make(Panel::new())
-                                .name("PART_CellForegroundPresenter")?
+                                .name("PART_CellForegroundPresenter")
                                 .children([t
                                     .make(TableViewCellsPresenter::new())
-                                    .name("PART_CellsPresenter")?
+                                    .name("PART_CellsPresenter")
                                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                                     .control()])
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("PART_SelectionIndicator")?
+                                .name("PART_SelectionIndicator")
                                 .set(Layoutable::width_property(), 3.0)
                                 .set(Layoutable::height_property(), 16.0)
                                 .set(Rectangle::radius_x_property(), 1.5)
@@ -151,7 +151,7 @@ fn table_view_row_theme_template(t: &Template<TableViewRow>) -> Result<Ref<Contr
                 )
                 .control(),
             t.make(Border::new())
-                .name("PART_GridLineBorder")?
+                .name("PART_GridLineBorder")
                 .template_bind(
                     Border::border_brush_property(),
                     TemplatedControl::border_brush_property(),
@@ -183,259 +183,228 @@ fn table_view_row_theme(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Stretch,
     );
-    theme.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeight");
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "TabularSurfaceRowBackgroundBrush",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "TabularSurfaceGridLineBrush");
+    theme.dynamics(&[
+        (Layoutable::min_height_property().property(), "TableViewRowMinHeight"),
+        (
+            TemplatedControl::background_property().property(),
+            "TabularSurfaceRowBackgroundBrush",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TabularSurfaceGridLineBrush",
+        ),
+    ]);
     theme.set(
         TemplatedControl::border_thickness_property(),
         Thickness::new(0.0, 0.0, 0.0, 1.0),
     );
     theme.template(table_view_row_theme_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TabularSurfaceRowBackgroundPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundPointerOverBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundPointerOverBrush",
+        )],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(Border::background_property(), "TabularSurfaceRowBackgroundPressedBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundPressedBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundPressedBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundPressedBrush",
+        )],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TabularSurfaceRowBackgroundDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundDisabledBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundDisabledBrush",
+        )],
+    );
     // Selected
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TabularSurfaceRowBackgroundSelectedBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundSelectedBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundSelectedBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":selected")
-            .template()
-            .of::<Rectangle>()
-            .name("PART_SelectionIndicator"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundSelectedBrush",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":selected")
+                .template()
+                .of::<Rectangle>()
+                .name("PART_SelectionIndicator"),
+        )
+        .set(Visual::opacity_property(), 1.0);
     // SelectedPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TabularSurfaceRowBackgroundSelectedPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundSelectedPointerOverBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pointerover")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundSelectedPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundSelectedPointerOverBrush",
+        )],
+    );
     // SelectedPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pressed")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TabularSurfaceRowBackgroundSelectedPressedBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundSelectedPressedBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":pressed")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundSelectedPressedBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundSelectedPressedBrush",
+        )],
+    );
     // SelectedDisabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("PART_RootBorder"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "TabularSurfaceRowBackgroundDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "TabularSurfaceRowBackgroundDisabledBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":disabled")
             .template()
             .of::<Panel>()
             .name("PART_CellForegroundPresenter"),
-        |style| {
-            style.dynamic(
-                TextElement::foreground_property(),
-                "TabularSurfaceRowForegroundDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            TextElement::foreground_property().property(),
+            "TabularSurfaceRowForegroundDisabledBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":selected")
             .class(":disabled")
             .template()
             .of::<Rectangle>()
             .name("PART_SelectionIndicator"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "TabularSurfaceSelectionIndicatorDisabledBrush");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "TabularSurfaceSelectionIndicatorDisabledBrush",
+        )],
+    );
     // GridLinesVisibility and Density of the table (WinUI): the table gives the row its
     // pseudo-classes, as the styles of the control theme of the table do not reach it.
-    theme.style(nesting().class(":nohorizontalgridlines"), |style| {
-        style.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
-        Ok(())
-    })?;
-    theme.style(nesting().class(":compact"), |style| {
-        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightCompact");
-        Ok(())
-    })?;
-    theme.style(nesting().class(":comfortable"), |style| {
-        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightComfortable");
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":nohorizontalgridlines"))
+        .set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
+    theme.style_dynamics(
+        nesting().class(":compact"),
+        &[(
+            Layoutable::min_height_property().property(),
+            "TableViewRowMinHeightCompact",
+        )],
+    );
+    theme.style_dynamics(
+        nesting().class(":comfortable"),
+        &[(
+            Layoutable::min_height_property().property(),
+            "TableViewRowMinHeightComfortable",
+        )],
+    );
     Ok(())
 }

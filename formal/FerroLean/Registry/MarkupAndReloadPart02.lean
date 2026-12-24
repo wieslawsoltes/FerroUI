@@ -275,7 +275,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_edits_length_conservation" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui edits length conservation.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_edits_reject_overlap" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui edits reject overlap.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_conditional_namespace_preserves_classification" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui conditional namespace preserves classification.",
-  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_alloc_prefix_fresh" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui alloc prefix fresh."
+  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_alloc_prefix_fresh" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui alloc prefix fresh.",
+  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXaml.Root.rust_theme_template_error_preserves_first" "Markup/RustTheme" "src/Markup/FerroUI.Markup.Xaml/rust_theme.rs" "L1525-L1570" "TemplateContext::record_error captures the first infallible element error and never overwrites it with subsequent errors.",
+  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXaml.Root.rust_theme_bulk_group_capacity_and_indices" "Markup/RustTheme" "src/Markup/FerroUI.Markup.Xaml/rust_theme.rs" "L888-L962" "Bulk DeferredResourceGroup registration reserves count+rows capacity and assigns pairwise-distinct in-bounds row indices."
 ]
 
 end FerroLean.Registry.MarkupAndReloadPart02

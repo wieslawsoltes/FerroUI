@@ -75,14 +75,14 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `GroupBox` of `group_box_theme`.
 fn group_box_theme_template(t: &Template<GroupBox>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .with(|e| {
             e.set_row_definitions(literal(RowDefinitions::parse("Auto,*"))?);
             Ok(())
         })?
         .children([
             t.make(Border::new())
-                .name("ToggleButtonGrid")?
+                .name("ToggleButtonGrid")
                 .set(Grid::row_property(), 0)
                 .dynamic(Border::background_property(), "ExpanderHeaderBackground")
                 .template_bind(
@@ -99,11 +99,11 @@ fn group_box_theme_template(t: &Template<GroupBox>) -> Result<Ref<Control>> {
                     None,
                 )
                 .template_bind(Layoutable::min_height_property(), Layoutable::min_height_property())
-                .static_resource(Decorator::padding_property(), "ExpanderHeaderPadding")?
+                .static_resource(Decorator::padding_property(), "ExpanderHeaderPadding")
                 .child(
                     Decorator::child_property(),
                     t.make(ContentPresenter::new())
-                        .name("PART_HeaderPresenter")?
+                        .name("PART_HeaderPresenter")
                         .template_bind(
                             ContentPresenter::content_property(),
                             HeaderedContentControl::header_property(),
@@ -116,16 +116,16 @@ fn group_box_theme_template(t: &Template<GroupBox>) -> Result<Ref<Control>> {
                         .static_resource(
                             ContentPresenter::horizontal_content_alignment_property(),
                             "ExpanderHeaderHorizontalContentAlignment",
-                        )?
+                        )
                         .static_resource(
                             ContentPresenter::vertical_content_alignment_property(),
                             "ExpanderHeaderVerticalContentAlignment",
-                        )?
+                        )
                         .set(ContentPresenter::recognizes_access_key_property(), true),
                 )
                 .control(),
             t.make(Border::new())
-                .name("ExpanderContent")?
+                .name("ExpanderContent")
                 .set(Grid::row_property(), 1)
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
@@ -152,7 +152,7 @@ fn group_box_theme_template(t: &Template<GroupBox>) -> Result<Ref<Control>> {
                 .child(
                     Decorator::child_property(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -182,34 +182,39 @@ fn group_box_theme(theme: &StyleBuilder) -> Result {
         BackgroundSizing::InnerBorderEdge,
     );
     theme.static_resource(Layoutable::min_height_property(), "ExpanderMinHeight")?;
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ExpanderContentDownBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "ExpanderContentBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ExpanderContentDownBorderThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ExpanderContentBorderBrush",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ExpanderContentPadding")?;
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(group_box_theme_template);
     // Disabled (ExpanderHeaderDownStyle)
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("ToggleButtonGrid"), |style| {
-            style.dynamic(Border::border_brush_property(), "ExpanderHeaderDisabledBorderBrush");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ToggleButtonGrid"),
+            &[(
+                Border::border_brush_property().property(),
+                "ExpanderHeaderDisabledBorderBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ExpanderHeaderDisabledForeground",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ExpanderHeaderDisabledForeground",
+            )],
+        );
+    }
     Ok(())
 }

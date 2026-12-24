@@ -110,94 +110,108 @@ fn info_bar_close_button_style(theme: &StyleBuilder) -> Result {
     theme.static_resource(Layoutable::height_property(), "InfoBarCloseButtonSize")?;
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
     theme.set(Layoutable::margin_property(), Thickness::uniform(5.0));
-    theme.dynamic(TemplatedControl::background_property(), "AppBarButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "AppBarButtonBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "AppBarButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "AppBarButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "AppBarButtonBorderBrush",
+        ),
+    ]);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "AppBarButtonForegroundPointerOver",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "AppBarButtonBackgroundPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "AppBarButtonBorderBrushPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "AppBarButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pressed"));
         style.dynamic(TemplatedControl::foreground_property(), "AppBarButtonForegroundPressed");
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::background_property(), "AppBarButtonBackgroundPressed");
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
+                    "AppBarButtonBackgroundPressed",
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "AppBarButtonBorderBrushPressed",
-                );
-                style.dynamic(ContentPresenter::foreground_property(), "AppBarButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
+                    "AppBarButtonForegroundPressed",
+                ),
+            ],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "AppBarButtonForegroundDisabled",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "AppBarButtonBackgroundDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "AppBarButtonBorderBrushDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "AppBarButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     Ok(())
 }
 
 /// The template of `NotificationCard` of `notification_card_theme`.
 fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ContentRoot")?
+        .name("ContentRoot")
         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
         .dynamic(
             Border::background_property(),
@@ -250,7 +264,7 @@ fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Re
                     Border::corner_radius_property(),
                     TemplatedControl::corner_radius_property(),
                 )
-                .static_resource(Decorator::padding_property(), "InfoBarContentRootPadding")?
+                .static_resource(Decorator::padding_property(), "InfoBarContentRootPadding")
                 .child(
                     Decorator::child_property(),
                     t.make(Grid::new())
@@ -260,15 +274,15 @@ fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Re
                         })?
                         .children([
                             t.make(Panel::new())
-                                .name("StandardIconArea")?
-                                .static_resource(Layoutable::width_property(), "InfoBarIconFontSize")?
-                                .static_resource(Layoutable::height_property(), "InfoBarIconFontSize")?
+                                .name("StandardIconArea")
+                                .static_resource(Layoutable::width_property(), "InfoBarIconFontSize")
+                                .static_resource(Layoutable::height_property(), "InfoBarIconFontSize")
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
-                                .static_resource(Layoutable::margin_property(), "InfoBarIconMargin")?
+                                .static_resource(Layoutable::margin_property(), "InfoBarIconMargin")
                                 .children([
                                     t.make(Path::new())
-                                        .name("IconBackground")?
-                                        .static_resource(Path::data_property(), "GlyphGeometryF136")?
+                                        .name("IconBackground")
+                                        .static_resource(Path::data_property(), "GlyphGeometryF136")
                                         .dynamic(Shape::fill_property(), "InfoBarInformationalSeverityIconBackground")
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 16.0)
@@ -276,8 +290,8 @@ fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Re
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                         .control(),
                                     t.make(Path::new())
-                                        .name("StandardIcon")?
-                                        .static_resource(Path::data_property(), "GlyphGeometryF13F")?
+                                        .name("StandardIcon")
+                                        .static_resource(Path::data_property(), "GlyphGeometryF13F")
                                         .dynamic(Shape::fill_property(), "InfoBarInformationalSeverityIconForeground")
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::height_property(), 8.0)
@@ -287,9 +301,9 @@ fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Re
                                 ])
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_ContentPresenter")?
+                                .name("PART_ContentPresenter")
                                 .set(Grid::column_property(), 1)
-                                .static_resource(Layoutable::margin_property(), "InfoBarPanelMargin")?
+                                .static_resource(Layoutable::margin_property(), "InfoBarPanelMargin")
                                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -305,14 +319,14 @@ fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Re
                                 )
                                 .control(),
                             t.make(Button::new())
-                                .name("CloseButton")?
+                                .name("CloseButton")
                                 .set(Grid::column_property(), 2)
-                                .static_resource(StyledElement::theme_property(), "InfoBarCloseButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "InfoBarCloseButtonStyle")
                                 .set(NotificationCard::close_on_click_property(), true)
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE711")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE711")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -324,7 +338,7 @@ fn notification_card_theme_template(t: &Template<NotificationCard>) -> Result<Re
                                         .set(Layoutable::width_property(), 10.0)
                                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
-                                )?
+                                )
                                 .control(),
                         ]),
                 ),
@@ -340,145 +354,136 @@ fn notification_card_theme(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_property(),
         Some(literal(Brush::parse("Transparent"))?),
     );
-    theme.dynamic(TemplatedControl::border_brush_property(), "InfoBarBorderBrush");
-    theme.dynamic(TemplatedControl::border_thickness_property(), "InfoBarBorderThickness");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_brush_property().property(),
+            "InfoBarBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "InfoBarBorderThickness",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     // The text of the content: the message of InfoBar (InfoBarMessageForeground).
     theme.dynamic(TemplatedControl::foreground_property(), "InfoBarMessageForeground");
     theme.static_resource(TemplatedControl::font_size_property(), "InfoBarMessageFontSize")?;
     theme.template(notification_card_theme_template);
     // Error
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":error").template().of::<Border>().name("ContentRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "InfoBarErrorSeverityBackgroundBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "InfoBarErrorSeverityBackgroundBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":error").template().of::<Path>().name("IconBackground"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "InfoBarErrorSeverityIconBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":error").template().of::<Path>().name("StandardIcon"),
-        |style| {
-            style.static_resource(Path::data_property(), "GlyphGeometryF13D")?;
-            style.set(Layoutable::height_property(), 6.0);
-            style.dynamic(Shape::fill_property(), "InfoBarErrorSeverityIconForeground");
-            Ok(())
-        },
-    )?;
+        &[(Shape::fill_property().property(), "InfoBarErrorSeverityIconBackground")],
+    );
+    theme
+        .nested(nesting().class(":error").template().of::<Path>().name("StandardIcon"))
+        .static_resource(Path::data_property(), "GlyphGeometryF13D")?
+        .set(Layoutable::height_property(), 6.0)
+        .dynamic(Shape::fill_property(), "InfoBarErrorSeverityIconForeground");
     // Warning
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":warning")
             .template()
             .of::<Border>()
             .name("ContentRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "InfoBarWarningSeverityBackgroundBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "InfoBarWarningSeverityBackgroundBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":warning")
             .template()
             .of::<Path>()
             .name("IconBackground"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "InfoBarWarningSeverityIconBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":warning").template().of::<Path>().name("StandardIcon"),
-        |style| {
-            style.static_resource(Path::data_property(), "GlyphGeometryF13C")?;
-            style.dynamic(Shape::fill_property(), "InfoBarWarningSeverityIconForeground");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "InfoBarWarningSeverityIconBackground",
+        )],
+    );
+    theme
+        .nested(nesting().class(":warning").template().of::<Path>().name("StandardIcon"))
+        .static_resource(Path::data_property(), "GlyphGeometryF13C")?
+        .dynamic(Shape::fill_property(), "InfoBarWarningSeverityIconForeground");
     // Success
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":success")
             .template()
             .of::<Border>()
             .name("ContentRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "InfoBarSuccessSeverityBackgroundBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "InfoBarSuccessSeverityBackgroundBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":success")
             .template()
             .of::<Path>()
             .name("IconBackground"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "InfoBarSuccessSeverityIconBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":success").template().of::<Path>().name("StandardIcon"),
-        |style| {
-            style.static_resource(Path::data_property(), "GlyphGeometryF13E")?;
-            style.set(Layoutable::height_property(), 6.5);
-            style.dynamic(Shape::fill_property(), "InfoBarSuccessSeverityIconForeground");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "InfoBarSuccessSeverityIconBackground",
+        )],
+    );
+    theme
+        .nested(nesting().class(":success").template().of::<Path>().name("StandardIcon"))
+        .static_resource(Path::data_property(), "GlyphGeometryF13E")?
+        .set(Layoutable::height_property(), 6.5)
+        .dynamic(Shape::fill_property(), "InfoBarSuccessSeverityIconForeground");
     // InfoBarCollapsed: the closing card fades out and is then closed.
-    theme.style(
-        nesting()
-            .property_is(NotificationCard::is_closing_property(), true)
-            .template()
-            .of::<Border>()
-            .name("ContentRoot"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().property_is(NotificationCard::is_closing_property(), true),
-        |style| {
-            style.animation(
-                style
-                    .scope()
-                    .make(Animation::new())
-                    .set(Animation::duration_property(), SignedDuration::from_milliseconds(83.0))
-                    .set(Animation::fill_mode_property(), FillMode::Forward)
-                    .with(|e| {
-                        let items = Animation::children(e);
-                        items.add(
-                            style
-                                .scope()
-                                .make(KeyFrame::new())
-                                .with(|e| {
-                                    e.set_cue(literal(Cue::parse("100%"))?);
-                                    Ok(())
-                                })?
-                                .with(|e| {
-                                    let items = KeyFrame::setters(e);
-                                    items.add(setter(NotificationCard::is_closed_property(), true));
-                                    Ok(())
-                                })?
-                                .end()
-                                .into(),
-                        );
-                        Ok(())
-                    })?
-                    .end(),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(NotificationCard::is_closing_property(), true)
+                .template()
+                .of::<Border>()
+                .name("ContentRoot"),
+        )
+        .set(Visual::opacity_property(), 0.0);
+    {
+        let style = theme.nested(nesting().property_is(NotificationCard::is_closing_property(), true));
+        style.animation(
+            style
+                .scope()
+                .make(Animation::new())
+                .set(Animation::duration_property(), SignedDuration::from_milliseconds(83.0))
+                .set(Animation::fill_mode_property(), FillMode::Forward)
+                .with(|e| {
+                    let items = Animation::children(e);
+                    items.add(
+                        style
+                            .scope()
+                            .make(KeyFrame::new())
+                            .with(|e| {
+                                e.set_cue(literal(Cue::parse("100%"))?);
+                                Ok(())
+                            })?
+                            .with(|e| {
+                                let items = KeyFrame::setters(e);
+                                items.add(setter(NotificationCard::is_closed_property(), true));
+                                Ok(())
+                            })?
+                            .end()
+                            .into(),
+                    );
+                    Ok(())
+                })?
+                .end(),
+        );
+    }
     Ok(())
 }

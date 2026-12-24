@@ -115,7 +115,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ListBoxItem` of `default_list_box_item_style`.
 fn default_list_box_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -137,12 +137,12 @@ fn default_list_box_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref
                 // TextWrapping="NoWrap".
                 .children([
                     t.make(Rectangle::new())
-                        .name("PressedBackground")?
+                        .name("PressedBackground")
                         .set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?))
                         .set(TemplatedControl::is_template_focus_target_property(), true)
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -195,111 +195,98 @@ fn default_list_box_item_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_list_box_item_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PressedBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListBoxItemBackgroundPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "ListBoxItemBackgroundPointerOver")],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ListBoxItemForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListBoxItemForeground",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PressedBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListBoxItemBackgroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "ListBoxItemBackgroundPressed")],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ListBoxItemForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListBoxItemForeground",
+            )],
+        );
+    }
     // Selected, SelectedUnfocused
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PressedBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListBoxItemBackgroundSelected");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "ListBoxItemBackgroundSelected")],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ListBoxItemForeground");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListBoxItemForeground",
+            )],
+        );
+    }
     // SelectedPointerOver
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PressedBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListBoxItemBackgroundSelectedPointerOver");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                Shape::fill_property().property(),
+                "ListBoxItemBackgroundSelectedPointerOver",
+            )],
+        );
+    }
     // SelectedPressed
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PressedBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListBoxItemBackgroundSelectedPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                Shape::fill_property().property(),
+                "ListBoxItemBackgroundSelectedPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
-            nesting().template().of::<Rectangle>().name("PressedBackground"),
-            |style| {
-                style.set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?));
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style
+            .nested(nesting().template().of::<Rectangle>().name("PressedBackground"))
+            .set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ListBoxItemForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListBoxItemForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -330,13 +317,13 @@ fn default_list_view_item_style_focus_adorner(t: &Template<Control>) -> Result<R
 /// The template of `ListBoxItem` of `default_list_view_item_style`.
 fn default_list_view_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("Root")?
+        .name("Root")
         // The backplate of the rounded chrome (s_backplateMargin).
         // The selection indicator (s_selectionIndicatorSize, s_selectionIndicatorMargin).
         // The content, moved by the inline selection indicator (4 + 3 px).
         .children([
             t.make(Border::new())
-                .name("Backplate")?
+                .name("Backplate")
                 .set(Layoutable::margin_property(), Thickness::new(4.0, 2.0, 4.0, 2.0))
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
@@ -353,7 +340,7 @@ fn default_list_view_item_style_template(t: &Template<ListBoxItem>) -> Result<Re
                 .set(TemplatedControl::is_template_focus_target_property(), true)
                 .control(),
             t.make(Border::new())
-                .name("SelectionIndicator")?
+                .name("SelectionIndicator")
                 .set(Layoutable::margin_property(), Thickness::new(4.0, 0.0, 0.0, 0.0))
                 .set(Layoutable::width_property(), 3.0)
                 .set(Layoutable::height_property(), 16.0)
@@ -393,7 +380,7 @@ fn default_list_view_item_style_template(t: &Template<ListBoxItem>) -> Result<Re
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .set(Layoutable::margin_property(), Thickness::new(7.0, 0.0, 0.0, 0.0))
                 .template_bind(
                     ContentPresenter::padding_property(),
@@ -425,13 +412,24 @@ fn default_list_view_item_style_template(t: &Template<ListBoxItem>) -> Result<Re
 fn default_list_view_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<ListBoxItem>();
     theme.based_on("DefaultListBoxItemStyle")?;
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::background_property(), "ListViewItemBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ListViewItemForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ListViewItemBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "ListViewItemForeground",
+        ),
+    ]);
     theme.set(
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Local,
@@ -448,182 +446,173 @@ fn default_list_view_item_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(Layoutable::min_width_property(), "ListViewItemMinWidth");
-    theme.dynamic(Layoutable::min_height_property(), "ListViewItemMinHeight");
+    theme.dynamics(&[
+        (Layoutable::min_width_property().property(), "ListViewItemMinWidth"),
+        (Layoutable::min_height_property().property(), "ListViewItemMinHeight"),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_list_view_item_style_focus_adorner)),
     );
     theme.template(default_list_view_item_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("Backplate"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Backplate"),
+            &[(
+                Border::background_property().property(),
+                "ListViewItemBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("Backplate"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Backplate"),
+            &[(
+                Border::background_property().property(),
+                "ListViewItemBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ListViewItemForegroundPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundPressed",
+            )],
+        );
+    }
     // Selected
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("Backplate"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundSelected");
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<Border>().name("SelectionIndicator"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Backplate"),
+            &[(
+                Border::background_property().property(),
+                "ListViewItemBackgroundSelected",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("SelectionIndicator"))
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundSelected",
+            )],
+        );
+    }
     // SelectedPointerOver
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("Backplate"), |style| {
-            style.dynamic(
-                Border::background_property(),
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Backplate"),
+            &[(
+                Border::background_property().property(),
                 "ListViewItemBackgroundSelectedPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Border>().name("SelectionIndicator"),
-            |style| {
-                style.dynamic(
-                    Border::background_property(),
-                    "ListViewItemSelectionIndicatorPointerOverBrush",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Border::background_property().property(),
+                "ListViewItemSelectionIndicatorPointerOverBrush",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundSelectedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundSelectedPointerOver",
+            )],
+        );
+    }
     // SelectedPressed: the indicator 6 px shorter (10 of 16 px).
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("Backplate"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundSelectedPressed");
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<Border>().name("SelectionIndicator"),
-            |style| {
-                style.dynamic(
-                    Border::background_property(),
-                    "ListViewItemSelectionIndicatorPressedBrush",
-                );
-                style.set(
-                    Visual::render_transform_property(),
-                    Some(literal(TransformOperations::parse("scaleY(0.625)"))?),
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Backplate"),
+            &[(
+                Border::background_property().property(),
+                "ListViewItemBackgroundSelectedPressed",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
+                Border::background_property(),
+                "ListViewItemSelectionIndicatorPressedBrush",
+            )
+            .set(
+                Visual::render_transform_property(),
+                Some(literal(TransformOperations::parse("scaleY(0.625)"))?),
+            );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundSelectedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundSelectedPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Panel>().name("Root"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-            Ok(())
-        },
-    )?;
+        &[(
+            Visual::opacity_property().property(),
+            "ListViewItemDisabledThemeOpacity",
+        )],
+    );
     // SelectedDisabled
-    theme.style(nesting().class(":selected").class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("Backplate"), |style| {
-            style.dynamic(Border::background_property(), "ListViewItemBackgroundSelectedDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Backplate"),
+            &[(
+                Border::background_property().property(),
+                "ListViewItemBackgroundSelectedDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Border>().name("SelectionIndicator"),
-            |style| {
-                style.dynamic(
-                    Border::background_property(),
-                    "ListViewItemSelectionIndicatorDisabledBrush",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                Border::background_property().property(),
+                "ListViewItemSelectionIndicatorDisabledBrush",
+            )],
+        );
+    }
     Ok(())
 }
 
 /// The template of `ListBoxItem` of `list_view_item_expanded`.
 fn list_view_item_expanded_template(t: &Template<ListBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ContentBorder")?
+        .name("ContentBorder")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -646,21 +635,21 @@ fn list_view_item_expanded_template(t: &Template<ListBoxItem>) -> Result<Ref<Con
             Decorator::child_property(),
             t.make(Panel::new()).children([
                 t.make(Rectangle::new())
-                    .name("BorderBackground")?
+                    .name("BorderBackground")
                     .set(InputElement::is_hit_test_visible_property(), false)
                     .dynamic(Shape::fill_property(), "ListViewItemBorderBackground")
                     .set(Visual::opacity_property(), 0.0)
                     .set(TemplatedControl::is_template_focus_target_property(), true)
                     .control(),
                 t.make(Panel::new())
-                    .name("ContentPresenterGrid")?
+                    .name("ContentPresenterGrid")
                     .set(
                         Panel::background_property(),
                         Some(literal(Brush::parse("Transparent"))?),
                     )
                     .children([t
                         .make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -686,11 +675,16 @@ fn list_view_item_expanded_template(t: &Template<ListBoxItem>) -> Result<Ref<Con
 fn list_view_item_expanded(theme: &StyleBuilder) -> Result {
     theme.target::<ListBoxItem>();
     theme.based_on("DefaultListBoxItemStyle")?;
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set_null(TemplatedControl::border_brush_property());
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
     theme.set(
@@ -714,140 +708,118 @@ fn list_view_item_expanded(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(Layoutable::min_width_property(), "ListViewItemMinWidth");
-    theme.dynamic(Layoutable::min_height_property(), "ListViewItemMinHeight");
+    theme.dynamics(&[
+        (Layoutable::min_width_property().property(), "ListViewItemMinWidth"),
+        (Layoutable::min_height_property().property(), "ListViewItemMinHeight"),
+    ]);
     theme.template(list_view_item_expanded_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
-            nesting().template().of::<Rectangle>().name("BorderBackground"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                style.dynamic(Shape::fill_property(), "ListViewItemBackgroundPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style
+            .nested(nesting().template().of::<Rectangle>().name("BorderBackground"))
+            .set(Visual::opacity_property(), 1.0)
+            .dynamic(Shape::fill_property(), "ListViewItemBackgroundPointerOver");
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
-            nesting().template().of::<Rectangle>().name("BorderBackground"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                style.dynamic(Shape::fill_property(), "ListViewItemBackgroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style
+            .nested(nesting().template().of::<Rectangle>().name("BorderBackground"))
+            .set(Visual::opacity_property(), 1.0)
+            .dynamic(Shape::fill_property(), "ListViewItemBackgroundPressed");
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ListViewItemForegroundPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundPressed",
+            )],
+        );
+    }
     // Selected
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(
-            nesting().template().of::<Rectangle>().name("BorderBackground"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                style.dynamic(Shape::fill_property(), "ListViewItemBackgroundSelected");
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style
+            .nested(nesting().template().of::<Rectangle>().name("BorderBackground"))
+            .set(Visual::opacity_property(), 1.0)
+            .dynamic(Shape::fill_property(), "ListViewItemBackgroundSelected");
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundSelected",
+            )],
+        );
+    }
     // PointerOverSelected
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("BorderBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListViewItemBackgroundSelectedPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Shape::fill_property().property(),
+                "ListViewItemBackgroundSelectedPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundSelectedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundSelectedPointerOver",
+            )],
+        );
+    }
     // PressedSelected
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("BorderBackground"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "ListViewItemBackgroundSelectedPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Shape::fill_property().property(),
+                "ListViewItemBackgroundSelectedPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ListViewItemForegroundSelectedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ListViewItemForegroundSelectedPressed",
+            )],
+        );
+    }
     // Disabled of DisabledStates
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<Border>()
             .name("ContentBorder"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-            Ok(())
-        },
-    )?;
+        &[(
+            Visual::opacity_property().property(),
+            "ListViewItemDisabledThemeOpacity",
+        )],
+    );
     Ok(())
 }

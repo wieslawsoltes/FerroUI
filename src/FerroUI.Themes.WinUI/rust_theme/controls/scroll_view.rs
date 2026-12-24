@@ -72,7 +72,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ScrollView` of `default_scroll_view_style`.
 fn default_scroll_view_style_template(t: &Template<ScrollView>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("PART_Root")?
+        .name("PART_Root")
         .template_bind(
             Border::border_brush_property(),
             TemplatedControl::border_brush_property(),
@@ -99,7 +99,7 @@ fn default_scroll_view_style_template(t: &Template<ScrollView>) -> Result<Ref<Co
                 })?
                 .children([
                     t.make(ScrollPresenter::new())
-                        .name("PART_ScrollPresenter")?
+                        .name("PART_ScrollPresenter")
                         .set(Grid::column_span_property(), 2)
                         .set(Grid::row_span_property(), 2)
                         .template_bind(
@@ -170,7 +170,7 @@ fn default_scroll_view_style_template(t: &Template<ScrollView>) -> Result<Ref<Co
                         )
                         .children([t
                             .make(ScrollBar::new())
-                            .name("PART_HorizontalScrollBar")?
+                            .name("PART_HorizontalScrollBar")
                             .dynamic(Layoutable::margin_property(), "ScrollViewScrollBarsMargin")
                             .set(ScrollBar::orientation_property(), Orientation::Horizontal)
                             .control()])
@@ -183,13 +183,13 @@ fn default_scroll_view_style_template(t: &Template<ScrollView>) -> Result<Ref<Co
                         )
                         .children([t
                             .make(ScrollBar::new())
-                            .name("PART_VerticalScrollBar")?
+                            .name("PART_VerticalScrollBar")
                             .dynamic(Layoutable::margin_property(), "ScrollViewScrollBarsMargin")
                             .set(ScrollBar::orientation_property(), Orientation::Vertical)
                             .control()])
                         .control(),
                     t.make(Border::new())
-                        .name("PART_ScrollBarsSeparator")?
+                        .name("PART_ScrollBarsSeparator")
                         .set(Grid::row_property(), 1)
                         .set(Grid::column_property(), 1)
                         .set(Visual::opacity_property(), 0.0)

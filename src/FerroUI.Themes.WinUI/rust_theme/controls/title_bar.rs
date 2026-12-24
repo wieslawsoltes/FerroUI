@@ -80,7 +80,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `TitleBar` of `default_title_bar_control_style`.
 fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("PART_LayoutRoot")?
+        .name("PART_LayoutRoot")
         .dynamic(Layoutable::height_property(), "TitleBarCompactHeight")
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .with(|e| {
@@ -164,38 +164,38 @@ fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Re
         // caption-button insets of the window.
         .children([
             t.make(Border::new())
-                .name("LeftPaddingColumn")?
+                .name("LeftPaddingColumn")
                 .set(Grid::column_property(), 0)
                 .dynamic(Layoutable::width_property(), "TitleBarLeftPaddingWidth")
                 .control(),
             t.make(Border::new())
-                .name("LeftHeaderPaddingColumn")?
+                .name("LeftHeaderPaddingColumn")
                 .set(Grid::column_property(), 4)
                 .dynamic(Layoutable::width_property(), "TitleBarLeftHeaderPaddingWidth")
                 .control(),
             t.make(Border::new())
-                .name("RightPaddingColumn")?
+                .name("RightPaddingColumn")
                 .set(Grid::column_property(), 11)
                 .dynamic(Layoutable::width_property(), "TitleBarRightPaddingWidth")
                 .control(),
             t.make(Button::new())
-                .name("PART_BackButton")?
+                .name("PART_BackButton")
                 .set(Grid::column_property(), 1)
                 .set(Visual::is_visible_property(), false)
-                .static_resource(StyledElement::theme_property(), "TitleBarBackButtonStyle")?
+                .static_resource(StyledElement::theme_property(), "TitleBarBackButtonStyle")
                 .template_bind(
                     InputElement::is_enabled_property(),
                     TitleBar::is_back_button_enabled_property(),
                 )
                 .control(),
             t.make(Button::new())
-                .name("PART_PaneToggleButton")?
+                .name("PART_PaneToggleButton")
                 .set(Grid::column_property(), 2)
                 .set(Visual::is_visible_property(), false)
-                .static_resource(StyledElement::theme_property(), "TitleBarPaneToggleButtonStyle")?
+                .static_resource(StyledElement::theme_property(), "TitleBarPaneToggleButtonStyle")
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_LeftHeaderPresenter")?
+                .name("PART_LeftHeaderPresenter")
                 .set(Grid::column_property(), 3)
                 .set(Visual::is_visible_property(), false)
                 .template_bind(ContentPresenter::content_property(), TitleBar::left_header_property())
@@ -209,7 +209,7 @@ fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Re
                 )
                 .control(),
             t.make(Viewbox::new())
-                .name("PART_Icon")?
+                .name("PART_Icon")
                 .set(Grid::column_property(), 5)
                 .set(Visual::is_visible_property(), false)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
@@ -226,11 +226,11 @@ fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Re
                 )
                 .control(),
             t.make(TextBlock::new())
-                .name("PART_TitleText")?
+                .name("PART_TitleText")
                 .set(Grid::column_property(), 6)
                 .set(Visual::is_visible_property(), false)
                 .template_bind(TextBlock::text_property(), TitleBar::title_property())
-                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                 .template_bind(
                     TextBlock::foreground_property(),
                     TemplatedControl::foreground_property(),
@@ -246,11 +246,11 @@ fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Re
                 .dynamic(Layoutable::min_width_property(), "TitleBarTitleMinWidth")
                 .control(),
             t.make(TextBlock::new())
-                .name("PART_SubtitleText")?
+                .name("PART_SubtitleText")
                 .set(Grid::column_property(), 7)
                 .set(Visual::is_visible_property(), false)
                 .template_bind(TextBlock::text_property(), TitleBar::subtitle_property())
-                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                 .dynamic(TextBlock::foreground_property(), "TitleBarSubtitleForegroundBrush")
                 .dynamic(Layoutable::margin_property(), "TitleBarSubtitleMargin")
                 .set(
@@ -263,12 +263,12 @@ fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Re
                 .dynamic(Layoutable::min_width_property(), "TitleBarSubtitleMinWidth")
                 .control(),
             t.make(Grid::new())
-                .name("PART_ContentPresenterGrid")?
+                .name("PART_ContentPresenterGrid")
                 .set(Grid::column_property(), 8)
                 .set(Visual::is_visible_property(), false)
                 .children([t
                     .make(ContentPresenter::new())
-                    .name("PART_ContentPresenter")?
+                    .name("PART_ContentPresenter")
                     .template_bind(ContentPresenter::content_property(), TitleBar::content_property())
                     .dynamic(
                         Layoutable::horizontal_alignment_property(),
@@ -281,7 +281,7 @@ fn default_title_bar_control_style_template(t: &Template<TitleBar>) -> Result<Re
                     .control()])
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_RightHeaderPresenter")?
+                .name("PART_RightHeaderPresenter")
                 .set(Grid::column_property(), 9)
                 .set(Visual::is_visible_property(), false)
                 .template_bind(ContentPresenter::content_property(), TitleBar::right_header_property())
@@ -312,265 +312,219 @@ fn default_title_bar_control_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_title_bar_control_style_template);
     // BackButtonGroup
-    theme.style(
-        nesting()
-            .class(":back-button-visible")
-            .template()
-            .of::<Button>()
-            .name("PART_BackButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":back-button-visible")
+                .template()
+                .of::<Button>()
+                .name("PART_BackButton"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":back-button-visible")
             .class(":deactivated")
             .template()
             .of::<Button>()
             .name("PART_BackButton"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TitleBarDeactivatedForegroundBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "TitleBarDeactivatedForegroundBrush",
+        )],
+    );
     // PaneToggleButtonGroup
-    theme.style(
-        nesting()
-            .class(":pane-toggle-button-visible")
-            .template()
-            .of::<Button>()
-            .name("PART_PaneToggleButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":pane-toggle-button-visible")
+                .template()
+                .of::<Button>()
+                .name("PART_PaneToggleButton"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":pane-toggle-button-visible")
             .class(":deactivated")
             .template()
             .of::<Button>()
             .name("PART_PaneToggleButton"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "TitleBarDeactivatedForegroundBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "TitleBarDeactivatedForegroundBrush",
+        )],
+    );
     // LeftHeaderGroup
-    theme.style(
-        nesting()
-            .class(":left-header-visible")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_LeftHeaderPresenter"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":left-header-visible")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_LeftHeaderPresenter"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":left-header-visible")
             .class(":deactivated")
             .template()
             .of::<ContentPresenter>()
             .name("PART_LeftHeaderPresenter"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "TitleBarDeactivatedOpacity");
-            Ok(())
-        },
-    )?;
+        &[(Visual::opacity_property().property(), "TitleBarDeactivatedOpacity")],
+    );
     // IconGroup
-    theme.style(
-        nesting()
-            .class(":icon-visible")
-            .template()
-            .of::<Viewbox>()
-            .name("PART_Icon"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":icon-visible")
+                .template()
+                .of::<Viewbox>()
+                .name("PART_Icon"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":icon-visible")
             .class(":deactivated")
             .template()
             .of::<Viewbox>()
             .name("PART_Icon"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "TitleBarDeactivatedOpacity");
-            Ok(())
-        },
-    )?;
+        &[(Visual::opacity_property().property(), "TitleBarDeactivatedOpacity")],
+    );
     // TitleTextGroup
-    theme.style(
-        nesting()
-            .class(":title-text-visible")
-            .template()
-            .of::<TextBlock>()
-            .name("PART_TitleText"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":title-text-visible")
+                .template()
+                .of::<TextBlock>()
+                .name("PART_TitleText"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":title-text-visible")
             .class(":deactivated")
             .template()
             .of::<TextBlock>()
             .name("PART_TitleText"),
-        |style| {
-            style.dynamic(TextBlock::foreground_property(), "TitleBarDeactivatedForegroundBrush");
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "TitleBarDeactivatedForegroundBrush",
+        )],
+    );
     // SubtitleTextGroup
-    theme.style(
-        nesting()
-            .class(":subtitle-text-visible")
-            .template()
-            .of::<TextBlock>()
-            .name("PART_SubtitleText"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":subtitle-text-visible")
+                .template()
+                .of::<TextBlock>()
+                .name("PART_SubtitleText"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":subtitle-text-visible")
             .class(":deactivated")
             .template()
             .of::<TextBlock>()
             .name("PART_SubtitleText"),
-        |style| {
-            style.dynamic(
-                TextBlock::foreground_property(),
-                "TitleBarSubtitleDeactivatedForegroundBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "TitleBarSubtitleDeactivatedForegroundBrush",
+        )],
+    );
     // ContentGroup
-    theme.style(
-        nesting()
-            .class(":content-visible")
-            .template()
-            .of::<Grid>()
-            .name("PART_ContentPresenterGrid"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":content-visible")
+                .template()
+                .of::<Grid>()
+                .name("PART_ContentPresenterGrid"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":content-visible")
             .class(":deactivated")
             .template()
             .of::<Grid>()
             .name("PART_ContentPresenterGrid"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "TitleBarDeactivatedOpacity");
-            Ok(())
-        },
-    )?;
+        &[(Visual::opacity_property().property(), "TitleBarDeactivatedOpacity")],
+    );
     // RightHeaderGroup
-    theme.style(
-        nesting()
-            .class(":right-header-visible")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_RightHeaderPresenter"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":right-header-visible")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_RightHeaderPresenter"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":right-header-visible")
             .class(":deactivated")
             .template()
             .of::<ContentPresenter>()
             .name("PART_RightHeaderPresenter"),
-        |style| {
-            style.dynamic(Visual::opacity_property(), "TitleBarDeactivatedOpacity");
-            Ok(())
-        },
-    )?;
+        &[(Visual::opacity_property().property(), "TitleBarDeactivatedOpacity")],
+    );
     // LeftHeaderSpacingGroup
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":negative-inset-spacing")
             .template()
             .of::<Border>()
             .name("LeftHeaderPaddingColumn"),
-        |style| {
-            style.dynamic(Layoutable::width_property(), "TitleBarHeaderNegativeInsetPaddingWidth");
-            Ok(())
-        },
-    )?;
+        &[(
+            Layoutable::width_property().property(),
+            "TitleBarHeaderNegativeInsetPaddingWidth",
+        )],
+    );
     // HeightGroup
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":expanded-height")
             .template()
             .of::<Grid>()
             .name("PART_LayoutRoot"),
-        |style| {
-            style.dynamic(Layoutable::height_property(), "TitleBarExpandedHeight");
-            Ok(())
-        },
-    )?;
+        &[(Layoutable::height_property().property(), "TitleBarExpandedHeight")],
+    );
     // DisplayModeGroup: Compact (after the Visible states, which it overrides)
-    theme.style(
-        nesting()
-            .class(":compact")
-            .template()
-            .of::<TextBlock>()
-            .name("PART_TitleText"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":compact")
-            .template()
-            .of::<TextBlock>()
-            .name("PART_SubtitleText"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":compact")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_ContentPresenter"),
-        |style| {
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
-            style.dynamic(Layoutable::margin_property(), "TitleBarCompactContentMargin");
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":compact")
+                .template()
+                .of::<TextBlock>()
+                .name("PART_TitleText"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":compact")
+                .template()
+                .of::<TextBlock>()
+                .name("PART_SubtitleText"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":compact")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_ContentPresenter"),
+        )
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
+        .dynamic(Layoutable::margin_property(), "TitleBarCompactContentMargin");
     Ok(())
 }
 

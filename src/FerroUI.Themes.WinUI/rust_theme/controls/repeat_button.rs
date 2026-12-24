@@ -77,7 +77,7 @@ fn default_repeat_button_style_focus_adorner(t: &Template<Control>) -> Result<Re
 /// The template of `RepeatButton` of `default_repeat_button_style`.
 fn default_repeat_button_style_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -161,12 +161,20 @@ fn default_repeat_button_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "RepeatButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "RepeatButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "RepeatButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "RepeatButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -175,76 +183,87 @@ fn default_repeat_button_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_repeat_button_style_focus_adorner)),
     );
     theme.template(default_repeat_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "RepeatButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "RepeatButtonBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "RepeatButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::background_property(), "RepeatButtonBackgroundPressed");
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
+                "RepeatButtonBackgroundPressed",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "RepeatButtonBorderBrushPressed",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "RepeatButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "RepeatButtonForegroundPressed",
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "RepeatButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "RepeatButtonBorderBrushDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "RepeatButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 

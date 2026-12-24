@@ -22,10 +22,14 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("LoopingSelectorItemMargin", Thickness::new(4.0, 2.0, 4.0, 2.0));
-    resources.add("LoopingSelectorUpDownButtonMargin", Thickness::uniform(0.0));
-    resources.add("LoopingSelectorUpDownButtonHeight", 34.0);
-    resources.add("LoopingSelectorUpDownButtonScalePressed", 0.875);
+    resources.thicknesses(&[
+        ("LoopingSelectorItemMargin", Thickness::new(4.0, 2.0, 4.0, 2.0)),
+        ("LoopingSelectorUpDownButtonMargin", Thickness::uniform(0.0)),
+    ]);
+    resources.doubles(&[
+        ("LoopingSelectorUpDownButtonHeight", 34.0),
+        ("LoopingSelectorUpDownButtonScalePressed", 0.875),
+    ]);
     Ok(())
 }
 
@@ -40,210 +44,216 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrush",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrushPointerOver",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrushPressed",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonForegroundPressed",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("LoopingSelectorUpDownButtonForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "LoopingSelectorUpDownButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonForegroundPressed",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackgroundPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackgroundPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("LoopingSelectorItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("LoopingSelectorItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("LoopingSelectorItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("LoopingSelectorItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("LoopingSelectorItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "LoopingSelectorItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("LoopingSelectorItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
+    resources.aliases(&[
+        (
+            "DateTimePickerFlyoutButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrush",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrushPointerOver",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrushPressed",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonForegroundPressed",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("LoopingSelectorUpDownButtonForeground", "TextFillColorSecondaryBrush"),
+        (
+            "LoopingSelectorUpDownButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonForegroundPressed",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackgroundPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackgroundPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("LoopingSelectorItemForeground", "TextFillColorPrimaryBrush"),
+        ("LoopingSelectorItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("LoopingSelectorItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("LoopingSelectorItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("LoopingSelectorItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "LoopingSelectorItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("LoopingSelectorItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrush",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrushPointerOver",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrushPressed",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonForegroundPressed",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("LoopingSelectorUpDownButtonForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "LoopingSelectorUpDownButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonForegroundPressed",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackgroundPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackgroundPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("LoopingSelectorItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("LoopingSelectorItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("LoopingSelectorItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("LoopingSelectorItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("LoopingSelectorItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "LoopingSelectorItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("LoopingSelectorItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
+    resources.aliases(&[
+        (
+            "DateTimePickerFlyoutButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrush",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrushPointerOver",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrushPressed",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonForegroundPressed",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("LoopingSelectorUpDownButtonForeground", "TextFillColorSecondaryBrush"),
+        (
+            "LoopingSelectorUpDownButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonForegroundPressed",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackgroundPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackgroundPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("LoopingSelectorItemForeground", "TextFillColorPrimaryBrush"),
+        ("LoopingSelectorItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("LoopingSelectorItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("LoopingSelectorItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("LoopingSelectorItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "LoopingSelectorItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("LoopingSelectorItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("DateTimePickerFlyoutButtonBackground", "SystemColorWindowColorBrush");
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackgroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBackgroundPressed",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrush",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrushPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonBorderBrushPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonForegroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "DateTimePickerFlyoutButtonForegroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonForeground",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonForegroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("LoopingSelectorUpDownButtonBackground", "SystemColorWindowColorBrush");
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "LoopingSelectorUpDownButtonBackgroundPressed",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("LoopingSelectorItemForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "LoopingSelectorItemForegroundSelected",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "LoopingSelectorItemForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("LoopingSelectorItemForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "LoopingSelectorItemBackgroundSelected",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "LoopingSelectorItemBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("LoopingSelectorItemBackgroundPressed", "SystemColorWindowColorBrush");
+    resources.aliases(&[
+        ("DateTimePickerFlyoutButtonBackground", "SystemColorWindowColorBrush"),
+        (
+            "DateTimePickerFlyoutButtonBackgroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBackgroundPressed",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrush",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrushPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonBorderBrushPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonForegroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "DateTimePickerFlyoutButtonForegroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonForeground",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonForegroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("LoopingSelectorUpDownButtonBackground", "SystemColorWindowColorBrush"),
+        (
+            "LoopingSelectorUpDownButtonBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "LoopingSelectorUpDownButtonBackgroundPressed",
+            "SystemColorWindowColorBrush",
+        ),
+        ("LoopingSelectorItemForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "LoopingSelectorItemForegroundSelected",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "LoopingSelectorItemForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("LoopingSelectorItemForegroundPressed", "SystemColorHighlightColorBrush"),
+        (
+            "LoopingSelectorItemBackgroundSelected",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "LoopingSelectorItemBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("LoopingSelectorItemBackgroundPressed", "SystemColorWindowColorBrush"),
+    ]);
     Ok(())
 }

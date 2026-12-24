@@ -79,7 +79,7 @@ fn default_radio_buttons_style_template(t: &Template<RadioButtons>) -> Result<Re
     Ok(t.make(StackPanel::new())
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_HeaderPresenter")?
+                .name("PART_HeaderPresenter")
                 .template_bind(
                     ContentPresenter::content_property(),
                     HeaderedSelectingItemsControl::header_property(),
@@ -92,7 +92,7 @@ fn default_radio_buttons_style_template(t: &Template<RadioButtons>) -> Result<Re
                 .dynamic(Layoutable::margin_property(), "RadioButtonsTopHeaderMargin")
                 .control(),
             t.make(ItemsPresenter::new())
-                .name("PART_ItemsPresenter")?
+                .name("PART_ItemsPresenter")
                 .template_bind(
                     ItemsPresenter::items_panel_property(),
                     ItemsControl::items_panel_property(),
@@ -116,20 +116,17 @@ fn default_radio_buttons_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_radio_buttons_style_template);
     // CommonStates
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_HeaderPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RadioButtonsHeaderForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RadioButtonsHeaderForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 

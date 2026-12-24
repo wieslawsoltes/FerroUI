@@ -24,24 +24,30 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("TitleBarCompactHeight", 32.0);
-    resources.add("TitleBarExpandedHeight", 48.0);
-    resources.add("TitleBarBackButtonWidth", 40.0);
-    resources.add("TitleBarPaneToggleButtonWidth", 40.0);
-    resources.add("TitleBarLeftPaddingWidth", 2.0);
-    resources.add("TitleBarRightPaddingWidth", 0.0);
-    resources.add("TitleBarLeftHeaderPaddingWidth", 14.0);
-    resources.add("TitleBarHeaderNegativeInsetPaddingWidth", 2.0);
-    resources.add("TitleBarMinDragRegionWidth", 48.0);
-    resources.add("TitleBarDeactivatedOpacity", 0.5);
+    resources.doubles(&[
+        ("TitleBarCompactHeight", 32.0),
+        ("TitleBarExpandedHeight", 48.0),
+        ("TitleBarBackButtonWidth", 40.0),
+        ("TitleBarPaneToggleButtonWidth", 40.0),
+        ("TitleBarLeftPaddingWidth", 2.0),
+        ("TitleBarRightPaddingWidth", 0.0),
+        ("TitleBarLeftHeaderPaddingWidth", 14.0),
+        ("TitleBarHeaderNegativeInsetPaddingWidth", 2.0),
+        ("TitleBarMinDragRegionWidth", 48.0),
+        ("TitleBarDeactivatedOpacity", 0.5),
+    ]);
     resources.add("TitleBarCompactContentMargin", Thickness::new(0.0, 0.0, 16.0, 0.0));
-    resources.add("TitleBarIconMaxWidth", 16.0);
-    resources.add("TitleBarIconMaxHeight", 16.0);
-    resources.add("TitleBarTitleMinWidth", 0.0);
-    resources.add("TitleBarSubtitleMinWidth", 0.0);
-    resources.add("TitleBarIconMargin", Thickness::new(0.0, 0.0, 16.0, 0.0));
-    resources.add("TitleBarTitleMargin", Thickness::new(0.0, 0.0, 8.0, 0.0));
-    resources.add("TitleBarSubtitleMargin", Thickness::new(0.0, 0.0, 16.0, 0.0));
+    resources.doubles(&[
+        ("TitleBarIconMaxWidth", 16.0),
+        ("TitleBarIconMaxHeight", 16.0),
+        ("TitleBarTitleMinWidth", 0.0),
+        ("TitleBarSubtitleMinWidth", 0.0),
+    ]);
+    resources.thicknesses(&[
+        ("TitleBarIconMargin", Thickness::new(0.0, 0.0, 16.0, 0.0)),
+        ("TitleBarTitleMargin", Thickness::new(0.0, 0.0, 8.0, 0.0)),
+        ("TitleBarSubtitleMargin", Thickness::new(0.0, 0.0, 16.0, 0.0)),
+    ]);
     resources.add("TitleBarLeftHeaderHorizontalAlignment", HorizontalAlignment::Left);
     resources.add("TitleBarLeftHeaderVerticalAlignment", VerticalAlignment::Center);
     resources.add("TitleBarContentHorizontalAlignment", HorizontalAlignment::Center);
@@ -62,174 +68,180 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("TitleBarForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("TitleBarDeactivatedForegroundBrush", "TextFillColorTertiaryBrush");
-    resources.alias("TitleBarSubtitleForegroundBrush", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TitleBarSubtitleDeactivatedForegroundBrush",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias("TitleBarBackButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TitleBarBackButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("TitleBarBackButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TitleBarBackButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("TitleBarBackButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TitleBarBackButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TitleBarBackButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TitleBarBackButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TitleBarPaneToggleButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundDisabled",
-        "ControlFillColorDisabledBrush",
-    );
-    resources.alias("TitleBarPaneToggleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("TitleBarForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("TitleBarDeactivatedForegroundBrush", "TextFillColorTertiaryBrush"),
+        ("TitleBarSubtitleForegroundBrush", "TextFillColorSecondaryBrush"),
+        (
+            "TitleBarSubtitleDeactivatedForegroundBrush",
+            "TextFillColorTertiaryBrush",
+        ),
+        ("TitleBarBackButtonBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "TitleBarBackButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("TitleBarBackButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TitleBarBackButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("TitleBarBackButtonForeground", "TextFillColorPrimaryBrush"),
+        ("TitleBarBackButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TitleBarBackButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TitleBarBackButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TitleBarPaneToggleButtonBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "TitleBarPaneToggleButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundDisabled",
+            "ControlFillColorDisabledBrush",
+        ),
+        ("TitleBarPaneToggleButtonForeground", "TextFillColorPrimaryBrush"),
+        (
+            "TitleBarPaneToggleButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("TitleBarForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("TitleBarDeactivatedForegroundBrush", "TextFillColorTertiaryBrush");
-    resources.alias("TitleBarSubtitleForegroundBrush", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TitleBarSubtitleDeactivatedForegroundBrush",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias("TitleBarBackButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TitleBarBackButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("TitleBarBackButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TitleBarBackButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("TitleBarBackButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TitleBarBackButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TitleBarBackButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TitleBarBackButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TitleBarPaneToggleButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundDisabled",
-        "ControlFillColorDisabledBrush",
-    );
-    resources.alias("TitleBarPaneToggleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("TitleBarForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("TitleBarDeactivatedForegroundBrush", "TextFillColorTertiaryBrush"),
+        ("TitleBarSubtitleForegroundBrush", "TextFillColorSecondaryBrush"),
+        (
+            "TitleBarSubtitleDeactivatedForegroundBrush",
+            "TextFillColorTertiaryBrush",
+        ),
+        ("TitleBarBackButtonBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "TitleBarBackButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("TitleBarBackButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TitleBarBackButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("TitleBarBackButtonForeground", "TextFillColorPrimaryBrush"),
+        ("TitleBarBackButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TitleBarBackButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TitleBarBackButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TitleBarPaneToggleButtonBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "TitleBarPaneToggleButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundDisabled",
+            "ControlFillColorDisabledBrush",
+        ),
+        ("TitleBarPaneToggleButtonForeground", "TextFillColorPrimaryBrush"),
+        (
+            "TitleBarPaneToggleButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("TitleBarForegroundBrush", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TitleBarDeactivatedForegroundBrush",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "TitleBarSubtitleForegroundBrush",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TitleBarSubtitleDeactivatedForegroundBrush",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("TitleBarBackButtonBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "TitleBarBackButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "TitleBarBackButtonBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "TitleBarBackButtonBackgroundDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias("TitleBarBackButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TitleBarBackButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TitleBarBackButtonForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TitleBarBackButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackground",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonBackgroundDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForeground",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TitleBarPaneToggleButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("TitleBarForegroundBrush", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TitleBarDeactivatedForegroundBrush",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "TitleBarSubtitleForegroundBrush",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TitleBarSubtitleDeactivatedForegroundBrush",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("TitleBarBackButtonBackground", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "TitleBarBackButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "TitleBarBackButtonBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "TitleBarBackButtonBackgroundDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        ("TitleBarBackButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TitleBarBackButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TitleBarBackButtonForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TitleBarBackButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackground",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonBackgroundDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForeground",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TitleBarPaneToggleButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     Ok(())
 }

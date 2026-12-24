@@ -68,7 +68,7 @@ fn path_icon_unscaled_template_template(t: &Template<PathIcon>) -> Result<Ref<Co
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Path")?
+                .name("Path")
                 .template_bind(Path::data_property(), PathIcon::data_property())
                 .template_bind(Shape::fill_property(), TemplatedControl::foreground_property()),
         )
@@ -87,7 +87,7 @@ fn path_icon_theme_template(t: &Template<PathIcon>) -> Result<Ref<Control>> {
                 .child(
                     Viewbox::child_property(),
                     t.make(Path::new())
-                        .name("Path")?
+                        .name("Path")
                         .template_bind(Path::data_property(), PathIcon::data_property())
                         .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                         .set(Shape::stretch_property(), Stretch::Uniform),

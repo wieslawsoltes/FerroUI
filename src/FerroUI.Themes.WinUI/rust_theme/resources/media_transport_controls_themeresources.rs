@@ -36,120 +36,138 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "MediaTransportControlsPanelBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFlyoutBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsThumbBorderBackground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFillTimeElapsedText",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("MediaTransportControlsFillMediaText", "TextFillColorPrimaryBrush");
-    resources.alias("MediaTransportControlsBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.add("MediaTransportControlsMargin", Thickness::uniform(12.0));
-    resources.add(
-        "MediaTransportControlsProgressSliderMargin",
-        Thickness::new(7.0, 2.0, 7.0, 1.0),
-    );
-    resources.add(
-        "MediaTransportControlsProgressSliderCompactMargin",
-        Thickness::new(12.0, -1.0, 8.0, 1.0),
-    );
-    resources.add("MediaTransportControlsBorderThickness", 1.0);
-    resources.add("MediaTransportControlsAppBarButtonHeight", 40.0);
-    resources.add("MediaTransportControlsAppBarButtonWidth", 40.0);
-    resources.add("MediaTransportControlsSliderHeight", 32.0);
-    resources.add("MediaTransportControlsSliderWidth", 190.0);
-    resources.add("MediaTransportControlsMinWidth", 296.0);
-    resources.add("MediaTransportControlsMaxWidth", 720.0);
+    resources.aliases(&[
+        (
+            "MediaTransportControlsPanelBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "MediaTransportControlsFlyoutBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "MediaTransportControlsThumbBorderBackground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "MediaTransportControlsFillTimeElapsedText",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("MediaTransportControlsFillMediaText", "TextFillColorPrimaryBrush"),
+        ("MediaTransportControlsBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("MediaTransportControlsMargin", Thickness::uniform(12.0)),
+        (
+            "MediaTransportControlsProgressSliderMargin",
+            Thickness::new(7.0, 2.0, 7.0, 1.0),
+        ),
+        (
+            "MediaTransportControlsProgressSliderCompactMargin",
+            Thickness::new(12.0, -1.0, 8.0, 1.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("MediaTransportControlsBorderThickness", 1.0),
+        ("MediaTransportControlsAppBarButtonHeight", 40.0),
+        ("MediaTransportControlsAppBarButtonWidth", 40.0),
+        ("MediaTransportControlsSliderHeight", 32.0),
+        ("MediaTransportControlsSliderWidth", 190.0),
+        ("MediaTransportControlsMinWidth", 296.0),
+        ("MediaTransportControlsMaxWidth", 720.0),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "MediaTransportControlsPanelBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFlyoutBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsThumbBorderBackground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFillTimeElapsedText",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("MediaTransportControlsFillMediaText", "TextFillColorPrimaryBrush");
-    resources.alias("MediaTransportControlsBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.add("MediaTransportControlsMargin", Thickness::uniform(12.0));
-    resources.add(
-        "MediaTransportControlsProgressSliderMargin",
-        Thickness::new(7.0, 2.0, 7.0, 1.0),
-    );
-    resources.add(
-        "MediaTransportControlsProgressSliderCompactMargin",
-        Thickness::new(12.0, -1.0, 8.0, 1.0),
-    );
-    resources.add("MediaTransportControlsBorderThickness", 1.0);
-    resources.add("MediaTransportControlsAppBarButtonHeight", 40.0);
-    resources.add("MediaTransportControlsAppBarButtonWidth", 40.0);
-    resources.add("MediaTransportControlsSliderHeight", 32.0);
-    resources.add("MediaTransportControlsSliderWidth", 190.0);
-    resources.add("MediaTransportControlsMinWidth", 296.0);
-    resources.add("MediaTransportControlsMaxWidth", 720.0);
+    resources.aliases(&[
+        (
+            "MediaTransportControlsPanelBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "MediaTransportControlsFlyoutBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "MediaTransportControlsThumbBorderBackground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "MediaTransportControlsFillTimeElapsedText",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("MediaTransportControlsFillMediaText", "TextFillColorPrimaryBrush"),
+        ("MediaTransportControlsBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("MediaTransportControlsMargin", Thickness::uniform(12.0)),
+        (
+            "MediaTransportControlsProgressSliderMargin",
+            Thickness::new(7.0, 2.0, 7.0, 1.0),
+        ),
+        (
+            "MediaTransportControlsProgressSliderCompactMargin",
+            Thickness::new(12.0, -1.0, 8.0, 1.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("MediaTransportControlsBorderThickness", 1.0),
+        ("MediaTransportControlsAppBarButtonHeight", 40.0),
+        ("MediaTransportControlsAppBarButtonWidth", 40.0),
+        ("MediaTransportControlsSliderHeight", 32.0),
+        ("MediaTransportControlsSliderWidth", 190.0),
+        ("MediaTransportControlsMinWidth", 296.0),
+        ("MediaTransportControlsMaxWidth", 720.0),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "MediaTransportControlsPanelBackground",
-        "SystemControlPageBackgroundAltMediumBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFlyoutBackground",
-        "SystemControlPageBackgroundAltMediumBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsThumbBorderBackground",
-        "SystemControlBackgroundBaseMediumBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFillTimeElapsedText",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "MediaTransportControlsFillMediaText",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias("MediaTransportControlsBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.add("MediaTransportControlsMargin", Thickness::uniform(12.0));
-    resources.add(
-        "MediaTransportControlsProgressSliderMargin",
-        Thickness::new(7.0, 2.0, 7.0, 1.0),
-    );
-    resources.add(
-        "MediaTransportControlsProgressSliderCompactMargin",
-        Thickness::new(12.0, -1.0, 8.0, 1.0),
-    );
-    resources.add("MediaTransportControlsBorderThickness", 1.0);
-    resources.add("MediaTransportControlsAppBarButtonHeight", 40.0);
-    resources.add("MediaTransportControlsAppBarButtonWidth", 40.0);
-    resources.add("MediaTransportControlsSliderHeight", 32.0);
-    resources.add("MediaTransportControlsSliderWidth", 190.0);
-    resources.add("MediaTransportControlsMinWidth", 296.0);
-    resources.add("MediaTransportControlsMaxWidth", 720.0);
+    resources.aliases(&[
+        (
+            "MediaTransportControlsPanelBackground",
+            "SystemControlPageBackgroundAltMediumBrush",
+        ),
+        (
+            "MediaTransportControlsFlyoutBackground",
+            "SystemControlPageBackgroundAltMediumBrush",
+        ),
+        (
+            "MediaTransportControlsThumbBorderBackground",
+            "SystemControlBackgroundBaseMediumBrush",
+        ),
+        (
+            "MediaTransportControlsFillTimeElapsedText",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "MediaTransportControlsFillMediaText",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        ("MediaTransportControlsBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("MediaTransportControlsMargin", Thickness::uniform(12.0)),
+        (
+            "MediaTransportControlsProgressSliderMargin",
+            Thickness::new(7.0, 2.0, 7.0, 1.0),
+        ),
+        (
+            "MediaTransportControlsProgressSliderCompactMargin",
+            Thickness::new(12.0, -1.0, 8.0, 1.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("MediaTransportControlsBorderThickness", 1.0),
+        ("MediaTransportControlsAppBarButtonHeight", 40.0),
+        ("MediaTransportControlsAppBarButtonWidth", 40.0),
+        ("MediaTransportControlsSliderHeight", 32.0),
+        ("MediaTransportControlsSliderWidth", 190.0),
+        ("MediaTransportControlsMinWidth", 296.0),
+        ("MediaTransportControlsMaxWidth", 720.0),
+    ]);
     Ok(())
 }

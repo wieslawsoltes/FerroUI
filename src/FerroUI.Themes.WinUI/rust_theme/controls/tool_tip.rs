@@ -69,7 +69,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn default_tool_tip_style_template(t: &Template<ToolTip>) -> Result<Ref<Control>> {
     // The theme shadow on a border of its own, at the elevation of a tool tip (G-24).
     Ok(t.make(Border::new())
-        .name("ThemeShadowWrapper")?
+        .name("ThemeShadowWrapper")
         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,16"))?)
         .template_bind(
             Border::corner_radius_property(),
@@ -78,7 +78,7 @@ fn default_tool_tip_style_template(t: &Template<ToolTip>) -> Result<Ref<Control>
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::border_thickness_property(),
                     TemplatedControl::border_thickness_property(),
@@ -120,22 +120,38 @@ fn default_tool_tip_style(theme: &StyleBuilder) -> Result {
     // The shadow is drawn outside the bounds of the control: a templated control clips to its
     // bounds unless its theme says otherwise (G-24).
     theme.set(Visual::clip_to_bounds_property(), false);
-    theme.dynamic(TemplatedControl::foreground_property(), "ToolTipForegroundBrush");
-    theme.dynamic(TemplatedControl::background_property(), "ToolTipBackgroundBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "ToolTipForegroundBrush",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ToolTipBackgroundBrush",
+        ),
+    ]);
     theme.set(
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.dynamic(TemplatedControl::border_brush_property(), "ToolTipBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ToolTipBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ToolTipContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ToolTipBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ToolTipBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ToolTipContentThemeFontSize",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ToolTipBorderPadding")?;
     theme.static_resource(Layoutable::max_width_property(), "ToolTipMaxWidth")?;
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
@@ -165,22 +181,19 @@ fn default_tool_tip_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_tool_tip_style_template);
     // Opened; the shadow of the open tool tip and the room for it in the popup (G-24).
-    theme.style(nesting().class(":open"), |style| {
-        style.set(Visual::opacity_property(), 1.0);
-        style.static_resource(Layoutable::margin_property(), "ThemeShadowToolTipMargin")?;
-        Ok(())
-    })?;
-    theme.style(
-        nesting()
-            .class(":open")
-            .template()
-            .of::<Border>()
-            .name("ThemeShadowWrapper"),
-        |style| {
-            style.static_resource(Visual::shadow_property(), "WinUIThemeShadow")?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":open"))
+        .set(Visual::opacity_property(), 1.0)
+        .static_resource(Layoutable::margin_property(), "ThemeShadowToolTipMargin")?;
+    theme
+        .nested(
+            nesting()
+                .class(":open")
+                .template()
+                .of::<Border>()
+                .name("ThemeShadowWrapper"),
+        )
+        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?;
     Ok(())
 }
 

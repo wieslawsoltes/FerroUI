@@ -22,8 +22,7 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("AppBarThemeMinHeight", 64.0);
-    resources.add("AppBarThemeCompactHeight", 48.0);
+    resources.doubles(&[("AppBarThemeMinHeight", 64.0), ("AppBarThemeCompactHeight", 48.0)]);
     resources.add(
         "AppBarEllipsisButtonInnerBorderMargin",
         Thickness::new(2.0, 6.0, 6.0, 6.0),
@@ -44,126 +43,150 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("CommandBarOverflowMinWidth", 160.0);
-    resources.add("CommandBarOverflowTouchMinWidth", 240.0);
-    resources.add("CommandBarOverflowMaxWidth", 480.0);
-    resources.add("CommandBarOverflowMaxHeight", 198.0);
-    resources.alias("CommandBarBackground", "ControlFillColorTransparentBrush");
-    resources.alias("CommandBarBackgroundOpen", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("CommandBarBorderBrushOpen", "CardStrokeColorDefaultSolidBrush");
+    resources.doubles(&[
+        ("CommandBarOverflowMinWidth", 160.0),
+        ("CommandBarOverflowTouchMinWidth", 240.0),
+        ("CommandBarOverflowMaxWidth", 480.0),
+        ("CommandBarOverflowMaxHeight", 198.0),
+    ]);
+    resources.aliases(&[
+        ("CommandBarBackground", "ControlFillColorTransparentBrush"),
+        ("CommandBarBackgroundOpen", "AcrylicInAppFillColorDefaultBrush"),
+        ("CommandBarBorderBrushOpen", "CardStrokeColorDefaultSolidBrush"),
+    ]);
     resources.add("CommandBarBorderThicknessOpen", Thickness::uniform(1.0));
-    resources.alias("CommandBarForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CommandBarHighContrastBorder", "ControlFillColorTransparentBrush");
-    resources.alias("CommandBarEllipsisIconForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "CommandBarOverflowPresenterBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CommandBarOverflowPresenterBorderBrush",
-        "SystemControlTransientBorderBrush",
-    );
-    resources.alias(
-        "CommandBarLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.add("CommandBarOverflowPresenterBorderThickness", Thickness::uniform(1.0));
-    resources.add(
-        "CommandBarOverflowPresenterBorderDownThickness",
-        Thickness::new(0.0, 0.0, 0.0, 1.0),
-    );
-    resources.add(
-        "CommandBarOverflowPresenterBorderUpThickness",
-        Thickness::new(0.0, 1.0, 0.0, 0.0),
-    );
-    resources.add("CommandBarOverflowPresenterBorderPadding", Thickness::uniform(0.0));
-    resources.add("CommandBarOverflowPresenterBorderDownPadding", Thickness::uniform(0.0));
-    resources.add("CommandBarOverflowPresenterBorderUpPadding", Thickness::uniform(0.0));
+    resources.aliases(&[
+        ("CommandBarForeground", "TextFillColorPrimaryBrush"),
+        ("CommandBarHighContrastBorder", "ControlFillColorTransparentBrush"),
+        ("CommandBarEllipsisIconForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "CommandBarOverflowPresenterBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "CommandBarOverflowPresenterBorderBrush",
+            "SystemControlTransientBorderBrush",
+        ),
+        (
+            "CommandBarLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("CommandBarOverflowPresenterBorderThickness", Thickness::uniform(1.0)),
+        (
+            "CommandBarOverflowPresenterBorderDownThickness",
+            Thickness::new(0.0, 0.0, 0.0, 1.0),
+        ),
+        (
+            "CommandBarOverflowPresenterBorderUpThickness",
+            Thickness::new(0.0, 1.0, 0.0, 0.0),
+        ),
+        ("CommandBarOverflowPresenterBorderPadding", Thickness::uniform(0.0)),
+        ("CommandBarOverflowPresenterBorderDownPadding", Thickness::uniform(0.0)),
+        ("CommandBarOverflowPresenterBorderUpPadding", Thickness::uniform(0.0)),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("CommandBarOverflowMinWidth", 160.0);
-    resources.add("CommandBarOverflowTouchMinWidth", 240.0);
-    resources.add("CommandBarOverflowMaxWidth", 480.0);
-    resources.add("CommandBarOverflowMaxHeight", 198.0);
-    resources.alias("CommandBarBackground", "ControlFillColorTransparentBrush");
-    resources.alias("CommandBarBackgroundOpen", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("CommandBarBorderBrushOpen", "CardStrokeColorDefaultSolidBrush");
+    resources.doubles(&[
+        ("CommandBarOverflowMinWidth", 160.0),
+        ("CommandBarOverflowTouchMinWidth", 240.0),
+        ("CommandBarOverflowMaxWidth", 480.0),
+        ("CommandBarOverflowMaxHeight", 198.0),
+    ]);
+    resources.aliases(&[
+        ("CommandBarBackground", "ControlFillColorTransparentBrush"),
+        ("CommandBarBackgroundOpen", "AcrylicInAppFillColorDefaultBrush"),
+        ("CommandBarBorderBrushOpen", "CardStrokeColorDefaultSolidBrush"),
+    ]);
     resources.add("CommandBarBorderThicknessOpen", Thickness::uniform(1.0));
-    resources.alias("CommandBarForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CommandBarHighContrastBorder", "ControlFillColorTransparentBrush");
-    resources.alias("CommandBarEllipsisIconForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "CommandBarOverflowPresenterBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CommandBarOverflowPresenterBorderBrush",
-        "SystemControlTransientBorderBrush",
-    );
-    resources.alias(
-        "CommandBarLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.add("CommandBarOverflowPresenterBorderThickness", Thickness::uniform(1.0));
-    resources.add(
-        "CommandBarOverflowPresenterBorderDownThickness",
-        Thickness::new(0.0, 0.0, 0.0, 1.0),
-    );
-    resources.add(
-        "CommandBarOverflowPresenterBorderUpThickness",
-        Thickness::new(0.0, 1.0, 0.0, 0.0),
-    );
-    resources.add("CommandBarOverflowPresenterBorderPadding", Thickness::uniform(0.0));
-    resources.add("CommandBarOverflowPresenterBorderDownPadding", Thickness::uniform(0.0));
-    resources.add("CommandBarOverflowPresenterBorderUpPadding", Thickness::uniform(0.0));
+    resources.aliases(&[
+        ("CommandBarForeground", "TextFillColorPrimaryBrush"),
+        ("CommandBarHighContrastBorder", "ControlFillColorTransparentBrush"),
+        ("CommandBarEllipsisIconForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "CommandBarOverflowPresenterBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "CommandBarOverflowPresenterBorderBrush",
+            "SystemControlTransientBorderBrush",
+        ),
+        (
+            "CommandBarLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("CommandBarOverflowPresenterBorderThickness", Thickness::uniform(1.0)),
+        (
+            "CommandBarOverflowPresenterBorderDownThickness",
+            Thickness::new(0.0, 0.0, 0.0, 1.0),
+        ),
+        (
+            "CommandBarOverflowPresenterBorderUpThickness",
+            Thickness::new(0.0, 1.0, 0.0, 0.0),
+        ),
+        ("CommandBarOverflowPresenterBorderPadding", Thickness::uniform(0.0)),
+        ("CommandBarOverflowPresenterBorderDownPadding", Thickness::uniform(0.0)),
+        ("CommandBarOverflowPresenterBorderUpPadding", Thickness::uniform(0.0)),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("CommandBarBackground", "SystemControlBackgroundChromeMediumBrush");
-    resources.alias("CommandBarBackgroundOpen", "SystemControlBackgroundChromeMediumBrush");
-    resources.alias("CommandBarBorderBrushOpen", "SystemControlForegroundBaseHighBrush");
+    resources.aliases(&[
+        ("CommandBarBackground", "SystemControlBackgroundChromeMediumBrush"),
+        ("CommandBarBackgroundOpen", "SystemControlBackgroundChromeMediumBrush"),
+        ("CommandBarBorderBrushOpen", "SystemControlForegroundBaseHighBrush"),
+    ]);
     resources.add("CommandBarBorderThicknessOpen", Thickness::uniform(0.0));
-    resources.alias("CommandBarForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "CommandBarHighContrastBorder",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "CommandBarEllipsisIconForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "CommandBarOverflowPresenterBackground",
-        "SystemControlBackgroundChromeMediumLowBrush",
-    );
-    resources.alias(
-        "CommandBarOverflowPresenterBorderBrush",
-        "SystemControlTransientBorderBrush",
-    );
-    resources.alias(
-        "CommandBarLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.add("CommandBarOverflowMinWidth", 160.0);
-    resources.add("CommandBarOverflowTouchMinWidth", 240.0);
-    resources.add("CommandBarOverflowMaxWidth", 480.0);
-    resources.add("CommandBarOverflowMaxHeight", 198.0);
-    resources.add("CommandBarOverflowPresenterBorderThickness", Thickness::uniform(1.0));
-    resources.add(
-        "CommandBarOverflowPresenterBorderDownThickness",
-        Thickness::new(0.0, 0.0, 0.0, 1.0),
-    );
-    resources.add(
-        "CommandBarOverflowPresenterBorderUpThickness",
-        Thickness::new(0.0, 1.0, 0.0, 0.0),
-    );
-    resources.add("CommandBarOverflowPresenterBorderPadding", Thickness::uniform(0.0));
-    resources.add("CommandBarOverflowPresenterBorderDownPadding", Thickness::uniform(0.0));
-    resources.add("CommandBarOverflowPresenterBorderUpPadding", Thickness::uniform(0.0));
+    resources.aliases(&[
+        ("CommandBarForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "CommandBarHighContrastBorder",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "CommandBarEllipsisIconForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "CommandBarOverflowPresenterBackground",
+            "SystemControlBackgroundChromeMediumLowBrush",
+        ),
+        (
+            "CommandBarOverflowPresenterBorderBrush",
+            "SystemControlTransientBorderBrush",
+        ),
+        (
+            "CommandBarLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.doubles(&[
+        ("CommandBarOverflowMinWidth", 160.0),
+        ("CommandBarOverflowTouchMinWidth", 240.0),
+        ("CommandBarOverflowMaxWidth", 480.0),
+        ("CommandBarOverflowMaxHeight", 198.0),
+    ]);
+    resources.thicknesses(&[
+        ("CommandBarOverflowPresenterBorderThickness", Thickness::uniform(1.0)),
+        (
+            "CommandBarOverflowPresenterBorderDownThickness",
+            Thickness::new(0.0, 0.0, 0.0, 1.0),
+        ),
+        (
+            "CommandBarOverflowPresenterBorderUpThickness",
+            Thickness::new(0.0, 1.0, 0.0, 0.0),
+        ),
+        ("CommandBarOverflowPresenterBorderPadding", Thickness::uniform(0.0)),
+        ("CommandBarOverflowPresenterBorderDownPadding", Thickness::uniform(0.0)),
+        ("CommandBarOverflowPresenterBorderUpPadding", Thickness::uniform(0.0)),
+    ]);
     Ok(())
 }

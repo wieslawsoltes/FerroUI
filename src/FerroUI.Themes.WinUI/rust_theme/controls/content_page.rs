@@ -51,7 +51,7 @@ fn content_page_theme_template(t: &Template<ContentPage>) -> Result<Ref<Control>
         // padding of the content presenter (its Padding with the safe area).
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_TopCommandBar")?
+                .name("PART_TopCommandBar")
                 .set(DockPanel::dock_property(), Dock::Top)
                 .set(
                     ContentPresenter::horizontal_content_alignment_property(),
@@ -60,7 +60,7 @@ fn content_page_theme_template(t: &Template<ContentPage>) -> Result<Ref<Control>
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_BottomCommandBar")?
+                .name("PART_BottomCommandBar")
                 .set(DockPanel::dock_property(), Dock::Bottom)
                 .set(
                     ContentPresenter::horizontal_content_alignment_property(),
@@ -69,7 +69,7 @@ fn content_page_theme_template(t: &Template<ContentPage>) -> Result<Ref<Control>
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::horizontal_content_alignment_property(),
                     ContentPage::horizontal_content_alignment_property(),
@@ -111,11 +111,16 @@ fn content_page_theme_template(t: &Template<ContentPage>) -> Result<Ref<Control>
 /// The default control theme of `ContentPage`.
 fn content_page_theme(theme: &StyleBuilder) -> Result {
     theme.target::<ContentPage>();
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "ApplicationPageBackgroundThemeBrush",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "ApplicationPageBackgroundThemeBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextFillColorPrimaryBrush",
+        ),
+    ]);
     theme.template(content_page_theme_template);
     Ok(())
 }

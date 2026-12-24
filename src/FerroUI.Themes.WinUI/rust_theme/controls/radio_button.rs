@@ -94,7 +94,7 @@ fn default_radio_button_style_focus_adorner(t: &Template<Control>) -> Result<Ref
 /// The template of `RadioButton` of `default_radio_button_style`.
 fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -124,7 +124,7 @@ fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<
                         // A separate element is added since the two orthogonal state groups that cannot touch the same property
                         .children([
                             t.make(Ellipse::new())
-                                .name("OuterEllipse")?
+                                .name("OuterEllipse")
                                 .set(Layoutable::width_property(), 20.0)
                                 .set(Layoutable::height_property(), 20.0)
                                 .set(Layoutable::use_layout_rounding_property(), false)
@@ -133,7 +133,7 @@ fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<
                                 .dynamic(Shape::stroke_thickness_property(), "RadioButtonBorderThemeThickness")
                                 .control(),
                             t.make(Ellipse::new())
-                                .name("CheckOuterEllipse")?
+                                .name("CheckOuterEllipse")
                                 .set(Layoutable::width_property(), 20.0)
                                 .set(Layoutable::height_property(), 20.0)
                                 .set(Layoutable::use_layout_rounding_property(), false)
@@ -143,7 +143,7 @@ fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<
                                 .dynamic(Shape::stroke_thickness_property(), "RadioButtonBorderThemeThickness")
                                 .control(),
                             t.make(Ellipse::new())
-                                .name("CheckGlyph")?
+                                .name("CheckGlyph")
                                 .dynamic(Layoutable::width_property(), "RadioButtonCheckGlyphSize")
                                 .dynamic(Layoutable::height_property(), "RadioButtonCheckGlyphSize")
                                 .set(Layoutable::use_layout_rounding_property(), false)
@@ -193,7 +193,7 @@ fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<
                                 )
                                 .control(),
                             t.make(Border::new())
-                                .name("PressedCheckGlyph")?
+                                .name("PressedCheckGlyph")
                                 .set(Layoutable::width_property(), 4.0)
                                 .set(Layoutable::height_property(), 4.0)
                                 .set(Border::corner_radius_property(), CornerRadius::uniform(6.0))
@@ -247,7 +247,7 @@ fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<
                         ])
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::column_property(), 1)
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
@@ -278,9 +278,20 @@ fn default_radio_button_style_template(t: &Template<RadioButton>) -> Result<Ref<
 /// `DefaultRadioButtonStyle`: a control theme of `RadioButton`.
 fn default_radio_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<RadioButton>();
-    theme.dynamic(TemplatedControl::background_property(), "RadioButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "RadioButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "RadioButtonBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "RadioButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "RadioButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "RadioButtonBorderBrush",
+        ),
+    ]);
     theme.set(TemplatedControl::padding_property(), Thickness::new(8.0, 6.0, 0.0, 0.0));
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -292,11 +303,16 @@ fn default_radio_button_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Top,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(Layoutable::min_width_property(), 120.0);
     theme.static_resource(TemplatedControl::corner_radius_property(), "ControlCornerRadius")?;
     // UseSystemFocusVisuals with FocusVisualMargin="-7,-3,-7,-3".
@@ -306,159 +322,214 @@ fn default_radio_button_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_radio_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "RadioButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "RadioButtonBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "RadioButtonBorderBrushPointerOver");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Ellipse>().name("OuterEllipse"), |style| {
-            style.dynamic(Shape::stroke_property(), "RadioButtonOuterEllipseStrokePointerOver");
-            style.dynamic(Shape::fill_property(), "RadioButtonOuterEllipseFillPointerOver");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "RadioButtonForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "RadioButtonBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "RadioButtonBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Ellipse>().name("OuterEllipse"),
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonOuterEllipseStrokePointerOver",
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "RadioButtonOuterEllipseFillPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Ellipse>().name("CheckOuterEllipse"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "RadioButtonOuterEllipseCheckedStrokePointerOver",
-                );
-                style.dynamic(Shape::fill_property(), "RadioButtonOuterEllipseCheckedFillPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Ellipse>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "RadioButtonCheckGlyphFillPointerOver");
-            style.dynamic(Shape::stroke_property(), "RadioButtonCheckGlyphStrokePointerOver");
-            style.set(Layoutable::width_property(), 14.0);
-            style.set(Layoutable::height_property(), 14.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "RadioButtonOuterEllipseCheckedFillPointerOver",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Ellipse>().name("CheckGlyph"))
+            .dynamics(&[
+                (
+                    Shape::fill_property().property(),
+                    "RadioButtonCheckGlyphFillPointerOver",
+                ),
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonCheckGlyphStrokePointerOver",
+                ),
+            ])
+            .set(Layoutable::width_property(), 14.0)
+            .set(Layoutable::height_property(), 14.0);
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "RadioButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "RadioButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "RadioButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Ellipse>().name("OuterEllipse"), |style| {
-            style.dynamic(Shape::stroke_property(), "RadioButtonOuterEllipseStrokePressed");
-            style.dynamic(Shape::fill_property(), "RadioButtonOuterEllipseFillPressed");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "RadioButtonForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (Border::background_property().property(), "RadioButtonBackgroundPressed"),
+                (
+                    Border::border_brush_property().property(),
+                    "RadioButtonBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Ellipse>().name("OuterEllipse"),
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonOuterEllipseStrokePressed",
+                ),
+                (Shape::fill_property().property(), "RadioButtonOuterEllipseFillPressed"),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Ellipse>().name("CheckOuterEllipse"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "RadioButtonOuterEllipseCheckedStrokePressed");
-                style.dynamic(Shape::fill_property(), "RadioButtonOuterEllipseCheckedFillPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Ellipse>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "RadioButtonCheckGlyphFillPressed");
-            style.dynamic(Shape::stroke_property(), "RadioButtonCheckGlyphStrokePressed");
-            style.set(Layoutable::width_property(), 10.0);
-            style.set(Layoutable::height_property(), 10.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("PressedCheckGlyph"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            style.set(Layoutable::width_property(), 10.0);
-            style.set(Layoutable::height_property(), 10.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonOuterEllipseCheckedStrokePressed",
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "RadioButtonOuterEllipseCheckedFillPressed",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Ellipse>().name("CheckGlyph"))
+            .dynamics(&[
+                (Shape::fill_property().property(), "RadioButtonCheckGlyphFillPressed"),
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonCheckGlyphStrokePressed",
+                ),
+            ])
+            .set(Layoutable::width_property(), 10.0)
+            .set(Layoutable::height_property(), 10.0);
+        style
+            .nested(nesting().template().of::<Border>().name("PressedCheckGlyph"))
+            .set(Visual::opacity_property(), 1.0)
+            .set(Layoutable::width_property(), 10.0)
+            .set(Layoutable::height_property(), 10.0);
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "RadioButtonForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "RadioButtonBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "RadioButtonBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Ellipse>().name("OuterEllipse"), |style| {
-            style.dynamic(Shape::stroke_property(), "RadioButtonOuterEllipseStrokeDisabled");
-            style.dynamic(Shape::fill_property(), "RadioButtonOuterEllipseFillDisabled");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "RadioButtonForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "RadioButtonBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "RadioButtonBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Ellipse>().name("OuterEllipse"),
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonOuterEllipseStrokeDisabled",
+                ),
+                (Shape::fill_property().property(), "RadioButtonOuterEllipseFillDisabled"),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Ellipse>().name("CheckOuterEllipse"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "RadioButtonOuterEllipseCheckedStrokeDisabled");
-                style.dynamic(Shape::fill_property(), "RadioButtonOuterEllipseCheckedFillDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Ellipse>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "RadioButtonCheckGlyphFillDisabled");
-            style.dynamic(Shape::stroke_property(), "RadioButtonCheckGlyphStrokeDisabled");
-            style.set(Layoutable::width_property(), 14.0);
-            style.set(Layoutable::height_property(), 14.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonOuterEllipseCheckedStrokeDisabled",
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "RadioButtonOuterEllipseCheckedFillDisabled",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Ellipse>().name("CheckGlyph"))
+            .dynamics(&[
+                (Shape::fill_property().property(), "RadioButtonCheckGlyphFillDisabled"),
+                (
+                    Shape::stroke_property().property(),
+                    "RadioButtonCheckGlyphStrokeDisabled",
+                ),
+            ])
+            .set(Layoutable::width_property(), 14.0)
+            .set(Layoutable::height_property(), 14.0);
+    }
     // Checked
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(nesting().template().of::<Ellipse>().name("CheckGlyph"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            style.dynamic(Shape::stroke_property(), "RadioButtonCheckGlyphStrokeChecked");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Ellipse>().name("OuterEllipse"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        style.style(
-            nesting().template().of::<Ellipse>().name("CheckOuterEllipse"),
-            |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("PressedCheckGlyph"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            style.dynamic(Border::background_property(), "RadioButtonCheckGlyphFillPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style
+            .nested(nesting().template().of::<Ellipse>().name("CheckGlyph"))
+            .set(Visual::opacity_property(), 1.0)
+            .dynamic(Shape::stroke_property(), "RadioButtonCheckGlyphStrokeChecked");
+        style
+            .nested(nesting().template().of::<Ellipse>().name("OuterEllipse"))
+            .set(Visual::opacity_property(), 0.0);
+        style
+            .nested(nesting().template().of::<Ellipse>().name("CheckOuterEllipse"))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Border>().name("PressedCheckGlyph"))
+            .set(Visual::opacity_property(), 0.0)
+            .dynamic(Border::background_property(), "RadioButtonCheckGlyphFillPressed");
+    }
     Ok(())
 }
 

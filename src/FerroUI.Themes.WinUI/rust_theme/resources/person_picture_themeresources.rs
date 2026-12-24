@@ -36,44 +36,52 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("PersonPictureForegroundThemeBrush", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "PersonPictureEllipseBadgeForegroundThemeBrush",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("PersonPictureEllipseBadgeFillThemeBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "PersonPictureEllipseBadgeStrokeThemeBrush",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("PersonPictureEllipseFillThemeBrush", "ControlAltFillColorQuarternary");
-    resources.alias("PersonPictureEllipseFillStrokeBrush", "CardStrokeColorDefaultBrush");
-    resources.add("PersonPictureEllipseBadgeStrokeOpacity", 1.0);
-    resources.add("PersonPictureEllipseBadgeImageSourceStrokeOpacity", 1.0);
-    resources.add("PersonPictureEllipseStrokeThickness", 1.0);
-    resources.add("PersonPictureEllipseBadgeStrokeThickness", 2.0);
+    resources.aliases(&[
+        ("PersonPictureForegroundThemeBrush", "TextFillColorPrimaryBrush"),
+        (
+            "PersonPictureEllipseBadgeForegroundThemeBrush",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("PersonPictureEllipseBadgeFillThemeBrush", "AccentFillColorDefaultBrush"),
+        (
+            "PersonPictureEllipseBadgeStrokeThemeBrush",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("PersonPictureEllipseFillThemeBrush", "ControlAltFillColorQuarternary"),
+        ("PersonPictureEllipseFillStrokeBrush", "CardStrokeColorDefaultBrush"),
+    ]);
+    resources.doubles(&[
+        ("PersonPictureEllipseBadgeStrokeOpacity", 1.0),
+        ("PersonPictureEllipseBadgeImageSourceStrokeOpacity", 1.0),
+        ("PersonPictureEllipseStrokeThickness", 1.0),
+        ("PersonPictureEllipseBadgeStrokeThickness", 2.0),
+    ]);
     resources.add("PersonPictureBadgeGridMargin", Thickness::new(0.0, -4.0, -4.0, 0.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("PersonPictureForegroundThemeBrush", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "PersonPictureEllipseBadgeForegroundThemeBrush",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("PersonPictureEllipseBadgeFillThemeBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "PersonPictureEllipseBadgeStrokeThemeBrush",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("PersonPictureEllipseFillThemeBrush", "ControlAltFillColorQuarternary");
-    resources.alias("PersonPictureEllipseFillStrokeBrush", "CardStrokeColorDefaultBrush");
-    resources.add("PersonPictureEllipseBadgeStrokeOpacity", 1.0);
-    resources.add("PersonPictureEllipseBadgeImageSourceStrokeOpacity", 1.0);
-    resources.add("PersonPictureEllipseStrokeThickness", 1.0);
-    resources.add("PersonPictureEllipseBadgeStrokeThickness", 2.0);
+    resources.aliases(&[
+        ("PersonPictureForegroundThemeBrush", "TextFillColorPrimaryBrush"),
+        (
+            "PersonPictureEllipseBadgeForegroundThemeBrush",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("PersonPictureEllipseBadgeFillThemeBrush", "AccentFillColorDefaultBrush"),
+        (
+            "PersonPictureEllipseBadgeStrokeThemeBrush",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("PersonPictureEllipseFillThemeBrush", "ControlAltFillColorQuarternary"),
+        ("PersonPictureEllipseFillStrokeBrush", "CardStrokeColorDefaultBrush"),
+    ]);
+    resources.doubles(&[
+        ("PersonPictureEllipseBadgeStrokeOpacity", 1.0),
+        ("PersonPictureEllipseBadgeImageSourceStrokeOpacity", 1.0),
+        ("PersonPictureEllipseStrokeThickness", 1.0),
+        ("PersonPictureEllipseBadgeStrokeThickness", 2.0),
+    ]);
     resources.add("PersonPictureBadgeGridMargin", Thickness::new(0.0, -4.0, -4.0, 0.0));
     Ok(())
 }
@@ -84,24 +92,30 @@ fn high_contrast_theme(resources: &Resources) -> Result {
         "PersonPictureForegroundThemeBrush",
         "SystemControlForegroundBaseHighBrush",
     );
-    resources.dynamic_color_brush(
-        "PersonPictureEllipseBadgeForegroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("PersonPictureEllipseBadgeFillThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "PersonPictureEllipseBadgeStrokeThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.alias(
-        "PersonPictureEllipseFillThemeBrush",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("PersonPictureEllipseFillStrokeBrush", "CardStrokeColorDefaultBrush");
-    resources.add("PersonPictureEllipseBadgeStrokeOpacity", 1.0);
-    resources.add("PersonPictureEllipseBadgeImageSourceStrokeOpacity", 1.0);
-    resources.add("PersonPictureEllipseStrokeThickness", 1.0);
-    resources.add("PersonPictureEllipseBadgeStrokeThickness", 2.0);
+    resources.dynamic_color_brushes(&[
+        (
+            "PersonPictureEllipseBadgeForegroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("PersonPictureEllipseBadgeFillThemeBrush", "SystemColorButtonFaceColor"),
+        (
+            "PersonPictureEllipseBadgeStrokeThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+    ]);
+    resources.aliases(&[
+        (
+            "PersonPictureEllipseFillThemeBrush",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("PersonPictureEllipseFillStrokeBrush", "CardStrokeColorDefaultBrush"),
+    ]);
+    resources.doubles(&[
+        ("PersonPictureEllipseBadgeStrokeOpacity", 1.0),
+        ("PersonPictureEllipseBadgeImageSourceStrokeOpacity", 1.0),
+        ("PersonPictureEllipseStrokeThickness", 1.0),
+        ("PersonPictureEllipseBadgeStrokeThickness", 2.0),
+    ]);
     resources.add("PersonPictureBadgeGridMargin", Thickness::new(0.0, -4.0, -4.0, 0.0));
     Ok(())
 }

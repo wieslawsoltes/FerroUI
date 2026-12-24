@@ -36,87 +36,93 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("HyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias(
-        "HyperlinkButtonForegroundPointerOver",
-        "AccentTextFillColorSecondaryBrush",
-    );
-    resources.alias("HyperlinkButtonForegroundPressed", "AccentTextFillColorTertiaryBrush");
-    resources.alias("HyperlinkButtonForegroundDisabled", "AccentTextFillColorDisabledBrush");
-    resources.alias("HyperlinkButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("HyperlinkButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("HyperlinkButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("HyperlinkButtonBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("HyperlinkButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "HyperlinkButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("HyperlinkButtonBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("HyperlinkButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
+    resources.aliases(&[
+        ("HyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush"),
+        (
+            "HyperlinkButtonForegroundPointerOver",
+            "AccentTextFillColorSecondaryBrush",
+        ),
+        ("HyperlinkButtonForegroundPressed", "AccentTextFillColorTertiaryBrush"),
+        ("HyperlinkButtonForegroundDisabled", "AccentTextFillColorDisabledBrush"),
+        ("HyperlinkButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("HyperlinkButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("HyperlinkButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("HyperlinkButtonBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("HyperlinkButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "HyperlinkButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("HyperlinkButtonBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("HyperlinkButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+    ]);
     resources.add("HyperlinkButtonBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("HyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias(
-        "HyperlinkButtonForegroundPointerOver",
-        "AccentTextFillColorSecondaryBrush",
-    );
-    resources.alias("HyperlinkButtonForegroundPressed", "AccentTextFillColorTertiaryBrush");
-    resources.alias("HyperlinkButtonForegroundDisabled", "AccentTextFillColorDisabledBrush");
-    resources.alias("HyperlinkButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("HyperlinkButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("HyperlinkButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("HyperlinkButtonBackgroundDisabled", "SubtleFillColorDisabledBrush");
-    resources.alias("HyperlinkButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "HyperlinkButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("HyperlinkButtonBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("HyperlinkButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
+    resources.aliases(&[
+        ("HyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush"),
+        (
+            "HyperlinkButtonForegroundPointerOver",
+            "AccentTextFillColorSecondaryBrush",
+        ),
+        ("HyperlinkButtonForegroundPressed", "AccentTextFillColorTertiaryBrush"),
+        ("HyperlinkButtonForegroundDisabled", "AccentTextFillColorDisabledBrush"),
+        ("HyperlinkButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("HyperlinkButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("HyperlinkButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("HyperlinkButtonBackgroundDisabled", "SubtleFillColorDisabledBrush"),
+        ("HyperlinkButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "HyperlinkButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("HyperlinkButtonBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("HyperlinkButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+    ]);
     resources.add("HyperlinkButtonBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("HyperlinkButtonForeground", "SystemControlHyperlinkTextBrush");
-    resources.alias(
-        "HyperlinkButtonForegroundPointerOver",
-        "SystemControlPageTextBaseMediumBrush",
-    );
-    resources.alias(
-        "HyperlinkButtonForegroundPressed",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias(
-        "HyperlinkButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "HyperlinkButtonBackground",
-        "SystemControlPageBackgroundTransparentBrush",
-    );
-    resources.alias(
-        "HyperlinkButtonBackgroundPointerOver",
-        "SystemControlPageBackgroundTransparentBrush",
-    );
-    resources.alias(
-        "HyperlinkButtonBackgroundPressed",
-        "SystemControlPageBackgroundTransparentBrush",
-    );
-    resources.alias(
-        "HyperlinkButtonBackgroundDisabled",
-        "SystemControlPageBackgroundTransparentBrush",
-    );
-    resources.alias("HyperlinkButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("HyperlinkButtonBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("HyperlinkButtonBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("HyperlinkButtonBorderBrushDisabled", "SystemControlTransparentBrush");
+    resources.aliases(&[
+        ("HyperlinkButtonForeground", "SystemControlHyperlinkTextBrush"),
+        (
+            "HyperlinkButtonForegroundPointerOver",
+            "SystemControlPageTextBaseMediumBrush",
+        ),
+        (
+            "HyperlinkButtonForegroundPressed",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        (
+            "HyperlinkButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "HyperlinkButtonBackground",
+            "SystemControlPageBackgroundTransparentBrush",
+        ),
+        (
+            "HyperlinkButtonBackgroundPointerOver",
+            "SystemControlPageBackgroundTransparentBrush",
+        ),
+        (
+            "HyperlinkButtonBackgroundPressed",
+            "SystemControlPageBackgroundTransparentBrush",
+        ),
+        (
+            "HyperlinkButtonBackgroundDisabled",
+            "SystemControlPageBackgroundTransparentBrush",
+        ),
+        ("HyperlinkButtonBorderBrush", "SystemControlTransparentBrush"),
+        ("HyperlinkButtonBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("HyperlinkButtonBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("HyperlinkButtonBorderBrushDisabled", "SystemControlTransparentBrush"),
+    ]);
     resources.add("HyperlinkButtonBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }

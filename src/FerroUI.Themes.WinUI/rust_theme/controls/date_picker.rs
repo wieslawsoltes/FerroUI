@@ -136,7 +136,7 @@ fn date_picker_flyout_button_style_template(t: &Template<Button>) -> Result<Ref<
     Ok(t.make(Panel::new())
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(
                 ContentPresenter::background_property(),
                 TemplatedControl::background_property(),
@@ -179,74 +179,71 @@ fn date_picker_flyout_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.template(date_picker_flyout_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "DatePickerButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "DatePickerButtonForegroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "DatePickerButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "DatePickerButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "DatePickerButtonForegroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "DatePickerButtonBorderBrushPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "DatePickerButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "DatePickerButtonForegroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "DatePickerButtonBorderBrushDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -277,12 +274,12 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
         .content(
             ContentControl::content_property(),
             t.make(Grid::new())
-                .name("LayoutRoot")?
+                .name("LayoutRoot")
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .children([
                     t.make(Button::new())
-                        .name("PART_FlyoutButton")?
-                        .static_resource(StyledElement::theme_property(), "DatePickerFlyoutButtonStyle")?
+                        .name("PART_FlyoutButton")
+                        .static_resource(StyledElement::theme_property(), "DatePickerFlyoutButtonStyle")
                         .template_bind(
                             TemplatedControl::background_property(),
                             TemplatedControl::background_property(),
@@ -319,7 +316,7 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
                         .content(
                             ContentControl::content_property(),
                             t.make(Grid::new())
-                                .name("PART_ButtonContentGrid")?
+                                .name("PART_ButtonContentGrid")
                                 .with(|e| {
                                     e.set_column_definitions(literal(ColumnDefinitions::parse(
                                         "78*,Auto,132*,Auto,78*",
@@ -328,7 +325,7 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
                                 })?
                                 .children([
                                     t.make(TextBlock::new())
-                                        .name("PART_DayTextBlock")?
+                                        .name("PART_DayTextBlock")
                                         .set(TextBlock::text_property(), Some(String::from("day")))
                                         .set(TextBlock::text_alignment_property(), TextAlignment::Center)
                                         .dynamic(TextBlock::padding_property(), "DatePickerHostPadding")
@@ -346,7 +343,7 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
                                         )
                                         .control(),
                                     t.make(TextBlock::new())
-                                        .name("PART_MonthTextBlock")?
+                                        .name("PART_MonthTextBlock")
                                         .set(TextBlock::text_property(), Some(String::from("month")))
                                         .set(TextBlock::text_alignment_property(), TextAlignment::Left)
                                         .dynamic(TextBlock::padding_property(), "DatePickerHostMonthPadding")
@@ -365,7 +362,7 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
                                         )
                                         .control(),
                                     t.make(TextBlock::new())
-                                        .name("PART_YearTextBlock")?
+                                        .name("PART_YearTextBlock")
                                         .set(TextBlock::text_property(), Some(String::from("year")))
                                         .set(TextBlock::text_alignment_property(), TextAlignment::Center)
                                         .dynamic(TextBlock::padding_property(), "DatePickerHostPadding")
@@ -383,24 +380,24 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
                                         )
                                         .control(),
                                     t.make(Rectangle::new())
-                                        .name("PART_FirstSpacer")?
+                                        .name("PART_FirstSpacer")
                                         .dynamic(Shape::fill_property(), "DatePickerSpacerFill")
                                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                         .dynamic(Layoutable::width_property(), "DatePickerSpacerThemeWidth")
                                         .set(Grid::column_property(), 1)
                                         .control(),
                                     t.make(Rectangle::new())
-                                        .name("PART_SecondSpacer")?
+                                        .name("PART_SecondSpacer")
                                         .dynamic(Shape::fill_property(), "DatePickerSpacerFill")
                                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                         .dynamic(Layoutable::width_property(), "DatePickerSpacerThemeWidth")
                                         .set(Grid::column_property(), 3)
                                         .control(),
                                 ]),
-                        )?
+                        )
                         .control(),
                     t.make(Popup::new())
-                        .name("PART_Popup")?
+                        .name("PART_Popup")
                         .set(Popup::window_manager_add_shadow_hint_property(), false)
                         .set(Popup::is_light_dismiss_enabled_property(), true)
                         .template_bind_with(Popup::placement_target_property(), None, None, None, None)
@@ -408,12 +405,12 @@ fn default_date_picker_style_template(t: &Template<DatePicker>) -> Result<Ref<Co
                         .child(
                             Popup::child_property(),
                             t.make(DatePickerPresenter::new())
-                                .name("PART_PickerPresenter")?
-                                .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")?,
+                                .name("PART_PickerPresenter")
+                                .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin"),
                         )
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
@@ -426,18 +423,32 @@ fn default_date_picker_style(theme: &StyleBuilder) -> Result {
         DatePicker::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::background_property(), "DatePickerButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "DatePickerButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "DatePickerButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "DatePickerBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "DatePickerButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "DatePickerButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "DatePickerButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "DatePickerBorderThemeThickness",
+        ),
+    ]);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
     // MinWidth and MaxWidth of the flyout button in the source, bound to it from the control.
@@ -451,69 +462,55 @@ fn default_date_picker_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(default_date_picker_style_template);
     // The vertical alignment of the texts (FerroUI's VerticalContentAlignment of the control).
-    theme.style(
-        nesting()
-            .template()
-            .of::<Button>()
-            .name("PART_FlyoutButton")
-            .descendant()
-            .of::<TextBlock>(),
-        |style| {
-            style.template_bind(
-                Layoutable::vertical_alignment_property(),
-                DatePicker::vertical_content_alignment_property(),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Button>()
+                .name("PART_FlyoutButton")
+                .descendant()
+                .of::<TextBlock>(),
+        )
+        .template_bind(
+            Layoutable::vertical_alignment_property(),
+            DatePicker::vertical_content_alignment_property(),
+        );
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PART_FirstSpacer"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "DatePickerSpacerFillDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "DatePickerSpacerFillDisabled")],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PART_SecondSpacer"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "DatePickerSpacerFillDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(Shape::fill_property().property(), "DatePickerSpacerFillDisabled")],
+        );
+    }
     // HasNoDate
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":hasnodate")
             .template()
             .of::<Button>()
             .name("PART_FlyoutButton"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "DatePickerButtonForegroundDefault",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "DatePickerButtonForegroundDefault",
+        )],
+    );
     // Not in WinUI: the :error of FerroUI's data validation (as the text box).
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":error")
             .template()
             .of::<Button>()
             .name("PART_FlyoutButton"),
-        |style| {
-            style.dynamic(
-                TemplatedControl::border_brush_property(),
-                "SystemFillColorCriticalBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TemplatedControl::border_brush_property().property(),
+            "SystemFillColorCriticalBrush",
+        )],
+    );
     Ok(())
 }
 
@@ -527,9 +524,9 @@ fn date_picker_theme(theme: &StyleBuilder) -> Result {
 /// The template of `DatePickerPresenter` of `default_date_picker_flyout_presenter_style`.
 fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPresenter>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Background")?
+        .name("Background")
         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -548,14 +545,14 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
         .child(
             Decorator::child_property(),
             t.make(Grid::new())
-                .name("ContentPanel")?
+                .name("ContentPanel")
                 .with(|e| {
                     e.set_row_definitions(literal(RowDefinitions::parse("*,Auto"))?);
                     Ok(())
                 })?
                 .children([
                     t.make(Grid::new())
-                        .name("PART_PickerContainer")?
+                        .name("PART_PickerContainer")
                         .style(of::<DateTimePickerPanel>().child().of::<ListBoxItem>(), |style| {
                             style.static_resource(
                                 StyledElement::theme_property(),
@@ -566,7 +563,7 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                         // The columns are set by the presenter.
                         .children([
                             t.make(Border::new())
-                                .name("HighlightRect")?
+                                .name("HighlightRect")
                                 .set(Visual::z_index_property(), -1)
                                 .dynamic(Border::background_property(), "DatePickerFlyoutPresenterHighlightFill")
                                 .template_bind(
@@ -584,7 +581,7 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                 .set(InputElement::is_hit_test_visible_property(), false)
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_MonthHost")?
+                                .name("PART_MonthHost")
                                 .children([
                                     t.make(ScrollViewer::new())
                                         .set(
@@ -598,11 +595,11 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_MonthSelector")?
+                                                .name("PART_MonthSelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::Month,
@@ -612,26 +609,26 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                                     "DatePickerFlyoutPresenterItemHeight",
                                                 )
                                                 .set(DateTimePickerPanel::should_loop_property(), true),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_MonthUpButton")?
+                                        .name("PART_MonthUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_MonthDownButton")?
+                                        .name("PART_MonthDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_DayHost")?
+                                .name("PART_DayHost")
                                 .children([
                                     t.make(ScrollViewer::new())
                                         .set(
@@ -645,11 +642,11 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_DaySelector")?
+                                                .name("PART_DaySelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::Day,
@@ -659,26 +656,26 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                                     "DatePickerFlyoutPresenterItemHeight",
                                                 )
                                                 .set(DateTimePickerPanel::should_loop_property(), true),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_DayUpButton")?
+                                        .name("PART_DayUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_DayDownButton")?
+                                        .name("PART_DayDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                             t.make(Grid::new())
-                                .name("PART_YearHost")?
+                                .name("PART_YearHost")
                                 .children([
                                     t.make(ScrollViewer::new())
                                         .set(
@@ -692,11 +689,11 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                         .static_resource(
                                             TemplatedControl::template_property(),
                                             "ScrollViewerScrollBarlessTemplate",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(DateTimePickerPanel::new())
-                                                .name("PART_YearSelector")?
+                                                .name("PART_YearSelector")
                                                 .set(
                                                     DateTimePickerPanel::panel_type_property(),
                                                     DateTimePickerPanelType::Year,
@@ -706,26 +703,26 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                                     "DatePickerFlyoutPresenterItemHeight",
                                                 )
                                                 .set(DateTimePickerPanel::should_loop_property(), false),
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_YearUpButton")?
+                                        .name("PART_YearUpButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorUpButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_YearDownButton")?
+                                        .name("PART_YearDownButton")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "DateTimePickerLoopingSelectorDownButtonStyle",
-                                        )?
+                                        )
                                         .control(),
                                 ])
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("PART_FirstSpacer")?
+                                .name("PART_FirstSpacer")
                                 .set(Visual::z_index_property(), 10000)
                                 .dynamic(Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -733,7 +730,7 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                 .set(Grid::column_property(), 1)
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("PART_SecondSpacer")?
+                                .name("PART_SecondSpacer")
                                 .set(Visual::z_index_property(), 10000)
                                 .dynamic(Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -743,7 +740,7 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                         ])
                         .control(),
                     t.make(Grid::new())
-                        .name("AcceptDismissHostGrid")?
+                        .name("AcceptDismissHostGrid")
                         .set(Grid::row_property(), 1)
                         .dynamic(
                             Layoutable::height_property(),
@@ -761,9 +758,9 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                 .set(Grid::column_span_property(), 2)
                                 .control(),
                             t.make(Button::new())
-                                .name("PART_AcceptButton")?
+                                .name("PART_AcceptButton")
                                 .set(Grid::column_property(), 0)
-                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")
                                 .set(TemplatedControl::font_size_property(), 16.0)
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
@@ -778,16 +775,13 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                     ContentControl::vertical_content_alignment_property(),
                                     VerticalAlignment::Center,
                                 )
-                                .static_resource(
-                                    Layoutable::margin_property(),
-                                    "DatePickerFlyoutPresenterAcceptMargin",
-                                )?
+                                .static_resource(Layoutable::margin_property(), "DatePickerFlyoutPresenterAcceptMargin")
                                 .set(TemplatedControl::padding_property(), Thickness::uniform(4.0))
                                 // E8FB at 16 px.
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE8FB")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE8FB")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -797,12 +791,12 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 14.0),
-                                )?
+                                )
                                 .control(),
                             t.make(Button::new())
-                                .name("PART_DismissButton")?
+                                .name("PART_DismissButton")
                                 .set(Grid::column_property(), 1)
-                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")?
+                                .static_resource(StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle")
                                 .set(TemplatedControl::font_size_property(), 16.0)
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
@@ -820,13 +814,13 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                 .static_resource(
                                     Layoutable::margin_property(),
                                     "DatePickerFlyoutPresenterDismissMargin",
-                                )?
+                                )
                                 .set(TemplatedControl::padding_property(), Thickness::uniform(4.0))
                                 // E711 at 16 px.
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Path::new())
-                                        .static_resource(Path::data_property(), "GlyphGeometryE711")?
+                                        .static_resource(Path::data_property(), "GlyphGeometryE711")
                                         .bind(
                                             Shape::fill_property(),
                                             path()
@@ -836,7 +830,7 @@ fn default_date_picker_flyout_presenter_style_template(t: &Template<DatePickerPr
                                         )
                                         .set(Shape::stretch_property(), Stretch::Uniform)
                                         .set(Layoutable::width_property(), 12.0),
-                                )?
+                                )
                                 .control(),
                         ])
                         .control(),
@@ -860,61 +854,63 @@ fn default_date_picker_flyout_presenter_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "DatePickerFlyoutPresenterBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "DatePickerFlyoutPresenterBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "DateTimeFlyoutBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "DatePickerFlyoutPresenterBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "DatePickerFlyoutPresenterBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "DateTimeFlyoutBorderThickness",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(default_date_picker_flyout_presenter_style_template);
     // PointerOver of DefaultLoopingSelectorStyle: the up and down buttons of the host under the pointer.
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_MonthHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_DayHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .template()
-            .of::<Grid>()
-            .name("PART_YearHost")
-            .class(":pointerover")
-            .child()
-            .of::<RepeatButton>(),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_MonthHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_DayHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<Grid>()
+                .name("PART_YearHost")
+                .class(":pointerover")
+                .child()
+                .of::<RepeatButton>(),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }
 

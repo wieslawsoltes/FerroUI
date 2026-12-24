@@ -71,15 +71,15 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ContentDialog` of `default_content_dialog_style`.
 fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .set(Visual::is_visible_property(), false)
         .children([
             t.make(Rectangle::new())
-                .name("SmokeLayerBackground")?
+                .name("SmokeLayerBackground")
                 .dynamic(Shape::fill_property(), "ContentDialogSmokeFill")
                 .control(),
             t.make(Border::new())
-                .name("BackgroundElement")?
+                .name("BackgroundElement")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_thickness_property(),
@@ -112,14 +112,14 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                 .child(
                     Decorator::child_property(),
                     t.make(Grid::new())
-                        .name("DialogSpace")?
+                        .name("DialogSpace")
                         .with(|e| {
                             e.set_row_definitions(literal(RowDefinitions::parse("*,Auto"))?);
                             Ok(())
                         })?
                         .children([
                             t.make(ScrollViewer::new())
-                                .name("ContentScrollViewer")?
+                                .name("ContentScrollViewer")
                                 .set(
                                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
                                     ScrollBarVisibility::Disabled,
@@ -145,7 +145,7 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                                                 })?
                                                 .children([
                                                     t.make(ContentPresenter::new())
-                                                        .name("Title")?
+                                                        .name("Title")
                                                         .dynamic(
                                                             Layoutable::margin_property(),
                                                             "ContentDialogTitleMargin",
@@ -178,7 +178,7 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                                                         .set(ContentPresenter::max_lines_property(), 2)
                                                         .control(),
                                                     t.make(ContentPresenter::new())
-                                                        .name("Content")?
+                                                        .name("Content")
                                                         .set(Grid::row_property(), 1)
                                                         .template_bind(
                                                             ContentPresenter::content_property(),
@@ -207,10 +207,10 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                                                         .control(),
                                                 ]),
                                         ),
-                                )?
+                                )
                                 .control(),
                             t.make(Border::new())
-                                .name("CommandSpace")?
+                                .name("CommandSpace")
                                 .set(Grid::row_property(), 1)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                                 .dynamic(Decorator::padding_property(), "ContentDialogPadding")
@@ -218,13 +218,13 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                                 .child(
                                     Decorator::child_property(),
                                     t.make(UniformGrid::new())
-                                        .name("CommandGrid")?
+                                        .name("CommandGrid")
                                         .set(UniformGrid::rows_property(), 1)
                                         .set(UniformGrid::columns_property(), 3)
                                         .set(UniformGrid::column_spacing_property(), 8.0)
                                         .children([
                                             t.make(Button::new())
-                                                .name("PrimaryButton")?
+                                                .name("PrimaryButton")
                                                 .template_bind(
                                                     ContentControl::content_property(),
                                                     ContentDialog::primary_button_text_property(),
@@ -239,7 +239,7 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                                                 )
                                                 .control(),
                                             t.make(Button::new())
-                                                .name("SecondaryButton")?
+                                                .name("SecondaryButton")
                                                 .template_bind(
                                                     ContentControl::content_property(),
                                                     ContentDialog::secondary_button_text_property(),
@@ -254,7 +254,7 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
                                                 )
                                                 .control(),
                                             t.make(Button::new())
-                                                .name("CloseButton")?
+                                                .name("CloseButton")
                                                 .template_bind(
                                                     ContentControl::content_property(),
                                                     ContentDialog::close_button_text_property(),
@@ -277,248 +277,218 @@ fn default_content_dialog_style_template(t: &Template<ContentDialog>) -> Result<
 /// `DefaultContentDialogStyle`: a control theme of `ContentDialog`.
 fn default_content_dialog_style(theme: &StyleBuilder) -> Result {
     theme.target::<ContentDialog>();
-    theme.dynamic(TemplatedControl::foreground_property(), "ContentDialogForeground");
-    theme.dynamic(TemplatedControl::background_property(), "ContentDialogBackground");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ContentDialogBorderWidth",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "ContentDialogBorderBrush");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "ContentDialogForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ContentDialogBackground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ContentDialogBorderWidth",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ContentDialogBorderBrush",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "OverlayCornerRadius",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.template(default_content_dialog_style_template);
-    theme.style(
-        nesting().class(":showing").template().of::<Grid>().name("LayoutRoot"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":full-size")
-            .template()
-            .of::<Border>()
-            .name("BackgroundElement"),
-        |style| {
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":showing").template().of::<Grid>().name("LayoutRoot"))
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .class(":full-size")
+                .template()
+                .of::<Border>()
+                .name("BackgroundElement"),
+        )
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
     // ButtonsVisibilityStates.
-    theme.style(
-        nesting()
-            .class(":none-visible")
-            .template()
-            .of::<Border>()
-            .name("CommandSpace"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-visible")
-            .template()
-            .of::<UniformGrid>()
-            .name("CommandGrid"),
-        |style| {
-            style.set(UniformGrid::columns_property(), 2);
-            style.set(UniformGrid::first_column_property(), 1);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":secondary-visible")
-            .template()
-            .of::<UniformGrid>()
-            .name("CommandGrid"),
-        |style| {
-            style.set(UniformGrid::columns_property(), 2);
-            style.set(UniformGrid::first_column_property(), 1);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":close-visible")
-            .template()
-            .of::<UniformGrid>()
-            .name("CommandGrid"),
-        |style| {
-            style.set(UniformGrid::columns_property(), 2);
-            style.set(UniformGrid::first_column_property(), 1);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-secondary-visible")
-            .template()
-            .of::<UniformGrid>()
-            .name("CommandGrid"),
-        |style| {
-            style.set(UniformGrid::columns_property(), 2);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-close-visible")
-            .template()
-            .of::<UniformGrid>()
-            .name("CommandGrid"),
-        |style| {
-            style.set(UniformGrid::columns_property(), 2);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":secondary-close-visible")
-            .template()
-            .of::<UniformGrid>()
-            .name("CommandGrid"),
-        |style| {
-            style.set(UniformGrid::columns_property(), 2);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":secondary-visible")
-            .template()
-            .of::<Button>()
-            .name("PrimaryButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":close-visible")
-            .template()
-            .of::<Button>()
-            .name("PrimaryButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":secondary-close-visible")
-            .template()
-            .of::<Button>()
-            .name("PrimaryButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-visible")
-            .template()
-            .of::<Button>()
-            .name("SecondaryButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":close-visible")
-            .template()
-            .of::<Button>()
-            .name("SecondaryButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-close-visible")
-            .template()
-            .of::<Button>()
-            .name("SecondaryButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-visible")
-            .template()
-            .of::<Button>()
-            .name("CloseButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":secondary-visible")
-            .template()
-            .of::<Button>()
-            .name("CloseButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":primary-secondary-visible")
-            .template()
-            .of::<Button>()
-            .name("CloseButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":none-visible")
+                .template()
+                .of::<Border>()
+                .name("CommandSpace"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-visible")
+                .template()
+                .of::<UniformGrid>()
+                .name("CommandGrid"),
+        )
+        .set(UniformGrid::columns_property(), 2)
+        .set(UniformGrid::first_column_property(), 1);
+    theme
+        .nested(
+            nesting()
+                .class(":secondary-visible")
+                .template()
+                .of::<UniformGrid>()
+                .name("CommandGrid"),
+        )
+        .set(UniformGrid::columns_property(), 2)
+        .set(UniformGrid::first_column_property(), 1);
+    theme
+        .nested(
+            nesting()
+                .class(":close-visible")
+                .template()
+                .of::<UniformGrid>()
+                .name("CommandGrid"),
+        )
+        .set(UniformGrid::columns_property(), 2)
+        .set(UniformGrid::first_column_property(), 1);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-secondary-visible")
+                .template()
+                .of::<UniformGrid>()
+                .name("CommandGrid"),
+        )
+        .set(UniformGrid::columns_property(), 2);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-close-visible")
+                .template()
+                .of::<UniformGrid>()
+                .name("CommandGrid"),
+        )
+        .set(UniformGrid::columns_property(), 2);
+    theme
+        .nested(
+            nesting()
+                .class(":secondary-close-visible")
+                .template()
+                .of::<UniformGrid>()
+                .name("CommandGrid"),
+        )
+        .set(UniformGrid::columns_property(), 2);
+    theme
+        .nested(
+            nesting()
+                .class(":secondary-visible")
+                .template()
+                .of::<Button>()
+                .name("PrimaryButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":close-visible")
+                .template()
+                .of::<Button>()
+                .name("PrimaryButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":secondary-close-visible")
+                .template()
+                .of::<Button>()
+                .name("PrimaryButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-visible")
+                .template()
+                .of::<Button>()
+                .name("SecondaryButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":close-visible")
+                .template()
+                .of::<Button>()
+                .name("SecondaryButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-close-visible")
+                .template()
+                .of::<Button>()
+                .name("SecondaryButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-visible")
+                .template()
+                .of::<Button>()
+                .name("CloseButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":secondary-visible")
+                .template()
+                .of::<Button>()
+                .name("CloseButton"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":primary-secondary-visible")
+                .template()
+                .of::<Button>()
+                .name("CloseButton"),
+        )
+        .set(Visual::is_visible_property(), false);
     // DefaultButtonStates.
-    theme.style(
-        nesting()
-            .class(":primary-default")
-            .template()
-            .of::<Button>()
-            .name("PrimaryButton"),
-        |style| {
-            style.static_resource(StyledElement::theme_property(), "AccentButtonStyle")?;
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":secondary-default")
-            .template()
-            .of::<Button>()
-            .name("SecondaryButton"),
-        |style| {
-            style.static_resource(StyledElement::theme_property(), "AccentButtonStyle")?;
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":close-default")
-            .template()
-            .of::<Button>()
-            .name("CloseButton"),
-        |style| {
-            style.static_resource(StyledElement::theme_property(), "AccentButtonStyle")?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":primary-default")
+                .template()
+                .of::<Button>()
+                .name("PrimaryButton"),
+        )
+        .static_resource(StyledElement::theme_property(), "AccentButtonStyle")?;
+    theme
+        .nested(
+            nesting()
+                .class(":secondary-default")
+                .template()
+                .of::<Button>()
+                .name("SecondaryButton"),
+        )
+        .static_resource(StyledElement::theme_property(), "AccentButtonStyle")?;
+    theme
+        .nested(
+            nesting()
+                .class(":close-default")
+                .template()
+                .of::<Button>()
+                .name("CloseButton"),
+        )
+        .static_resource(StyledElement::theme_property(), "AccentButtonStyle")?;
     Ok(())
 }
 

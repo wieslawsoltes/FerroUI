@@ -51,7 +51,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Frame` of `frame_theme`.
 fn frame_theme_template(t: &Template<Frame>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
         .template_bind(
             ContentPresenter::background_property(),

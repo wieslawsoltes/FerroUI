@@ -87,14 +87,14 @@ fn semantic_zoom_theme_template(t: &Template<SemanticZoom>) -> Result<Ref<Contro
                     Decorator::child_property(),
                     t.make(Grid::new()).children([
                         t.make(ContentPresenter::new())
-                            .name("ZoomedInPresenter")?
+                            .name("ZoomedInPresenter")
                             .template_bind(
                                 ContentPresenter::content_property(),
                                 SemanticZoom::zoomed_in_view_property(),
                             )
                             .control(),
                         t.make(ContentPresenter::new())
-                            .name("ZoomedOutPresenter")?
+                            .name("ZoomedOutPresenter")
                             .template_bind(
                                 ContentPresenter::content_property(),
                                 SemanticZoom::zoomed_out_view_property(),
@@ -106,7 +106,7 @@ fn semantic_zoom_theme_template(t: &Template<SemanticZoom>) -> Result<Ref<Contro
                 )
                 .control(),
             t.make(Button::new())
-                .name("ZoomOutButton")?
+                .name("ZoomOutButton")
                 .set(InputElement::focusable_property(), false)
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 19.0, 19.0))
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
@@ -142,17 +142,15 @@ fn semantic_zoom_theme(theme: &StyleBuilder) -> Result {
     );
     theme.set(SemanticZoom::is_zoom_out_button_enabled_property(), false);
     theme.template(semantic_zoom_theme_template);
-    theme.style(
-        nesting()
-            .class(":zoom-out-button-visible")
-            .template()
-            .of::<Button>()
-            .name("ZoomOutButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            style.set(InputElement::is_hit_test_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":zoom-out-button-visible")
+                .template()
+                .of::<Button>()
+                .name("ZoomOutButton"),
+        )
+        .set(Visual::opacity_property(), 1.0)
+        .set(InputElement::is_hit_test_visible_property(), true);
     Ok(())
 }

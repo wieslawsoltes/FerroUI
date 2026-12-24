@@ -89,7 +89,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Thumb` of `table_view_column_header_resizer_style`.
 fn table_view_column_header_resizer_style_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .set(
             Layoutable::horizontal_alignment_property(),
@@ -99,7 +99,7 @@ fn table_view_column_header_resizer_style_template(t: &Template<Thumb>) -> Resul
         .child(
             Decorator::child_property(),
             t.make(Border::new())
-                .name("Separator")?
+                .name("Separator")
                 .template_bind(
                     Border::border_brush_property(),
                     TemplatedControl::border_brush_property(),
@@ -126,38 +126,32 @@ fn table_view_column_header_resizer_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::border_brush_property(), "ResizeGripperSeparatorBrush");
     theme.template(table_view_column_header_resizer_style_template);
     // PointerOver
-    theme.style(
-        nesting()
-            .class(":pointerover")
-            .template()
-            .of::<Border>()
-            .name("Separator"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":pointerover")
+                .template()
+                .of::<Border>()
+                .name("Separator"),
+        )
+        .set(Visual::opacity_property(), 1.0);
     // Pressed
-    theme.style(
-        nesting().class(":pressed").template().of::<Border>().name("Separator"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":pressed").template().of::<Border>().name("Separator"))
+        .set(Visual::opacity_property(), 1.0);
     Ok(())
 }
 
 /// The template of `TableViewColumnHeader` of `table_view_column_header_theme`.
 fn table_view_column_header_theme_template(t: &Template<TableViewColumnHeader>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("HeaderCell")?
+        .name("HeaderCell")
         // The content presenter draws the fill and the grid line (the border at the trailing
         // edge) and honours the corner radius, as in the Fluent template of FerroUI.
         // The sort indicator (WinUI): shown while the rows are sorted by the column.
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::background_property(),
                     TemplatedControl::background_property(),
@@ -197,7 +191,7 @@ fn table_view_column_header_theme_template(t: &Template<TableViewColumnHeader>) 
                 )
                 .control(),
             t.make(Path::new())
-                .name("PART_SortIndicator")?
+                .name("PART_SortIndicator")
                 .set(Layoutable::width_property(), 10.0)
                 .set(Layoutable::height_property(), 5.0)
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 12.0, 0.0))
@@ -210,8 +204,8 @@ fn table_view_column_header_theme_template(t: &Template<TableViewColumnHeader>) 
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(Thumb::new())
-                .name("PART_Resizer")?
-                .static_resource(StyledElement::theme_property(), "TableViewColumnHeaderResizerStyle")?
+                .name("PART_Resizer")
+                .static_resource(StyledElement::theme_property(), "TableViewColumnHeaderResizerStyle")
                 .dynamic(Layoutable::width_property(), "TableViewResizeGripperWidth")
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                 .set(
@@ -246,10 +240,21 @@ fn table_view_column_header_theme(theme: &StyleBuilder) -> Result {
         TemplatedControl::border_thickness_property(),
         Thickness::new(0.0, 0.0, 1.0, 0.0),
     );
-    theme.dynamic(TemplatedControl::padding_property(), "TableViewHeaderCellPadding");
-    theme.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeight");
-    theme.dynamic(TemplatedControl::font_size_property(), "TableViewHeaderFontSize");
-    theme.dynamic(TemplatedControl::font_weight_property(), "TableViewHeaderFontWeight");
+    theme.dynamics(&[
+        (
+            TemplatedControl::padding_property().property(),
+            "TableViewHeaderCellPadding",
+        ),
+        (Layoutable::min_height_property().property(), "TableViewRowMinHeight"),
+        (
+            TemplatedControl::font_size_property().property(),
+            "TableViewHeaderFontSize",
+        ),
+        (
+            TemplatedControl::font_weight_property().property(),
+            "TableViewHeaderFontWeight",
+        ),
+    ]);
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
         HorizontalAlignment::Stretch,
@@ -261,119 +266,120 @@ fn table_view_column_header_theme(theme: &StyleBuilder) -> Result {
     theme.template(table_view_column_header_theme_template);
     // The last header meets the border of the table: its grid line keeps its width without a
     // brush.
-    theme.style(
-        nesting()
-            .nth_last_child(0, 1)
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_ContentPresenter"),
-        |style| {
-            style.set(
-                ContentPresenter::border_brush_property(),
-                Some(literal(Brush::parse("Transparent"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .nth_last_child(0, 1)
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_ContentPresenter"),
+        )
+        .set(
+            ContentPresenter::border_brush_property(),
+            Some(literal(Brush::parse("Transparent"))?),
+        );
     // Sorting (WinUI): the indicator of the direction.
-    theme.style(
-        nesting()
-            .class(":sortascending")
-            .template()
-            .of::<Path>()
-            .name("PART_SortIndicator"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            style.set(
-                Path::data_property(),
-                Some(literal(Geometry::parse("M 0,5 L 5,0 L 10,5"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":sortdescending")
-            .template()
-            .of::<Path>()
-            .name("PART_SortIndicator"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            style.set(
-                Path::data_property(),
-                Some(literal(Geometry::parse("M 0,0 L 5,5 L 10,0"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":sortascending")
+                .template()
+                .of::<Path>()
+                .name("PART_SortIndicator"),
+        )
+        .set(Visual::is_visible_property(), true)
+        .set(
+            Path::data_property(),
+            Some(literal(Geometry::parse("M 0,5 L 5,0 L 10,5"))?),
+        );
+    theme
+        .nested(
+            nesting()
+                .class(":sortdescending")
+                .template()
+                .of::<Path>()
+                .name("PART_SortIndicator"),
+        )
+        .set(Visual::is_visible_property(), true)
+        .set(
+            Path::data_property(),
+            Some(literal(Geometry::parse("M 0,0 L 5,5 L 10,0"))?),
+        );
     // PointerOver and Pressed of a header the rows can be sorted by (TabularSurfaceHeader*).
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":sortable")
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TabularSurfaceHeaderBackgroundPointerOverBrush",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TabularSurfaceHeaderForegroundPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":sortable")
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "TabularSurfaceHeaderBackgroundPressedBrush",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "TabularSurfaceHeaderForegroundPressedBrush",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // GridLinesVisibility and Density of the table (WinUI): the table gives the header its
     // pseudo-classes.
-    theme.style(nesting().class(":noverticalgridlines"), |style| {
-        style.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
-        Ok(())
-    })?;
-    theme.style(nesting().class(":compact"), |style| {
-        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightCompact");
-        style.dynamic(
-            TemplatedControl::padding_property(),
-            "TableViewHeaderCellPaddingCompact",
-        );
-        Ok(())
-    })?;
-    theme.style(nesting().class(":comfortable"), |style| {
-        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightComfortable");
-        style.dynamic(
-            TemplatedControl::padding_property(),
-            "TableViewHeaderCellPaddingComfortable",
-        );
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":noverticalgridlines"))
+        .set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
+    theme.style_dynamics(
+        nesting().class(":compact"),
+        &[
+            (
+                Layoutable::min_height_property().property(),
+                "TableViewRowMinHeightCompact",
+            ),
+            (
+                TemplatedControl::padding_property().property(),
+                "TableViewHeaderCellPaddingCompact",
+            ),
+        ],
+    );
+    theme.style_dynamics(
+        nesting().class(":comfortable"),
+        &[
+            (
+                Layoutable::min_height_property().property(),
+                "TableViewRowMinHeightComfortable",
+            ),
+            (
+                TemplatedControl::padding_property().property(),
+                "TableViewHeaderCellPaddingComfortable",
+            ),
+        ],
+    );
     // A frozen header (FrozenEdge of its column) covers the headers that scroll under it.
-    theme.style(nesting().class(":frozen"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
+    theme.style_dynamics(
+        nesting().class(":frozen"),
+        &[(
+            TemplatedControl::background_property().property(),
             "TabularSurfaceHeaderBackgroundBrush",
-        );
-        Ok(())
-    })?;
+        )],
+    );
     Ok(())
 }

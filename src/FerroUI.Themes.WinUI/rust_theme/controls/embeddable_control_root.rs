@@ -51,26 +51,24 @@ fn embeddable_control_root_theme_template(t: &Template<EmbeddableControlRoot>) -
     Ok(t.make(Panel::new())
         .children([
             t.make(Border::new())
-                .name("PART_TransparencyFallback")?
+                .name("PART_TransparencyFallback")
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .control(),
             t.make(Border::new())
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .child(
                     Decorator::child_property(),
-                    t.make(VisualLayerManager::new())
-                        .name("PART_VisualLayerManager")?
-                        .child(
-                            Decorator::child_property(),
-                            t.make(ContentPresenter::new())
-                                .name("PART_ContentPresenter")?
-                                .template_bind(
-                                    ContentPresenter::content_template_property(),
-                                    ContentControl::content_template_property(),
-                                )
-                                .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
-                                .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property()),
-                        ),
+                    t.make(VisualLayerManager::new()).name("PART_VisualLayerManager").child(
+                        Decorator::child_property(),
+                        t.make(ContentPresenter::new())
+                            .name("PART_ContentPresenter")
+                            .template_bind(
+                                ContentPresenter::content_template_property(),
+                                ContentControl::content_template_property(),
+                            )
+                            .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
+                            .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property()),
+                    ),
                 )
                 .control(),
         ])
@@ -80,24 +78,32 @@ fn embeddable_control_root_theme_template(t: &Template<EmbeddableControlRoot>) -
 /// The default control theme of `EmbeddableControlRoot`.
 fn embeddable_control_root_theme(theme: &StyleBuilder) -> Result {
     theme.target::<EmbeddableControlRoot>();
-    theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(
-        TopLevel::transparency_background_fallback_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(
-        TopLevel::system_bar_color_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TopLevel::transparency_background_fallback_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TopLevel::system_bar_color_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+    ]);
     theme.set(
         TextBlock::layout_rounding_placement_property(),
         TextLayoutRoundingPlacement::Above,

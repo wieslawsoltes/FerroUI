@@ -49,20 +49,18 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The default control theme of `SelectableTextBlock`.
 fn selectable_text_block_theme(theme: &StyleBuilder) -> Result {
     theme.target::<SelectableTextBlock>();
-    theme.dynamic(
-        SelectableTextBlock::selection_brush_property(),
-        "SystemControlHighlightAccentBrush",
-    );
-    theme.dynamic(
-        SelectableTextBlock::selection_foreground_brush_property(),
-        "SystemColorHighlightTextColor",
-    );
-    theme.style(
-        nesting().property_is(InputElement::is_enabled_property(), true),
-        |style| {
-            style.set(InputElement::cursor_property(), Some(literal(Cursor::parse("IBeam"))?));
-            Ok(())
-        },
-    )?;
+    theme.dynamics(&[
+        (
+            SelectableTextBlock::selection_brush_property().property(),
+            "SystemControlHighlightAccentBrush",
+        ),
+        (
+            SelectableTextBlock::selection_foreground_brush_property().property(),
+            "SystemColorHighlightTextColor",
+        ),
+    ]);
+    theme
+        .nested(nesting().property_is(InputElement::is_enabled_property(), true))
+        .set(InputElement::cursor_property(), Some(literal(Cursor::parse("IBeam"))?));
     Ok(())
 }

@@ -144,7 +144,7 @@ fn slider_thumb_style_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
         .child(
             Decorator::child_property(),
             t.make(Ellipse::new())
-                .name("SliderInnerThumb")?
+                .name("SliderInnerThumb")
                 .set(
                     Visual::render_transform_origin_property(),
                     literal(RelativePoint::parse("50%,50%"))?,
@@ -189,50 +189,44 @@ fn slider_thumb_style(theme: &StyleBuilder) -> Result {
     theme.template(slider_thumb_style_template);
     // Normal sets the base value (0.86, from 14 to 12 px).
     // PointerOver (1.167, from 12 to 14 px)
-    theme.style(
-        nesting()
-            .class(":pointerover")
-            .template()
-            .of::<Ellipse>()
-            .name("SliderInnerThumb"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(1.167)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":pointerover")
+                .template()
+                .of::<Ellipse>()
+                .name("SliderInnerThumb"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(1.167)"))?),
+        );
     // Pressed (0.71, from 14 to 10 px)
-    theme.style(
-        nesting()
-            .class(":pressed")
-            .template()
-            .of::<Ellipse>()
-            .name("SliderInnerThumb"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(0.71)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":pressed")
+                .template()
+                .of::<Ellipse>()
+                .name("SliderInnerThumb"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(0.71)"))?),
+        );
     // Disabled (1.167)
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Ellipse>()
-            .name("SliderInnerThumb"),
-        |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(1.167)"))?),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Ellipse>()
+                .name("SliderInnerThumb"),
+        )
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(1.167)"))?),
+        );
     Ok(())
 }
 
@@ -245,7 +239,7 @@ fn slider_horizontal_decrease_button_style_template(t: &Template<RepeatButton>) 
         )
         .children([t
             .make(Rectangle::new())
-            .name("HorizontalDecreaseRect")?
+            .name("HorizontalDecreaseRect")
             .template_bind(Shape::fill_property(), TemplatedControl::background_property())
             .dynamic(Layoutable::height_property(), "SliderTrackThemeHeight")
             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
@@ -283,7 +277,7 @@ fn slider_vertical_decrease_button_style_template(t: &Template<RepeatButton>) ->
         )
         .children([t
             .make(Rectangle::new())
-            .name("VerticalDecreaseRect")?
+            .name("VerticalDecreaseRect")
             .template_bind(Shape::fill_property(), TemplatedControl::background_property())
             .dynamic(Layoutable::width_property(), "SliderTrackThemeHeight")
             .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -359,12 +353,12 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .children([
                     t.make(Border::new())
-                        .name("FocusBorder")?
+                        .name("FocusBorder")
                         .dynamic(Border::corner_radius_property(), "ControlCornerRadius")
                         .set(TemplatedControl::is_template_focus_target_property(), true)
                         .control(),
                     t.make(Grid::new())
-                        .name("SliderContainer")?
+                        .name("SliderContainer")
                         .dynamic(Panel::background_property(), "SliderContainerBackground")
                         .style(of::<TickBar>(), |style| {
                             style.bind(
@@ -379,7 +373,7 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                         })?
                         .children([t
                             .make(Grid::new())
-                            .name("HorizontalTemplate")?
+                            .name("HorizontalTemplate")
                             .dynamic(Layoutable::min_height_property(), "SliderHorizontalHeight")
                             .with(|e| {
                                 e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,Auto,*"))?);
@@ -409,7 +403,7 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                             })?
                             .children([
                                 t.make(Rectangle::new())
-                                    .name("HorizontalTrackRect")?
+                                    .name("HorizontalTrackRect")
                                     .template_bind(Shape::fill_property(), TemplatedControl::background_property())
                                     .dynamic(Layoutable::height_property(), "SliderTrackThemeHeight")
                                     .set(Grid::row_property(), 1)
@@ -430,7 +424,7 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                                     )
                                     .control(),
                                 t.make(TickBar::new())
-                                    .name("TopTickBar")?
+                                    .name("TopTickBar")
                                     .set(Visual::is_visible_property(), false)
                                     .dynamic(TickBar::fill_property(), "SliderTickBarFill")
                                     .dynamic(Layoutable::height_property(), "SliderOutsideTickBarThemeHeight")
@@ -452,7 +446,7 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                                     )
                                     .control(),
                                 t.make(TickBar::new())
-                                    .name("BottomTickBar")?
+                                    .name("BottomTickBar")
                                     .set(Visual::is_visible_property(), false)
                                     .dynamic(TickBar::fill_property(), "SliderTickBarFill")
                                     .dynamic(Layoutable::height_property(), "SliderOutsideTickBarThemeHeight")
@@ -475,7 +469,7 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                                     )
                                     .control(),
                                 t.make(Track::new())
-                                    .name("PART_Track")?
+                                    .name("PART_Track")
                                     .set(Grid::row_property(), 0)
                                     .set(Grid::row_span_property(), 3)
                                     .set(Grid::column_span_property(), 3)
@@ -496,11 +490,11 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                                     .child(
                                         Track::decrease_button_property(),
                                         t.make(RepeatButton::new())
-                                            .name("PART_DecreaseButton")?
+                                            .name("PART_DecreaseButton")
                                             .static_resource(
                                                 StyledElement::theme_property(),
                                                 "SliderHorizontalDecreaseButtonStyle",
-                                            )?
+                                            )
                                             .template_bind(
                                                 TemplatedControl::background_property(),
                                                 TemplatedControl::foreground_property(),
@@ -514,18 +508,18 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                                     .child(
                                         Track::increase_button_property(),
                                         t.make(RepeatButton::new())
-                                            .name("PART_IncreaseButton")?
+                                            .name("PART_IncreaseButton")
                                             .static_resource(
                                                 StyledElement::theme_property(),
                                                 "SliderIncreaseButtonStyle",
-                                            )?
+                                            )
                                             .set(InputElement::focusable_property(), false),
                                     )
                                     .child(
                                         Track::thumb_property(),
                                         t.make(Thumb::new())
-                                            .name("HorizontalThumb")?
-                                            .static_resource(StyledElement::theme_property(), "SliderThumbStyle")?
+                                            .name("HorizontalThumb")
+                                            .static_resource(StyledElement::theme_property(), "SliderThumbStyle")
                                             .template_bind(
                                                 StyledElement::data_context_property(),
                                                 RangeBase::value_property(),
@@ -535,14 +529,14 @@ fn default_slider_style_template(t: &Template<Slider>) -> Result<Ref<Control>> {
                                             .static_resource(
                                                 TemplatedControl::corner_radius_property(),
                                                 "ControlCornerRadius",
-                                            )?,
+                                            ),
                                     )
                                     .control(),
                             ])
                             .control()])
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
@@ -556,12 +550,12 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .children([
                     t.make(Border::new())
-                        .name("FocusBorder")?
+                        .name("FocusBorder")
                         .dynamic(Border::corner_radius_property(), "ControlCornerRadius")
                         .set(TemplatedControl::is_template_focus_target_property(), true)
                         .control(),
                     t.make(Grid::new())
-                        .name("SliderContainer")?
+                        .name("SliderContainer")
                         .dynamic(Panel::background_property(), "SliderContainerBackground")
                         .style(of::<TickBar>(), |style| {
                             style.bind(
@@ -576,7 +570,7 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                         })?
                         .children([t
                             .make(Grid::new())
-                            .name("VerticalTemplate")?
+                            .name("VerticalTemplate")
                             .dynamic(Layoutable::min_width_property(), "SliderVerticalWidth")
                             .with(|e| {
                                 e.set_row_definitions(literal(RowDefinitions::parse("*,Auto,Auto"))?);
@@ -606,7 +600,7 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                             })?
                             .children([
                                 t.make(Rectangle::new())
-                                    .name("VerticalTrackRect")?
+                                    .name("VerticalTrackRect")
                                     .template_bind(Shape::fill_property(), TemplatedControl::background_property())
                                     .dynamic(Layoutable::width_property(), "SliderTrackThemeHeight")
                                     .set(Grid::column_property(), 1)
@@ -627,7 +621,7 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                                     )
                                     .control(),
                                 t.make(TickBar::new())
-                                    .name("LeftTickBar")?
+                                    .name("LeftTickBar")
                                     .set(Visual::is_visible_property(), false)
                                     .dynamic(TickBar::fill_property(), "SliderTickBarFill")
                                     .dynamic(Layoutable::width_property(), "SliderOutsideTickBarThemeHeight")
@@ -649,7 +643,7 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                                     )
                                     .control(),
                                 t.make(TickBar::new())
-                                    .name("RightTickBar")?
+                                    .name("RightTickBar")
                                     .set(Visual::is_visible_property(), false)
                                     .dynamic(TickBar::fill_property(), "SliderTickBarFill")
                                     .dynamic(Layoutable::width_property(), "SliderOutsideTickBarThemeHeight")
@@ -672,7 +666,7 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                                     )
                                     .control(),
                                 t.make(Track::new())
-                                    .name("PART_Track")?
+                                    .name("PART_Track")
                                     .set(Grid::column_property(), 0)
                                     .set(Grid::column_span_property(), 3)
                                     .set(Grid::row_span_property(), 3)
@@ -693,11 +687,11 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                                     .child(
                                         Track::decrease_button_property(),
                                         t.make(RepeatButton::new())
-                                            .name("PART_DecreaseButton")?
+                                            .name("PART_DecreaseButton")
                                             .static_resource(
                                                 StyledElement::theme_property(),
                                                 "SliderVerticalDecreaseButtonStyle",
-                                            )?
+                                            )
                                             .template_bind(
                                                 TemplatedControl::background_property(),
                                                 TemplatedControl::foreground_property(),
@@ -711,18 +705,18 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                                     .child(
                                         Track::increase_button_property(),
                                         t.make(RepeatButton::new())
-                                            .name("PART_IncreaseButton")?
+                                            .name("PART_IncreaseButton")
                                             .static_resource(
                                                 StyledElement::theme_property(),
                                                 "SliderIncreaseButtonStyle",
-                                            )?
+                                            )
                                             .set(InputElement::focusable_property(), false),
                                     )
                                     .child(
                                         Track::thumb_property(),
                                         t.make(Thumb::new())
-                                            .name("VerticalThumb")?
-                                            .static_resource(StyledElement::theme_property(), "SliderThumbStyle")?
+                                            .name("VerticalThumb")
+                                            .static_resource(StyledElement::theme_property(), "SliderThumbStyle")
                                             .template_bind(
                                                 StyledElement::data_context_property(),
                                                 RangeBase::value_property(),
@@ -732,50 +726,59 @@ fn default_slider_style_template_2(t: &Template<Slider>) -> Result<Ref<Control>>
                                             .static_resource(
                                                 TemplatedControl::corner_radius_property(),
                                                 "ControlCornerRadius",
-                                            )?,
+                                            ),
                                     )
                                     .control(),
                             ])
                             .control()])
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
 /// `DefaultSliderStyle`: a control theme of `Slider`.
 fn default_slider_style(theme: &StyleBuilder) -> Result {
     theme.target::<Slider>();
-    theme.dynamic(TemplatedControl::background_property(), "SliderTrackFill");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "SliderBorderThemeThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "SliderThumbBorderBrush");
-    theme.dynamic(TemplatedControl::foreground_property(), "SliderTrackValueFill");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (TemplatedControl::background_property().property(), "SliderTrackFill"),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "SliderBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "SliderThumbBorderBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "SliderTrackValueFill",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_slider_style_focus_adorner)),
     );
     theme.dynamic(TemplatedControl::corner_radius_property(), "SliderTrackCornerRadius");
     // HorizontalTemplate
-    theme.style(nesting().class(":horizontal"), |style| {
-        style.template(default_slider_style_template);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":horizontal"))
+        .template(default_slider_style_template);
     // VerticalTemplate
-    theme.style(nesting().class(":vertical"), |style| {
-        style.template(default_slider_style_template_2);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":vertical"))
+        .template(default_slider_style_template_2);
     // The tick bars the control shows for its TickPlacement.
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting()
                 .property_is(Slider::tick_placement_property(), TickPlacement::TopLeft)
                 .template()
@@ -786,14 +789,10 @@ fn default_slider_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<TickBar>()
                 .name("TopTickBar"),
-        ]),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(Selectors::or([
             nesting()
                 .property_is(Slider::tick_placement_property(), TickPlacement::BottomRight)
                 .template()
@@ -804,14 +803,10 @@ fn default_slider_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<TickBar>()
                 .name("BottomTickBar"),
-        ]),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(Selectors::or([
             nesting()
                 .property_is(Slider::tick_placement_property(), TickPlacement::TopLeft)
                 .template()
@@ -822,14 +817,10 @@ fn default_slider_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<TickBar>()
                 .name("LeftTickBar"),
-        ]),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(Selectors::or([
             nesting()
                 .property_is(Slider::tick_placement_property(), TickPlacement::BottomRight)
                 .template()
@@ -840,144 +831,134 @@ fn default_slider_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<TickBar>()
                 .name("RightTickBar"),
-        ]),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+        ]))
+        .set(Visual::is_visible_property(), true);
     // Normal sets the base values.
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Rectangle>().name("HorizontalTrackRect"),
                 nesting().template().of::<Rectangle>().name("VerticalTrackRect"),
             ]),
-            |style| {
-                style.dynamic(Shape::fill_property(), "SliderTrackFillPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "SliderTrackFillPointerOver")],
+        );
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Thumb>().name("HorizontalThumb"),
                 nesting().template().of::<Thumb>().name("VerticalThumb"),
             ]),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
-                    "SliderThumbBackgroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Grid>().name("SliderContainer"), |style| {
-            style.dynamic(Panel::background_property(), "SliderContainerBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                TemplatedControl::background_property().property(),
+                "SliderThumbBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Grid>().name("SliderContainer"),
+            &[(
+                Panel::background_property().property(),
+                "SliderContainerBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<RepeatButton>().name("PART_DecreaseButton"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::background_property(),
-                    "SliderTrackValueFillPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::background_property().property(),
+                "SliderTrackValueFillPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Rectangle>().name("HorizontalTrackRect"),
                 nesting().template().of::<Rectangle>().name("VerticalTrackRect"),
             ]),
-            |style| {
-                style.dynamic(Shape::fill_property(), "SliderTrackFillPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "SliderTrackFillPressed")],
+        );
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Thumb>().name("HorizontalThumb"),
                 nesting().template().of::<Thumb>().name("VerticalThumb"),
             ]),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SliderThumbBackgroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Grid>().name("SliderContainer"), |style| {
-            style.dynamic(Panel::background_property(), "SliderContainerBackgroundPressed");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                TemplatedControl::background_property().property(),
+                "SliderThumbBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Grid>().name("SliderContainer"),
+            &[(
+                Panel::background_property().property(),
+                "SliderContainerBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<RepeatButton>().name("PART_DecreaseButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SliderTrackValueFillPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::background_property().property(),
+                "SliderTrackValueFillPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting().template().of::<RepeatButton>().name("PART_DecreaseButton"),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SliderTrackValueFillDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                TemplatedControl::background_property().property(),
+                "SliderTrackValueFillDisabled",
+            )],
+        );
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Rectangle>().name("HorizontalTrackRect"),
                 nesting().template().of::<Rectangle>().name("VerticalTrackRect"),
             ]),
-            |style| {
-                style.dynamic(Shape::fill_property(), "SliderTrackFillDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(Shape::fill_property().property(), "SliderTrackFillDisabled")],
+        );
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Thumb>().name("HorizontalThumb"),
                 nesting().template().of::<Thumb>().name("VerticalThumb"),
             ]),
-            |style| {
-                style.dynamic(TemplatedControl::background_property(), "SliderThumbBackgroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<TickBar>(), |style| {
-            style.dynamic(TickBar::fill_property(), "SliderTickBarFillDisabled");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Grid>().name("SliderContainer"), |style| {
-            style.dynamic(Panel::background_property(), "SliderContainerBackgroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::background_property().property(),
+                "SliderThumbBackgroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<TickBar>(),
+            &[(TickBar::fill_property().property(), "SliderTickBarFillDisabled")],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Grid>().name("SliderContainer"),
+            &[(
+                Panel::background_property().property(),
+                "SliderContainerBackgroundDisabled",
+            )],
+        );
+    }
     // Not in WinUI (no input validation): the :error of FerroUI's data validation, as the
     // Fluent theme shows it, with the error brush of the WinUI theme.
-    theme.style(nesting().class(":error"), |style| {
+    {
+        let style = theme.nested(nesting().class(":error"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "SystemControlErrorTextForegroundBrush",
         );
-        style.style(nesting().template().of::<Thumb>(), |style| {
-            style.dynamic(
-                TemplatedControl::background_property(),
+        style.style_dynamics(
+            nesting().template().of::<Thumb>(),
+            &[(
+                TemplatedControl::background_property().property(),
                 "SystemControlErrorTextForegroundBrush",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     Ok(())
 }
 

@@ -54,26 +54,24 @@ fn overlay_popup_host_theme_template(t: &Template<OverlayPopupHost>) -> Result<R
         )
         .child(
             Decorator::child_property(),
-            t.make(VisualLayerManager::new())
-                .name("PART_VisualLayerManager")?
-                .child(
-                    Decorator::child_property(),
-                    t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
-                        .template_bind(
-                            ContentPresenter::background_property(),
-                            TemplatedControl::background_property(),
-                        )
-                        .template_bind(
-                            ContentPresenter::content_template_property(),
-                            ContentControl::content_template_property(),
-                        )
-                        .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
-                        .template_bind(
-                            ContentPresenter::padding_property(),
-                            TemplatedControl::padding_property(),
-                        ),
-                ),
+            t.make(VisualLayerManager::new()).name("PART_VisualLayerManager").child(
+                Decorator::child_property(),
+                t.make(ContentPresenter::new())
+                    .name("PART_ContentPresenter")
+                    .template_bind(
+                        ContentPresenter::background_property(),
+                        TemplatedControl::background_property(),
+                    )
+                    .template_bind(
+                        ContentPresenter::content_template_property(),
+                        ContentControl::content_template_property(),
+                    )
+                    .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
+                    .template_bind(
+                        ContentPresenter::padding_property(),
+                        TemplatedControl::padding_property(),
+                    ),
+            ),
         )
         .control())
 }
@@ -81,12 +79,20 @@ fn overlay_popup_host_theme_template(t: &Template<OverlayPopupHost>) -> Result<R
 /// The default control theme of `OverlayPopupHost`.
 fn overlay_popup_host_theme(theme: &StyleBuilder) -> Result {
     theme.target::<OverlayPopupHost>();
-    theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+    ]);
     theme.set(
         TextBlock::layout_rounding_placement_property(),
         TextLayoutRoundingPlacement::Above,

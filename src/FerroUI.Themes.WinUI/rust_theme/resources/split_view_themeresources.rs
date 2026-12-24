@@ -37,34 +37,46 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("SplitViewOpenPaneThemeLength", 320.0);
-    resources.add("SplitViewCompactPaneThemeLength", 48.0);
-    resources.add("SplitViewLeftBorderThemeThickness", Thickness::new(0.0, 0.0, 1.0, 0.0));
-    resources.add("SplitViewRightBorderThemeThickness", Thickness::new(1.0, 0.0, 0.0, 0.0));
+    resources.doubles(&[
+        ("SplitViewOpenPaneThemeLength", 320.0),
+        ("SplitViewCompactPaneThemeLength", 48.0),
+    ]);
+    resources.thicknesses(&[
+        ("SplitViewLeftBorderThemeThickness", Thickness::new(0.0, 0.0, 1.0, 0.0)),
+        ("SplitViewRightBorderThemeThickness", Thickness::new(1.0, 0.0, 0.0, 0.0)),
+    ]);
     resources.alias(
         "SplitViewLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.text("SplitViewPaneAnimationOpenDuration", "00:00:00.2");
-    resources.text("SplitViewPaneAnimationOpenPreDuration", "00:00:00.19999");
-    resources.text("SplitViewPaneAnimationCloseDuration", "00:00:00.1");
+    resources.texts(&[
+        ("SplitViewPaneAnimationOpenDuration", "00:00:00.2"),
+        ("SplitViewPaneAnimationOpenPreDuration", "00:00:00.19999"),
+        ("SplitViewPaneAnimationCloseDuration", "00:00:00.1"),
+    ]);
     resources.add("SplitViewPaneRootCornerRadius", CornerRadius::uniform(0.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("SplitViewOpenPaneThemeLength", 320.0);
-    resources.add("SplitViewCompactPaneThemeLength", 48.0);
-    resources.add("SplitViewLeftBorderThemeThickness", Thickness::new(0.0, 0.0, 1.0, 0.0));
-    resources.add("SplitViewRightBorderThemeThickness", Thickness::new(1.0, 0.0, 0.0, 0.0));
+    resources.doubles(&[
+        ("SplitViewOpenPaneThemeLength", 320.0),
+        ("SplitViewCompactPaneThemeLength", 48.0),
+    ]);
+    resources.thicknesses(&[
+        ("SplitViewLeftBorderThemeThickness", Thickness::new(0.0, 0.0, 1.0, 0.0)),
+        ("SplitViewRightBorderThemeThickness", Thickness::new(1.0, 0.0, 0.0, 0.0)),
+    ]);
     resources.alias(
         "SplitViewLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.text("SplitViewPaneAnimationOpenDuration", "00:00:00.2");
-    resources.text("SplitViewPaneAnimationOpenPreDuration", "00:00:00.19999");
-    resources.text("SplitViewPaneAnimationCloseDuration", "00:00:00.1");
+    resources.texts(&[
+        ("SplitViewPaneAnimationOpenDuration", "00:00:00.2"),
+        ("SplitViewPaneAnimationOpenPreDuration", "00:00:00.19999"),
+        ("SplitViewPaneAnimationCloseDuration", "00:00:00.1"),
+    ]);
     resources.add("SplitViewPaneRootCornerRadius", CornerRadius::uniform(0.0));
     Ok(())
 }
@@ -75,13 +87,19 @@ fn high_contrast_theme(resources: &Resources) -> Result {
         "SplitViewLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.add("SplitViewOpenPaneThemeLength", 320.0);
-    resources.add("SplitViewCompactPaneThemeLength", 48.0);
-    resources.add("SplitViewLeftBorderThemeThickness", Thickness::new(0.0, 0.0, 1.0, 0.0));
-    resources.add("SplitViewRightBorderThemeThickness", Thickness::new(1.0, 0.0, 0.0, 0.0));
-    resources.text("SplitViewPaneAnimationOpenDuration", "00:00:00.2");
-    resources.text("SplitViewPaneAnimationOpenPreDuration", "00:00:00.19999");
-    resources.text("SplitViewPaneAnimationCloseDuration", "00:00:00.1");
+    resources.doubles(&[
+        ("SplitViewOpenPaneThemeLength", 320.0),
+        ("SplitViewCompactPaneThemeLength", 48.0),
+    ]);
+    resources.thicknesses(&[
+        ("SplitViewLeftBorderThemeThickness", Thickness::new(0.0, 0.0, 1.0, 0.0)),
+        ("SplitViewRightBorderThemeThickness", Thickness::new(1.0, 0.0, 0.0, 0.0)),
+    ]);
+    resources.texts(&[
+        ("SplitViewPaneAnimationOpenDuration", "00:00:00.2"),
+        ("SplitViewPaneAnimationOpenPreDuration", "00:00:00.19999"),
+        ("SplitViewPaneAnimationCloseDuration", "00:00:00.1"),
+    ]);
     resources.add("SplitViewPaneRootCornerRadius", CornerRadius::uniform(0.0));
     Ok(())
 }

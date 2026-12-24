@@ -17,13 +17,11 @@ use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Brush;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::GradientBrush;
 use ferroui_base::media::GradientStop;
 use ferroui_base::media::GradientStops;
 use ferroui_base::media::LinearGradientBrush;
 use ferroui_base::media::ScaleTransform;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::RelativePoint;
 use ferroui_base::Thickness;
 
@@ -32,8 +30,10 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("TextBoxTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0));
-    resources.add("TextBoxInnerButtonMargin", Thickness::new(0.0, 4.0, 4.0, 4.0));
+    resources.thicknesses(&[
+        ("TextBoxTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0)),
+        ("TextBoxInnerButtonMargin", Thickness::new(0.0, 4.0, 4.0, 4.0)),
+    ]);
     resources.add("TextBoxIconFontSize", 12.0);
     Ok(())
 }
@@ -49,71 +49,65 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.color_brush("TextBoxForegroundHeaderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TextBoxPlaceholderTextThemeBrush", 0xAB000000);
-    resources.color_brush("TextBoxBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TextBoxBorderThemeBrush", 0xFFFFFFFF);
-    resources.deferred("TextBoxButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("TextBoxButtonBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("TextBoxButtonForegroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("TextBoxButtonPointerOverBackgroundThemeBrush", 0xFFDEDEDE);
-    resources.deferred("TextBoxButtonPointerOverBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("TextBoxButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("TextBoxButtonPressedBackgroundThemeBrush", 0xFF000000);
-    resources.deferred("TextBoxButtonPressedBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("TextBoxButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.deferred("TextBoxDisabledBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("TextBoxDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("TextBoxDisabledForegroundThemeBrush", 0xFF666666);
-    resources.color_brush("TextBoxForegroundThemeBrush", 0xFF000000);
+    resources.color_brushes(&[
+        ("TextBoxForegroundHeaderThemeBrush", 0xFFFFFFFF),
+        ("TextBoxPlaceholderTextThemeBrush", 0xAB000000),
+        ("TextBoxBackgroundThemeBrush", 0xFFFFFFFF),
+        ("TextBoxBorderThemeBrush", 0xFFFFFFFF),
+        ("TextBoxButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonBorderThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonForegroundThemeBrush", 0x99FFFFFF),
+        ("TextBoxButtonPointerOverBackgroundThemeBrush", 0xFFDEDEDE),
+        ("TextBoxButtonPointerOverBorderThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("TextBoxButtonPressedBackgroundThemeBrush", 0xFF000000),
+        ("TextBoxButtonPressedBorderThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("TextBoxDisabledBackgroundThemeBrush", 0x00FFFFFF),
+        ("TextBoxDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("TextBoxDisabledForegroundThemeBrush", 0xFF666666),
+        ("TextBoxForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.add("TemporaryTextFillColorDisabled", Color::from_uint32(0x5DFEFEFE));
-    resources.alias("TextControlBackground", "ControlFillColorDefaultBrush");
-    resources.alias("TextControlBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("TextControlBackgroundFocused", "ControlFillColorInputActiveBrush");
-    resources.alias("TextControlBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("TextControlBorderBrush", "TextControlElevationBorderBrush");
-    resources.alias("TextControlBorderBrushPointerOver", "TextControlElevationBorderBrush");
-    resources.alias(
-        "TextControlBorderBrushFocused",
-        "TextControlElevationBorderFocusedBrush",
-    );
-    resources.alias("TextControlBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("TextControlForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TextControlForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TextControlForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias("TextControlForegroundDisabled", "TemporaryTextFillColorDisabled");
-    resources.alias("TextControlPlaceholderForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TextControlPlaceholderForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("TextControlPlaceholderForegroundFocused", "TextFillColorSecondaryBrush");
-    resources.alias("TextControlPlaceholderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "TextControlSelectionHighlightColor",
-        "AccentFillColorSelectedTextBackgroundBrush",
-    );
-    resources.alias(
-        "TextControlButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("TextControlButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TextControlButtonBorderBrush", "ControlFillColorTransparent");
-    resources.alias("TextControlButtonBorderBrushPointerOver", "ControlFillColorTransparent");
-    resources.alias("TextControlButtonBorderBrushPressed", "ControlFillColorTransparent");
-    resources.alias("TextControlButtonForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TextControlButtonForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("TextControlButtonForegroundPressed", "TextFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("TextControlBackground", "ControlFillColorDefaultBrush"),
+        ("TextControlBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("TextControlBackgroundFocused", "ControlFillColorInputActiveBrush"),
+        ("TextControlBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("TextControlBorderBrush", "TextControlElevationBorderBrush"),
+        ("TextControlBorderBrushPointerOver", "TextControlElevationBorderBrush"),
+        (
+            "TextControlBorderBrushFocused",
+            "TextControlElevationBorderFocusedBrush",
+        ),
+        ("TextControlBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("TextControlForeground", "TextFillColorPrimaryBrush"),
+        ("TextControlForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TextControlForegroundFocused", "TextFillColorPrimaryBrush"),
+        ("TextControlForegroundDisabled", "TemporaryTextFillColorDisabled"),
+        ("TextControlPlaceholderForeground", "TextFillColorSecondaryBrush"),
+        (
+            "TextControlPlaceholderForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("TextControlPlaceholderForegroundFocused", "TextFillColorSecondaryBrush"),
+        ("TextControlPlaceholderForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "TextControlSelectionHighlightColor",
+            "AccentFillColorSelectedTextBackgroundBrush",
+        ),
+        (
+            "TextControlButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("TextControlButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TextControlButtonBorderBrush", "ControlFillColorTransparent"),
+        ("TextControlButtonBorderBrushPointerOver", "ControlFillColorTransparent"),
+        ("TextControlButtonBorderBrushPressed", "ControlFillColorTransparent"),
+        ("TextControlButtonForeground", "TextFillColorSecondaryBrush"),
+        ("TextControlButtonForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("TextControlButtonForegroundPressed", "TextFillColorTertiaryBrush"),
+    ]);
     resources.deferred("TextControlElevationBorderBrush", |scope| {
         Ok(value(
             scope
@@ -146,7 +140,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.5)
-                            .static_resource(GradientStop::color_property(), "ControlStrongStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrongStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -154,7 +148,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -203,7 +197,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -217,71 +211,65 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.color_brush("TextBoxForegroundHeaderThemeBrush", 0xFF000000);
-    resources.color_brush("TextBoxPlaceholderTextThemeBrush", 0xAB000000);
-    resources.color_brush("TextBoxBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TextBoxBorderThemeBrush", 0xA3000000);
-    resources.deferred("TextBoxButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("TextBoxButtonBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("TextBoxButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("TextBoxButtonPointerOverBackgroundThemeBrush", 0xFFDEDEDE);
-    resources.deferred("TextBoxButtonPointerOverBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("TextBoxButtonPointerOverForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.color_brush("TextBoxButtonPressedBackgroundThemeBrush", 0xFF000000);
-    resources.deferred("TextBoxButtonPressedBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("TextBoxButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TextBoxDisabledBackgroundThemeBrush", 0x66CACACA);
-    resources.color_brush("TextBoxDisabledBorderThemeBrush", 0x26000000);
-    resources.color_brush("TextBoxDisabledForegroundThemeBrush", 0xFF666666);
-    resources.color_brush("TextBoxForegroundThemeBrush", 0xFF000000);
+    resources.color_brushes(&[
+        ("TextBoxForegroundHeaderThemeBrush", 0xFF000000),
+        ("TextBoxPlaceholderTextThemeBrush", 0xAB000000),
+        ("TextBoxBackgroundThemeBrush", 0xFFFFFFFF),
+        ("TextBoxBorderThemeBrush", 0xA3000000),
+        ("TextBoxButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonBorderThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonForegroundThemeBrush", 0x99000000),
+        ("TextBoxButtonPointerOverBackgroundThemeBrush", 0xFFDEDEDE),
+        ("TextBoxButtonPointerOverBorderThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("TextBoxButtonPressedBackgroundThemeBrush", 0xFF000000),
+        ("TextBoxButtonPressedBorderThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("TextBoxDisabledBackgroundThemeBrush", 0x66CACACA),
+        ("TextBoxDisabledBorderThemeBrush", 0x26000000),
+        ("TextBoxDisabledForegroundThemeBrush", 0xFF666666),
+        ("TextBoxForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.add("TemporaryTextFillColorDisabled", Color::from_uint32(0x5C010101));
-    resources.alias("TextControlBackground", "ControlFillColorDefaultBrush");
-    resources.alias("TextControlBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("TextControlBackgroundFocused", "ControlFillColorInputActiveBrush");
-    resources.alias("TextControlBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("TextControlBorderBrush", "TextControlElevationBorderBrush");
-    resources.alias("TextControlBorderBrushPointerOver", "TextControlElevationBorderBrush");
-    resources.alias(
-        "TextControlBorderBrushFocused",
-        "TextControlElevationBorderFocusedBrush",
-    );
-    resources.alias("TextControlBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("TextControlForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TextControlForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TextControlForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias("TextControlForegroundDisabled", "TemporaryTextFillColorDisabled");
-    resources.alias("TextControlPlaceholderForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TextControlPlaceholderForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("TextControlPlaceholderForegroundFocused", "TextFillColorSecondaryBrush");
-    resources.alias("TextControlPlaceholderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "TextControlSelectionHighlightColor",
-        "AccentFillColorSelectedTextBackgroundBrush",
-    );
-    resources.alias(
-        "TextControlButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("TextControlButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TextControlButtonBorderBrush", "ControlFillColorTransparent");
-    resources.alias("TextControlButtonBorderBrushPointerOver", "ControlFillColorTransparent");
-    resources.alias("TextControlButtonBorderBrushPressed", "ControlFillColorTransparent");
-    resources.alias("TextControlButtonForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TextControlButtonForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("TextControlButtonForegroundPressed", "TextFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("TextControlBackground", "ControlFillColorDefaultBrush"),
+        ("TextControlBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("TextControlBackgroundFocused", "ControlFillColorInputActiveBrush"),
+        ("TextControlBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("TextControlBorderBrush", "TextControlElevationBorderBrush"),
+        ("TextControlBorderBrushPointerOver", "TextControlElevationBorderBrush"),
+        (
+            "TextControlBorderBrushFocused",
+            "TextControlElevationBorderFocusedBrush",
+        ),
+        ("TextControlBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("TextControlForeground", "TextFillColorPrimaryBrush"),
+        ("TextControlForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TextControlForegroundFocused", "TextFillColorPrimaryBrush"),
+        ("TextControlForegroundDisabled", "TemporaryTextFillColorDisabled"),
+        ("TextControlPlaceholderForeground", "TextFillColorSecondaryBrush"),
+        (
+            "TextControlPlaceholderForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("TextControlPlaceholderForegroundFocused", "TextFillColorSecondaryBrush"),
+        ("TextControlPlaceholderForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "TextControlSelectionHighlightColor",
+            "AccentFillColorSelectedTextBackgroundBrush",
+        ),
+        (
+            "TextControlButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("TextControlButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TextControlButtonBorderBrush", "ControlFillColorTransparent"),
+        ("TextControlButtonBorderBrushPointerOver", "ControlFillColorTransparent"),
+        ("TextControlButtonBorderBrushPressed", "ControlFillColorTransparent"),
+        ("TextControlButtonForeground", "TextFillColorSecondaryBrush"),
+        ("TextControlButtonForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("TextControlButtonForegroundPressed", "TextFillColorTertiaryBrush"),
+    ]);
     resources.deferred("TextControlElevationBorderBrush", |scope| {
         Ok(value(
             scope
@@ -314,7 +302,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.5)
-                            .static_resource(GradientStop::color_property(), "ControlStrongStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrongStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -322,7 +310,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -371,7 +359,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -385,49 +373,53 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.dynamic_color_brush("TextBoxForegroundHeaderThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("TextBoxPlaceholderTextThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("TextBoxBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("TextBoxBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.deferred("TextBoxButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("TextBoxButtonBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("TextBoxButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "TextBoxButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("TextBoxButtonPointerOverBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "TextBoxButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("TextBoxButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("TextBoxButtonPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("TextBoxButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("TextBoxDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("TextBoxDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("TextBoxDisabledForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("TextBoxForegroundThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brushes(&[
+        ("TextBoxForegroundHeaderThemeBrush", "SystemColorButtonFaceColor"),
+        ("TextBoxPlaceholderTextThemeBrush", "SystemColorGrayTextColor"),
+        ("TextBoxBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("TextBoxBorderThemeBrush", "SystemColorButtonTextColor"),
+    ]);
+    resources.color_brushes(&[
+        ("TextBoxButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("TextBoxButtonBorderThemeBrush", 0x00FFFFFF),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("TextBoxButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "TextBoxButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("TextBoxButtonPointerOverBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "TextBoxButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("TextBoxButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("TextBoxButtonPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("TextBoxButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("TextBoxDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("TextBoxDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("TextBoxDisabledForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("TextBoxForegroundThemeBrush", "SystemColorButtonTextColor"),
+    ]);
     resources.add("TemporaryTextFillColorDisabled", Color::from_uint32(0x5C010101));
-    resources.alias("TextControlBackgroundFocused", "SystemControlBackgroundAltHighBrush");
-    resources.alias("TextControlBorderBrush", "SystemControlForegroundBaseMediumBrush");
-    resources.alias(
-        "TextControlBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumHighBrush",
-    );
-    resources.alias(
-        "TextControlButtonForeground",
-        "SystemControlForegroundBaseMediumHighBrush",
-    );
-    resources.alias("TextControlForegroundFocused", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "TextControlPlaceholderForegroundFocused",
-        "SystemControlForegroundBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("TextControlBackgroundFocused", "SystemControlBackgroundAltHighBrush"),
+        ("TextControlBorderBrush", "SystemControlForegroundBaseMediumBrush"),
+        (
+            "TextControlBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumHighBrush",
+        ),
+        (
+            "TextControlButtonForeground",
+            "SystemControlForegroundBaseMediumHighBrush",
+        ),
+        ("TextControlForegroundFocused", "SystemControlForegroundBaseHighBrush"),
+        (
+            "TextControlPlaceholderForegroundFocused",
+            "SystemControlForegroundBaseMediumLowBrush",
+        ),
+    ]);
     resources.deferred("TextControlElevationBorderBrush", |scope| {
         Ok(value(
             scope
@@ -460,7 +452,7 @@ fn high_contrast_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.5)
-                            .static_resource(GradientStop::color_property(), "ControlAAStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlAAStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -468,7 +460,7 @@ fn high_contrast_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -517,7 +509,7 @@ fn high_contrast_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );

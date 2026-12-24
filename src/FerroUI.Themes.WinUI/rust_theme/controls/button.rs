@@ -92,7 +92,7 @@ fn default_button_style_focus_adorner(t: &Template<Control>) -> Result<Ref<Contr
 /// The template of `Button` of `default_button_style`.
 fn default_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -176,12 +176,17 @@ fn default_button_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "ButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (TemplatedControl::foreground_property().property(), "ButtonForeground"),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -190,146 +195,186 @@ fn default_button_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_button_style_focus_adorner)),
     );
     theme.template(default_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::background_property(), "ButtonBackgroundPointerOver");
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
+                "ButtonBackgroundPointerOver",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "ButtonBorderBrushPointerOver",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPointerOver");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPointerOver",
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::background_property(), "ButtonBackgroundPressed");
-            style.dynamic(ContentPresenter::border_brush_property(), "ButtonBorderBrushPressed");
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+        &[
+            (
+                ContentPresenter::background_property().property(),
+                "ButtonBackgroundPressed",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
+                "ButtonBorderBrushPressed",
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPressed",
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::background_property(), "ButtonBackgroundDisabled");
-            style.dynamic(ContentPresenter::border_brush_property(), "ButtonBorderBrushDisabled");
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[
+            (
+                ContentPresenter::background_property().property(),
+                "ButtonBackgroundDisabled",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
+                "ButtonBorderBrushDisabled",
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundDisabled",
+            ),
+        ],
+    );
     // The style class `accent` of the framework's controls (a FerroUI addition, DEVIATIONS.md,
     // BTN-6): a button with the class looks as one with AccentButtonStyle.
-    theme.style(nesting().class("accent"), |style| {
+    {
+        let style = theme.nested(nesting().class("accent"));
         style.set(
             TemplatedControl::background_sizing_property(),
             BackgroundSizing::OuterBorderEdge,
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::background_property(), "AccentButtonBackground");
-                style.dynamic(ContentPresenter::border_brush_property(), "AccentButtonBorderBrush");
-                style.dynamic(ContentPresenter::foreground_property(), "AccentButtonForeground");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[
+                (
+                    ContentPresenter::background_property().property(),
+                    "AccentButtonBackground",
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
+                    "AccentButtonBorderBrush",
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
+                    "AccentButtonForeground",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .class(":pointerover")
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "AccentButtonBackgroundPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "AccentButtonBorderBrushPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "AccentButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .class(":pressed")
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::background_property(), "AccentButtonBackgroundPressed");
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
+                    "AccentButtonBackgroundPressed",
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "AccentButtonBorderBrushPressed",
-                );
-                style.dynamic(ContentPresenter::foreground_property(), "AccentButtonForegroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
+                    "AccentButtonForegroundPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .class(":disabled")
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "AccentButtonBackgroundDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "AccentButtonBorderBrushDisabled",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "AccentButtonForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+                ),
+            ],
+        );
+    }
     Ok(())
 }
 
 /// The template of `Button` of `accent_button_style`.
 fn accent_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -399,78 +444,97 @@ fn accent_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
 fn accent_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(TemplatedControl::foreground_property(), "AccentButtonForeground");
-    theme.dynamic(TemplatedControl::background_property(), "AccentButtonBackground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "AccentButtonForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "AccentButtonBackground",
+        ),
+    ]);
     theme.set(
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::OuterBorderEdge,
     );
-    theme.dynamic(TemplatedControl::border_brush_property(), "AccentButtonBorderBrush");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_brush_property().property(),
+            "AccentButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(accent_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "AccentButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "AccentButtonBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "AccentButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::background_property(), "AccentButtonBackgroundPressed");
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
+                "AccentButtonBackgroundPressed",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "AccentButtonBorderBrushPressed",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "AccentButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "AccentButtonForegroundPressed",
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "AccentButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "AccentButtonBorderBrushDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "AccentButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -483,12 +547,20 @@ fn subtle_button_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "SubtleButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "SubtleButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ButtonBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "SubtleButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "SubtleButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ButtonBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -497,72 +569,83 @@ fn subtle_button_style(theme: &StyleBuilder) -> Result {
         "ContentControlThemeFontFamily",
     );
     theme.set(TemplatedControl::font_weight_property(), FontWeight::Normal);
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     // The template of the source is the one of DefaultButtonStyle, which this theme is based on.
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "SubtleButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "SubtleButtonBorderBrushPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "SubtleButtonForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::background_property(), "SubtleButtonBackgroundPressed");
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
+                "SubtleButtonBackgroundPressed",
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "SubtleButtonBorderBrushPressed",
-            );
-            style.dynamic(ContentPresenter::foreground_property(), "SubtleButtonForegroundPressed");
-            Ok(())
-        },
-    )?;
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
+                "SubtleButtonForegroundPressed",
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::background_property(),
+        &[
+            (
+                ContentPresenter::background_property().property(),
                 "SubtleButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "SubtleButtonBorderBrushDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+            ),
+            (
+                ContentPresenter::foreground_property().property(),
                 "SubtleButtonForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 
@@ -573,7 +656,7 @@ fn text_block_button_style_template(t: &Template<Button>) -> Result<Ref<Control>
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([t
             .make(ContentPresenter::new())
-            .name("PART_ContentPresenter")?
+            .name("PART_ContentPresenter")
             .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
             .template_bind(
                 ContentPresenter::content_template_property(),
@@ -596,80 +679,85 @@ fn text_block_button_style_template(t: &Template<Button>) -> Result<Ref<Control>
 fn text_block_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(TemplatedControl::background_property(), "HyperlinkButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "HyperlinkButtonForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "HyperlinkButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "HyperlinkButtonForeground",
+        ),
+    ]);
     theme.set(Layoutable::min_width_property(), 0.0);
     theme.set(Layoutable::min_height_property(), 0.0);
     theme.template(text_block_button_style_template);
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "HyperlinkButtonForegroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::background_property(),
+            ),
+            (
+                ContentPresenter::background_property().property(),
                 "HyperlinkButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "HyperlinkButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Pressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "HyperlinkButtonForegroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::background_property(),
+            ),
+            (
+                ContentPresenter::background_property().property(),
                 "HyperlinkButtonBackgroundPressed",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "HyperlinkButtonBorderBrushPressed",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_ContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
+        &[
+            (
+                ContentPresenter::foreground_property().property(),
                 "HyperlinkButtonForegroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::background_property(),
+            ),
+            (
+                ContentPresenter::background_property().property(),
                 "HyperlinkButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                ContentPresenter::border_brush_property(),
+            ),
+            (
+                ContentPresenter::border_brush_property().property(),
                 "HyperlinkButtonBorderBrushDisabled",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     Ok(())
 }
 

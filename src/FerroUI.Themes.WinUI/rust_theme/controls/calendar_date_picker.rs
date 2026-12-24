@@ -126,7 +126,7 @@ fn calendar_date_picker_text_box_style_template(t: &Template<TextBox>) -> Result
             // FerroUI's floating placeholder, above the text while there is text.
             .children([
                 t.make(TextBlock::new())
-                    .name("PART_FloatingPlaceholder")?
+                    .name("PART_FloatingPlaceholder")
                     .set(DockPanel::dock_property(), Dock::Top)
                     .template_bind(
                         TextBlock::foreground_property(),
@@ -136,7 +136,7 @@ fn calendar_date_picker_text_box_style_template(t: &Template<TextBox>) -> Result
                     .set(Visual::is_visible_property(), false)
                     .control(),
                 t.make(ScrollViewer::new())
-                    .name("PART_ScrollViewer")?
+                    .name("PART_ScrollViewer")
                     .template_bind(
                         ScrollViewer::horizontal_scroll_bar_visibility_property(),
                         ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -158,7 +158,7 @@ fn calendar_date_picker_text_box_style_template(t: &Template<TextBox>) -> Result
                         ContentControl::content_property(),
                         t.make(Panel::new()).children([
                             t.make(TextBlock::new())
-                                .name("PlaceholderTextContentPresenter")?
+                                .name("PlaceholderTextContentPresenter")
                                 .template_bind(
                                     TextBlock::foreground_property(),
                                     TextBox::placeholder_foreground_property(),
@@ -196,7 +196,7 @@ fn calendar_date_picker_text_box_style_template(t: &Template<TextBox>) -> Result
                                 })
                                 .control(),
                             t.make(TextPresenter::new())
-                                .name("PART_TextPresenter")?
+                                .name("PART_TextPresenter")
                                 .template_bind_with(
                                     TextPresenter::text_property(),
                                     Some(TextBox::text_property().property()),
@@ -257,7 +257,7 @@ fn calendar_date_picker_text_box_style_template(t: &Template<TextBox>) -> Result
                                 )
                                 .control(),
                         ]),
-                    )?
+                    )
                     .control(),
             ])
             .control()])
@@ -282,16 +282,24 @@ fn calendar_date_picker_text_box_style(theme: &StyleBuilder) -> Result {
         Some(literal(Brush::parse("Transparent"))?),
     );
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
-    theme.dynamic(
-        TextBox::selection_brush_property(),
-        "TextControlSelectionHighlightColor",
-    );
-    theme.dynamic(TextBox::caret_brush_property(), "TextControlForegroundFocused");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TextBox::selection_brush_property().property(),
+            "TextControlSelectionHighlightColor",
+        ),
+        (
+            TextBox::caret_brush_property().property(),
+            "TextControlForegroundFocused",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
         ScrollBarVisibility::Hidden,
@@ -302,25 +310,23 @@ fn calendar_date_picker_text_box_style(theme: &StyleBuilder) -> Result {
     );
     theme.set_null(Control::focus_adorner_property());
     theme.template(calendar_date_picker_text_box_style_template);
-    theme.style(
-        nesting()
-            .property_is(TextBox::use_floating_placeholder_property(), true)
-            .not(of::<TextBox>().class(":empty"))
-            .template()
-            .of::<TextBlock>()
-            .name("PART_FloatingPlaceholder"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(TextBox::use_floating_placeholder_property(), true)
+                .not(of::<TextBox>().class(":empty"))
+                .template()
+                .of::<TextBlock>()
+                .name("PART_FloatingPlaceholder"),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }
 
 /// The template of `Button` of `calendar_date_picker_button_style`.
 fn calendar_date_picker_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("PART_ContentPresenter")?
+        .name("PART_ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -394,14 +400,14 @@ fn default_calendar_date_picker_template(t: &Template<CalendarDatePicker>) -> Re
         .content(
             ContentControl::content_property(),
             t.make(Grid::new())
-                .name("Root")?
+                .name("Root")
                 .with(|e| {
                     e.set_column_definitions(literal(ColumnDefinitions::parse("*,32"))?);
                     Ok(())
                 })?
                 .children([
                     t.make(Border::new())
-                        .name("Background")?
+                        .name("Background")
                         .set(Grid::column_span_property(), 2)
                         .template_bind(
                             Border::border_thickness_property(),
@@ -421,9 +427,9 @@ fn default_calendar_date_picker_template(t: &Template<CalendarDatePicker>) -> Re
                         .set(Layoutable::min_height_property(), 32.0)
                         .control(),
                     t.make(TextBox::new())
-                        .name("PART_TextBox")?
+                        .name("PART_TextBox")
                         .set(Grid::column_property(), 0)
-                        .static_resource(StyledElement::theme_property(), "CalendarDatePickerTextBoxStyle")?
+                        .static_resource(StyledElement::theme_property(), "CalendarDatePickerTextBoxStyle")
                         .template_bind(
                             TemplatedControl::foreground_property(),
                             TemplatedControl::foreground_property(),
@@ -459,24 +465,24 @@ fn default_calendar_date_picker_template(t: &Template<CalendarDatePicker>) -> Re
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("PART_Button")?
+                        .name("PART_Button")
                         .set(Grid::column_property(), 1)
-                        .static_resource(StyledElement::theme_property(), "CalendarDatePickerButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "CalendarDatePickerButtonStyle")
                         // E787 at 12 px: the glyph is drawn at the size of its ink.
                         .content(
                             ContentControl::content_property(),
                             t.make(Path::new())
-                                .name("CalendarGlyph")?
-                                .static_resource(Path::data_property(), "GlyphGeometryE787")?
+                                .name("CalendarGlyph")
+                                .static_resource(Path::data_property(), "GlyphGeometryE787")
                                 .dynamic(Shape::fill_property(), "CalendarDatePickerCalendarGlyphForeground")
                                 .set(Shape::stretch_property(), Stretch::Uniform)
                                 .set(Layoutable::width_property(), 10.5)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
-                        )?
+                        )
                         .control(),
                     t.make(Popup::new())
-                        .name("PART_Popup")?
+                        .name("PART_Popup")
                         .set(Popup::window_manager_add_shadow_hint_property(), false)
                         .template_bind_with(Popup::placement_target_property(), None, None, None, None)
                         .set(Popup::placement_property(), PlacementMode::Bottom)
@@ -484,15 +490,15 @@ fn default_calendar_date_picker_template(t: &Template<CalendarDatePicker>) -> Re
                         .child(
                             Popup::child_property(),
                             t.make(Border::new())
-                                .name("CalendarShadow")?
+                                .name("CalendarShadow")
                                 .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-                                .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+                                .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
                                 .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
-                                .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")?
+                                .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")
                                 .child(
                                     Decorator::child_property(),
                                     t.make(Calendar::new())
-                                        .name("PART_Calendar")?
+                                        .name("PART_Calendar")
                                         .dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius")
                                         .template_bind(
                                             Calendar::first_day_of_week_property(),
@@ -534,26 +540,31 @@ fn default_calendar_date_picker_template(t: &Template<CalendarDatePicker>) -> Re
                         )
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
 /// `DefaultCalendarDatePicker`: a control theme of `CalendarDatePicker`.
 fn default_calendar_date_picker(theme: &StyleBuilder) -> Result {
     theme.target::<CalendarDatePicker>();
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "CalendarDatePickerTextForeground",
-    );
-    theme.dynamic(TemplatedControl::background_property(), "CalendarDatePickerBackground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "CalendarDatePickerBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "CalendarDatePickerBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "CalendarDatePickerTextForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "CalendarDatePickerBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "CalendarDatePickerBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "CalendarDatePickerBorderThemeThickness",
+        ),
+    ]);
     // The placeholder is the text of DateText, in its foreground.
     theme.dynamic(
         CalendarDatePicker::placeholder_foreground_property(),
@@ -582,97 +593,124 @@ fn default_calendar_date_picker(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(default_calendar_date_picker_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
-                "CalendarDatePickerBorderBrushPointerOver",
-            );
-            style.dynamic(Border::background_property(), "CalendarDatePickerBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<TextBox>().name("PART_TextBox"), |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "CalendarDatePickerTextForegroundPointerOver",
-            );
-            style.dynamic(
-                TextBox::placeholder_foreground_property(),
-                "CalendarDatePickerTextForegroundPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("CalendarGlyph"), |style| {
-            style.dynamic(
-                Shape::fill_property(),
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Background"),
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarDatePickerBorderBrushPointerOver",
+                ),
+                (
+                    Border::background_property().property(),
+                    "CalendarDatePickerBackgroundPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<TextBox>().name("PART_TextBox"),
+            &[
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "CalendarDatePickerTextForegroundPointerOver",
+                ),
+                (
+                    TextBox::placeholder_foreground_property().property(),
+                    "CalendarDatePickerTextForegroundPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CalendarGlyph"),
+            &[(
+                Shape::fill_property().property(),
                 "CalendarDatePickerCalendarGlyphForegroundPointerOver",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.dynamic(Border::background_property(), "CalendarDatePickerBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "CalendarDatePickerBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<TextBox>().name("PART_TextBox"), |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "CalendarDatePickerTextForegroundPressed",
-            );
-            style.dynamic(
-                TextBox::placeholder_foreground_property(),
-                "CalendarDatePickerTextForegroundPressed",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("CalendarGlyph"), |style| {
-            style.dynamic(
-                Shape::fill_property(),
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Background"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CalendarDatePickerBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarDatePickerBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<TextBox>().name("PART_TextBox"),
+            &[
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "CalendarDatePickerTextForegroundPressed",
+                ),
+                (
+                    TextBox::placeholder_foreground_property().property(),
+                    "CalendarDatePickerTextForegroundPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CalendarGlyph"),
+            &[(
+                Shape::fill_property().property(),
                 "CalendarDatePickerCalendarGlyphForegroundPressed",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.dynamic(Border::background_property(), "CalendarDatePickerBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "CalendarDatePickerBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<TextBox>().name("PART_TextBox"), |style| {
-            style.dynamic(
-                TemplatedControl::foreground_property(),
-                "CalendarDatePickerTextForegroundDisabled",
-            );
-            style.dynamic(
-                TextBox::placeholder_foreground_property(),
-                "CalendarDatePickerTextForegroundDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("CalendarGlyph"), |style| {
-            style.dynamic(
-                Shape::fill_property(),
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Background"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CalendarDatePickerBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CalendarDatePickerBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<TextBox>().name("PART_TextBox"),
+            &[
+                (
+                    TemplatedControl::foreground_property().property(),
+                    "CalendarDatePickerTextForegroundDisabled",
+                ),
+                (
+                    TextBox::placeholder_foreground_property().property(),
+                    "CalendarDatePickerTextForegroundDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CalendarGlyph"),
+            &[(
+                Shape::fill_property().property(),
                 "CalendarDatePickerCalendarGlyphForegroundDisabled",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // Not in WinUI: the :error of FerroUI's data validation (as the text box).
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":error").template().of::<Border>().name("Background"),
-        |style| {
-            style.dynamic(Border::border_brush_property(), "SystemFillColorCriticalBrush");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::border_brush_property().property(),
+            "SystemFillColorCriticalBrush",
+        )],
+    );
     Ok(())
 }
 

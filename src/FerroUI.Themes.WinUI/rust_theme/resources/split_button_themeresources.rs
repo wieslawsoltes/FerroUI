@@ -22,8 +22,10 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("SplitButtonPrimaryButtonSize", 35.0);
-    resources.add("SplitButtonSecondaryButtonSize", 35.0);
+    resources.doubles(&[
+        ("SplitButtonPrimaryButtonSize", 35.0),
+        ("SplitButtonSecondaryButtonSize", 35.0),
+    ]);
     resources.add("SplitButtonPadding", Thickness::new(11.0, 6.0, 11.0, 7.0));
     Ok(())
 }
@@ -39,55 +41,57 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("SplitButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("SplitButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("SplitButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("SplitButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("SplitButtonBackgroundChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "SplitButtonBackgroundCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias("SplitButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("SplitButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("SplitButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SplitButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("SplitButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("SplitButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SplitButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "SplitButtonForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "SplitButtonForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias("SplitButtonForegroundCheckedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SplitButtonForegroundSecondary", "TextFillColorSecondaryBrush");
-    resources.alias("SplitButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush");
-    resources.alias("SplitButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("SplitButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("SplitButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("SplitButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("SplitButtonBorderBrushDivider", "ControlStrokeColorDefaultBrush");
-    resources.alias("SplitButtonBorderBrushChecked", "AccentControlElevationBorderBrush");
-    resources.alias(
-        "SplitButtonBorderBrushCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedDivider",
-        "ControlStrokeColorOnAccentTertiaryBrush",
-    );
+    resources.aliases(&[
+        ("SplitButtonBackground", "ControlFillColorDefaultBrush"),
+        ("SplitButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("SplitButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("SplitButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("SplitButtonBackgroundChecked", "AccentFillColorDefaultBrush"),
+        (
+            "SplitButtonBackgroundCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        ("SplitButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush"),
+        ("SplitButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush"),
+        ("SplitButtonForeground", "TextFillColorPrimaryBrush"),
+        ("SplitButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("SplitButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("SplitButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SplitButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "SplitButtonForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "SplitButtonForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        ("SplitButtonForegroundCheckedDisabled", "TextFillColorDisabledBrush"),
+        ("SplitButtonForegroundSecondary", "TextFillColorSecondaryBrush"),
+        ("SplitButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush"),
+        ("SplitButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("SplitButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("SplitButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("SplitButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("SplitButtonBorderBrushDivider", "ControlStrokeColorDefaultBrush"),
+        ("SplitButtonBorderBrushChecked", "AccentControlElevationBorderBrush"),
+        (
+            "SplitButtonBorderBrushCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedDivider",
+            "ControlStrokeColorOnAccentTertiaryBrush",
+        ),
+    ]);
     resources.add("SplitButtonBorderThemeThickness", Thickness::uniform(1.0));
     resources.alias(
         "SplitButtonInAppBarUnfocusedPointerOver",
@@ -98,55 +102,57 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("SplitButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("SplitButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("SplitButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("SplitButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("SplitButtonBackgroundChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "SplitButtonBackgroundCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias("SplitButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("SplitButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("SplitButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SplitButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("SplitButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("SplitButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SplitButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "SplitButtonForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "SplitButtonForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias("SplitButtonForegroundCheckedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SplitButtonForegroundSecondary", "TextFillColorSecondaryBrush");
-    resources.alias("SplitButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush");
-    resources.alias("SplitButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("SplitButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("SplitButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("SplitButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("SplitButtonBorderBrushDivider", "ControlStrokeColorDefaultBrush");
-    resources.alias("SplitButtonBorderBrushChecked", "AccentControlElevationBorderBrush");
-    resources.alias(
-        "SplitButtonBorderBrushCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedDivider",
-        "ControlStrokeColorOnAccentTertiaryBrush",
-    );
+    resources.aliases(&[
+        ("SplitButtonBackground", "ControlFillColorDefaultBrush"),
+        ("SplitButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("SplitButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("SplitButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("SplitButtonBackgroundChecked", "AccentFillColorDefaultBrush"),
+        (
+            "SplitButtonBackgroundCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        ("SplitButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush"),
+        ("SplitButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush"),
+        ("SplitButtonForeground", "TextFillColorPrimaryBrush"),
+        ("SplitButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("SplitButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("SplitButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SplitButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "SplitButtonForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "SplitButtonForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        ("SplitButtonForegroundCheckedDisabled", "TextFillColorDisabledBrush"),
+        ("SplitButtonForegroundSecondary", "TextFillColorSecondaryBrush"),
+        ("SplitButtonForegroundSecondaryPressed", "TextFillColorTertiaryBrush"),
+        ("SplitButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("SplitButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("SplitButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("SplitButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("SplitButtonBorderBrushDivider", "ControlStrokeColorDefaultBrush"),
+        ("SplitButtonBorderBrushChecked", "AccentControlElevationBorderBrush"),
+        (
+            "SplitButtonBorderBrushCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedDivider",
+            "ControlStrokeColorOnAccentTertiaryBrush",
+        ),
+    ]);
     resources.add("SplitButtonBorderThemeThickness", Thickness::uniform(1.0));
     resources.alias(
         "SplitButtonInAppBarUnfocusedPointerOver",
@@ -157,58 +163,60 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("SplitButtonBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("SplitButtonBackgroundPointerOver", "SystemColorHighlightTextColorBrush");
-    resources.alias("SplitButtonBackgroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("SplitButtonBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("SplitButtonBackgroundChecked", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "SplitButtonBackgroundCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias("SplitButtonBackgroundCheckedPressed", "SystemColorButtonFaceColorBrush");
-    resources.alias("SplitButtonBackgroundCheckedDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("SplitButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("SplitButtonForegroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("SplitButtonForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("SplitButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("SplitButtonForegroundChecked", "SystemColorHighlightTextColorBrush");
-    resources.alias(
-        "SplitButtonForegroundCheckedPointerOver",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias("SplitButtonForegroundCheckedPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("SplitButtonForegroundCheckedDisabled", "SystemColorWindowColorBrush");
-    resources.alias("SplitButtonForegroundSecondary", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "SplitButtonForegroundSecondaryPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("SplitButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias("SplitButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("SplitButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias(
-        "SplitButtonBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushDivider",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("SplitButtonBorderBrushChecked", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "SplitButtonBorderBrushCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "SplitButtonBorderBrushCheckedPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias("SplitButtonBorderBrushCheckedDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias(
-        "SplitButtonBorderBrushCheckedDivider",
-        "SystemColorHighlightTextColorBrush",
-    );
+    resources.aliases(&[
+        ("SplitButtonBackground", "SystemColorButtonFaceColorBrush"),
+        ("SplitButtonBackgroundPointerOver", "SystemColorHighlightTextColorBrush"),
+        ("SplitButtonBackgroundPressed", "SystemColorHighlightTextColorBrush"),
+        ("SplitButtonBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("SplitButtonBackgroundChecked", "SystemColorHighlightColorBrush"),
+        (
+            "SplitButtonBackgroundCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        ("SplitButtonBackgroundCheckedPressed", "SystemColorButtonFaceColorBrush"),
+        ("SplitButtonBackgroundCheckedDisabled", "SystemColorGrayTextColorBrush"),
+        ("SplitButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("SplitButtonForegroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("SplitButtonForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("SplitButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("SplitButtonForegroundChecked", "SystemColorHighlightTextColorBrush"),
+        (
+            "SplitButtonForegroundCheckedPointerOver",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        ("SplitButtonForegroundCheckedPressed", "SystemColorButtonTextColorBrush"),
+        ("SplitButtonForegroundCheckedDisabled", "SystemColorWindowColorBrush"),
+        ("SplitButtonForegroundSecondary", "SystemColorButtonTextColorBrush"),
+        (
+            "SplitButtonForegroundSecondaryPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("SplitButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        ("SplitButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush"),
+        ("SplitButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush"),
+        (
+            "SplitButtonBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "SplitButtonBorderBrushDivider",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("SplitButtonBorderBrushChecked", "SystemColorButtonTextColorBrush"),
+        (
+            "SplitButtonBorderBrushCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "SplitButtonBorderBrushCheckedPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        ("SplitButtonBorderBrushCheckedDisabled", "SystemColorGrayTextColorBrush"),
+        (
+            "SplitButtonBorderBrushCheckedDivider",
+            "SystemColorHighlightTextColorBrush",
+        ),
+    ]);
     resources.add("SplitButtonBorderThemeThickness", Thickness::uniform(1.0));
     resources.alias(
         "SplitButtonInAppBarUnfocusedPointerOver",

@@ -129,8 +129,8 @@ fn tree_view_item_expand_collapse_chevron_template(t: &Template<ToggleButton>) -
                 // E70D at GlyphSize 8.
                 .children([
                     t.make(Path::new())
-                        .name("CollapsedGlyph")?
-                        .static_resource(Path::data_property(), "GlyphGeometryE76C")?
+                        .name("CollapsedGlyph")
+                        .static_resource(Path::data_property(), "GlyphGeometryE76C")
                         .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                         .set(Shape::stretch_property(), Stretch::Uniform)
                         .set(Layoutable::width_property(), 4.3)
@@ -138,8 +138,8 @@ fn tree_view_item_expand_collapse_chevron_template(t: &Template<ToggleButton>) -
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                         .control(),
                     t.make(Path::new())
-                        .name("ExpandedGlyph")?
-                        .static_resource(Path::data_property(), "GlyphGeometryE70D")?
+                        .name("ExpandedGlyph")
+                        .static_resource(Path::data_property(), "GlyphGeometryE70D")
                         .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                         .set(Shape::stretch_property(), Stretch::Uniform)
                         .set(Layoutable::width_property(), 7.9)
@@ -165,17 +165,15 @@ fn tree_view_item_expand_collapse_chevron(theme: &StyleBuilder) -> Result {
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
     theme.template(tree_view_item_expand_collapse_chevron_template);
     // ExpandedGlyphVisibility, CollapsedGlyphVisibility
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(nesting().template().of::<Path>().name("CollapsedGlyph"), |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("ExpandedGlyph"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style
+            .nested(nesting().template().of::<Path>().name("CollapsedGlyph"))
+            .set(Visual::is_visible_property(), false);
+        style
+            .nested(nesting().template().of::<Path>().name("ExpandedGlyph"))
+            .set(Visual::is_visible_property(), true);
+    }
     Ok(())
 }
 
@@ -202,7 +200,7 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
         // ContentPresenterGrid
         .children([
             t.make(Border::new())
-                .name("PART_Header")?
+                .name("PART_Header")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -225,7 +223,7 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
                     Decorator::child_property(),
                     t.make(Panel::new()).children([
                         t.make(Border::new())
-                            .name("SelectionIndicator")?
+                            .name("SelectionIndicator")
                             .set(Layoutable::width_property(), 3.0)
                             .set(Layoutable::height_property(), 16.0)
                             .dynamic(
@@ -238,7 +236,7 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
                             .set(Border::corner_radius_property(), CornerRadius::uniform(2.0))
                             .control(),
                         t.make(Border::new())
-                            .name("MultiSelectGrid")?
+                            .name("MultiSelectGrid")
                             .dynamic(
                                 Layoutable::margin_property(),
                                 "TreeViewItemMultiSelectSelectedItemBorderMargin",
@@ -265,12 +263,12 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
                                     })?
                                     .children([
                                         t.make(ToggleButton::new())
-                                            .name("ExpandCollapseChevron")?
+                                            .name("ExpandCollapseChevron")
                                             .set(Grid::column_property(), 0)
                                             .static_resource(
                                                 StyledElement::theme_property(),
                                                 "TreeViewItemExpandCollapseChevron",
-                                            )?
+                                            )
                                             .template_bind_with(
                                                 ToggleButton::is_checked_property(),
                                                 Some(TreeViewItem::is_expanded_property().property()),
@@ -280,7 +278,7 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
                                             )
                                             .control(),
                                         t.make(ContentPresenter::new())
-                                            .name("PART_HeaderPresenter")?
+                                            .name("PART_HeaderPresenter")
                                             .set(Grid::column_property(), 1)
                                             .template_bind(
                                                 ContentPresenter::content_property(),
@@ -313,7 +311,7 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
                 )
                 .control(),
             t.make(ItemsPresenter::new())
-                .name("PART_ItemsPresenter")?
+                .name("PART_ItemsPresenter")
                 .template_bind(Visual::is_visible_property(), TreeViewItem::is_expanded_property())
                 .template_bind(
                     ItemsPresenter::items_panel_property(),
@@ -328,12 +326,20 @@ fn mux_tree_view_item_style_template(t: &Template<TreeViewItem>) -> Result<Ref<C
 fn mux_tree_view_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<TreeViewItem>();
     // The setters of DefaultListViewItemStyle.
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::foreground_property(), "ListViewItemForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "ListViewItemForeground",
+        ),
+    ]);
     theme.set(
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Local,
@@ -341,391 +347,374 @@ fn mux_tree_view_item_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(Layoutable::min_width_property(), "ListViewItemMinWidth");
     // The setters of MUX_TreeViewItemStyle.
     theme.set(TemplatedControl::padding_property(), Thickness::uniform(0.0));
-    theme.dynamic(TemplatedControl::background_property(), "TreeViewItemBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TreeViewItemBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TreeViewItemBorderThemeThickness",
-    );
-    theme.dynamic(Layoutable::min_height_property(), "TreeViewItemMinHeight");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "TreeViewItemBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TreeViewItemBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TreeViewItemBorderThemeThickness",
+        ),
+        (Layoutable::min_height_property().property(), "TreeViewItemMinHeight"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), mux_tree_view_item_style_focus_adorner)),
     );
     theme.template(mux_tree_view_item_style_template);
     // PointerOver
-    theme.style(
-        nesting()
-            .template()
-            .of::<Border>()
-            .name("PART_Header")
-            .class(":pointerover"),
-        |style| {
-            style.dynamic(Border::background_property(), "TreeViewItemBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "TreeViewItemBorderBrushPointerOver");
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "TreeViewItemForegroundPointerOver",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForegroundPointerOver",
-                    );
-                    style.set(Visual::opacity_property(), 0.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "TreeViewItemForegroundPointerOver",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
-    // Pressed
-    theme.style(
-        nesting()
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("PART_Header")
-            .class(":pointerover"),
-        |style| {
-            style.dynamic(Border::background_property(), "TreeViewItemBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "TreeViewItemBorderBrushPressed");
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(ContentPresenter::foreground_property(), "TreeViewItemForegroundPressed");
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForegroundPressed",
-                    );
-                    style.set(Visual::opacity_property(), 0.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(TemplatedControl::foreground_property(), "TreeViewItemForegroundPressed");
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
-    // Selected
-    theme.style(
-        nesting()
-            .class(":selected")
-            .template()
-            .of::<Border>()
-            .name("PART_Header"),
-        |style| {
-            style.dynamic(Border::background_property(), "TreeViewItemBackgroundSelected");
-            style.dynamic(Border::border_brush_property(), "TreeViewItemBorderBrushSelected");
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "TreeViewItemForegroundSelected",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForeground",
-                    );
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "TreeViewItemForegroundSelected",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
-    // Disabled
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("PART_Header"),
-        |style| {
-            style.dynamic(Border::background_property(), "TreeViewItemBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "TreeViewItemBorderBrushDisabled");
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "TreeViewItemForegroundDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForegroundDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "TreeViewItemForegroundDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
-    // PointerOverSelected
-    theme.style(
-        nesting()
-            .class(":selected")
-            .template()
-            .of::<Border>()
-            .name("PART_Header")
-            .class(":pointerover"),
-        |style| {
-            style.dynamic(
+    {
+        let style = theme.nested(
+            nesting()
+                .template()
+                .of::<Border>()
+                .name("PART_Header")
+                .class(":pointerover"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
+                "TreeViewItemBackgroundPointerOver",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "TreeViewItemBorderBrushPointerOver",
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundPointerOver",
+            )],
+        );
+        style
+            .nested(nesting().descendant().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
                 Border::background_property(),
+                "TreeViewItemSelectionIndicatorForegroundPointerOver",
+            )
+            .set(Visual::opacity_property(), 0.0);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundPointerOver",
+            )],
+        );
+    }
+    // Pressed
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("PART_Header")
+                .class(":pointerover"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
+                "TreeViewItemBackgroundPressed",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "TreeViewItemBorderBrushPressed",
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundPressed",
+            )],
+        );
+        style
+            .nested(nesting().descendant().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
+                Border::background_property(),
+                "TreeViewItemSelectionIndicatorForegroundPressed",
+            )
+            .set(Visual::opacity_property(), 0.0);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundPressed",
+            )],
+        );
+    }
+    // Selected
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":selected")
+                .template()
+                .of::<Border>()
+                .name("PART_Header"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
+                "TreeViewItemBackgroundSelected",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "TreeViewItemBorderBrushSelected",
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundSelected",
+            )],
+        );
+        style
+            .nested(nesting().descendant().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
+                Border::background_property(),
+                "TreeViewItemSelectionIndicatorForeground",
+            )
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundSelected",
+            )],
+        );
+    }
+    // Disabled
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("PART_Header"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
+                "TreeViewItemBackgroundDisabled",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "TreeViewItemBorderBrushDisabled",
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().descendant().of::<Border>().name("SelectionIndicator"),
+            &[(
+                Border::background_property().property(),
+                "TreeViewItemSelectionIndicatorForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundDisabled",
+            )],
+        );
+    }
+    // PointerOverSelected
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":selected")
+                .template()
+                .of::<Border>()
+                .name("PART_Header")
+                .class(":pointerover"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
                 "TreeViewItemBackgroundSelectedPointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
+            ),
+            (
+                Border::border_brush_property().property(),
                 "TreeViewItemBorderBrushSelectedPointerOver",
-            );
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "TreeViewItemForegroundSelectedPointerOver",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForegroundPointerOver",
-                    );
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "TreeViewItemForegroundSelectedPointerOver",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundSelectedPointerOver",
+            )],
+        );
+        style
+            .nested(nesting().descendant().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
+                Border::background_property(),
+                "TreeViewItemSelectionIndicatorForegroundPointerOver",
+            )
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundSelectedPointerOver",
+            )],
+        );
+    }
     // PressedSelected
-    theme.style(
-        nesting()
-            .class(":selected")
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("PART_Header")
-            .class(":pointerover"),
-        |style| {
-            style.dynamic(Border::background_property(), "TreeViewItemBackgroundSelectedPressed");
-            style.dynamic(
-                Border::border_brush_property(),
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":selected")
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("PART_Header")
+                .class(":pointerover"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
+                "TreeViewItemBackgroundSelectedPressed",
+            ),
+            (
+                Border::border_brush_property().property(),
                 "TreeViewItemBorderBrushSelectedPressed",
-            );
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "TreeViewItemForegroundSelectedPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForegroundPressed",
-                    );
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "TreeViewItemForegroundSelectedPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundSelectedPressed",
+            )],
+        );
+        style
+            .nested(nesting().descendant().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
+                Border::background_property(),
+                "TreeViewItemSelectionIndicatorForegroundPressed",
+            )
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundSelectedPressed",
+            )],
+        );
+    }
     // SelectedDisabled
-    theme.style(
-        nesting()
-            .class(":selected")
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("PART_Header"),
-        |style| {
-            style.dynamic(Border::background_property(), "TreeViewItemBackgroundSelectedDisabled");
-            style.dynamic(
-                Border::border_brush_property(),
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":selected")
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("PART_Header"),
+        );
+        style.dynamics(&[
+            (
+                Border::background_property().property(),
+                "TreeViewItemBackgroundSelectedDisabled",
+            ),
+            (
+                Border::border_brush_property().property(),
                 "TreeViewItemBorderBrushSelectedDisabled",
-            );
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "TreeViewItemForegroundSelectedDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<Border>().name("SelectionIndicator"),
-                |style| {
-                    style.dynamic(
-                        Border::background_property(),
-                        "TreeViewItemSelectionIndicatorForegroundDisabled",
-                    );
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ToggleButton>()
-                    .name("ExpandCollapseChevron"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "TreeViewItemForegroundSelectedDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+            ),
+        ]);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TreeViewItemForegroundSelectedDisabled",
+            )],
+        );
+        style
+            .nested(nesting().descendant().of::<Border>().name("SelectionIndicator"))
+            .dynamic(
+                Border::background_property(),
+                "TreeViewItemSelectionIndicatorForegroundDisabled",
+            )
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TreeViewItemForegroundSelectedDisabled",
+            )],
+        );
+    }
     // GlyphOpacity: 0 for an item without children.
-    theme.style(
-        nesting()
-            .class(":empty")
-            .template()
-            .of::<ToggleButton>()
-            .name("ExpandCollapseChevron"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":empty")
+                .template()
+                .of::<ToggleButton>()
+                .name("ExpandCollapseChevron"),
+        )
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 

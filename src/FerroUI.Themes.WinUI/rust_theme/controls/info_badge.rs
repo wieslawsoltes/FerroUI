@@ -82,7 +82,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `InfoBadge` of `default_info_badge_style`.
 fn default_info_badge_style_template(t: &Template<InfoBadge>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .bind(
             Border::corner_radius_property(),
@@ -97,7 +97,7 @@ fn default_info_badge_style_template(t: &Template<InfoBadge>) -> Result<Ref<Cont
             Decorator::child_property(),
             t.make(Grid::new()).children([
                 t.make(TextBlock::new())
-                    .name("ValueTextBlock")?
+                    .name("ValueTextBlock")
                     .bind(
                         TextBlock::text_property(),
                         path().templated_parent().prop(InfoBadge::value_property()).binding(),
@@ -108,7 +108,7 @@ fn default_info_badge_style_template(t: &Template<InfoBadge>) -> Result<Ref<Cont
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                     .control(),
                 t.make(Viewbox::new())
-                    .name("IconPresenter")?
+                    .name("IconPresenter")
                     .set(Visual::is_visible_property(), false)
                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
@@ -132,53 +132,55 @@ fn default_info_badge_style_template(t: &Template<InfoBadge>) -> Result<Ref<Cont
 /// `DefaultInfoBadgeStyle`: a control theme of `InfoBadge`.
 fn default_info_badge_style(theme: &StyleBuilder) -> Result {
     theme.target::<InfoBadge>();
-    theme.dynamic(Layoutable::min_height_property(), "InfoBadgeMinHeight");
-    theme.dynamic(Layoutable::min_width_property(), "InfoBadgeMinWidth");
-    theme.dynamic(Layoutable::max_height_property(), "InfoBadgeMaxHeight");
-    theme.dynamic(TemplatedControl::background_property(), "InfoBadgeBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "InfoBadgeForeground");
-    theme.dynamic(TemplatedControl::padding_property(), "InfoBadgePadding");
+    theme.dynamics(&[
+        (Layoutable::min_height_property().property(), "InfoBadgeMinHeight"),
+        (Layoutable::min_width_property().property(), "InfoBadgeMinWidth"),
+        (Layoutable::max_height_property().property(), "InfoBadgeMaxHeight"),
+        (
+            TemplatedControl::background_property().property(),
+            "InfoBadgeBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "InfoBadgeForeground",
+        ),
+        (TemplatedControl::padding_property().property(), "InfoBadgePadding"),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.template(default_info_badge_style_template);
     // DisplayKindStates: Icon
-    theme.style(
-        nesting()
-            .class(":icon")
-            .template()
-            .of::<Viewbox>()
-            .name("IconPresenter"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            style.dynamic(Layoutable::margin_property(), "IconInfoBadgeIconMargin");
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":icon")
+                .template()
+                .of::<Viewbox>()
+                .name("IconPresenter"),
+        )
+        .set(Visual::is_visible_property(), true)
+        .dynamic(Layoutable::margin_property(), "IconInfoBadgeIconMargin");
     // DisplayKindStates: FontIcon
-    theme.style(
-        nesting()
-            .class(":font-icon")
-            .template()
-            .of::<Viewbox>()
-            .name("IconPresenter"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            style.dynamic(Layoutable::margin_property(), "IconInfoBadgeFontIconMargin");
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":font-icon")
+                .template()
+                .of::<Viewbox>()
+                .name("IconPresenter"),
+        )
+        .set(Visual::is_visible_property(), true)
+        .dynamic(Layoutable::margin_property(), "IconInfoBadgeFontIconMargin");
     // DisplayKindStates: Value
-    theme.style(
-        nesting()
-            .class(":value")
-            .template()
-            .of::<TextBlock>()
-            .name("ValueTextBlock"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            style.dynamic(Layoutable::margin_property(), "ValueInfoBadgeTextMargin");
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":value")
+                .template()
+                .of::<TextBlock>()
+                .name("ValueTextBlock"),
+        )
+        .set(Visual::is_visible_property(), true)
+        .dynamic(Layoutable::margin_property(), "ValueInfoBadgeTextMargin");
     Ok(())
 }
 

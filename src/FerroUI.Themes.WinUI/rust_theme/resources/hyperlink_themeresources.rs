@@ -36,24 +36,30 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("HyperlinkForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias("HyperlinkForegroundPointerOver", "AccentTextFillColorSecondaryBrush");
-    resources.alias("HyperlinkForegroundPressed", "AccentTextFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("HyperlinkForeground", "AccentTextFillColorPrimaryBrush"),
+        ("HyperlinkForegroundPointerOver", "AccentTextFillColorSecondaryBrush"),
+        ("HyperlinkForegroundPressed", "AccentTextFillColorTertiaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("HyperlinkForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias("HyperlinkForegroundPointerOver", "AccentTextFillColorSecondaryBrush");
-    resources.alias("HyperlinkForegroundPressed", "AccentTextFillColorTertiaryBrush");
+    resources.aliases(&[
+        ("HyperlinkForeground", "AccentTextFillColorPrimaryBrush"),
+        ("HyperlinkForegroundPointerOver", "AccentTextFillColorSecondaryBrush"),
+        ("HyperlinkForegroundPressed", "AccentTextFillColorTertiaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("HyperlinkForeground", "SystemControlHyperlinkTextBrush");
-    resources.alias("HyperlinkForegroundPointerOver", "SystemControlPageTextBaseMediumBrush");
-    resources.alias("HyperlinkForegroundPressed", "SystemControlHighlightBaseMediumLowBrush");
+    resources.aliases(&[
+        ("HyperlinkForeground", "SystemControlHyperlinkTextBrush"),
+        ("HyperlinkForegroundPointerOver", "SystemControlPageTextBaseMediumBrush"),
+        ("HyperlinkForegroundPressed", "SystemControlHighlightBaseMediumLowBrush"),
+    ]);
     Ok(())
 }

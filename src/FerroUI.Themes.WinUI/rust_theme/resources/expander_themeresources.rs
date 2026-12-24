@@ -27,15 +27,17 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.add("ExpanderMinHeight", 48.0);
     resources.add("ExpanderHeaderHorizontalContentAlignment", HorizontalAlignment::Stretch);
     resources.add("ExpanderHeaderVerticalContentAlignment", VerticalAlignment::Center);
-    resources.add("ExpanderHeaderPadding", Thickness::new(16.0, 0.0, 0.0, 0.0));
-    resources.add("ExpanderChevronMargin", Thickness::new(20.0, 0.0, 8.0, 0.0));
-    resources.text("ExpanderChevronUpGlyph", "");
-    resources.text("ExpanderChevronDownGlyph", "");
-    resources.add("ExpanderChevronButtonSize", 32.0);
-    resources.add("ExpanderChevronGlyphSize", 12.0);
-    resources.add("ExpanderContentPadding", Thickness::uniform(16.0));
-    resources.add("ExpanderContentDownBorderThickness", Thickness::new(1.0, 0.0, 1.0, 1.0));
-    resources.add("ExpanderContentUpBorderThickness", Thickness::new(1.0, 1.0, 1.0, 0.0));
+    resources.thicknesses(&[
+        ("ExpanderHeaderPadding", Thickness::new(16.0, 0.0, 0.0, 0.0)),
+        ("ExpanderChevronMargin", Thickness::new(20.0, 0.0, 8.0, 0.0)),
+    ]);
+    resources.texts(&[("ExpanderChevronUpGlyph", ""), ("ExpanderChevronDownGlyph", "")]);
+    resources.doubles(&[("ExpanderChevronButtonSize", 32.0), ("ExpanderChevronGlyphSize", 12.0)]);
+    resources.thicknesses(&[
+        ("ExpanderContentPadding", Thickness::uniform(16.0)),
+        ("ExpanderContentDownBorderThickness", Thickness::new(1.0, 0.0, 1.0, 1.0)),
+        ("ExpanderContentUpBorderThickness", Thickness::new(1.0, 1.0, 1.0, 0.0)),
+    ]);
     Ok(())
 }
 
@@ -50,90 +52,108 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("ExpanderHeaderBackground", "CardBackgroundFillColorDefaultBrush");
-    resources.alias("ExpanderHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderHeaderForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderHeaderForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderHeaderBorderBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderHeaderBorderPointerOverBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderHeaderBorderPressedBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderHeaderDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("ExpanderHeaderDisabledBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("ExpanderHeaderBackground", "CardBackgroundFillColorDefaultBrush"),
+        ("ExpanderHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderHeaderForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ExpanderHeaderForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("ExpanderHeaderBorderBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderHeaderBorderPointerOverBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderHeaderBorderPressedBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderHeaderDisabledForeground", "TextFillColorDisabledBrush"),
+        ("ExpanderHeaderDisabledBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     resources.add("ExpanderHeaderBorderThickness", Thickness::uniform(1.0));
-    resources.alias("ExpanderChevronBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ExpanderChevronPointerOverBackground", "SubtleFillColorSecondaryBrush");
-    resources.alias("ExpanderChevronPressedBackground", "SubtleFillColorTertiaryBrush");
-    resources.alias("ExpanderChevronForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderChevronPointerOverForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderChevronPressedForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderChevronBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "ExpanderChevronBorderPointerOverBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("ExpanderChevronBorderPressedBrush", "SubtleFillColorTransparentBrush");
+    resources.aliases(&[
+        ("ExpanderChevronBackground", "SubtleFillColorTransparentBrush"),
+        ("ExpanderChevronPointerOverBackground", "SubtleFillColorSecondaryBrush"),
+        ("ExpanderChevronPressedBackground", "SubtleFillColorTertiaryBrush"),
+        ("ExpanderChevronForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderChevronPointerOverForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderChevronPressedForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderChevronBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "ExpanderChevronBorderPointerOverBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("ExpanderChevronBorderPressedBrush", "SubtleFillColorTransparentBrush"),
+    ]);
     resources.add("ExpanderChevronBorderThickness", Thickness::uniform(0.0));
-    resources.alias("ExpanderContentBackground", "CardBackgroundFillColorSecondaryBrush");
-    resources.alias("ExpanderContentBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("ExpanderContentBackground", "CardBackgroundFillColorSecondaryBrush"),
+        ("ExpanderContentBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("ExpanderHeaderBackground", "CardBackgroundFillColorDefaultBrush");
-    resources.alias("ExpanderHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderHeaderForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderHeaderForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderHeaderBorderBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderHeaderBorderPointerOverBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderHeaderBorderPressedBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("ExpanderHeaderDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("ExpanderHeaderDisabledBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("ExpanderHeaderBackground", "CardBackgroundFillColorDefaultBrush"),
+        ("ExpanderHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderHeaderForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ExpanderHeaderForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("ExpanderHeaderBorderBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderHeaderBorderPointerOverBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderHeaderBorderPressedBrush", "CardStrokeColorDefaultBrush"),
+        ("ExpanderHeaderDisabledForeground", "TextFillColorDisabledBrush"),
+        ("ExpanderHeaderDisabledBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     resources.add("ExpanderHeaderBorderThickness", Thickness::uniform(1.0));
-    resources.alias("ExpanderChevronBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ExpanderChevronPointerOverBackground", "SubtleFillColorSecondaryBrush");
-    resources.alias("ExpanderChevronPressedBackground", "SubtleFillColorTertiaryBrush");
-    resources.alias("ExpanderChevronForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderChevronPointerOverForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderChevronPressedForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ExpanderChevronBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "ExpanderChevronBorderPointerOverBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("ExpanderChevronBorderPressedBrush", "SubtleFillColorTransparentBrush");
+    resources.aliases(&[
+        ("ExpanderChevronBackground", "SubtleFillColorTransparentBrush"),
+        ("ExpanderChevronPointerOverBackground", "SubtleFillColorSecondaryBrush"),
+        ("ExpanderChevronPressedBackground", "SubtleFillColorTertiaryBrush"),
+        ("ExpanderChevronForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderChevronPointerOverForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderChevronPressedForeground", "TextFillColorPrimaryBrush"),
+        ("ExpanderChevronBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "ExpanderChevronBorderPointerOverBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("ExpanderChevronBorderPressedBrush", "SubtleFillColorTransparentBrush"),
+    ]);
     resources.add("ExpanderChevronBorderThickness", Thickness::uniform(0.0));
-    resources.alias("ExpanderContentBackground", "CardBackgroundFillColorSecondaryBrush");
-    resources.alias("ExpanderContentBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("ExpanderContentBackground", "CardBackgroundFillColorSecondaryBrush"),
+        ("ExpanderContentBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("ExpanderHeaderBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("ExpanderHeaderForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("ExpanderHeaderForegroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderHeaderForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderHeaderBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias("ExpanderHeaderBorderPointerOverBrush", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderHeaderBorderPressedBrush", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderHeaderDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("ExpanderHeaderDisabledBorderBrush", "TextFillColorDisabledBrush");
+    resources.aliases(&[
+        ("ExpanderHeaderBackground", "SystemColorButtonFaceColorBrush"),
+        ("ExpanderHeaderForeground", "SystemColorButtonTextColorBrush"),
+        ("ExpanderHeaderForegroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("ExpanderHeaderForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("ExpanderHeaderBorderBrush", "SystemColorButtonTextColorBrush"),
+        ("ExpanderHeaderBorderPointerOverBrush", "SystemColorHighlightColorBrush"),
+        ("ExpanderHeaderBorderPressedBrush", "SystemColorHighlightColorBrush"),
+        ("ExpanderHeaderDisabledForeground", "TextFillColorDisabledBrush"),
+        ("ExpanderHeaderDisabledBorderBrush", "TextFillColorDisabledBrush"),
+    ]);
     resources.add("ExpanderHeaderBorderThickness", Thickness::uniform(2.0));
-    resources.alias("ExpanderChevronBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("ExpanderChevronPointerOverBackground", "SystemControlTransparentBrush");
-    resources.alias("ExpanderChevronPressedBackground", "SystemControlTransparentBrush");
-    resources.alias("ExpanderChevronForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("ExpanderChevronPointerOverForeground", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderChevronPressedForeground", "SystemColorHighlightColorBrush");
-    resources.alias("ExpanderChevronBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "ExpanderChevronBorderPointerOverBrush",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("ExpanderChevronBorderPressedBrush", "SystemColorHighlightColorBrush");
+    resources.aliases(&[
+        ("ExpanderChevronBackground", "SystemColorButtonFaceColorBrush"),
+        ("ExpanderChevronPointerOverBackground", "SystemControlTransparentBrush"),
+        ("ExpanderChevronPressedBackground", "SystemControlTransparentBrush"),
+        ("ExpanderChevronForeground", "SystemColorButtonTextColorBrush"),
+        ("ExpanderChevronPointerOverForeground", "SystemColorHighlightColorBrush"),
+        ("ExpanderChevronPressedForeground", "SystemColorHighlightColorBrush"),
+        ("ExpanderChevronBorderBrush", "SystemColorButtonTextColorBrush"),
+        (
+            "ExpanderChevronBorderPointerOverBrush",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("ExpanderChevronBorderPressedBrush", "SystemColorHighlightColorBrush"),
+    ]);
     resources.add("ExpanderChevronBorderThickness", Thickness::uniform(2.0));
-    resources.alias("ExpanderContentBackground", "SystemColorWindowColorBrush");
-    resources.alias("ExpanderContentBorderBrush", "SystemColorWindowTextColorBrush");
+    resources.aliases(&[
+        ("ExpanderContentBackground", "SystemColorWindowColorBrush"),
+        ("ExpanderContentBorderBrush", "SystemColorWindowTextColorBrush"),
+    ]);
     Ok(())
 }

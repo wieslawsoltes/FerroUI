@@ -65,7 +65,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `HeaderedContentControl` of `headered_content_control_theme`.
 fn headered_content_control_theme_template(t: &Template<HeaderedContentControl>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::background_sizing_property(),
@@ -93,7 +93,7 @@ fn headered_content_control_theme_template(t: &Template<HeaderedContentControl>)
                 })?
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_HeaderPresenter")?
+                        .name("PART_HeaderPresenter")
                         .set(Grid::row_property(), 0)
                         .template_bind(
                             ContentPresenter::content_property(),
@@ -126,7 +126,7 @@ fn headered_content_control_theme_template(t: &Template<HeaderedContentControl>)
                         .set(ContentPresenter::recognizes_access_key_property(), true)
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::row_property(), 1)
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
@@ -153,19 +153,16 @@ fn headered_content_control_theme(theme: &StyleBuilder) -> Result {
     theme.target::<HeaderedContentControl>();
     theme.template(headered_content_control_theme_template);
     // Disabled (the header of DefaultTextBoxStyle)
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_HeaderPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "TextControlHeaderForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "TextControlHeaderForegroundDisabled",
+        )],
+    );
     Ok(())
 }

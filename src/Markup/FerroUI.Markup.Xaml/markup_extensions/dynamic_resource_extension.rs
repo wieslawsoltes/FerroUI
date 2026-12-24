@@ -92,6 +92,7 @@ impl DynamicResourceExtension {
     /// The extension with the key `key` as `provide_value` leaves it at a place with the anchor
     /// `anchor`, the theme variant `theme_variant` and the priority `priority`: what a theme in
     /// Rust gives a setter (`crate::rust_theme`, #988).
+    #[cfg(feature = "rust-theme")]
     pub(crate) fn at_place(
         key: &str,
         anchor: Option<HeldAnchor>,

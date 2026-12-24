@@ -35,69 +35,75 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("SwipeItemBackground", "ControlFillColorTertiaryBrush");
-    resources.alias("SwipeItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SwipeItemBackgroundPressed", "ControlAltFillColorQuarternaryBrush");
-    resources.alias(
-        "SwipeItemPreThresholdExecuteForeground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "SwipeItemPreThresholdExecuteBackground",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "SwipeItemPostThresholdExecuteForeground",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("SwipeItemPostThresholdExecuteBackground", "AccentFillColorDefaultBrush");
+    resources.aliases(&[
+        ("SwipeItemBackground", "ControlFillColorTertiaryBrush"),
+        ("SwipeItemForeground", "TextFillColorPrimaryBrush"),
+        ("SwipeItemBackgroundPressed", "ControlAltFillColorQuarternaryBrush"),
+        (
+            "SwipeItemPreThresholdExecuteForeground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "SwipeItemPreThresholdExecuteBackground",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "SwipeItemPostThresholdExecuteForeground",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("SwipeItemPostThresholdExecuteBackground", "AccentFillColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("SwipeItemBackground", "ControlFillColorTertiaryBrush");
-    resources.alias("SwipeItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SwipeItemBackgroundPressed", "ControlAltFillColorQuarternaryBrush");
-    resources.alias(
-        "SwipeItemPreThresholdExecuteForeground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "SwipeItemPreThresholdExecuteBackground",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "SwipeItemPostThresholdExecuteForeground",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("SwipeItemPostThresholdExecuteBackground", "AccentFillColorDefaultBrush");
+    resources.aliases(&[
+        ("SwipeItemBackground", "ControlFillColorTertiaryBrush"),
+        ("SwipeItemForeground", "TextFillColorPrimaryBrush"),
+        ("SwipeItemBackgroundPressed", "ControlAltFillColorQuarternaryBrush"),
+        (
+            "SwipeItemPreThresholdExecuteForeground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "SwipeItemPreThresholdExecuteBackground",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "SwipeItemPostThresholdExecuteForeground",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("SwipeItemPostThresholdExecuteBackground", "AccentFillColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("SwipeItemBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("SwipeItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "SwipeItemBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias(
-        "SwipeItemPreThresholdExecuteForeground",
-        "SystemControlBackgroundBaseMediumBrush",
-    );
-    resources.alias(
-        "SwipeItemPreThresholdExecuteBackground",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "SwipeItemPostThresholdExecuteForeground",
-        "SystemControlForegroundChromeWhiteBrush",
-    );
-    resources.alias(
-        "SwipeItemPostThresholdExecuteBackground",
-        "SystemControlBackgroundAccentBrush",
-    );
+    resources.aliases(&[
+        ("SwipeItemBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("SwipeItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "SwipeItemBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        (
+            "SwipeItemPreThresholdExecuteForeground",
+            "SystemControlBackgroundBaseMediumBrush",
+        ),
+        (
+            "SwipeItemPreThresholdExecuteBackground",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "SwipeItemPostThresholdExecuteForeground",
+            "SystemControlForegroundChromeWhiteBrush",
+        ),
+        (
+            "SwipeItemPostThresholdExecuteBackground",
+            "SystemControlBackgroundAccentBrush",
+        ),
+    ]);
     Ok(())
 }

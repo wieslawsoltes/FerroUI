@@ -23,12 +23,14 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("ScrollViewerScrollBarMargin", Thickness::uniform(1.0));
-    resources.text("ScrollViewerSeparatorExpandBeginTime", "00:00:00.40");
-    resources.text("ScrollViewerSeparatorExpandDuration", "00:00:00.1");
-    resources.text("ScrollViewerSeparatorContractBeginTime", "00:00:02.00");
-    resources.text("ScrollViewerSeparatorContractDelay", "00:00:02");
-    resources.text("ScrollViewerSeparatorContractDuration", "00:00:00.1");
-    resources.text("ScrollViewerSeparatorContractFinalKeyframe", "00:00:02.1");
+    resources.texts(&[
+        ("ScrollViewerSeparatorExpandBeginTime", "00:00:00.40"),
+        ("ScrollViewerSeparatorExpandDuration", "00:00:00.1"),
+        ("ScrollViewerSeparatorContractBeginTime", "00:00:02.00"),
+        ("ScrollViewerSeparatorContractDelay", "00:00:02"),
+        ("ScrollViewerSeparatorContractDuration", "00:00:00.1"),
+        ("ScrollViewerSeparatorContractFinalKeyframe", "00:00:02.1"),
+    ]);
     Ok(())
 }
 

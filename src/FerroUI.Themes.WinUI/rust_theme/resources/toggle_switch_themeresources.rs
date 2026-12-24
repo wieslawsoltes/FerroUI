@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -26,9 +23,11 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("ToggleSwitchTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("ToggleSwitchPreContentMargin", 10.0);
-    resources.add("ToggleSwitchPostContentMargin", 10.0);
-    resources.add("ToggleSwitchThemeMinWidth", 154.0);
+    resources.doubles(&[
+        ("ToggleSwitchPreContentMargin", 10.0),
+        ("ToggleSwitchPostContentMargin", 10.0),
+        ("ToggleSwitchThemeMinWidth", 154.0),
+    ]);
     Ok(())
 }
 
@@ -43,253 +42,263 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("ToggleSwitchOnStrokeThickness", 0.0);
-    resources.add("ToggleSwitchOuterBorderStrokeThickness", 1.0);
-    resources.alias("ToggleSwitchContentForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchContentForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleSwitchHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleSwitchContainerBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "ToggleSwitchContainerBackgroundPointerOver",
-        "SubtleFillColorTransparent",
-    );
-    resources.alias("ToggleSwitchContainerBackgroundPressed", "SubtleFillColorTransparent");
-    resources.alias("ToggleSwitchContainerBackgroundDisabled", "SubtleFillColorTransparent");
-    resources.alias("ToggleSwitchFillOff", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchFillOffPointerOver", "ControlAltFillColorTertiary");
-    resources.alias("ToggleSwitchFillOffPressed", "ControlAltFillColorQuarternary");
-    resources.alias("ToggleSwitchFillOffDisabled", "ControlAltFillColorDisabled");
-    resources.alias("ToggleSwitchStrokeOff", "ControlStrongStrokeColorDefaultBrush");
-    resources.alias("ToggleSwitchStrokeOffPointerOver", "ControlStrongStrokeColorDefault");
-    resources.alias("ToggleSwitchStrokeOffPressed", "ControlStrongStrokeColorDefault");
-    resources.alias("ToggleSwitchStrokeOffDisabled", "ControlStrongStrokeColorDisabled");
-    resources.alias("ToggleSwitchFillOn", "AccentFillColorDefaultBrush");
-    resources.alias("ToggleSwitchFillOnPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchFillOnPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("ToggleSwitchFillOnDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("ToggleSwitchStrokeOn", "AccentFillColorDefaultBrush");
-    resources.alias("ToggleSwitchStrokeOnPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchStrokeOnPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("ToggleSwitchStrokeOnDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("ToggleSwitchKnobFillOff", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchKnobFillOffPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchKnobFillOffPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchKnobFillOffDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleSwitchKnobFillOn", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchKnobFillOnPointerOver", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchKnobFillOnPressed", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchKnobFillOnDisabled", "TextOnAccentFillColorDisabledBrush");
-    resources.alias("ToggleSwitchKnobStrokeOn", "CircleElevationBorderBrush");
-    resources.color_brush("ToggleSwitchCurtainBackgroundThemeBrush", 0xFF5729C1);
-    resources.deferred("ToggleSwitchCurtainDisabledBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleSwitchCurtainPointerOverBackgroundThemeBrush", 0xFF6E46CA);
-    resources.color_brush("ToggleSwitchCurtainPressedBackgroundThemeBrush", 0xFF7E4FEC);
-    resources.color_brush("ToggleSwitchDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ToggleSwitchForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchHeaderDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ToggleSwitchHeaderForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchOuterBorderBorderThemeBrush", 0x59FFFFFF);
-    resources.color_brush("ToggleSwitchOuterBorderDisabledBorderThemeBrush", 0x33FFFFFF);
-    resources.color_brush("ToggleSwitchThumbBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchThumbBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchThumbDisabledBackgroundThemeBrush", 0xFF7E7E7E);
-    resources.color_brush("ToggleSwitchThumbDisabledBorderThemeBrush", 0xFF7E7E7E);
-    resources.color_brush("ToggleSwitchThumbPointerOverBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchThumbPointerOverBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchThumbPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchThumbPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleSwitchTrackBackgroundThemeBrush", 0x42FFFFFF);
-    resources.deferred("ToggleSwitchTrackBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleSwitchTrackDisabledBackgroundThemeBrush", 0x1FFFFFFF);
-    resources.color_brush("ToggleSwitchTrackPointerOverBackgroundThemeBrush", 0x4AFFFFFF);
-    resources.color_brush("ToggleSwitchTrackPressedBackgroundThemeBrush", 0x59FFFFFF);
+    resources.doubles(&[
+        ("ToggleSwitchOnStrokeThickness", 0.0),
+        ("ToggleSwitchOuterBorderStrokeThickness", 1.0),
+    ]);
+    resources.aliases(&[
+        ("ToggleSwitchContentForeground", "TextFillColorPrimaryBrush"),
+        ("ToggleSwitchContentForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleSwitchHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("ToggleSwitchHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleSwitchContainerBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "ToggleSwitchContainerBackgroundPointerOver",
+            "SubtleFillColorTransparent",
+        ),
+        ("ToggleSwitchContainerBackgroundPressed", "SubtleFillColorTransparent"),
+        ("ToggleSwitchContainerBackgroundDisabled", "SubtleFillColorTransparent"),
+        ("ToggleSwitchFillOff", "ControlAltFillColorSecondaryBrush"),
+        ("ToggleSwitchFillOffPointerOver", "ControlAltFillColorTertiary"),
+        ("ToggleSwitchFillOffPressed", "ControlAltFillColorQuarternary"),
+        ("ToggleSwitchFillOffDisabled", "ControlAltFillColorDisabled"),
+        ("ToggleSwitchStrokeOff", "ControlStrongStrokeColorDefaultBrush"),
+        ("ToggleSwitchStrokeOffPointerOver", "ControlStrongStrokeColorDefault"),
+        ("ToggleSwitchStrokeOffPressed", "ControlStrongStrokeColorDefault"),
+        ("ToggleSwitchStrokeOffDisabled", "ControlStrongStrokeColorDisabled"),
+        ("ToggleSwitchFillOn", "AccentFillColorDefaultBrush"),
+        ("ToggleSwitchFillOnPointerOver", "AccentFillColorSecondaryBrush"),
+        ("ToggleSwitchFillOnPressed", "AccentFillColorTertiaryBrush"),
+        ("ToggleSwitchFillOnDisabled", "AccentFillColorDisabledBrush"),
+        ("ToggleSwitchStrokeOn", "AccentFillColorDefaultBrush"),
+        ("ToggleSwitchStrokeOnPointerOver", "AccentFillColorSecondaryBrush"),
+        ("ToggleSwitchStrokeOnPressed", "AccentFillColorTertiaryBrush"),
+        ("ToggleSwitchStrokeOnDisabled", "AccentFillColorDisabledBrush"),
+        ("ToggleSwitchKnobFillOff", "TextFillColorSecondaryBrush"),
+        ("ToggleSwitchKnobFillOffPointerOver", "TextFillColorSecondaryBrush"),
+        ("ToggleSwitchKnobFillOffPressed", "TextFillColorSecondaryBrush"),
+        ("ToggleSwitchKnobFillOffDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleSwitchKnobFillOn", "TextOnAccentFillColorPrimaryBrush"),
+        ("ToggleSwitchKnobFillOnPointerOver", "TextOnAccentFillColorPrimaryBrush"),
+        ("ToggleSwitchKnobFillOnPressed", "TextOnAccentFillColorPrimaryBrush"),
+        ("ToggleSwitchKnobFillOnDisabled", "TextOnAccentFillColorDisabledBrush"),
+        ("ToggleSwitchKnobStrokeOn", "CircleElevationBorderBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("ToggleSwitchCurtainBackgroundThemeBrush", 0xFF5729C1),
+        ("ToggleSwitchCurtainDisabledBackgroundThemeBrush", 0x00FFFFFF),
+        ("ToggleSwitchCurtainPointerOverBackgroundThemeBrush", 0xFF6E46CA),
+        ("ToggleSwitchCurtainPressedBackgroundThemeBrush", 0xFF7E4FEC),
+        ("ToggleSwitchDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ToggleSwitchForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchHeaderDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ToggleSwitchHeaderForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchOuterBorderBorderThemeBrush", 0x59FFFFFF),
+        ("ToggleSwitchOuterBorderDisabledBorderThemeBrush", 0x33FFFFFF),
+        ("ToggleSwitchThumbBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchThumbBorderThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchThumbDisabledBackgroundThemeBrush", 0xFF7E7E7E),
+        ("ToggleSwitchThumbDisabledBorderThemeBrush", 0xFF7E7E7E),
+        ("ToggleSwitchThumbPointerOverBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchThumbPointerOverBorderThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchThumbPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchThumbPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleSwitchTrackBackgroundThemeBrush", 0x42FFFFFF),
+        ("ToggleSwitchTrackBorderThemeBrush", 0x00FFFFFF),
+        ("ToggleSwitchTrackDisabledBackgroundThemeBrush", 0x1FFFFFFF),
+        ("ToggleSwitchTrackPointerOverBackgroundThemeBrush", 0x4AFFFFFF),
+        ("ToggleSwitchTrackPressedBackgroundThemeBrush", 0x59FFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("ToggleSwitchOnStrokeThickness", 0.0);
-    resources.add("ToggleSwitchOuterBorderStrokeThickness", 1.0);
-    resources.alias("ToggleSwitchContentForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchContentForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleSwitchHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleSwitchContainerBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "ToggleSwitchContainerBackgroundPointerOver",
-        "SubtleFillColorTransparent",
-    );
-    resources.alias("ToggleSwitchContainerBackgroundPressed", "SubtleFillColorTransparent");
-    resources.alias("ToggleSwitchContainerBackgroundDisabled", "SubtleFillColorTransparent");
-    resources.alias("ToggleSwitchFillOff", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchFillOffPointerOver", "ControlAltFillColorTertiary");
-    resources.alias("ToggleSwitchFillOffPressed", "ControlAltFillColorQuarternary");
-    resources.alias("ToggleSwitchFillOffDisabled", "ControlAltFillColorDisabled");
-    resources.alias("ToggleSwitchStrokeOff", "ControlStrongStrokeColorDefaultBrush");
-    resources.alias("ToggleSwitchStrokeOffPointerOver", "ControlStrongStrokeColorDefault");
-    resources.alias("ToggleSwitchStrokeOffPressed", "ControlStrongStrokeColorDefault");
-    resources.alias("ToggleSwitchStrokeOffDisabled", "ControlStrongStrokeColorDisabled");
-    resources.alias("ToggleSwitchFillOn", "AccentFillColorDefaultBrush");
-    resources.alias("ToggleSwitchFillOnPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchFillOnPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("ToggleSwitchFillOnDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("ToggleSwitchStrokeOn", "AccentFillColorDefaultBrush");
-    resources.alias("ToggleSwitchStrokeOnPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchStrokeOnPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("ToggleSwitchStrokeOnDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("ToggleSwitchKnobFillOff", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchKnobFillOffPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchKnobFillOffPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleSwitchKnobFillOffDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleSwitchKnobFillOn", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchKnobFillOnPointerOver", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchKnobFillOnPressed", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ToggleSwitchKnobFillOnDisabled", "TextOnAccentFillColorDisabledBrush");
-    resources.alias("ToggleSwitchKnobStrokeOn", "CircleElevationBorderBrush");
-    resources.color_brush("ToggleSwitchCurtainBackgroundThemeBrush", 0xFF4617B4);
-    resources.deferred("ToggleSwitchCurtainDisabledBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleSwitchCurtainPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.color_brush("ToggleSwitchCurtainPressedBackgroundThemeBrush", 0xFF7241E4);
-    resources.color_brush("ToggleSwitchDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ToggleSwitchForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchHeaderDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ToggleSwitchHeaderForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchOuterBorderBorderThemeBrush", 0x59000000);
-    resources.color_brush("ToggleSwitchOuterBorderDisabledBorderThemeBrush", 0x33000000);
-    resources.color_brush("ToggleSwitchThumbBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchThumbBorderThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchThumbDisabledBackgroundThemeBrush", 0xFF929292);
-    resources.color_brush("ToggleSwitchThumbDisabledBorderThemeBrush", 0xFF929292);
-    resources.color_brush("ToggleSwitchThumbPointerOverBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchThumbPointerOverBorderThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchThumbPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchThumbPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleSwitchTrackBackgroundThemeBrush", 0x59000000);
-    resources.deferred("ToggleSwitchTrackBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleSwitchTrackDisabledBackgroundThemeBrush", 0x1F000000);
-    resources.color_brush("ToggleSwitchTrackPointerOverBackgroundThemeBrush", 0x4A000000);
-    resources.color_brush("ToggleSwitchTrackPressedBackgroundThemeBrush", 0x42000000);
+    resources.doubles(&[
+        ("ToggleSwitchOnStrokeThickness", 0.0),
+        ("ToggleSwitchOuterBorderStrokeThickness", 1.0),
+    ]);
+    resources.aliases(&[
+        ("ToggleSwitchContentForeground", "TextFillColorPrimaryBrush"),
+        ("ToggleSwitchContentForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleSwitchHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("ToggleSwitchHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleSwitchContainerBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "ToggleSwitchContainerBackgroundPointerOver",
+            "SubtleFillColorTransparent",
+        ),
+        ("ToggleSwitchContainerBackgroundPressed", "SubtleFillColorTransparent"),
+        ("ToggleSwitchContainerBackgroundDisabled", "SubtleFillColorTransparent"),
+        ("ToggleSwitchFillOff", "ControlAltFillColorSecondaryBrush"),
+        ("ToggleSwitchFillOffPointerOver", "ControlAltFillColorTertiary"),
+        ("ToggleSwitchFillOffPressed", "ControlAltFillColorQuarternary"),
+        ("ToggleSwitchFillOffDisabled", "ControlAltFillColorDisabled"),
+        ("ToggleSwitchStrokeOff", "ControlStrongStrokeColorDefaultBrush"),
+        ("ToggleSwitchStrokeOffPointerOver", "ControlStrongStrokeColorDefault"),
+        ("ToggleSwitchStrokeOffPressed", "ControlStrongStrokeColorDefault"),
+        ("ToggleSwitchStrokeOffDisabled", "ControlStrongStrokeColorDisabled"),
+        ("ToggleSwitchFillOn", "AccentFillColorDefaultBrush"),
+        ("ToggleSwitchFillOnPointerOver", "AccentFillColorSecondaryBrush"),
+        ("ToggleSwitchFillOnPressed", "AccentFillColorTertiaryBrush"),
+        ("ToggleSwitchFillOnDisabled", "AccentFillColorDisabledBrush"),
+        ("ToggleSwitchStrokeOn", "AccentFillColorDefaultBrush"),
+        ("ToggleSwitchStrokeOnPointerOver", "AccentFillColorSecondaryBrush"),
+        ("ToggleSwitchStrokeOnPressed", "AccentFillColorTertiaryBrush"),
+        ("ToggleSwitchStrokeOnDisabled", "AccentFillColorDisabledBrush"),
+        ("ToggleSwitchKnobFillOff", "TextFillColorSecondaryBrush"),
+        ("ToggleSwitchKnobFillOffPointerOver", "TextFillColorSecondaryBrush"),
+        ("ToggleSwitchKnobFillOffPressed", "TextFillColorSecondaryBrush"),
+        ("ToggleSwitchKnobFillOffDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleSwitchKnobFillOn", "TextOnAccentFillColorPrimaryBrush"),
+        ("ToggleSwitchKnobFillOnPointerOver", "TextOnAccentFillColorPrimaryBrush"),
+        ("ToggleSwitchKnobFillOnPressed", "TextOnAccentFillColorPrimaryBrush"),
+        ("ToggleSwitchKnobFillOnDisabled", "TextOnAccentFillColorDisabledBrush"),
+        ("ToggleSwitchKnobStrokeOn", "CircleElevationBorderBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("ToggleSwitchCurtainBackgroundThemeBrush", 0xFF4617B4),
+        ("ToggleSwitchCurtainDisabledBackgroundThemeBrush", 0x00FFFFFF),
+        ("ToggleSwitchCurtainPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+        ("ToggleSwitchCurtainPressedBackgroundThemeBrush", 0xFF7241E4),
+        ("ToggleSwitchDisabledForegroundThemeBrush", 0x66000000),
+        ("ToggleSwitchForegroundThemeBrush", 0xFF000000),
+        ("ToggleSwitchHeaderDisabledForegroundThemeBrush", 0x66000000),
+        ("ToggleSwitchHeaderForegroundThemeBrush", 0xFF000000),
+        ("ToggleSwitchOuterBorderBorderThemeBrush", 0x59000000),
+        ("ToggleSwitchOuterBorderDisabledBorderThemeBrush", 0x33000000),
+        ("ToggleSwitchThumbBackgroundThemeBrush", 0xFF000000),
+        ("ToggleSwitchThumbBorderThemeBrush", 0xFF000000),
+        ("ToggleSwitchThumbDisabledBackgroundThemeBrush", 0xFF929292),
+        ("ToggleSwitchThumbDisabledBorderThemeBrush", 0xFF929292),
+        ("ToggleSwitchThumbPointerOverBackgroundThemeBrush", 0xFF000000),
+        ("ToggleSwitchThumbPointerOverBorderThemeBrush", 0xFF000000),
+        ("ToggleSwitchThumbPressedBackgroundThemeBrush", 0xFF000000),
+        ("ToggleSwitchThumbPressedForegroundThemeBrush", 0xFF000000),
+        ("ToggleSwitchTrackBackgroundThemeBrush", 0x59000000),
+        ("ToggleSwitchTrackBorderThemeBrush", 0x00FFFFFF),
+        ("ToggleSwitchTrackDisabledBackgroundThemeBrush", 0x1F000000),
+        ("ToggleSwitchTrackPointerOverBackgroundThemeBrush", 0x4A000000),
+        ("ToggleSwitchTrackPressedBackgroundThemeBrush", 0x42000000),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("ToggleSwitchOnStrokeThickness", 1.0);
-    resources.add("ToggleSwitchOuterBorderStrokeThickness", 1.0);
-    resources.alias("ToggleSwitchContentForeground", "SystemColorWindowTextColorBrush");
-    resources.alias("ToggleSwitchContentForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("ToggleSwitchHeaderForeground", "SystemColorWindowTextColorBrush");
-    resources.alias("ToggleSwitchHeaderForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("ToggleSwitchContainerBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "ToggleSwitchContainerBackgroundPointerOver",
-        "SystemControlTransparentColor",
-    );
-    resources.alias(
-        "ToggleSwitchContainerBackgroundPressed",
-        "SystemControlTransparentColor",
-    );
-    resources.alias(
-        "ToggleSwitchContainerBackgroundDisabled",
-        "SystemControlTransparentColor",
-    );
-    resources.alias("ToggleSwitchFillOff", "SystemColorButtonFaceColorBrush");
-    resources.alias("ToggleSwitchFillOffPointerOver", "SystemColorHighlightTextColor");
-    resources.alias("ToggleSwitchFillOffPressed", "SystemColorHighlightTextColor");
-    resources.alias("ToggleSwitchFillOffDisabled", "SystemColorWindowColor");
-    resources.alias("ToggleSwitchStrokeOff", "SystemColorButtonTextColorBrush");
-    resources.alias("ToggleSwitchStrokeOffPointerOver", "SystemColorHighlightColor");
-    resources.alias("ToggleSwitchStrokeOffPressed", "SystemColorHighlightColor");
-    resources.alias("ToggleSwitchStrokeOffDisabled", "SystemColorGrayTextColor");
-    resources.alias("ToggleSwitchKnobFillOff", "SystemColorButtonTextColorBrush");
-    resources.alias("ToggleSwitchKnobFillOffPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("ToggleSwitchKnobFillOffPressed", "SystemColorHighlightColorBrush");
-    resources.alias("ToggleSwitchKnobFillOffDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("ToggleSwitchFillOn", "SystemColorHighlightColorBrush");
-    resources.alias("ToggleSwitchFillOnPointerOver", "SystemColorButtonFaceColorBrush");
-    resources.alias("ToggleSwitchFillOnPressed", "SystemColorButtonFaceColorBrush");
-    resources.alias("ToggleSwitchFillOnDisabled", "SystemColorWindowColorBrush");
-    resources.alias("ToggleSwitchStrokeOn", "SystemColorHighlightColorBrush");
-    resources.alias("ToggleSwitchStrokeOnPointerOver", "SystemColorButtonTextColorBrush");
-    resources.alias("ToggleSwitchStrokeOnPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("ToggleSwitchStrokeOnDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("ToggleSwitchKnobFillOn", "SystemColorHighlightTextColorBrush");
-    resources.alias("ToggleSwitchKnobFillOnPointerOver", "SystemColorButtonTextColorBrush");
-    resources.alias("ToggleSwitchKnobFillOnPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("ToggleSwitchKnobFillOnDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("ToggleSwitchKnobStrokeOn", "SystemControlTransparentBrush");
-    resources.dynamic_color_brush("ToggleSwitchCurtainBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "ToggleSwitchCurtainDisabledBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchCurtainPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchCurtainPressedBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("ToggleSwitchDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ToggleSwitchForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ToggleSwitchHeaderDisabledForegroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("ToggleSwitchHeaderForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ToggleSwitchOuterBorderBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ToggleSwitchOuterBorderDisabledBorderThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("ToggleSwitchThumbBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ToggleSwitchThumbBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ToggleSwitchThumbDisabledBackgroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("ToggleSwitchThumbDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "ToggleSwitchThumbPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchThumbPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchThumbPressedBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchThumbPressedForegroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("ToggleSwitchTrackBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.deferred("ToggleSwitchTrackBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush(
-        "ToggleSwitchTrackDisabledBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchTrackPointerOverBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleSwitchTrackPressedBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
+    resources.doubles(&[
+        ("ToggleSwitchOnStrokeThickness", 1.0),
+        ("ToggleSwitchOuterBorderStrokeThickness", 1.0),
+    ]);
+    resources.aliases(&[
+        ("ToggleSwitchContentForeground", "SystemColorWindowTextColorBrush"),
+        ("ToggleSwitchContentForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("ToggleSwitchHeaderForeground", "SystemColorWindowTextColorBrush"),
+        ("ToggleSwitchHeaderForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("ToggleSwitchContainerBackground", "SystemControlTransparentBrush"),
+        (
+            "ToggleSwitchContainerBackgroundPointerOver",
+            "SystemControlTransparentColor",
+        ),
+        (
+            "ToggleSwitchContainerBackgroundPressed",
+            "SystemControlTransparentColor",
+        ),
+        (
+            "ToggleSwitchContainerBackgroundDisabled",
+            "SystemControlTransparentColor",
+        ),
+        ("ToggleSwitchFillOff", "SystemColorButtonFaceColorBrush"),
+        ("ToggleSwitchFillOffPointerOver", "SystemColorHighlightTextColor"),
+        ("ToggleSwitchFillOffPressed", "SystemColorHighlightTextColor"),
+        ("ToggleSwitchFillOffDisabled", "SystemColorWindowColor"),
+        ("ToggleSwitchStrokeOff", "SystemColorButtonTextColorBrush"),
+        ("ToggleSwitchStrokeOffPointerOver", "SystemColorHighlightColor"),
+        ("ToggleSwitchStrokeOffPressed", "SystemColorHighlightColor"),
+        ("ToggleSwitchStrokeOffDisabled", "SystemColorGrayTextColor"),
+        ("ToggleSwitchKnobFillOff", "SystemColorButtonTextColorBrush"),
+        ("ToggleSwitchKnobFillOffPointerOver", "SystemColorHighlightColorBrush"),
+        ("ToggleSwitchKnobFillOffPressed", "SystemColorHighlightColorBrush"),
+        ("ToggleSwitchKnobFillOffDisabled", "SystemColorGrayTextColorBrush"),
+        ("ToggleSwitchFillOn", "SystemColorHighlightColorBrush"),
+        ("ToggleSwitchFillOnPointerOver", "SystemColorButtonFaceColorBrush"),
+        ("ToggleSwitchFillOnPressed", "SystemColorButtonFaceColorBrush"),
+        ("ToggleSwitchFillOnDisabled", "SystemColorWindowColorBrush"),
+        ("ToggleSwitchStrokeOn", "SystemColorHighlightColorBrush"),
+        ("ToggleSwitchStrokeOnPointerOver", "SystemColorButtonTextColorBrush"),
+        ("ToggleSwitchStrokeOnPressed", "SystemColorButtonTextColorBrush"),
+        ("ToggleSwitchStrokeOnDisabled", "SystemColorGrayTextColorBrush"),
+        ("ToggleSwitchKnobFillOn", "SystemColorHighlightTextColorBrush"),
+        ("ToggleSwitchKnobFillOnPointerOver", "SystemColorButtonTextColorBrush"),
+        ("ToggleSwitchKnobFillOnPressed", "SystemColorButtonTextColorBrush"),
+        ("ToggleSwitchKnobFillOnDisabled", "SystemColorGrayTextColorBrush"),
+        ("ToggleSwitchKnobStrokeOn", "SystemControlTransparentBrush"),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ToggleSwitchCurtainBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "ToggleSwitchCurtainDisabledBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "ToggleSwitchCurtainPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ToggleSwitchCurtainPressedBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("ToggleSwitchDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("ToggleSwitchForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ToggleSwitchHeaderDisabledForegroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("ToggleSwitchHeaderForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ToggleSwitchOuterBorderBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ToggleSwitchOuterBorderDisabledBorderThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("ToggleSwitchThumbBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ToggleSwitchThumbBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ToggleSwitchThumbDisabledBackgroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("ToggleSwitchThumbDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        (
+            "ToggleSwitchThumbPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ToggleSwitchThumbPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "ToggleSwitchThumbPressedBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "ToggleSwitchThumbPressedForegroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("ToggleSwitchTrackBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.color_brush("ToggleSwitchTrackBorderThemeBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        (
+            "ToggleSwitchTrackDisabledBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "ToggleSwitchTrackPointerOverBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "ToggleSwitchTrackPressedBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+    ]);
     Ok(())
 }

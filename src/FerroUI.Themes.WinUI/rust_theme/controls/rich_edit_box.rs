@@ -59,9 +59,11 @@ use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
-    resources.text("StringRichEditBoldText", "Bold");
-    resources.text("StringRichEditItalicText", "Italic");
-    resources.text("StringRichEditUnderlineText", "Underline");
+    resources.texts(&[
+        ("StringRichEditBoldText", "Bold"),
+        ("StringRichEditItalicText", "Italic"),
+        ("StringRichEditUnderlineText", "Underline"),
+    ]);
     resources.deferred("WinUIRichEditBoxContextFlyout", |scope| {
         Ok(value(
             scope
@@ -387,7 +389,7 @@ fn default_rich_edit_box_style_template(t: &Template<RichEditBox>) -> Result<Ref
         })?
         .children([
             t.make(ContentPresenter::new())
-                .name("HeaderContentPresenter")?
+                .name("HeaderContentPresenter")
                 .set(Grid::row_property(), 0)
                 .dynamic(Layoutable::margin_property(), "RichEditBoxTopHeaderMargin")
                 .template_bind(ContentPresenter::content_property(), RichEditBox::header_property())
@@ -401,7 +403,7 @@ fn default_rich_edit_box_style_template(t: &Template<RichEditBox>) -> Result<Ref
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                 .control(),
             t.make(Border::new())
-                .name("BorderElement")?
+                .name("BorderElement")
                 .set(Grid::row_property(), 1)
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
@@ -420,7 +422,7 @@ fn default_rich_edit_box_style_template(t: &Template<RichEditBox>) -> Result<Ref
                 .dynamic(Layoutable::min_height_property(), "TextControlThemeMinHeight")
                 .control(),
             t.make(ScrollViewer::new())
-                .name("ContentElement")?
+                .name("ContentElement")
                 .set(Grid::row_property(), 1)
                 .template_bind(
                     Layoutable::margin_property(),
@@ -461,7 +463,7 @@ fn default_rich_edit_box_style_template(t: &Template<RichEditBox>) -> Result<Ref
                 })?
                 .control(),
             t.make(TextBlock::new())
-                .name("PlaceholderTextContentPresenter")?
+                .name("PlaceholderTextContentPresenter")
                 .set(Grid::row_property(), 1)
                 .template_bind(
                     Layoutable::margin_property(),
@@ -484,7 +486,7 @@ fn default_rich_edit_box_style_template(t: &Template<RichEditBox>) -> Result<Ref
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .control(),
             t.make(ContentPresenter::new())
-                .name("DescriptionPresenter")?
+                .name("DescriptionPresenter")
                 .set(Grid::row_property(), 2)
                 .template_bind(
                     ContentPresenter::content_property(),
@@ -507,29 +509,52 @@ fn default_rich_edit_box_style_template(t: &Template<RichEditBox>) -> Result<Ref
 /// `DefaultRichEditBoxStyle`: a control theme of `RichEditBox`.
 fn default_rich_edit_box_style(theme: &StyleBuilder) -> Result {
     theme.target::<RichEditBox>();
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(RichEditBox::caret_brush_property(), "TextControlForegroundFocused");
-    theme.dynamic(
-        RichEditBox::selection_highlight_color_property(),
-        "TextControlSelectionHighlightColor",
-    );
-    theme.dynamic(
-        RichEditBox::placeholder_foreground_property(),
-        "TextControlPlaceholderForeground",
-    );
-    theme.dynamic(TemplatedControl::padding_property(), "TextControlThemePadding");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            RichEditBox::caret_brush_property().property(),
+            "TextControlForegroundFocused",
+        ),
+        (
+            RichEditBox::selection_highlight_color_property().property(),
+            "TextControlSelectionHighlightColor",
+        ),
+        (
+            RichEditBox::placeholder_foreground_property().property(),
+            "TextControlPlaceholderForeground",
+        ),
+        (
+            TemplatedControl::padding_property().property(),
+            "TextControlThemePadding",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(RichEditBox::text_wrapping_property(), TextWrapping::Wrap);
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -544,86 +569,101 @@ fn default_rich_edit_box_style(theme: &StyleBuilder) -> Result {
     theme.set_null(Control::focus_adorner_property());
     theme.static_resource(Control::context_flyout_property(), "WinUIRichEditBoxContextFlyout")?;
     theme.template(default_rich_edit_box_style_template);
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             RichEditBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushPointerOver");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("ContentElement"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
-                    "TextControlForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(
-        Selectors::or([nesting().class(":focus"), nesting().class(":flyout-focus")]),
-        |style| {
-            style.dynamic(
-                RichEditBox::placeholder_foreground_property(),
-                "TextControlPlaceholderForegroundFocused",
-            );
-            style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-                style.dynamic(Border::background_property(), "TextControlBackgroundFocused");
-                style.dynamic(Border::border_brush_property(), "TextControlBorderBrushFocused");
-                style.dynamic(
-                    Border::border_thickness_property(),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundPointerOver",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(Selectors::or([
+            nesting().class(":focus"),
+            nesting().class(":flyout-focus"),
+        ]));
+        style.dynamic(
+            RichEditBox::placeholder_foreground_property(),
+            "TextControlPlaceholderForegroundFocused",
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (Border::background_property().property(), "TextControlBackgroundFocused"),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushFocused",
+                ),
+                (
+                    Border::border_thickness_property().property(),
                     "TextControlBorderThemeThicknessFocused",
-                );
-                Ok(())
-            })?;
-            style.style(
-                nesting().template().of::<ScrollViewer>().name("ContentElement"),
-                |style| {
-                    style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundFocused");
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":disabled"), |style| {
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ScrollViewer>().name("ContentElement"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundFocused",
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             RichEditBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("ContentElement"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("HeaderContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "TextControlHeaderForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TextControlHeaderForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 

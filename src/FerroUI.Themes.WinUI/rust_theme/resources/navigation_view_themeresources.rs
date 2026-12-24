@@ -23,140 +23,150 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("NavigationViewAutoSuggestBoxMargin", Thickness::symmetric(16.0, 0.0));
-    resources.add("TopNavigationViewAutoSuggestBoxMargin", Thickness::symmetric(4.0, 0.0));
-    resources.add("PaneToggleButtonHeight", 36.0);
-    resources.add("PaneToggleButtonWidth", 40.0);
-    resources.add("PaneOverlayShadowDepth", 16.0);
-    resources.add("NavigationViewCompactPaneLength", 48.0);
-    resources.add("NavigationViewIconBoxWidth", 40.0);
-    resources.add("NavigationViewTopPaneHeight", 48.0);
-    resources.add("NavigationViewAutoSuggestAreaHeight", 40.0);
-    resources.add("TopNavigationViewPaneCustomContentMinWidth", 48.0);
-    resources.add("TopNavigationViewOverflowButtonWidth", 40.0);
-    resources.add("TopNavigationViewOverflowButtonHeight", 40.0);
-    resources.add("TopNavigationViewSettingsButtonWidth", 40.0);
-    resources.add("TopNavigationViewSettingsButtonHeight", 40.0);
-    resources.add("NavigationViewItemOnLeftMinHeight", 36.0);
-    resources.add("NavigationViewPaneHeaderRowMinHeight", 40.0);
-    resources.add("NavigationViewItemOnLeftIconBoxHeight", 16.0);
-    resources.add("NavigationViewSelectionIndicatorWidth", 3.0);
-    resources.add("NavigationViewSelectionIndicatorHeight", 16.0);
-    resources.add("NavigationViewSelectionIndicatorRadius", 2.0);
-    resources.add("NavigationViewItemSeparatorHeight", 1.0);
-    resources.add("TopNavigationViewItemSeparatorWidth", 1.0);
-    resources.add("NavigationViewToggleBorderThickness", Thickness::uniform(0.0));
-    resources.add("NavigationViewItemBorderThickness", Thickness::uniform(1.0));
-    resources.add("NavigationViewItemOnLeftIconBoxMargin", Thickness::uniform(0.0));
-    resources.add("NavigationViewItemButtonMargin", Thickness::symmetric(4.0, 2.0));
-    resources.add("NavigationViewItemInnerHeaderMargin", Thickness::symmetric(16.0, 0.0));
-    resources.add(
-        "TopNavigationViewItemInnerHeaderMargin",
-        Thickness::symmetric(12.0, 0.0),
-    );
-    resources.add(
-        "NavigationViewMinimalHeaderMargin",
-        Thickness::new(-24.0, 44.0, 0.0, 0.0),
-    );
-    resources.add("NavigationViewButtonHolderGridMargin", Thickness::symmetric(0.0, 4.0));
-    resources.add("NavigationViewPaneContentGridMargin", Thickness::symmetric(-1.0, 3.0));
-    resources.add(
-        "NavigationViewContentGridBorderThickness",
-        Thickness::new(1.0, 1.0, 0.0, 0.0),
-    );
-    resources.add(
-        "NavigationViewMinimalContentGridBorderThickness",
-        Thickness::new(0.0, 1.0, 0.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewContentGridBorderThickness",
-        Thickness::new(0.0, 1.0, 0.0, 0.0),
-    );
-    resources.add("TopNavigationViewTopNavGridMargin", Thickness::symmetric(4.0, 0.0));
-    resources.add("NavigationViewBorderThickness", Thickness::uniform(1.0));
-    resources.add("NavigationViewHeaderMargin", Thickness::new(56.0, 44.0, 0.0, 0.0));
-    resources.add("NavigationViewContentPresenterMargin", Thickness::uniform(0.0));
-    resources.add("NavigationViewContentMargin", Thickness::uniform(0.0));
-    resources.add("NavigationViewMinimalContentMargin", Thickness::uniform(0.0));
-    resources.add("TopNavigationViewContentMargin", Thickness::uniform(0.0));
-    resources.add(
-        "NavigationViewPaneTitlePresenterMargin",
-        Thickness::new(8.0, 4.0, 0.0, 0.0),
-    );
-    resources.add("NavigationViewItemMargin", Thickness::uniform(0.0));
-    resources.add("TopNavigationViewItemMargin", Thickness::uniform(0.0));
-    resources.add("NavigationViewItemSeparatorMargin", Thickness::new(0.0, 3.0, 0.0, 4.0));
-    resources.add(
-        "NavigationViewCompactItemSeparatorMargin",
-        Thickness::new(0.0, 3.0, 0.0, 4.0),
-    );
-    resources.add(
-        "TopNavigationViewItemSeparatorMargin",
-        Thickness::new(3.0, 0.0, 4.0, 0.0),
-    );
-    resources.add("TopNavigationViewOverflowButtonMargin", Thickness::uniform(0.0));
-    resources.add(
-        "NavigationViewItemContentPresenterMargin",
-        Thickness::new(4.0, -1.0, 8.0, -1.0),
-    );
-    resources.add(
-        "NavigationViewCompactItemContentPresenterMargin",
-        Thickness::new(0.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemContentPresenterMargin",
-        Thickness::new(8.0, -1.0, 12.0, -1.0),
-    );
-    resources.add(
-        "TopNavigationViewItemContentOnlyContentPresenterMargin",
-        Thickness::symmetric(12.0, 0.0),
-    );
-    resources.add(
-        "NavigationViewItemExpandChevronMargin",
-        Thickness::new(0.0, 0.0, -14.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemExpandChevronMargin",
-        Thickness::new(-16.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemIconOnlyExpandChevronMargin",
-        Thickness::new(0.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemContentOnlyExpandChevronMargin",
-        Thickness::new(-12.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemOnOverflowContentPresenterMargin",
-        Thickness::new(12.0, 0.0, 20.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemOnOverflowNoIconContentPresenterMargin",
-        Thickness::new(16.0, 0.0, 20.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemOnOverflowExpandChevronMargin",
-        Thickness::new(-4.0, 0.0, -8.0, 0.0),
-    );
-    resources.add(
-        "TopNavigationViewItemOnOverflowExpandChevronPadding",
-        Thickness::new(12.0, 0.0, 12.0, 0.0),
-    );
-    resources.add(
-        "NavigationViewContentGridCornerRadius",
-        CornerRadius::new(8.0, 0.0, 0.0, 0.0),
-    );
-    resources.add("TopNavigationViewContentGridCornerRadius", CornerRadius::uniform(0.0));
-    resources.add(
-        "NavigationViewMinimalContentGridCornerRadius",
-        CornerRadius::uniform(0.0),
-    );
-    resources.add("TopNavigationViewOverflowMenuPadding", Thickness::symmetric(0.0, 2.0));
-    resources.add(
-        "NavigationViewItemChildrenMenuFlyoutPadding",
-        Thickness::symmetric(0.0, 2.0),
-    );
+    resources.thicknesses(&[
+        ("NavigationViewAutoSuggestBoxMargin", Thickness::symmetric(16.0, 0.0)),
+        ("TopNavigationViewAutoSuggestBoxMargin", Thickness::symmetric(4.0, 0.0)),
+    ]);
+    resources.doubles(&[
+        ("PaneToggleButtonHeight", 36.0),
+        ("PaneToggleButtonWidth", 40.0),
+        ("PaneOverlayShadowDepth", 16.0),
+        ("NavigationViewCompactPaneLength", 48.0),
+        ("NavigationViewIconBoxWidth", 40.0),
+        ("NavigationViewTopPaneHeight", 48.0),
+        ("NavigationViewAutoSuggestAreaHeight", 40.0),
+        ("TopNavigationViewPaneCustomContentMinWidth", 48.0),
+        ("TopNavigationViewOverflowButtonWidth", 40.0),
+        ("TopNavigationViewOverflowButtonHeight", 40.0),
+        ("TopNavigationViewSettingsButtonWidth", 40.0),
+        ("TopNavigationViewSettingsButtonHeight", 40.0),
+        ("NavigationViewItemOnLeftMinHeight", 36.0),
+        ("NavigationViewPaneHeaderRowMinHeight", 40.0),
+        ("NavigationViewItemOnLeftIconBoxHeight", 16.0),
+        ("NavigationViewSelectionIndicatorWidth", 3.0),
+        ("NavigationViewSelectionIndicatorHeight", 16.0),
+        ("NavigationViewSelectionIndicatorRadius", 2.0),
+        ("NavigationViewItemSeparatorHeight", 1.0),
+        ("TopNavigationViewItemSeparatorWidth", 1.0),
+    ]);
+    resources.thicknesses(&[
+        ("NavigationViewToggleBorderThickness", Thickness::uniform(0.0)),
+        ("NavigationViewItemBorderThickness", Thickness::uniform(1.0)),
+        ("NavigationViewItemOnLeftIconBoxMargin", Thickness::uniform(0.0)),
+        ("NavigationViewItemButtonMargin", Thickness::symmetric(4.0, 2.0)),
+        ("NavigationViewItemInnerHeaderMargin", Thickness::symmetric(16.0, 0.0)),
+        (
+            "TopNavigationViewItemInnerHeaderMargin",
+            Thickness::symmetric(12.0, 0.0),
+        ),
+        (
+            "NavigationViewMinimalHeaderMargin",
+            Thickness::new(-24.0, 44.0, 0.0, 0.0),
+        ),
+        ("NavigationViewButtonHolderGridMargin", Thickness::symmetric(0.0, 4.0)),
+        ("NavigationViewPaneContentGridMargin", Thickness::symmetric(-1.0, 3.0)),
+        (
+            "NavigationViewContentGridBorderThickness",
+            Thickness::new(1.0, 1.0, 0.0, 0.0),
+        ),
+        (
+            "NavigationViewMinimalContentGridBorderThickness",
+            Thickness::new(0.0, 1.0, 0.0, 0.0),
+        ),
+        (
+            "TopNavigationViewContentGridBorderThickness",
+            Thickness::new(0.0, 1.0, 0.0, 0.0),
+        ),
+        ("TopNavigationViewTopNavGridMargin", Thickness::symmetric(4.0, 0.0)),
+        ("NavigationViewBorderThickness", Thickness::uniform(1.0)),
+        ("NavigationViewHeaderMargin", Thickness::new(56.0, 44.0, 0.0, 0.0)),
+        ("NavigationViewContentPresenterMargin", Thickness::uniform(0.0)),
+        ("NavigationViewContentMargin", Thickness::uniform(0.0)),
+        ("NavigationViewMinimalContentMargin", Thickness::uniform(0.0)),
+        ("TopNavigationViewContentMargin", Thickness::uniform(0.0)),
+        (
+            "NavigationViewPaneTitlePresenterMargin",
+            Thickness::new(8.0, 4.0, 0.0, 0.0),
+        ),
+        ("NavigationViewItemMargin", Thickness::uniform(0.0)),
+        ("TopNavigationViewItemMargin", Thickness::uniform(0.0)),
+        ("NavigationViewItemSeparatorMargin", Thickness::new(0.0, 3.0, 0.0, 4.0)),
+        (
+            "NavigationViewCompactItemSeparatorMargin",
+            Thickness::new(0.0, 3.0, 0.0, 4.0),
+        ),
+        (
+            "TopNavigationViewItemSeparatorMargin",
+            Thickness::new(3.0, 0.0, 4.0, 0.0),
+        ),
+        ("TopNavigationViewOverflowButtonMargin", Thickness::uniform(0.0)),
+        (
+            "NavigationViewItemContentPresenterMargin",
+            Thickness::new(4.0, -1.0, 8.0, -1.0),
+        ),
+        (
+            "NavigationViewCompactItemContentPresenterMargin",
+            Thickness::new(0.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemContentPresenterMargin",
+            Thickness::new(8.0, -1.0, 12.0, -1.0),
+        ),
+        (
+            "TopNavigationViewItemContentOnlyContentPresenterMargin",
+            Thickness::symmetric(12.0, 0.0),
+        ),
+        (
+            "NavigationViewItemExpandChevronMargin",
+            Thickness::new(0.0, 0.0, -14.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemExpandChevronMargin",
+            Thickness::new(-16.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemIconOnlyExpandChevronMargin",
+            Thickness::new(0.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemContentOnlyExpandChevronMargin",
+            Thickness::new(-12.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemOnOverflowContentPresenterMargin",
+            Thickness::new(12.0, 0.0, 20.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemOnOverflowNoIconContentPresenterMargin",
+            Thickness::new(16.0, 0.0, 20.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemOnOverflowExpandChevronMargin",
+            Thickness::new(-4.0, 0.0, -8.0, 0.0),
+        ),
+        (
+            "TopNavigationViewItemOnOverflowExpandChevronPadding",
+            Thickness::new(12.0, 0.0, 12.0, 0.0),
+        ),
+    ]);
+    resources.corner_radii(&[
+        (
+            "NavigationViewContentGridCornerRadius",
+            CornerRadius::new(8.0, 0.0, 0.0, 0.0),
+        ),
+        ("TopNavigationViewContentGridCornerRadius", CornerRadius::uniform(0.0)),
+        (
+            "NavigationViewMinimalContentGridCornerRadius",
+            CornerRadius::uniform(0.0),
+        ),
+    ]);
+    resources.thicknesses(&[
+        ("TopNavigationViewOverflowMenuPadding", Thickness::symmetric(0.0, 2.0)),
+        (
+            "NavigationViewItemChildrenMenuFlyoutPadding",
+            Thickness::symmetric(0.0, 2.0),
+        ),
+    ]);
     resources.add("NavigationViewItemExpandedGlyphFontSize", 8.0);
     resources.text("NavigationViewItemExpandedGlyph", "");
     Ok(())
@@ -173,373 +183,377 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "NavigationViewDefaultPaneBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "NavigationViewExpandedPaneBackground",
-        "SolidBackgroundFillColorTransparent",
-    );
-    resources.alias("NavigationViewTopPaneBackground", "SolidBackgroundFillColorTransparent");
-    resources.alias("NavigationViewContentBackground", "LayerFillColorDefaultBrush");
-    resources.alias("NavigationViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("NavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("NavigationViewItemBackgroundChecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("NavigationViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedPressed",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("NavigationViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("NavigationViewItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("NavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("NavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("NavigationViewItemForegroundChecked", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "NavigationViewItemForegroundCheckedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("NavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "NavigationViewItemForegroundSelectedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("NavigationViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushChecked",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("NavigationViewItemIconBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "NavigationViewItemSeparatorForeground",
-        "DividerStrokeColorDefaultBrush",
-    );
-    resources.alias("NavigationViewItemHeaderForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "NavigationViewSelectionIndicatorForeground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias("NavigationViewContentGridBorderBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("TopNavigationViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TopNavigationViewItemForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("TopNavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TopNavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "TopNavigationViewItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("TopNavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TopNavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TopNavigationViewItemForegroundSelectedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundSelectedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemSeparatorForeground",
-        "DividerStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("NavigationViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "NavigationViewButtonBackgroundDisabled",
-        "ControlFillColorDisabledBrush",
-    );
-    resources.alias("NavigationViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("NavigationViewButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("NavigationViewButtonForegroundDisabled", "TextFillColorDisabledBrush");
+    resources.aliases(&[
+        (
+            "NavigationViewDefaultPaneBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "NavigationViewExpandedPaneBackground",
+            "SolidBackgroundFillColorTransparent",
+        ),
+        ("NavigationViewTopPaneBackground", "SolidBackgroundFillColorTransparent"),
+        ("NavigationViewContentBackground", "LayerFillColorDefaultBrush"),
+        ("NavigationViewItemBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "NavigationViewItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("NavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "NavigationViewItemBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("NavigationViewItemBackgroundChecked", "SubtleFillColorTransparentBrush"),
+        (
+            "NavigationViewItemBackgroundCheckedPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("NavigationViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "NavigationViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedPressed",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("NavigationViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("NavigationViewItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("NavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("NavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("NavigationViewItemForegroundChecked", "TextFillColorPrimaryBrush"),
+        (
+            "NavigationViewItemForegroundCheckedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("NavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        (
+            "NavigationViewItemForegroundSelectedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("NavigationViewItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "NavigationViewItemBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushChecked",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("NavigationViewItemIconBackground", "SystemControlTransparentBrush"),
+        (
+            "NavigationViewItemSeparatorForeground",
+            "DividerStrokeColorDefaultBrush",
+        ),
+        ("NavigationViewItemHeaderForeground", "TextFillColorSecondaryBrush"),
+        (
+            "NavigationViewSelectionIndicatorForeground",
+            "AccentFillColorDefaultBrush",
+        ),
+        ("NavigationViewContentGridBorderBrush", "CardStrokeColorDefaultBrush"),
+        ("TopNavigationViewItemForeground", "TextFillColorPrimaryBrush"),
+        (
+            "TopNavigationViewItemForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("TopNavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TopNavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "TopNavigationViewItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("TopNavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "TopNavigationViewItemBackgroundSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TopNavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        (
+            "TopNavigationViewItemForegroundSelectedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TopNavigationViewItemForegroundSelectedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemSeparatorForeground",
+            "DividerStrokeColorDefaultBrush",
+        ),
+        (
+            "NavigationViewButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("NavigationViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "NavigationViewButtonBackgroundDisabled",
+            "ControlFillColorDisabledBrush",
+        ),
+        ("NavigationViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("NavigationViewButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("NavigationViewButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "NavigationViewDefaultPaneBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "NavigationViewExpandedPaneBackground",
-        "SolidBackgroundFillColorTransparent",
-    );
-    resources.alias("NavigationViewTopPaneBackground", "SolidBackgroundFillColorTransparent");
-    resources.alias("NavigationViewContentBackground", "LayerFillColorDefaultBrush");
-    resources.alias("NavigationViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("NavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("NavigationViewItemBackgroundChecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("NavigationViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedPressed",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("NavigationViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("NavigationViewItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("NavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("NavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("NavigationViewItemForegroundChecked", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "NavigationViewItemForegroundCheckedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("NavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "NavigationViewItemForegroundSelectedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("NavigationViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushChecked",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("NavigationViewItemIconBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "NavigationViewItemSeparatorForeground",
-        "DividerStrokeColorDefaultBrush",
-    );
-    resources.alias("NavigationViewItemHeaderForeground", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "NavigationViewSelectionIndicatorForeground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias("NavigationViewContentGridBorderBrush", "CardStrokeColorDefaultBrush");
-    resources.alias("TopNavigationViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TopNavigationViewItemForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("TopNavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TopNavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TopNavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TopNavigationViewItemForegroundSelectedPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundSelectedPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("TopNavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemSeparatorForeground",
-        "DividerStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("NavigationViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "NavigationViewButtonBackgroundDisabled",
-        "ControlFillColorDisabledBrush",
-    );
-    resources.alias("NavigationViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("NavigationViewButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("NavigationViewButtonForegroundDisabled", "TextFillColorDisabledBrush");
+    resources.aliases(&[
+        (
+            "NavigationViewDefaultPaneBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "NavigationViewExpandedPaneBackground",
+            "SolidBackgroundFillColorTransparent",
+        ),
+        ("NavigationViewTopPaneBackground", "SolidBackgroundFillColorTransparent"),
+        ("NavigationViewContentBackground", "LayerFillColorDefaultBrush"),
+        ("NavigationViewItemBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "NavigationViewItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("NavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "NavigationViewItemBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("NavigationViewItemBackgroundChecked", "SubtleFillColorTransparentBrush"),
+        (
+            "NavigationViewItemBackgroundCheckedPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("NavigationViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "NavigationViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedPressed",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("NavigationViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("NavigationViewItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("NavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("NavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("NavigationViewItemForegroundChecked", "TextFillColorPrimaryBrush"),
+        (
+            "NavigationViewItemForegroundCheckedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("NavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        (
+            "NavigationViewItemForegroundSelectedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("NavigationViewItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "NavigationViewItemBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushChecked",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("NavigationViewItemIconBackground", "SystemControlTransparentBrush"),
+        (
+            "NavigationViewItemSeparatorForeground",
+            "DividerStrokeColorDefaultBrush",
+        ),
+        ("NavigationViewItemHeaderForeground", "TextFillColorSecondaryBrush"),
+        (
+            "NavigationViewSelectionIndicatorForeground",
+            "AccentFillColorDefaultBrush",
+        ),
+        ("NavigationViewContentGridBorderBrush", "CardStrokeColorDefaultBrush"),
+        ("TopNavigationViewItemForeground", "TextFillColorPrimaryBrush"),
+        (
+            "TopNavigationViewItemForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("TopNavigationViewItemForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TopNavigationViewItemForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TopNavigationViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        (
+            "TopNavigationViewItemForegroundSelectedPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TopNavigationViewItemForegroundSelectedPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("TopNavigationViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "TopNavigationViewItemBackgroundSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemSeparatorForeground",
+            "DividerStrokeColorDefaultBrush",
+        ),
+        (
+            "NavigationViewButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("NavigationViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "NavigationViewButtonBackgroundDisabled",
+            "ControlFillColorDisabledBrush",
+        ),
+        ("NavigationViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("NavigationViewButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("NavigationViewButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+    ]);
     Ok(())
 }
 
@@ -552,224 +566,228 @@ fn high_contrast_theme(resources: &Resources) -> Result {
     resources.dynamic_color_brush("NavigationViewExpandedPaneBackground", "SystemColorWindowColor");
     resources.alias("NavigationViewTopPaneBackground", "SystemControlBackgroundBaseLowBrush");
     resources.dynamic_color_brush("NavigationViewContentBackground", "SystemColorWindowColor");
-    resources.alias("NavigationViewItemBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "NavigationViewItemBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundChecked",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundCheckedDisabled",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelected",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBackgroundSelectedDisabled",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias("NavigationViewItemForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "NavigationViewItemForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundChecked",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundCheckedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelected",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewItemForegroundSelectedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("NavigationViewItemBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBorderBrushPointerOver",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushPressed",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias("NavigationViewItemBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias(
-        "NavigationViewItemBorderBrushChecked",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedPointerOver",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedPressed",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushCheckedDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelected",
-        "SystemControlBackgroundTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedPointerOver",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedPressed",
-        "SystemControlHighlightAltTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "NavigationViewItemBorderBrushSelectedDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("NavigationViewItemIconBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "NavigationViewItemSeparatorForeground",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias(
-        "NavigationViewItemHeaderForeground",
-        "SystemControlForegroundBaseHighBrush",
-    );
+    resources.aliases(&[
+        ("NavigationViewItemBackground", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "NavigationViewItemBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundChecked",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundCheckedDisabled",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelected",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "NavigationViewItemBackgroundSelectedDisabled",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        ("NavigationViewItemForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "NavigationViewItemForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "NavigationViewItemForegroundChecked",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundCheckedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelected",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewItemForegroundSelectedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("NavigationViewItemBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "NavigationViewItemBorderBrushPointerOver",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushPressed",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        ("NavigationViewItemBorderBrushDisabled", "SystemControlTransparentBrush"),
+        (
+            "NavigationViewItemBorderBrushChecked",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedPointerOver",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedPressed",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushCheckedDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelected",
+            "SystemControlBackgroundTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedPointerOver",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedPressed",
+            "SystemControlHighlightAltTransparentRevealBorderBrush",
+        ),
+        (
+            "NavigationViewItemBorderBrushSelectedDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        ("NavigationViewItemIconBackground", "SystemControlTransparentBrush"),
+        (
+            "NavigationViewItemSeparatorForeground",
+            "SystemColorWindowTextColorBrush",
+        ),
+        (
+            "NavigationViewItemHeaderForeground",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+    ]);
     resources.dynamic_color_brush(
         "NavigationViewSelectionIndicatorForeground",
         "SystemColorHighlightTextColor",
     );
-    resources.alias("NavigationViewContentGridBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("TopNavigationViewItemForeground", "NavigationViewItemForeground");
-    resources.alias(
-        "TopNavigationViewItemForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundSelected",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundSelectedPointerOver",
-        "NavigationViewItemForeground",
-    );
-    resources.alias(
-        "TopNavigationViewItemForegroundSelectedPressed",
-        "NavigationViewItemForeground",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundPointerOver",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundPressed",
-        "SystemControlHighlightListMediumRevealBackgroundBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelected",
-        "SystemControlHighlightListLowRevealBackgroundBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemBackgroundSelectedPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TopNavigationViewItemSeparatorForeground",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonBackgroundPointerOver",
-        "SystemControlHighlightListLowBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonBackgroundPressed",
-        "SystemControlHighlightListMediumBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonBackgroundDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonForegroundPointerOver",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonForegroundPressed",
-        "SystemControlHighlightAltBaseHighBrush",
-    );
-    resources.alias(
-        "NavigationViewButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("NavigationViewContentGridBorderBrush", "SystemControlTransparentBrush"),
+        ("TopNavigationViewItemForeground", "NavigationViewItemForeground"),
+        (
+            "TopNavigationViewItemForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TopNavigationViewItemForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TopNavigationViewItemForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "TopNavigationViewItemForegroundSelected",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "TopNavigationViewItemForegroundSelectedPointerOver",
+            "NavigationViewItemForeground",
+        ),
+        (
+            "TopNavigationViewItemForegroundSelectedPressed",
+            "NavigationViewItemForeground",
+        ),
+        (
+            "TopNavigationViewItemBackgroundPointerOver",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundPressed",
+            "SystemControlHighlightListMediumRevealBackgroundBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelected",
+            "SystemControlHighlightListLowRevealBackgroundBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemBackgroundSelectedPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TopNavigationViewItemSeparatorForeground",
+            "SystemColorWindowTextColorBrush",
+        ),
+        (
+            "NavigationViewButtonBackgroundPointerOver",
+            "SystemControlHighlightListLowBrush",
+        ),
+        (
+            "NavigationViewButtonBackgroundPressed",
+            "SystemControlHighlightListMediumBrush",
+        ),
+        (
+            "NavigationViewButtonBackgroundDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "NavigationViewButtonForegroundPointerOver",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewButtonForegroundPressed",
+            "SystemControlHighlightAltBaseHighBrush",
+        ),
+        (
+            "NavigationViewButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     Ok(())
 }

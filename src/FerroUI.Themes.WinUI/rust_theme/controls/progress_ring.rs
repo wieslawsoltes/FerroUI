@@ -70,7 +70,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ProgressRing` of `progress_ring_theme`.
 fn progress_ring_theme_template(t: &Template<ProgressRing>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .set(
             Panel::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
@@ -78,7 +78,7 @@ fn progress_ring_theme_template(t: &Template<ProgressRing>) -> Result<Ref<Contro
         // The AnimatedVisualPlayer for Lottie.
         .children([t
             .make(Viewbox::new())
-            .name("LottiePlayer")?
+            .name("LottiePlayer")
             .set(Viewbox::stretch_property(), Stretch::Fill)
             .child(
                 Viewbox::child_property(),
@@ -87,7 +87,7 @@ fn progress_ring_theme_template(t: &Template<ProgressRing>) -> Result<Ref<Contro
                     .set(Layoutable::height_property(), 80.0)
                     .children([
                         t.make(Arc::new())
-                            .name("PART_Track")?
+                            .name("PART_Track")
                             .set(Layoutable::width_property(), 77.5)
                             .set(Layoutable::height_property(), 77.5)
                             .set(Arc::start_angle_property(), -90.0)
@@ -97,7 +97,7 @@ fn progress_ring_theme_template(t: &Template<ProgressRing>) -> Result<Ref<Contro
                             .set(Shape::stroke_line_cap_property(), PenLineCap::Round)
                             .control(),
                         t.make(Arc::new())
-                            .name("PART_Indicator")?
+                            .name("PART_Indicator")
                             .set(Layoutable::width_property(), 77.5)
                             .set(Layoutable::height_property(), 77.5)
                             .set(Arc::start_angle_property(), -90.0)
@@ -115,14 +115,16 @@ fn progress_ring_theme_template(t: &Template<ProgressRing>) -> Result<Ref<Contro
 /// The default control theme of `ProgressRing`.
 fn progress_ring_theme(theme: &StyleBuilder) -> Result {
     theme.target::<ProgressRing>();
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "ProgressRingForegroundThemeBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "ProgressRingBackgroundThemeBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "ProgressRingForegroundThemeBrush",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ProgressRingBackgroundThemeBrush",
+        ),
+    ]);
     theme.set(InputElement::is_hit_test_visible_property(), false);
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -134,12 +136,8 @@ fn progress_ring_theme(theme: &StyleBuilder) -> Result {
     theme.set(ProgressRing::maximum_property(), 100.0);
     theme.template(progress_ring_theme_template);
     // CommonStates: Inactive (DeterminateActive and Active set nothing).
-    theme.style(
-        nesting().class(":inactive").template().of::<Grid>().name("LayoutRoot"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":inactive").template().of::<Grid>().name("LayoutRoot"))
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }

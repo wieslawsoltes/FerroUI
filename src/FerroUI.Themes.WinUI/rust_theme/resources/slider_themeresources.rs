@@ -15,10 +15,7 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontWeight;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::CornerRadius;
 use ferroui_base::Thickness;
 
@@ -28,18 +25,22 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("SliderTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("SliderTrackCornerRadius", CornerRadius::uniform(2.0));
-    resources.add("SliderThumbCornerRadius", CornerRadius::uniform(10.0));
-    resources.add("SliderPreContentMargin", 14.0);
-    resources.add("SliderPostContentMargin", 14.0);
-    resources.add("SliderInnerThumbHeight", 12.0);
-    resources.add("SliderHorizontalHeight", 32.0);
-    resources.add("SliderVerticalWidth", 32.0);
-    resources.add("SliderHorizontalThumbWidth", 18.0);
-    resources.add("SliderHorizontalThumbHeight", 18.0);
-    resources.add("SliderVerticalThumbWidth", 18.0);
-    resources.add("SliderVerticalThumbHeight", 18.0);
-    resources.add("SliderInnerThumbWidth", 12.0);
+    resources.corner_radii(&[
+        ("SliderTrackCornerRadius", CornerRadius::uniform(2.0)),
+        ("SliderThumbCornerRadius", CornerRadius::uniform(10.0)),
+    ]);
+    resources.doubles(&[
+        ("SliderPreContentMargin", 14.0),
+        ("SliderPostContentMargin", 14.0),
+        ("SliderInnerThumbHeight", 12.0),
+        ("SliderHorizontalHeight", 32.0),
+        ("SliderVerticalWidth", 32.0),
+        ("SliderHorizontalThumbWidth", 18.0),
+        ("SliderHorizontalThumbHeight", 18.0),
+        ("SliderVerticalThumbWidth", 18.0),
+        ("SliderVerticalThumbHeight", 18.0),
+        ("SliderInnerThumbWidth", 12.0),
+    ]);
     Ok(())
 }
 
@@ -54,228 +55,236 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("SliderOutsideTickBarThemeHeight", 4.0);
-    resources.add("SliderTrackThemeHeight", 4.0);
-    resources.add("SliderBorderThemeThickness", Thickness::uniform(0.0));
-    resources.add("SliderHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
+    resources.doubles(&[
+        ("SliderOutsideTickBarThemeHeight", 4.0),
+        ("SliderTrackThemeHeight", 4.0),
+    ]);
+    resources.thicknesses(&[
+        ("SliderBorderThemeThickness", Thickness::uniform(0.0)),
+        ("SliderHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+    ]);
     resources.add("SliderHeaderThemeFontWeight", FontWeight::Normal);
-    resources.alias(
-        "SliderContainerBackgroundPointerOver",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("SliderContainerBackgroundPressed", "ControlFillColorTransparentBrush");
-    resources.alias("SliderContainerBackgroundDisabled", "ControlFillColorTransparent");
-    resources.alias("SliderThumbBackground", "AccentFillColorDefaultBrush");
-    resources.alias("SliderThumbBackgroundPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("SliderThumbBackgroundPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("SliderThumbBackgroundDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("SliderThumbBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("SliderOuterThumbBackground", "ControlSolidFillColorDefaultBrush");
-    resources.alias("SliderTrackFill", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTrackFillPointerOver", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTrackFillPressed", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTrackFillDisabled", "ControlStrongFillColorDisabledBrush");
-    resources.alias("SliderTrackValueFill", "AccentFillColorDefaultBrush");
-    resources.alias("SliderTrackValueFillPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("SliderTrackValueFillPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("SliderTrackValueFillDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("SliderHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SliderHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SliderTickBarFill", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTickBarFillDisabled", "ControlStrongFillColorDisabledBrush");
-    resources.alias("SliderInlineTickBarFill", "ControlFillColorInputActiveBrush");
-    resources.deferred("SliderBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("SliderDisabledBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("SliderThumbBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbDisabledBackgroundThemeBrush", 0xFF7E7E7E);
-    resources.color_brush("SliderThumbPointerOverBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbPointerOverBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.deferred("SliderTickMarkInlineBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.deferred("SliderTickMarkInlineDisabledForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.color_brush("SliderTickmarkOutsideBackgroundThemeBrush", 0x80FFFFFF);
-    resources.color_brush("SliderTickMarkOutsideDisabledForegroundThemeBrush", 0x80FFFFFF);
-    resources.color_brush("SliderTrackBackgroundThemeBrush", 0x29FFFFFF);
-    resources.color_brush("SliderTrackDecreaseBackgroundThemeBrush", 0xFF5B2EC5);
-    resources.color_brush("SliderTrackDecreaseDisabledBackgroundThemeBrush", 0x1FFFFFFF);
-    resources.color_brush("SliderTrackDecreasePointerOverBackgroundThemeBrush", 0xFF724BCD);
-    resources.color_brush("SliderTrackDecreasePressedBackgroundThemeBrush", 0xFF8152EF);
-    resources.color_brush("SliderTrackDisabledBackgroundThemeBrush", 0x29FFFFFF);
-    resources.color_brush("SliderTrackPointerOverBackgroundThemeBrush", 0x46FFFFFF);
-    resources.color_brush("SliderTrackPressedBackgroundThemeBrush", 0x59FFFFFF);
-    resources.color_brush("SliderHeaderForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        (
+            "SliderContainerBackgroundPointerOver",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("SliderContainerBackgroundPressed", "ControlFillColorTransparentBrush"),
+        ("SliderContainerBackgroundDisabled", "ControlFillColorTransparent"),
+        ("SliderThumbBackground", "AccentFillColorDefaultBrush"),
+        ("SliderThumbBackgroundPointerOver", "AccentFillColorSecondaryBrush"),
+        ("SliderThumbBackgroundPressed", "AccentFillColorTertiaryBrush"),
+        ("SliderThumbBackgroundDisabled", "AccentFillColorDisabledBrush"),
+        ("SliderThumbBorderBrush", "ControlElevationBorderBrush"),
+        ("SliderOuterThumbBackground", "ControlSolidFillColorDefaultBrush"),
+        ("SliderTrackFill", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTrackFillPointerOver", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTrackFillPressed", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTrackFillDisabled", "ControlStrongFillColorDisabledBrush"),
+        ("SliderTrackValueFill", "AccentFillColorDefaultBrush"),
+        ("SliderTrackValueFillPointerOver", "AccentFillColorSecondaryBrush"),
+        ("SliderTrackValueFillPressed", "AccentFillColorTertiaryBrush"),
+        ("SliderTrackValueFillDisabled", "AccentFillColorDisabledBrush"),
+        ("SliderHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("SliderHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SliderTickBarFill", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTickBarFillDisabled", "ControlStrongFillColorDisabledBrush"),
+        ("SliderInlineTickBarFill", "ControlFillColorInputActiveBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("SliderBorderThemeBrush", 0x00FFFFFF),
+        ("SliderDisabledBorderThemeBrush", 0x00FFFFFF),
+        ("SliderThumbBackgroundThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbBorderThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbDisabledBackgroundThemeBrush", 0xFF7E7E7E),
+        ("SliderThumbPointerOverBackgroundThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbPointerOverBorderThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("SliderTickMarkInlineBackgroundThemeBrush", 0xFF000000),
+        ("SliderTickMarkInlineDisabledForegroundThemeBrush", 0xFF000000),
+        ("SliderTickmarkOutsideBackgroundThemeBrush", 0x80FFFFFF),
+        ("SliderTickMarkOutsideDisabledForegroundThemeBrush", 0x80FFFFFF),
+        ("SliderTrackBackgroundThemeBrush", 0x29FFFFFF),
+        ("SliderTrackDecreaseBackgroundThemeBrush", 0xFF5B2EC5),
+        ("SliderTrackDecreaseDisabledBackgroundThemeBrush", 0x1FFFFFFF),
+        ("SliderTrackDecreasePointerOverBackgroundThemeBrush", 0xFF724BCD),
+        ("SliderTrackDecreasePressedBackgroundThemeBrush", 0xFF8152EF),
+        ("SliderTrackDisabledBackgroundThemeBrush", 0x29FFFFFF),
+        ("SliderTrackPointerOverBackgroundThemeBrush", 0x46FFFFFF),
+        ("SliderTrackPressedBackgroundThemeBrush", 0x59FFFFFF),
+        ("SliderHeaderForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("SliderOutsideTickBarThemeHeight", 4.0);
-    resources.add("SliderTrackThemeHeight", 4.0);
-    resources.add("SliderBorderThemeThickness", Thickness::uniform(0.0));
-    resources.add("SliderHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
+    resources.doubles(&[
+        ("SliderOutsideTickBarThemeHeight", 4.0),
+        ("SliderTrackThemeHeight", 4.0),
+    ]);
+    resources.thicknesses(&[
+        ("SliderBorderThemeThickness", Thickness::uniform(0.0)),
+        ("SliderHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+    ]);
     resources.add("SliderHeaderThemeFontWeight", FontWeight::Normal);
-    resources.alias("SliderContainerBackground", "ControlFillColorTransparentBrush");
-    resources.alias(
-        "SliderContainerBackgroundPointerOver",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("SliderContainerBackgroundPressed", "ControlFillColorTransparentBrush");
-    resources.alias("SliderContainerBackgroundDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("SliderThumbBackground", "AccentFillColorDefaultBrush");
-    resources.alias("SliderThumbBackgroundPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("SliderThumbBackgroundPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("SliderThumbBackgroundDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("SliderThumbBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("SliderOuterThumbBackground", "ControlSolidFillColorDefaultBrush");
-    resources.alias("SliderTrackFill", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTrackFillPointerOver", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTrackFillPressed", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTrackFillDisabled", "ControlStrongFillColorDisabledBrush");
-    resources.alias("SliderTrackValueFill", "AccentFillColorDefaultBrush");
-    resources.alias("SliderTrackValueFillPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("SliderTrackValueFillPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("SliderTrackValueFillDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("SliderHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SliderHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SliderTickBarFill", "ControlStrongFillColorDefaultBrush");
-    resources.alias("SliderTickBarFillDisabled", "ControlStrongFillColorDisabledBrush");
-    resources.alias("SliderInlineTickBarFill", "ControlFillColorInputActiveBrush");
-    resources.deferred("SliderBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("SliderDisabledBorderThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("SliderThumbBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbDisabledBackgroundThemeBrush", 0xFF7E7E7E);
-    resources.color_brush("SliderThumbPointerOverBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbPointerOverBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("SliderThumbPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.deferred("SliderTickMarkInlineBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.deferred("SliderTickMarkInlineDisabledForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::BLACK)))
-    });
-    resources.color_brush("SliderTickmarkOutsideBackgroundThemeBrush", 0x80FFFFFF);
-    resources.color_brush("SliderTickMarkOutsideDisabledForegroundThemeBrush", 0x80FFFFFF);
-    resources.color_brush("SliderTrackBackgroundThemeBrush", 0x29FFFFFF);
-    resources.color_brush("SliderTrackDecreaseBackgroundThemeBrush", 0xFF5B2EC5);
-    resources.color_brush("SliderTrackDecreaseDisabledBackgroundThemeBrush", 0x1FFFFFFF);
-    resources.color_brush("SliderTrackDecreasePointerOverBackgroundThemeBrush", 0xFF724BCD);
-    resources.color_brush("SliderTrackDecreasePressedBackgroundThemeBrush", 0xFF8152EF);
-    resources.color_brush("SliderTrackDisabledBackgroundThemeBrush", 0x29FFFFFF);
-    resources.color_brush("SliderTrackPointerOverBackgroundThemeBrush", 0x46FFFFFF);
-    resources.color_brush("SliderTrackPressedBackgroundThemeBrush", 0x59FFFFFF);
-    resources.color_brush("SliderHeaderForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("SliderContainerBackground", "ControlFillColorTransparentBrush"),
+        (
+            "SliderContainerBackgroundPointerOver",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("SliderContainerBackgroundPressed", "ControlFillColorTransparentBrush"),
+        ("SliderContainerBackgroundDisabled", "ControlFillColorTransparentBrush"),
+        ("SliderThumbBackground", "AccentFillColorDefaultBrush"),
+        ("SliderThumbBackgroundPointerOver", "AccentFillColorSecondaryBrush"),
+        ("SliderThumbBackgroundPressed", "AccentFillColorTertiaryBrush"),
+        ("SliderThumbBackgroundDisabled", "AccentFillColorDisabledBrush"),
+        ("SliderThumbBorderBrush", "ControlElevationBorderBrush"),
+        ("SliderOuterThumbBackground", "ControlSolidFillColorDefaultBrush"),
+        ("SliderTrackFill", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTrackFillPointerOver", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTrackFillPressed", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTrackFillDisabled", "ControlStrongFillColorDisabledBrush"),
+        ("SliderTrackValueFill", "AccentFillColorDefaultBrush"),
+        ("SliderTrackValueFillPointerOver", "AccentFillColorSecondaryBrush"),
+        ("SliderTrackValueFillPressed", "AccentFillColorTertiaryBrush"),
+        ("SliderTrackValueFillDisabled", "AccentFillColorDisabledBrush"),
+        ("SliderHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("SliderHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SliderTickBarFill", "ControlStrongFillColorDefaultBrush"),
+        ("SliderTickBarFillDisabled", "ControlStrongFillColorDisabledBrush"),
+        ("SliderInlineTickBarFill", "ControlFillColorInputActiveBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("SliderBorderThemeBrush", 0x00FFFFFF),
+        ("SliderDisabledBorderThemeBrush", 0x00FFFFFF),
+        ("SliderThumbBackgroundThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbBorderThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbDisabledBackgroundThemeBrush", 0xFF7E7E7E),
+        ("SliderThumbPointerOverBackgroundThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbPointerOverBorderThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("SliderThumbPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("SliderTickMarkInlineBackgroundThemeBrush", 0xFF000000),
+        ("SliderTickMarkInlineDisabledForegroundThemeBrush", 0xFF000000),
+        ("SliderTickmarkOutsideBackgroundThemeBrush", 0x80FFFFFF),
+        ("SliderTickMarkOutsideDisabledForegroundThemeBrush", 0x80FFFFFF),
+        ("SliderTrackBackgroundThemeBrush", 0x29FFFFFF),
+        ("SliderTrackDecreaseBackgroundThemeBrush", 0xFF5B2EC5),
+        ("SliderTrackDecreaseDisabledBackgroundThemeBrush", 0x1FFFFFFF),
+        ("SliderTrackDecreasePointerOverBackgroundThemeBrush", 0xFF724BCD),
+        ("SliderTrackDecreasePressedBackgroundThemeBrush", 0xFF8152EF),
+        ("SliderTrackDisabledBackgroundThemeBrush", 0x29FFFFFF),
+        ("SliderTrackPointerOverBackgroundThemeBrush", 0x46FFFFFF),
+        ("SliderTrackPressedBackgroundThemeBrush", 0x59FFFFFF),
+        ("SliderHeaderForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("SliderContainerBackground", "SystemControlTransparentBrush");
-    resources.alias("SliderContainerBackgroundPointerOver", "SystemControlTransparentBrush");
-    resources.alias("SliderContainerBackgroundPressed", "SystemControlTransparentBrush");
-    resources.alias("SliderContainerBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("SliderThumbBackground", "SystemControlForegroundAccentBrush");
-    resources.alias("SliderThumbBackgroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("SliderThumbBackgroundPressed", "SystemColorHotlightColorBrush");
-    resources.alias(
-        "SliderThumbBackgroundDisabled",
-        "SystemControlDisabledChromeDisabledHighBrush",
-    );
-    resources.alias("SliderThumbBorderBrush", "SystemControlForegroundAccentBrush");
-    resources.alias("SliderOuterThumbBackground", "SystemControlForegroundAccentBrush");
-    resources.alias("SliderTrackFill", "SystemControlForegroundBaseMediumLowBrush");
-    resources.alias("SliderTrackFillPointerOver", "SystemControlForegroundBaseMediumBrush");
-    resources.alias("SliderTrackFillPressed", "SystemControlForegroundBaseMediumLowBrush");
-    resources.alias(
-        "SliderTrackFillDisabled",
-        "SystemControlDisabledChromeDisabledHighBrush",
-    );
-    resources.alias("SliderTrackValueFill", "SystemControlHighlightAccentBrush");
-    resources.alias("SliderTrackValueFillPointerOver", "SystemControlHighlightAccentBrush");
-    resources.alias("SliderTrackValueFillPressed", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "SliderTrackValueFillDisabled",
-        "SystemControlDisabledChromeDisabledHighBrush",
-    );
-    resources.alias("SliderHeaderForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "SliderHeaderForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("SliderTickBarFill", "SystemControlForegroundBaseMediumLowBrush");
+    resources.aliases(&[
+        ("SliderContainerBackground", "SystemControlTransparentBrush"),
+        ("SliderContainerBackgroundPointerOver", "SystemControlTransparentBrush"),
+        ("SliderContainerBackgroundPressed", "SystemControlTransparentBrush"),
+        ("SliderContainerBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("SliderThumbBackground", "SystemControlForegroundAccentBrush"),
+        ("SliderThumbBackgroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("SliderThumbBackgroundPressed", "SystemColorHotlightColorBrush"),
+        (
+            "SliderThumbBackgroundDisabled",
+            "SystemControlDisabledChromeDisabledHighBrush",
+        ),
+        ("SliderThumbBorderBrush", "SystemControlForegroundAccentBrush"),
+        ("SliderOuterThumbBackground", "SystemControlForegroundAccentBrush"),
+        ("SliderTrackFill", "SystemControlForegroundBaseMediumLowBrush"),
+        ("SliderTrackFillPointerOver", "SystemControlForegroundBaseMediumBrush"),
+        ("SliderTrackFillPressed", "SystemControlForegroundBaseMediumLowBrush"),
+        (
+            "SliderTrackFillDisabled",
+            "SystemControlDisabledChromeDisabledHighBrush",
+        ),
+        ("SliderTrackValueFill", "SystemControlHighlightAccentBrush"),
+        ("SliderTrackValueFillPointerOver", "SystemControlHighlightAccentBrush"),
+        ("SliderTrackValueFillPressed", "SystemControlHighlightAccentBrush"),
+        (
+            "SliderTrackValueFillDisabled",
+            "SystemControlDisabledChromeDisabledHighBrush",
+        ),
+        ("SliderHeaderForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "SliderHeaderForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("SliderTickBarFill", "SystemControlForegroundBaseMediumLowBrush"),
+    ]);
     resources.dynamic_color_brush("SliderTickBarFillDisabled", "SystemColorGrayTextColor");
     resources.alias("SliderInlineTickBarFill", "SystemControlBackgroundAltHighBrush");
-    resources.add("SliderOutsideTickBarThemeHeight", 4.0);
-    resources.add("SliderTrackThemeHeight", 2.0);
-    resources.add("SliderBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("SliderHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
+    resources.doubles(&[
+        ("SliderOutsideTickBarThemeHeight", 4.0),
+        ("SliderTrackThemeHeight", 2.0),
+    ]);
+    resources.thicknesses(&[
+        ("SliderBorderThemeThickness", Thickness::uniform(1.0)),
+        ("SliderHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+    ]);
     resources.add("SliderHeaderThemeFontWeight", FontWeight::Normal);
-    resources.dynamic_color_brush("SliderBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SliderDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("SliderThumbBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SliderThumbBorderThemeBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("SliderThumbDisabledBackgroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "SliderThumbPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SliderThumbPointerOverBorderThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SliderThumbPressedBackgroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("SliderThumbPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SliderTickMarkInlineBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "SliderTickMarkInlineDisabledForegroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SliderTickmarkOutsideBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "SliderTickMarkOutsideDisabledForegroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("SliderTrackBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SliderTrackDecreaseBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "SliderTrackDecreaseDisabledBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "SliderTrackDecreasePointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "SliderTrackDecreasePressedBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("SliderTrackDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "SliderTrackPointerOverBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("SliderTrackPressedBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SliderHeaderForegroundThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brushes(&[
+        ("SliderBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("SliderDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("SliderThumbBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("SliderThumbBorderThemeBrush", "SystemColorHighlightTextColor"),
+        ("SliderThumbDisabledBackgroundThemeBrush", "SystemColorGrayTextColor"),
+        (
+            "SliderThumbPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SliderThumbPointerOverBorderThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "SliderThumbPressedBackgroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("SliderThumbPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("SliderTickMarkInlineBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "SliderTickMarkInlineDisabledForegroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        (
+            "SliderTickmarkOutsideBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "SliderTickMarkOutsideDisabledForegroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("SliderTrackBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("SliderTrackDecreaseBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "SliderTrackDecreaseDisabledBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "SliderTrackDecreasePointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "SliderTrackDecreasePressedBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("SliderTrackDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        (
+            "SliderTrackPointerOverBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("SliderTrackPressedBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("SliderHeaderForegroundThemeBrush", "SystemColorButtonTextColor"),
+    ]);
     Ok(())
 }

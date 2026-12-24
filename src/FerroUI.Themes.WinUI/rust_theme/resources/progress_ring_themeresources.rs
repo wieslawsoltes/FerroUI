@@ -36,24 +36,30 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("ProgressRingForegroundThemeBrush", "AccentFillColorDefaultBrush");
-    resources.alias("ProgressRingBackgroundThemeBrush", "ControlFillColorTransparentBrush");
+    resources.aliases(&[
+        ("ProgressRingForegroundThemeBrush", "AccentFillColorDefaultBrush"),
+        ("ProgressRingBackgroundThemeBrush", "ControlFillColorTransparentBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("ProgressRingForegroundThemeBrush", "AccentFillColorDefaultBrush");
-    resources.alias("ProgressRingBackgroundThemeBrush", "ControlFillColorTransparentBrush");
+    resources.aliases(&[
+        ("ProgressRingForegroundThemeBrush", "AccentFillColorDefaultBrush"),
+        ("ProgressRingBackgroundThemeBrush", "ControlFillColorTransparentBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("ProgressRingForegroundThemeBrush", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "ProgressRingBackgroundThemeBrush",
-        "SystemControlBackgroundBaseLowBrush",
-    );
+    resources.aliases(&[
+        ("ProgressRingForegroundThemeBrush", "SystemControlHighlightAccentBrush"),
+        (
+            "ProgressRingBackgroundThemeBrush",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+    ]);
     Ok(())
 }

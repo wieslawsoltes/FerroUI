@@ -83,7 +83,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `InfoBar` of `info_bar_theme`.
 fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ContentRoot")?
+        .name("ContentRoot")
         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
         .dynamic(
             Border::background_property(),
@@ -115,7 +115,7 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                     Border::corner_radius_property(),
                     TemplatedControl::corner_radius_property(),
                 )
-                .static_resource(Decorator::padding_property(), "InfoBarContentRootPadding")?
+                .static_resource(Decorator::padding_property(), "InfoBarContentRootPadding")
                 .child(
                     Decorator::child_property(),
                     t.make(Grid::new())
@@ -130,15 +130,15 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                         })?
                         .children([
                             t.make(Grid::new())
-                                .name("StandardIconArea")?
+                                .name("StandardIconArea")
                                 .set(Visual::is_visible_property(), false)
                                 .children([
                                     t.make(TextBlock::new())
-                                        .name("IconBackground")?
+                                        .name("IconBackground")
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
-                                        .static_resource(Layoutable::margin_property(), "InfoBarIconMargin")?
-                                        .static_resource(TextBlock::font_size_property(), "InfoBarIconFontSize")?
-                                        .static_resource(TextBlock::text_property(), "InfoBarIconBackgroundGlyph")?
+                                        .static_resource(Layoutable::margin_property(), "InfoBarIconMargin")
+                                        .static_resource(TextBlock::font_size_property(), "InfoBarIconFontSize")
+                                        .static_resource(TextBlock::text_property(), "InfoBarIconBackgroundGlyph")
                                         .dynamic(
                                             TextBlock::foreground_property(),
                                             "InfoBarInformationalSeverityIconBackground",
@@ -146,11 +146,11 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                         .dynamic(TextBlock::font_family_property(), "SymbolThemeFontFamily")
                                         .control(),
                                     t.make(TextBlock::new())
-                                        .name("StandardIcon")?
+                                        .name("StandardIcon")
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
-                                        .static_resource(Layoutable::margin_property(), "InfoBarIconMargin")?
-                                        .static_resource(TextBlock::font_size_property(), "InfoBarIconFontSize")?
-                                        .static_resource(TextBlock::text_property(), "InfoBarInformationalIconGlyph")?
+                                        .static_resource(Layoutable::margin_property(), "InfoBarIconMargin")
+                                        .static_resource(TextBlock::font_size_property(), "InfoBarIconFontSize")
+                                        .static_resource(TextBlock::text_property(), "InfoBarInformationalIconGlyph")
                                         .dynamic(
                                             TextBlock::foreground_property(),
                                             "InfoBarInformationalSeverityIconForeground",
@@ -160,7 +160,7 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                 ])
                                 .control(),
                             t.make(Viewbox::new())
-                                .name("UserIconBox")?
+                                .name("UserIconBox")
                                 .set(Grid::column_property(), 0)
                                 .set(Visual::is_visible_property(), false)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
@@ -178,57 +178,57 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                 .control(),
                             t.make(InfoBarPanel::new())
                                 .set(Grid::column_property(), 1)
-                                .static_resource(Layoutable::margin_property(), "InfoBarPanelMargin")?
+                                .static_resource(Layoutable::margin_property(), "InfoBarPanelMargin")
                                 .static_resource(
                                     InfoBarPanel::horizontal_orientation_padding_property(),
                                     "InfoBarPanelHorizontalOrientationPadding",
-                                )?
+                                )
                                 .static_resource(
                                     InfoBarPanel::vertical_orientation_padding_property(),
                                     "InfoBarPanelVerticalOrientationPadding",
-                                )?
+                                )
                                 .children([
                                     t.make(TextBlock::new())
-                                        .name("Title")?
+                                        .name("Title")
                                         .template_bind(TextBlock::text_property(), InfoBar::title_property())
                                         .dynamic(TextBlock::foreground_property(), "InfoBarTitleForeground")
                                         .static_resource(
                                             InfoBarPanel::horizontal_orientation_margin_property(),
                                             "InfoBarTitleHorizontalOrientationMargin",
-                                        )?
+                                        )
                                         .static_resource(
                                             InfoBarPanel::vertical_orientation_margin_property(),
                                             "InfoBarTitleVerticalOrientationMargin",
-                                        )?
+                                        )
                                         .set(TextBlock::text_wrapping_property(), TextWrapping::WrapWithOverflow)
-                                        .static_resource(TextBlock::font_weight_property(), "InfoBarTitleFontWeight")?
-                                        .static_resource(TextBlock::font_size_property(), "InfoBarTitleFontSize")?
+                                        .static_resource(TextBlock::font_weight_property(), "InfoBarTitleFontWeight")
+                                        .static_resource(TextBlock::font_size_property(), "InfoBarTitleFontSize")
                                         .control(),
                                     t.make(TextBlock::new())
-                                        .name("Message")?
+                                        .name("Message")
                                         .template_bind(TextBlock::text_property(), InfoBar::message_property())
                                         .dynamic(TextBlock::foreground_property(), "InfoBarMessageForeground")
                                         .static_resource(
                                             InfoBarPanel::horizontal_orientation_margin_property(),
                                             "InfoBarMessageHorizontalOrientationMargin",
-                                        )?
+                                        )
                                         .static_resource(
                                             InfoBarPanel::vertical_orientation_margin_property(),
                                             "InfoBarMessageVerticalOrientationMargin",
-                                        )?
+                                        )
                                         .set(TextBlock::text_wrapping_property(), TextWrapping::WrapWithOverflow)
-                                        .static_resource(TextBlock::font_weight_property(), "InfoBarMessageFontWeight")?
-                                        .static_resource(TextBlock::font_size_property(), "InfoBarMessageFontSize")?
+                                        .static_resource(TextBlock::font_weight_property(), "InfoBarMessageFontWeight")
+                                        .static_resource(TextBlock::font_size_property(), "InfoBarMessageFontSize")
                                         .control(),
                                     t.make(ContentPresenter::new())
                                         .static_resource(
                                             InfoBarPanel::horizontal_orientation_margin_property(),
                                             "InfoBarActionHorizontalOrientationMargin",
-                                        )?
+                                        )
                                         .static_resource(
                                             InfoBarPanel::vertical_orientation_margin_property(),
                                             "InfoBarActionVerticalOrientationMargin",
-                                        )?
+                                        )
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                                         .template_bind(
                                             ContentPresenter::content_property(),
@@ -249,7 +249,7 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                 ])
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_ContentPresenter")?
+                                .name("PART_ContentPresenter")
                                 .set(Grid::column_property(), 1)
                                 .set(Grid::row_property(), 1)
                                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
@@ -260,7 +260,7 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .control(),
                             t.make(Button::new())
-                                .name("CloseButton")?
+                                .name("CloseButton")
                                 .set(Grid::column_property(), 2)
                                 .template_bind(Button::command_property(), InfoBar::close_button_command_property())
                                 .template_bind(
@@ -271,8 +271,8 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(Viewbox::new())
-                                        .static_resource(Layoutable::width_property(), "InfoBarCloseButtonGlyphSize")?
-                                        .static_resource(Layoutable::height_property(), "InfoBarCloseButtonGlyphSize")?
+                                        .static_resource(Layoutable::width_property(), "InfoBarCloseButtonGlyphSize")
+                                        .static_resource(Layoutable::height_property(), "InfoBarCloseButtonGlyphSize")
                                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                         .child(
@@ -280,9 +280,9 @@ fn info_bar_theme_template(t: &Template<InfoBar>) -> Result<Ref<Control>> {
                                             t.make(SymbolIcon::new()).static_resource(
                                                 SymbolIcon::symbol_property(),
                                                 "InfoBarCloseButtonSymbol",
-                                            )?,
+                                            ),
                                         ),
-                                )?
+                                )
                                 .control(),
                         ]),
                 ),
@@ -299,226 +299,213 @@ fn info_bar_theme(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_property(),
         Some(literal(Brush::parse("Transparent"))?),
     );
-    theme.dynamic(TemplatedControl::border_brush_property(), "InfoBarBorderBrush");
-    theme.dynamic(TemplatedControl::border_thickness_property(), "InfoBarBorderThickness");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_brush_property().property(),
+            "InfoBarBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "InfoBarBorderThickness",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(info_bar_theme_template);
     // SeverityLevels: Error
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":error").template().of::<Border>().name("ContentRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "InfoBarErrorSeverityBackgroundBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "InfoBarErrorSeverityBackgroundBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":error")
             .template()
             .of::<TextBlock>()
             .name("IconBackground"),
-        |style| {
-            style.dynamic(TextBlock::foreground_property(), "InfoBarErrorSeverityIconBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":error")
-            .template()
-            .of::<TextBlock>()
-            .name("StandardIcon"),
-        |style| {
-            style.static_resource(TextBlock::text_property(), "InfoBarErrorIconGlyph")?;
-            style.dynamic(TextBlock::foreground_property(), "InfoBarErrorSeverityIconForeground");
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "InfoBarErrorSeverityIconBackground",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":error")
+                .template()
+                .of::<TextBlock>()
+                .name("StandardIcon"),
+        )
+        .static_resource(TextBlock::text_property(), "InfoBarErrorIconGlyph")?
+        .dynamic(TextBlock::foreground_property(), "InfoBarErrorSeverityIconForeground");
     // SeverityLevels: Warning
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":warning")
             .template()
             .of::<Border>()
             .name("ContentRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "InfoBarWarningSeverityBackgroundBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "InfoBarWarningSeverityBackgroundBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":warning")
             .template()
             .of::<TextBlock>()
             .name("IconBackground"),
-        |style| {
-            style.dynamic(TextBlock::foreground_property(), "InfoBarWarningSeverityIconBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":warning")
-            .template()
-            .of::<TextBlock>()
-            .name("StandardIcon"),
-        |style| {
-            style.static_resource(TextBlock::text_property(), "InfoBarWarningIconGlyph")?;
-            style.dynamic(TextBlock::foreground_property(), "InfoBarWarningSeverityIconForeground");
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "InfoBarWarningSeverityIconBackground",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":warning")
+                .template()
+                .of::<TextBlock>()
+                .name("StandardIcon"),
+        )
+        .static_resource(TextBlock::text_property(), "InfoBarWarningIconGlyph")?
+        .dynamic(TextBlock::foreground_property(), "InfoBarWarningSeverityIconForeground");
     // SeverityLevels: Success
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":success")
             .template()
             .of::<Border>()
             .name("ContentRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "InfoBarSuccessSeverityBackgroundBrush");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "InfoBarSuccessSeverityBackgroundBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":success")
             .template()
             .of::<TextBlock>()
             .name("IconBackground"),
-        |style| {
-            style.dynamic(TextBlock::foreground_property(), "InfoBarSuccessSeverityIconBackground");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":success")
-            .template()
-            .of::<TextBlock>()
-            .name("StandardIcon"),
-        |style| {
-            style.static_resource(TextBlock::text_property(), "InfoBarSuccessIconGlyph")?;
-            style.dynamic(TextBlock::foreground_property(), "InfoBarSuccessSeverityIconForeground");
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "InfoBarSuccessSeverityIconBackground",
+        )],
+    );
+    theme
+        .nested(
+            nesting()
+                .class(":success")
+                .template()
+                .of::<TextBlock>()
+                .name("StandardIcon"),
+        )
+        .static_resource(TextBlock::text_property(), "InfoBarSuccessIconGlyph")?
+        .dynamic(TextBlock::foreground_property(), "InfoBarSuccessSeverityIconForeground");
     // IconStates: StandardIconVisible, UserIconVisible (NoIconVisible: the base values).
-    theme.style(
-        nesting()
-            .class(":standard-icon-visible")
-            .template()
-            .of::<Viewbox>()
-            .name("UserIconBox"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":standard-icon-visible")
-            .template()
-            .of::<Grid>()
-            .name("StandardIconArea"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":user-icon-visible")
-            .template()
-            .of::<Viewbox>()
-            .name("UserIconBox"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":user-icon-visible")
-            .template()
-            .of::<Grid>()
-            .name("StandardIconArea"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":standard-icon-visible")
+                .template()
+                .of::<Viewbox>()
+                .name("UserIconBox"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":standard-icon-visible")
+                .template()
+                .of::<Grid>()
+                .name("StandardIconArea"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .class(":user-icon-visible")
+                .template()
+                .of::<Viewbox>()
+                .name("UserIconBox"),
+        )
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(
+            nesting()
+                .class(":user-icon-visible")
+                .template()
+                .of::<Grid>()
+                .name("StandardIconArea"),
+        )
+        .set(Visual::is_visible_property(), false);
     // CloseButtonCollapsed
-    theme.style(
-        nesting()
-            .class(":close-button-collapsed")
-            .template()
-            .of::<Button>()
-            .name("CloseButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":close-button-collapsed")
+                .template()
+                .of::<Button>()
+                .name("CloseButton"),
+        )
+        .set(Visual::is_visible_property(), false);
     // InfoBarVisibility: InfoBarCollapsed
-    theme.style(
-        nesting()
-            .not(class(":open"))
-            .template()
-            .of::<Border>()
-            .name("ContentRoot"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .not(class(":open"))
+                .template()
+                .of::<Border>()
+                .name("ContentRoot"),
+        )
+        .set(Visual::is_visible_property(), false);
     // ForegroundSet: the title and the message take the foreground set on the bar.
-    theme.style(
-        nesting()
-            .class(":foreground-set")
-            .template()
-            .of::<TextBlock>()
-            .name("Title"),
-        |style| {
-            style.bind(
-                TextBlock::foreground_property(),
-                path()
-                    .ancestor_of::<InfoBar>(0)
-                    .prop(TemplatedControl::foreground_property())
-                    .binding(),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":foreground-set")
-            .template()
-            .of::<TextBlock>()
-            .name("Message"),
-        |style| {
-            style.bind(
-                TextBlock::foreground_property(),
-                path()
-                    .ancestor_of::<InfoBar>(0)
-                    .prop(TemplatedControl::foreground_property())
-                    .binding(),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":foreground-set")
+                .template()
+                .of::<TextBlock>()
+                .name("Title"),
+        )
+        .bind(
+            TextBlock::foreground_property(),
+            path()
+                .ancestor_of::<InfoBar>(0)
+                .prop(TemplatedControl::foreground_property())
+                .binding(),
+        );
+    theme
+        .nested(
+            nesting()
+                .class(":foreground-set")
+                .template()
+                .of::<TextBlock>()
+                .name("Message"),
+        )
+        .bind(
+            TextBlock::foreground_property(),
+            path()
+                .ancestor_of::<InfoBar>(0)
+                .prop(TemplatedControl::foreground_property())
+                .binding(),
+        );
     // NoBannerContent: the content moves up.
-    theme.style(
-        nesting()
-            .class(":no-banner-content")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_ContentPresenter"),
-        |style| {
-            style.set(Grid::row_property(), 0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":no-banner-content")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_ContentPresenter"),
+        )
+        .set(Grid::row_property(), 0);
     Ok(())
 }

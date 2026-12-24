@@ -16,9 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::BackgroundSizing;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -45,109 +42,109 @@ fn default_theme(resources: &Resources) -> Result {
         "ToggleButtonCheckedStateBackgroundSizing",
         BackgroundSizing::OuterBorderEdge,
     );
-    resources.alias("ToggleButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("ToggleButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("ToggleButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("ToggleButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("ToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "ToggleButtonBackgroundCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias("ToggleButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("ToggleButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("ToggleButtonBackgroundIndeterminate", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminatePointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminatePressed",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminateDisabled",
-        "ControlFillColorDisabledBrush",
-    );
-    resources.alias("ToggleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "ToggleButtonForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias("ToggleButtonForegroundCheckedDisabled", "TextOnAccentFillColorDisabled");
-    resources.alias("ToggleButtonForegroundIndeterminate", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "ToggleButtonForegroundIndeterminatePointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminatePressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminateDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("ToggleButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("ToggleButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("ToggleButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("ToggleButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("ToggleButtonBorderBrushChecked", "AccentControlElevationBorderBrush");
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("ToggleButtonBorderBrushIndeterminate", "ControlElevationBorderBrush");
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminatePointerOver",
-        "ControlElevationBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminatePressed",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminateDisabled",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.deferred("ToggleButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleButtonBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonCheckedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonCheckedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ToggleButtonCheckedDisabledForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonCheckedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("ToggleButtonCheckedPointerOverBorderThemeBrush", 0x99FFFFFF);
-    resources.deferred("ToggleButtonCheckedPressedBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleButtonCheckedPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonCheckedPressedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ToggleButtonDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ToggleButtonForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("ToggleButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("ToggleButtonBackground", "ControlFillColorDefaultBrush"),
+        ("ToggleButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("ToggleButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("ToggleButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("ToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush"),
+        (
+            "ToggleButtonBackgroundCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        ("ToggleButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush"),
+        ("ToggleButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush"),
+        ("ToggleButtonBackgroundIndeterminate", "ControlFillColorDefaultBrush"),
+        (
+            "ToggleButtonBackgroundIndeterminatePointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminatePressed",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminateDisabled",
+            "ControlFillColorDisabledBrush",
+        ),
+        ("ToggleButtonForeground", "TextFillColorPrimaryBrush"),
+        ("ToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ToggleButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ToggleButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "ToggleButtonForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "ToggleButtonForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        ("ToggleButtonForegroundCheckedDisabled", "TextOnAccentFillColorDisabled"),
+        ("ToggleButtonForegroundIndeterminate", "TextFillColorPrimaryBrush"),
+        (
+            "ToggleButtonForegroundIndeterminatePointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminatePressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminateDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("ToggleButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("ToggleButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("ToggleButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("ToggleButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("ToggleButtonBorderBrushChecked", "AccentControlElevationBorderBrush"),
+        (
+            "ToggleButtonBorderBrushCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("ToggleButtonBorderBrushIndeterminate", "ControlElevationBorderBrush"),
+        (
+            "ToggleButtonBorderBrushIndeterminatePointerOver",
+            "ControlElevationBorderBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminatePressed",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminateDisabled",
+            "ControlStrokeColorDefaultBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ToggleButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("ToggleButtonBorderThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonCheckedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonCheckedBorderThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66FFFFFF),
+        ("ToggleButtonCheckedDisabledForegroundThemeBrush", 0xFF000000),
+        ("ToggleButtonCheckedForegroundThemeBrush", 0xFF000000),
+        ("ToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99FFFFFF),
+        ("ToggleButtonCheckedPointerOverBorderThemeBrush", 0x99FFFFFF),
+        ("ToggleButtonCheckedPressedBackgroundThemeBrush", 0x00FFFFFF),
+        ("ToggleButtonCheckedPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonCheckedPressedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("ToggleButtonDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ToggleButtonForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("ToggleButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     Ok(())
 }
 
@@ -158,109 +155,109 @@ fn light_theme(resources: &Resources) -> Result {
         "ToggleButtonCheckedStateBackgroundSizing",
         BackgroundSizing::OuterBorderEdge,
     );
-    resources.alias("ToggleButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("ToggleButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("ToggleButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("ToggleButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("ToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "ToggleButtonBackgroundCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias("ToggleButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("ToggleButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("ToggleButtonBackgroundIndeterminate", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminatePointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminatePressed",
-        "ControlFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminateDisabled",
-        "ControlFillColorDisabledBrush",
-    );
-    resources.alias("ToggleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ToggleButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ToggleButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ToggleButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "ToggleButtonForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias("ToggleButtonForegroundCheckedDisabled", "TextOnAccentFillColorDisabled");
-    resources.alias("ToggleButtonForegroundIndeterminate", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "ToggleButtonForegroundIndeterminatePointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminatePressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminateDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("ToggleButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("ToggleButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("ToggleButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("ToggleButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("ToggleButtonBorderBrushChecked", "AccentControlElevationBorderBrush");
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedPressed",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedDisabled",
-        "ControlFillColorTransparentBrush",
-    );
-    resources.alias("ToggleButtonBorderBrushIndeterminate", "ControlElevationBorderBrush");
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminatePointerOver",
-        "ControlElevationBorderBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminatePressed",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminateDisabled",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.deferred("ToggleButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleButtonBorderThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonCheckedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonCheckedBorderThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66000000);
-    resources.color_brush("ToggleButtonCheckedDisabledForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonCheckedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99000000);
-    resources.color_brush("ToggleButtonCheckedPointerOverBorderThemeBrush", 0x99000000);
-    resources.deferred("ToggleButtonCheckedPressedBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ToggleButtonCheckedPressedBorderThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonCheckedPressedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonDisabledBorderThemeBrush", 0x66000000);
-    resources.color_brush("ToggleButtonDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ToggleButtonForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonPointerOverBackgroundThemeBrush", 0x21000000);
-    resources.color_brush("ToggleButtonPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("ToggleButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("ToggleButtonBackground", "ControlFillColorDefaultBrush"),
+        ("ToggleButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("ToggleButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("ToggleButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("ToggleButtonBackgroundChecked", "AccentFillColorDefaultBrush"),
+        (
+            "ToggleButtonBackgroundCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        ("ToggleButtonBackgroundCheckedPressed", "AccentFillColorTertiaryBrush"),
+        ("ToggleButtonBackgroundCheckedDisabled", "AccentFillColorDisabledBrush"),
+        ("ToggleButtonBackgroundIndeterminate", "ControlFillColorDefaultBrush"),
+        (
+            "ToggleButtonBackgroundIndeterminatePointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminatePressed",
+            "ControlFillColorTertiaryBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminateDisabled",
+            "ControlFillColorDisabledBrush",
+        ),
+        ("ToggleButtonForeground", "TextFillColorPrimaryBrush"),
+        ("ToggleButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ToggleButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ToggleButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ToggleButtonForegroundChecked", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "ToggleButtonForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "ToggleButtonForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        ("ToggleButtonForegroundCheckedDisabled", "TextOnAccentFillColorDisabled"),
+        ("ToggleButtonForegroundIndeterminate", "TextFillColorPrimaryBrush"),
+        (
+            "ToggleButtonForegroundIndeterminatePointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminatePressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminateDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("ToggleButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("ToggleButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("ToggleButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("ToggleButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("ToggleButtonBorderBrushChecked", "AccentControlElevationBorderBrush"),
+        (
+            "ToggleButtonBorderBrushCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedPressed",
+            "ControlFillColorTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedDisabled",
+            "ControlFillColorTransparentBrush",
+        ),
+        ("ToggleButtonBorderBrushIndeterminate", "ControlElevationBorderBrush"),
+        (
+            "ToggleButtonBorderBrushIndeterminatePointerOver",
+            "ControlElevationBorderBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminatePressed",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminateDisabled",
+            "ControlStrokeColorDefaultBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ToggleButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("ToggleButtonBorderThemeBrush", 0xFF000000),
+        ("ToggleButtonCheckedBackgroundThemeBrush", 0xFF000000),
+        ("ToggleButtonCheckedBorderThemeBrush", 0xFF000000),
+        ("ToggleButtonCheckedDisabledBackgroundThemeBrush", 0x66000000),
+        ("ToggleButtonCheckedDisabledForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonCheckedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ToggleButtonCheckedPointerOverBackgroundThemeBrush", 0x99000000),
+        ("ToggleButtonCheckedPointerOverBorderThemeBrush", 0x99000000),
+        ("ToggleButtonCheckedPressedBackgroundThemeBrush", 0x00FFFFFF),
+        ("ToggleButtonCheckedPressedBorderThemeBrush", 0xFF000000),
+        ("ToggleButtonCheckedPressedForegroundThemeBrush", 0xFF000000),
+        ("ToggleButtonDisabledBorderThemeBrush", 0x66000000),
+        ("ToggleButtonDisabledForegroundThemeBrush", 0x66000000),
+        ("ToggleButtonForegroundThemeBrush", 0xFF000000),
+        ("ToggleButtonPointerOverBackgroundThemeBrush", 0x21000000),
+        ("ToggleButtonPressedBackgroundThemeBrush", 0xFF000000),
+        ("ToggleButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
@@ -271,167 +268,171 @@ fn high_contrast_theme(resources: &Resources) -> Result {
         "ToggleButtonCheckedStateBackgroundSizing",
         BackgroundSizing::OuterBorderEdge,
     );
-    resources.alias("ToggleButtonBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "ToggleButtonBackgroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("ToggleButtonBackgroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("ToggleButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("ToggleButtonBackgroundChecked", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "ToggleButtonBackgroundCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundCheckedPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundCheckedDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminate",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminatePointerOver",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminatePressed",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonBackgroundIndeterminateDisabled",
-        "SystemControlBackgroundBaseLowBrush",
-    );
-    resources.alias("ToggleButtonForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "ToggleButtonForegroundPointerOver",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias("ToggleButtonForegroundPressed", "SystemControlHighlightBaseHighBrush");
-    resources.alias(
-        "ToggleButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundChecked",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundCheckedPointerOver",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias("ToggleButtonForegroundCheckedPressed", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "ToggleButtonForegroundCheckedDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminate",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminatePointerOver",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminatePressed",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias(
-        "ToggleButtonForegroundIndeterminateDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("ToggleButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias(
-        "ToggleButtonBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias("ToggleButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias(
-        "ToggleButtonBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushChecked",
-        "SystemControlHighlightAltTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushCheckedDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminate",
-        "SystemControlForegroundTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminatePointerOver",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminatePressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "ToggleButtonBorderBrushIndeterminateDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.dynamic_color_brush("ToggleButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ToggleButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ToggleButtonCheckedBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ToggleButtonCheckedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedDisabledBackgroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedDisabledForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedPressedBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ToggleButtonCheckedPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("ToggleButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ToggleButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ToggleButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ToggleButtonPointerOverBackgroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
-    resources.dynamic_color_brush("ToggleButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ToggleButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
+    resources.aliases(&[
+        ("ToggleButtonBackground", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "ToggleButtonBackgroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("ToggleButtonBackgroundPressed", "SystemColorHighlightTextColorBrush"),
+        ("ToggleButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("ToggleButtonBackgroundChecked", "SystemControlHighlightAccentBrush"),
+        (
+            "ToggleButtonBackgroundCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "ToggleButtonBackgroundCheckedPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "ToggleButtonBackgroundCheckedDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminate",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminatePointerOver",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminatePressed",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        (
+            "ToggleButtonBackgroundIndeterminateDisabled",
+            "SystemControlBackgroundBaseLowBrush",
+        ),
+        ("ToggleButtonForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "ToggleButtonForegroundPointerOver",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        ("ToggleButtonForegroundPressed", "SystemControlHighlightBaseHighBrush"),
+        (
+            "ToggleButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ToggleButtonForegroundChecked",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "ToggleButtonForegroundCheckedPointerOver",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        ("ToggleButtonForegroundCheckedPressed", "SystemColorHighlightColorBrush"),
+        (
+            "ToggleButtonForegroundCheckedDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminate",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminatePointerOver",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminatePressed",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        (
+            "ToggleButtonForegroundIndeterminateDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("ToggleButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        (
+            "ToggleButtonBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        ("ToggleButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush"),
+        (
+            "ToggleButtonBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushChecked",
+            "SystemControlHighlightAltTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushCheckedDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminate",
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminatePointerOver",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminatePressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "ToggleButtonBorderBrushIndeterminateDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ToggleButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ToggleButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ToggleButtonCheckedBackgroundThemeBrush", "SystemColorHighlightColor"),
+        ("ToggleButtonCheckedBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ToggleButtonCheckedDisabledBackgroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        (
+            "ToggleButtonCheckedDisabledForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        (
+            "ToggleButtonCheckedForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ToggleButtonCheckedPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ToggleButtonCheckedPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "ToggleButtonCheckedPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "ToggleButtonCheckedPressedBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "ToggleButtonCheckedPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("ToggleButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("ToggleButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("ToggleButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "ToggleButtonPointerOverBackgroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+        ("ToggleButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ToggleButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
     Ok(())
 }

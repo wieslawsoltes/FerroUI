@@ -141,7 +141,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `RepeatButton` of `scroll_bar_repeat_button_template`.
 fn scroll_bar_repeat_button_template_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("Root")?
+        .name("Root")
         .set(
             Panel::background_property(),
             Some(literal(Brush::parse("Transparent"))?),
@@ -159,7 +159,7 @@ fn scroll_bar_repeat_button_template(theme: &StyleBuilder) -> Result {
 /// The template of `RepeatButton` of `scroll_bar_horizontal_increment_template`.
 fn scroll_bar_horizontal_increment_template_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .dynamic(Border::background_property(), "ScrollBarButtonBackground")
         .dynamic(Border::border_brush_property(), "ScrollBarButtonBorderBrush")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -167,15 +167,15 @@ fn scroll_bar_horizontal_increment_template_template(t: &Template<RepeatButton>)
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Arrow")?
+                .name("Arrow")
                 .set(
                     Visual::render_transform_origin_property(),
                     literal(RelativePoint::parse("50%,50%"))?,
                 )
-                .static_resource(Path::data_property(), "GlyphGeometryEDDA")?
+                .static_resource(Path::data_property(), "GlyphGeometryEDDA")
                 .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForeground")
                 .set(Shape::stretch_property(), Stretch::Uniform)
-                .static_resource(Layoutable::height_property(), "ScrollBarButtonArrowIconFontSize")?
+                .static_resource(Layoutable::height_property(), "ScrollBarButtonArrowIconFontSize")
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
         )
@@ -186,38 +186,34 @@ fn scroll_bar_horizontal_increment_template_template(t: &Template<RepeatButton>)
 fn scroll_bar_horizontal_increment_template(theme: &StyleBuilder) -> Result {
     theme.target::<RepeatButton>();
     theme.template(scroll_bar_horizontal_increment_template_template);
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed");
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(0.875)"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundPointerOver",
+        )],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Path>().name("Arrow"))
+        .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed")
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(0.875)"))?),
+        );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `RepeatButton` of `scroll_bar_horizontal_decrement_template`.
 fn scroll_bar_horizontal_decrement_template_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .dynamic(Border::background_property(), "ScrollBarButtonBackground")
         .dynamic(Border::border_brush_property(), "ScrollBarButtonBorderBrush")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -225,15 +221,15 @@ fn scroll_bar_horizontal_decrement_template_template(t: &Template<RepeatButton>)
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Arrow")?
+                .name("Arrow")
                 .set(
                     Visual::render_transform_origin_property(),
                     literal(RelativePoint::parse("50%,50%"))?,
                 )
-                .static_resource(Path::data_property(), "GlyphGeometryEDD9")?
+                .static_resource(Path::data_property(), "GlyphGeometryEDD9")
                 .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForeground")
                 .set(Shape::stretch_property(), Stretch::Uniform)
-                .static_resource(Layoutable::height_property(), "ScrollBarButtonArrowIconFontSize")?
+                .static_resource(Layoutable::height_property(), "ScrollBarButtonArrowIconFontSize")
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
         )
@@ -244,38 +240,34 @@ fn scroll_bar_horizontal_decrement_template_template(t: &Template<RepeatButton>)
 fn scroll_bar_horizontal_decrement_template(theme: &StyleBuilder) -> Result {
     theme.target::<RepeatButton>();
     theme.template(scroll_bar_horizontal_decrement_template_template);
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed");
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(0.875)"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundPointerOver",
+        )],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Path>().name("Arrow"))
+        .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed")
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(0.875)"))?),
+        );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `RepeatButton` of `scroll_bar_vertical_increment_template`.
 fn scroll_bar_vertical_increment_template_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .dynamic(Border::background_property(), "ScrollBarButtonBackground")
         .dynamic(Border::border_brush_property(), "ScrollBarButtonBorderBrush")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -283,15 +275,15 @@ fn scroll_bar_vertical_increment_template_template(t: &Template<RepeatButton>) -
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Arrow")?
+                .name("Arrow")
                 .set(
                     Visual::render_transform_origin_property(),
                     literal(RelativePoint::parse("50%,50%"))?,
                 )
-                .static_resource(Path::data_property(), "GlyphGeometryEDDC")?
+                .static_resource(Path::data_property(), "GlyphGeometryEDDC")
                 .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForeground")
                 .set(Shape::stretch_property(), Stretch::Uniform)
-                .static_resource(Layoutable::width_property(), "ScrollBarButtonArrowIconFontSize")?
+                .static_resource(Layoutable::width_property(), "ScrollBarButtonArrowIconFontSize")
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
         )
@@ -302,38 +294,34 @@ fn scroll_bar_vertical_increment_template_template(t: &Template<RepeatButton>) -
 fn scroll_bar_vertical_increment_template(theme: &StyleBuilder) -> Result {
     theme.target::<RepeatButton>();
     theme.template(scroll_bar_vertical_increment_template_template);
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed");
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(0.875)"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundPointerOver",
+        )],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Path>().name("Arrow"))
+        .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed")
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(0.875)"))?),
+        );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `RepeatButton` of `scroll_bar_vertical_decrement_template`.
 fn scroll_bar_vertical_decrement_template_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .dynamic(Border::background_property(), "ScrollBarButtonBackground")
         .dynamic(Border::border_brush_property(), "ScrollBarButtonBorderBrush")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -341,15 +329,15 @@ fn scroll_bar_vertical_decrement_template_template(t: &Template<RepeatButton>) -
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Arrow")?
+                .name("Arrow")
                 .set(
                     Visual::render_transform_origin_property(),
                     literal(RelativePoint::parse("50%,50%"))?,
                 )
-                .static_resource(Path::data_property(), "GlyphGeometryEDDB")?
+                .static_resource(Path::data_property(), "GlyphGeometryEDDB")
                 .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForeground")
                 .set(Shape::stretch_property(), Stretch::Uniform)
-                .static_resource(Layoutable::width_property(), "ScrollBarButtonArrowIconFontSize")?
+                .static_resource(Layoutable::width_property(), "ScrollBarButtonArrowIconFontSize")
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
         )
@@ -360,38 +348,34 @@ fn scroll_bar_vertical_decrement_template_template(t: &Template<RepeatButton>) -
 fn scroll_bar_vertical_decrement_template(theme: &StyleBuilder) -> Result {
     theme.target::<RepeatButton>();
     theme.template(scroll_bar_vertical_decrement_template_template);
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pointerover").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":pressed").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed");
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scale(0.875)"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundPointerOver",
+        )],
+    );
+    theme
+        .nested(nesting().class(":pressed").template().of::<Path>().name("Arrow"))
+        .dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundPressed")
+        .set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scale(0.875)"))?),
+        );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("Arrow"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarButtonArrowForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "ScrollBarButtonArrowForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `Thumb` of `scroll_bar_vertical_thumb_template`.
 fn scroll_bar_vertical_thumb_template_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
     Ok(t.make(Rectangle::new())
-        .name("ThumbVisual")?
+        .name("ThumbVisual")
         .template_bind(Shape::fill_property(), TemplatedControl::background_property())
         .template_bind(Shape::stroke_property(), TemplatedControl::border_brush_property())
         .dynamic(Shape::stroke_thickness_property(), "ScrollBarThumbStrokeThickness")
@@ -437,25 +421,23 @@ fn scroll_bar_vertical_thumb_template(theme: &StyleBuilder) -> Result {
     theme.target::<Thumb>();
     theme.template(scroll_bar_vertical_thumb_template_template);
     // Disabled: the fill after ScrollBarColorChangeDuration, the opacity over ScrollBarOpacityChangeDuration.
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Rectangle>()
-            .name("ThumbVisual"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarThumbFillDisabled");
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Rectangle>()
+                .name("ThumbVisual"),
+        )
+        .dynamic(Shape::fill_property(), "ScrollBarThumbFillDisabled")
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 
 /// The template of `Thumb` of `scroll_bar_horizontal_thumb_template`.
 fn scroll_bar_horizontal_thumb_template_template(t: &Template<Thumb>) -> Result<Ref<Control>> {
     Ok(t.make(Rectangle::new())
-        .name("ThumbVisual")?
+        .name("ThumbVisual")
         .template_bind(Shape::fill_property(), TemplatedControl::background_property())
         .template_bind(Shape::stroke_property(), TemplatedControl::border_brush_property())
         .dynamic(Shape::stroke_thickness_property(), "ScrollBarThumbStrokeThickness")
@@ -500,29 +482,27 @@ fn scroll_bar_horizontal_thumb_template_template(t: &Template<Thumb>) -> Result<
 fn scroll_bar_horizontal_thumb_template(theme: &StyleBuilder) -> Result {
     theme.target::<Thumb>();
     theme.template(scroll_bar_horizontal_thumb_template_template);
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Rectangle>()
-            .name("ThumbVisual"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ScrollBarThumbFillDisabled");
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Rectangle>()
+                .name("ThumbVisual"),
+        )
+        .dynamic(Shape::fill_property(), "ScrollBarThumbFillDisabled")
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 
 /// The template of `ScrollBar` of `default_scroll_bar_style`.
 fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .child(
             Decorator::child_property(),
             t.make(Border::new())
-                .name("VerticalRoot")?
+                .name("VerticalRoot")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -538,7 +518,7 @@ fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Cont
                         })?
                         .children([
                             t.make(Border::new())
-                                .name("VerticalTrackRect")?
+                                .name("VerticalTrackRect")
                                 .set(Grid::row_span_property(), 3)
                                 .set(Visual::opacity_property(), 0.0)
                                 .template_bind_with(
@@ -577,15 +557,15 @@ fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Cont
                                 )
                                 .control(),
                             t.make(RepeatButton::new())
-                                .name("PART_LineUpButton")?
+                                .name("PART_LineUpButton")
                                 .set(Grid::row_property(), 0)
                                 .set(Visual::opacity_property(), 0.0)
-                                .static_resource(Layoutable::height_property(), "ScrollBarSize")?
-                                .static_resource(Layoutable::min_width_property(), "ScrollBarSize")?
+                                .static_resource(Layoutable::height_property(), "ScrollBarSize")
+                                .static_resource(Layoutable::min_width_property(), "ScrollBarSize")
                                 .set(InputElement::focusable_property(), false)
                                 .set(RepeatButton::interval_property(), 50)
                                 .dynamic(TemplatedControl::padding_property(), "ScrollBarVerticalDecreaseMargin")
-                                .static_resource(StyledElement::theme_property(), "ScrollBarVerticalDecrementTemplate")?
+                                .static_resource(StyledElement::theme_property(), "ScrollBarVerticalDecrementTemplate")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                 .set(
                                     Animatable::transitions_property(),
@@ -629,29 +609,29 @@ fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Cont
                                 .child(
                                     Track::decrease_button_property(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_PageUpButton")?
+                                        .name("PART_PageUpButton")
                                         .set(InputElement::focusable_property(), false)
                                         .set(RepeatButton::interval_property(), 50)
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "ScrollBarRepeatButtonTemplate",
-                                        )?,
+                                        ),
                                 )
                                 .child(
                                     Track::increase_button_property(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_PageDownButton")?
+                                        .name("PART_PageDownButton")
                                         .set(InputElement::focusable_property(), false)
                                         .set(RepeatButton::interval_property(), 50)
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "ScrollBarRepeatButtonTemplate",
-                                        )?,
+                                        ),
                                 )
                                 .child(
                                     Track::thumb_property(),
                                     t.make(Thumb::new())
-                                        .name("VerticalThumb")?
+                                        .name("VerticalThumb")
                                         .dynamic(
                                             TemplatedControl::background_property(),
                                             "ScrollBarPanningThumbBackground",
@@ -660,12 +640,12 @@ fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Cont
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "ScrollBarVerticalThumbTemplate",
-                                        )?
+                                        )
                                         .dynamic(Layoutable::width_property(), "ScrollBarVerticalThumbMinWidth")
                                         .static_resource(
                                             Layoutable::min_height_property(),
                                             "ScrollBarVerticalThumbMinHeight",
-                                        )?
+                                        )
                                         .set(
                                             Visual::render_transform_origin_property(),
                                             literal(RelativePoint::parse("100%,50%"))?,
@@ -723,15 +703,15 @@ fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Cont
                                 )
                                 .control(),
                             t.make(RepeatButton::new())
-                                .name("PART_LineDownButton")?
+                                .name("PART_LineDownButton")
                                 .set(Grid::row_property(), 2)
                                 .set(Visual::opacity_property(), 0.0)
-                                .static_resource(Layoutable::height_property(), "ScrollBarSize")?
-                                .static_resource(Layoutable::min_width_property(), "ScrollBarSize")?
+                                .static_resource(Layoutable::height_property(), "ScrollBarSize")
+                                .static_resource(Layoutable::min_width_property(), "ScrollBarSize")
                                 .set(InputElement::focusable_property(), false)
                                 .set(RepeatButton::interval_property(), 50)
                                 .dynamic(TemplatedControl::padding_property(), "ScrollBarVerticalIncreaseMargin")
-                                .static_resource(StyledElement::theme_property(), "ScrollBarVerticalIncrementTemplate")?
+                                .static_resource(StyledElement::theme_property(), "ScrollBarVerticalIncrementTemplate")
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                                 .set(
                                     Animatable::transitions_property(),
@@ -763,11 +743,11 @@ fn default_scroll_bar_style_template(t: &Template<ScrollBar>) -> Result<Ref<Cont
 /// The template of `ScrollBar` of `default_scroll_bar_style`.
 fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .child(
             Decorator::child_property(),
             t.make(Border::new())
-                .name("HorizontalRoot")?
+                .name("HorizontalRoot")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -787,7 +767,7 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                         })?
                         .children([
                             t.make(Border::new())
-                                .name("HorizontalTrackRect")?
+                                .name("HorizontalTrackRect")
                                 .set(Grid::column_span_property(), 3)
                                 .set(Visual::opacity_property(), 0.0)
                                 .template_bind_with(
@@ -826,11 +806,11 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                                 )
                                 .control(),
                             t.make(RepeatButton::new())
-                                .name("PART_LineUpButton")?
+                                .name("PART_LineUpButton")
                                 .set(Grid::column_property(), 0)
                                 .set(Visual::opacity_property(), 0.0)
-                                .static_resource(Layoutable::min_height_property(), "ScrollBarSize")?
-                                .static_resource(Layoutable::width_property(), "ScrollBarSize")?
+                                .static_resource(Layoutable::min_height_property(), "ScrollBarSize")
+                                .static_resource(Layoutable::width_property(), "ScrollBarSize")
                                 .set(InputElement::focusable_property(), false)
                                 .set(RepeatButton::interval_property(), 50)
                                 .dynamic(
@@ -840,7 +820,7 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                                 .static_resource(
                                     StyledElement::theme_property(),
                                     "ScrollBarHorizontalDecrementTemplate",
-                                )?
+                                )
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .set(
                                     Animatable::transitions_property(),
@@ -883,29 +863,29 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                                 .child(
                                     Track::decrease_button_property(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_PageUpButton")?
+                                        .name("PART_PageUpButton")
                                         .set(InputElement::focusable_property(), false)
                                         .set(RepeatButton::interval_property(), 50)
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "ScrollBarRepeatButtonTemplate",
-                                        )?,
+                                        ),
                                 )
                                 .child(
                                     Track::increase_button_property(),
                                     t.make(RepeatButton::new())
-                                        .name("PART_PageDownButton")?
+                                        .name("PART_PageDownButton")
                                         .set(InputElement::focusable_property(), false)
                                         .set(RepeatButton::interval_property(), 50)
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "ScrollBarRepeatButtonTemplate",
-                                        )?,
+                                        ),
                                 )
                                 .child(
                                     Track::thumb_property(),
                                     t.make(Thumb::new())
-                                        .name("HorizontalThumb")?
+                                        .name("HorizontalThumb")
                                         .dynamic(
                                             TemplatedControl::background_property(),
                                             "ScrollBarPanningThumbBackground",
@@ -914,12 +894,12 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "ScrollBarHorizontalThumbTemplate",
-                                        )?
+                                        )
                                         .dynamic(Layoutable::height_property(), "ScrollBarHorizontalThumbMinHeight")
                                         .static_resource(
                                             Layoutable::min_width_property(),
                                             "ScrollBarHorizontalThumbMinWidth",
-                                        )?
+                                        )
                                         .set(
                                             Visual::render_transform_origin_property(),
                                             literal(RelativePoint::parse("50%,100%"))?,
@@ -977,11 +957,11 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                                 )
                                 .control(),
                             t.make(RepeatButton::new())
-                                .name("PART_LineDownButton")?
+                                .name("PART_LineDownButton")
                                 .set(Grid::column_property(), 2)
                                 .set(Visual::opacity_property(), 0.0)
-                                .static_resource(Layoutable::min_height_property(), "ScrollBarSize")?
-                                .static_resource(Layoutable::width_property(), "ScrollBarSize")?
+                                .static_resource(Layoutable::min_height_property(), "ScrollBarSize")
+                                .static_resource(Layoutable::width_property(), "ScrollBarSize")
                                 .set(InputElement::focusable_property(), false)
                                 .set(RepeatButton::interval_property(), 50)
                                 .dynamic(
@@ -991,7 +971,7 @@ fn default_scroll_bar_style_template_2(t: &Template<ScrollBar>) -> Result<Ref<Co
                                 .static_resource(
                                     StyledElement::theme_property(),
                                     "ScrollBarHorizontalIncrementTemplate",
-                                )?
+                                )
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                                 .set(
                                     Animatable::transitions_property(),
@@ -1025,95 +1005,113 @@ fn default_scroll_bar_style(theme: &StyleBuilder) -> Result {
     theme.target::<ScrollBar>();
     theme.static_resource(Layoutable::min_width_property(), "ScrollBarSize")?;
     theme.static_resource(Layoutable::min_height_property(), "ScrollBarSize")?;
-    theme.dynamic(TemplatedControl::background_property(), "ScrollBarBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ScrollBarForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ScrollBarBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "ScrollBarBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "ScrollBarForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ScrollBarBorderBrush",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.dynamic(TemplatedControl::corner_radius_property(), "ScrollBarCornerRadius");
     // ScrollBarExpandBeginTime (00:00:00.40) and ScrollBarContractBeginTime (00:00:00.50).
     theme.set(ScrollBar::show_delay_property(), std::time::Duration::from_millis(400));
     theme.set(ScrollBar::hide_delay_property(), std::time::Duration::from_millis(500));
-    theme.style(nesting().class(":vertical"), |style| {
-        style.template(default_scroll_bar_style_template);
-        Ok(())
-    })?;
-    theme.style(nesting().class(":horizontal"), |style| {
-        style.template(default_scroll_bar_style_template_2);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":vertical"))
+        .template(default_scroll_bar_style_template);
+    theme
+        .nested(nesting().class(":horizontal"))
+        .template(default_scroll_bar_style_template_2);
     // Expanded (ConsciousStates)
-    theme.style(
-        nesting().property_is(ScrollBar::is_expanded_property(), true),
-        |style| {
-            style.style(nesting().template().of::<Border>().name("Root"), |style| {
-                style.dynamic(Border::background_property(), "ScrollBarBackgroundPointerOver");
-                style.dynamic(Border::border_brush_property(), "ScrollBarBorderBrushPointerOver");
-                Ok(())
-            })?;
-            style.style(
-                Selectors::or([
-                    nesting().template().of::<Border>().name("VerticalTrackRect"),
-                    nesting().template().of::<Border>().name("HorizontalTrackRect"),
-                ]),
-                |style| {
-                    style.dynamic(Border::border_brush_property(), "ScrollBarTrackStrokePointerOver");
-                    style.dynamic(Border::background_property(), "ScrollBarTrackFillPointerOver");
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(
-                Selectors::or([
-                    nesting().template().of::<RepeatButton>().name("PART_LineUpButton"),
-                    nesting().template().of::<RepeatButton>().name("PART_LineDownButton"),
-                ]),
-                |style| {
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Thumb>().name("VerticalThumb"), |style| {
-                style.dynamic(TemplatedControl::background_property(), "ScrollBarThumbBackground");
-                style.static_resource(Layoutable::width_property(), "ScrollBarSize")?;
-                style.set(
-                    Visual::render_transform_property(),
-                    Some(literal(TransformOperations::parse("none"))?),
-                );
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Thumb>().name("HorizontalThumb"), |style| {
-                style.dynamic(TemplatedControl::background_property(), "ScrollBarThumbBackground");
-                style.static_resource(Layoutable::height_property(), "ScrollBarSize")?;
-                style.set(
-                    Visual::render_transform_property(),
-                    Some(literal(TransformOperations::parse("none"))?),
-                );
-                Ok(())
-            })?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(nesting().property_is(ScrollBar::is_expanded_property(), true));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Root"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ScrollBarBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ScrollBarBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style
+            .nested(Selectors::or([
+                nesting().template().of::<Border>().name("VerticalTrackRect"),
+                nesting().template().of::<Border>().name("HorizontalTrackRect"),
+            ]))
+            .dynamics(&[
+                (
+                    Border::border_brush_property().property(),
+                    "ScrollBarTrackStrokePointerOver",
+                ),
+                (
+                    Border::background_property().property(),
+                    "ScrollBarTrackFillPointerOver",
+                ),
+            ])
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(Selectors::or([
+                nesting().template().of::<RepeatButton>().name("PART_LineUpButton"),
+                nesting().template().of::<RepeatButton>().name("PART_LineDownButton"),
+            ]))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Thumb>().name("VerticalThumb"))
+            .dynamic(TemplatedControl::background_property(), "ScrollBarThumbBackground")
+            .static_resource(Layoutable::width_property(), "ScrollBarSize")?
+            .set(
+                Visual::render_transform_property(),
+                Some(literal(TransformOperations::parse("none"))?),
+            );
+        style
+            .nested(nesting().template().of::<Thumb>().name("HorizontalThumb"))
+            .dynamic(TemplatedControl::background_property(), "ScrollBarThumbBackground")
+            .static_resource(Layoutable::height_property(), "ScrollBarSize")?
+            .set(
+                Visual::render_transform_property(),
+                Some(literal(TransformOperations::parse("none"))?),
+            );
+    }
     // Disabled (CommonStates); the panning thumbs of the source are not part of the template.
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("Root"), |style| {
-            style.dynamic(Border::background_property(), "ScrollBarBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "ScrollBarBorderBrushDisabled");
-            style.set(Visual::opacity_property(), 0.5);
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style
+            .nested(nesting().template().of::<Border>().name("Root"))
+            .dynamics(&[
+                (Border::background_property().property(), "ScrollBarBackgroundDisabled"),
+                (
+                    Border::border_brush_property().property(),
+                    "ScrollBarBorderBrushDisabled",
+                ),
+            ])
+            .set(Visual::opacity_property(), 0.5);
+        style.style_dynamics(
             Selectors::or([
                 nesting().template().of::<Border>().name("VerticalTrackRect"),
                 nesting().template().of::<Border>().name("HorizontalTrackRect"),
             ]),
-            |style| {
-                style.dynamic(Border::border_brush_property(), "ScrollBarTrackStrokeDisabled");
-                style.dynamic(Border::background_property(), "ScrollBarTrackFillDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "ScrollBarTrackStrokeDisabled",
+                ),
+                (Border::background_property().property(), "ScrollBarTrackFillDisabled"),
+            ],
+        );
+    }
     Ok(())
 }
 

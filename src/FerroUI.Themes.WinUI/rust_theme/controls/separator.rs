@@ -49,7 +49,7 @@ fn separator_theme_template(t: &Template<Separator>) -> Result<Ref<Control>> {
     Ok(t.make(Rectangle::new())
         .template_bind(Shape::fill_property(), TemplatedControl::background_property())
         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
-        .static_resource(Layoutable::height_property(), "MenuFlyoutSeparatorHeight")?
+        .static_resource(Layoutable::height_property(), "MenuFlyoutSeparatorHeight")
         .control())
 }
 

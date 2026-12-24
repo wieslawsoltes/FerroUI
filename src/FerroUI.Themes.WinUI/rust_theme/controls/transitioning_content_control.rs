@@ -59,7 +59,7 @@ fn transitioning_content_control_theme_template(t: &Template<TransitioningConten
     Ok(t.make(Panel::new())
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::background_property(),
                     TemplatedControl::background_property(),
@@ -98,7 +98,7 @@ fn transitioning_content_control_theme_template(t: &Template<TransitioningConten
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter2")?
+                .name("PART_ContentPresenter2")
                 .template_bind(
                     ContentPresenter::background_property(),
                     TemplatedControl::background_property(),

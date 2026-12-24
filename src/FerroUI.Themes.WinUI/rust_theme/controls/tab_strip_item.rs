@@ -123,7 +123,7 @@ fn default_selector_bar_item_style_focus_adorner(t: &Template<Control>) -> Resul
 /// The template of `TabStripItem` of `default_selector_bar_item_style`.
 fn default_selector_bar_item_style_template(t: &Template<TabStripItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("PART_ContainerRoot")?
+        .name("PART_ContainerRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::corner_radius_property(),
@@ -142,7 +142,7 @@ fn default_selector_bar_item_style_template(t: &Template<TabStripItem>) -> Resul
                 })?
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::column_property(), 1)
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
@@ -179,12 +179,12 @@ fn default_selector_bar_item_style_template(t: &Template<TabStripItem>) -> Resul
                         .set(ContentPresenter::recognizes_access_key_property(), true)
                         .control(),
                     t.make(Rectangle::new())
-                        .name("PART_SelectionVisual")?
+                        .name("PART_SelectionVisual")
                         .set(Grid::row_property(), 1)
                         .set(Grid::column_span_property(), 2)
                         .dynamic(Shape::fill_property(), "SelectorBarItemPillFill")
-                        .static_resource(Layoutable::height_property(), "SelectorBarItemPillHeight")?
-                        .static_resource(Layoutable::width_property(), "SelectorBarItemPillWidth")?
+                        .static_resource(Layoutable::height_property(), "SelectorBarItemPillHeight")
+                        .static_resource(Layoutable::width_property(), "SelectorBarItemPillWidth")
                         .set(Rectangle::radius_x_property(), 0.5)
                         .set(Rectangle::radius_y_property(), 1.0)
                         .dynamic(Layoutable::margin_property(), "SelectorBarItemSelectionVisualMargin")
@@ -240,7 +240,7 @@ fn default_selector_bar_item_style_template(t: &Template<TabStripItem>) -> Resul
                         )
                         .control(),
                     t.make(Border::new())
-                        .name("PART_CommonVisual")?
+                        .name("PART_CommonVisual")
                         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
                         .set(Grid::row_span_property(), 2)
                         .set(Grid::column_span_property(), 2)
@@ -280,12 +280,20 @@ fn default_selector_bar_item_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::OuterBorderEdge,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "SelectorBarItemForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "SelectorBarItemBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "SelectorBarItemBorderThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "SelectorBarItemForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "SelectorBarItemBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "SelectorBarItemBorderThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "SelectorBarItemPadding")?;
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
@@ -305,167 +313,134 @@ fn default_selector_bar_item_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_selector_bar_item_style_template);
     // CombinedStates: UnselectedPointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting().template().of::<Border>().name("PART_ContainerRoot"),
-            |style| {
-                style.dynamic(Border::background_property(), "SelectorBarItemBackgroundPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Border::background_property().property(),
+                "SelectorBarItemBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "SelectorBarItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "SelectorBarItemForegroundPointerOver",
+            )],
+        );
+    }
     // UnselectedPressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting().template().of::<Border>().name("PART_ContainerRoot"),
-            |style| {
-                style.dynamic(Border::background_property(), "SelectorBarItemBackgroundPressed");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Border::background_property().property(),
+                "SelectorBarItemBackgroundPressed",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "SelectorBarItemForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "SelectorBarItemForegroundPressed",
+            )],
+        );
+    }
     // SelectedNormal
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.style_dynamics(
             nesting().template().of::<Border>().name("PART_ContainerRoot"),
-            |style| {
-                style.dynamic(Border::background_property(), "SelectorBarItemBackgroundSelected");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Border::background_property().property(),
+                "SelectorBarItemBackgroundSelected",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "SelectorBarItemForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<Rectangle>().name("PART_SelectionVisual"),
-            |style| {
-                style.set(
-                    Visual::render_transform_property(),
-                    Some(literal(TransformOperations::parse("scaleX(4)"))?),
-                );
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "SelectorBarItemForegroundSelected",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Rectangle>().name("PART_SelectionVisual"))
+            .set(
+                Visual::render_transform_property(),
+                Some(literal(TransformOperations::parse("scaleX(4)"))?),
+            )
+            .set(Visual::opacity_property(), 1.0);
+    }
     // SelectedPointerOver: the background of the container is not set by the state.
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(
-            nesting().template().of::<Border>().name("PART_ContainerRoot"),
-            |style| {
-                style.template_bind(Border::background_property(), TemplatedControl::background_property());
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style
+            .nested(nesting().template().of::<Border>().name("PART_ContainerRoot"))
+            .template_bind(Border::background_property(), TemplatedControl::background_property());
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "SelectorBarItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "SelectorBarItemForegroundPointerOver",
+            )],
+        );
+    }
     // SelectedPressed (the foreground of the pointer-over state, as in the source)
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(
-            nesting().template().of::<Border>().name("PART_ContainerRoot"),
-            |style| {
-                style.template_bind(Border::background_property(), TemplatedControl::background_property());
-                Ok(())
-            },
-        )?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style
+            .nested(nesting().template().of::<Border>().name("PART_ContainerRoot"))
+            .template_bind(Border::background_property(), TemplatedControl::background_property());
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "SelectorBarItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "SelectorBarItemForegroundPointerOver",
+            )],
+        );
+    }
     // DisabledStates: Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting().template().of::<Border>().name("PART_ContainerRoot"),
-            |style| {
-                style.dynamic(Border::background_property(), "SelectorBarItemBackgroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                Border::background_property().property(),
+                "SelectorBarItemBackgroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "SelectorBarItemForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "SelectorBarItemForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("PART_SelectionVisual"),
-            |style| {
-                style.dynamic(Shape::fill_property(), "SelectorBarItemDisabledPillFill");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(Shape::fill_property().property(), "SelectorBarItemDisabledPillFill")],
+        );
+    }
     Ok(())
 }
 

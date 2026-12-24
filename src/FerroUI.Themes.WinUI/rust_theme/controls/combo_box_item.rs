@@ -117,7 +117,7 @@ fn default_combo_box_item_style_focus_adorner(t: &Template<Control>) -> Result<R
 /// The template of `ComboBoxItem` of `default_combo_box_item_style`.
 fn default_combo_box_item_style_template(t: &Template<ComboBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -138,8 +138,8 @@ fn default_combo_box_item_style_template(t: &Template<ComboBoxItem>) -> Result<R
             Decorator::child_property(),
             t.make(Panel::new()).children([
                 t.make(Border::new())
-                    .name("Pill")?
-                    .static_resource(StyledElement::theme_property(), "ComboBoxItemPill")?
+                    .name("Pill")
+                    .static_resource(StyledElement::theme_property(), "ComboBoxItemPill")
                     .set(Visual::opacity_property(), 0.0)
                     .set(
                         Animatable::transitions_property(),
@@ -164,7 +164,7 @@ fn default_combo_box_item_style_template(t: &Template<ComboBoxItem>) -> Result<R
                     )
                     .control(),
                 t.make(ContentPresenter::new())
-                    .name("PART_ContentPresenter")?
+                    .name("PART_ContentPresenter")
                     .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                     .template_bind(
                         ContentPresenter::content_template_property(),
@@ -198,8 +198,16 @@ fn default_combo_box_item_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "ComboBoxItemForeground");
-    theme.dynamic(TemplatedControl::background_property(), "ComboBoxItemBackground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "ComboBoxItemForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "ComboBoxItemBackground",
+        ),
+    ]);
     theme.set(
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Local,
@@ -216,158 +224,177 @@ fn default_combo_box_item_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_combo_box_item_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxItemBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "ComboBoxItemBorderBrushPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxItemBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxItemBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ComboBoxItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ComboBoxItemForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxItemBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "ComboBoxItemBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxItemBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxItemBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "ComboBoxItemForegroundPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ComboBoxItemForegroundPressed",
+            )],
+        );
+    }
     // Selected
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("Pill"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxItemBackgroundSelected");
-            style.dynamic(Border::border_brush_property(), "ComboBoxItemBorderBrushSelected");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style
+            .nested(nesting().template().of::<Border>().name("Pill"))
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxItemBackgroundSelected",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxItemBorderBrushSelected",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ComboBoxItemForegroundSelected",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ComboBoxItemForegroundSelected",
+            )],
+        );
+    }
     // SelectedPointerOver
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ComboBoxItemBackgroundSelectedPointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "ComboBoxItemBorderBrushSelectedPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxItemBackgroundSelectedPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxItemBorderBrushSelectedPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ComboBoxItemForegroundSelectedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ComboBoxItemForegroundSelectedPointerOver",
+            )],
+        );
+    }
     // SelectedPressed
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("Pill"), |style| {
-            style.set(
-                Visual::render_transform_property(),
-                Some(literal(TransformOperations::parse("scaleY(0.625)"))?),
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxItemBackgroundSelectedPressed");
-            style.dynamic(
-                Border::border_brush_property(),
-                "ComboBoxItemBorderBrushSelectedPressed",
-            );
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
+        style.nested(nesting().template().of::<Border>().name("Pill")).set(
+            Visual::render_transform_property(),
+            Some(literal(TransformOperations::parse("scaleY(0.625)"))?),
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxItemBackgroundSelectedPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxItemBorderBrushSelectedPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ComboBoxItemForegroundSelectedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ComboBoxItemForegroundSelectedPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("Pill"), |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxItemBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "ComboBoxItemBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style
+            .nested(nesting().template().of::<Border>().name("Pill"))
+            .set(Visual::opacity_property(), 0.0);
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxItemBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxItemBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "ComboBoxItemForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ComboBoxItemForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 

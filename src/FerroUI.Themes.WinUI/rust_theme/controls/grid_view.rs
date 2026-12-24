@@ -131,7 +131,7 @@ fn default_grid_view_style_template(t: &Template<GridView>) -> Result<Ref<Contro
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("ScrollViewer")?
+                .name("ScrollViewer")
                 .template_bind(
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -169,7 +169,7 @@ fn default_grid_view_style_template(t: &Template<GridView>) -> Result<Ref<Contro
                                 )
                                 .control(),
                             t.make(ItemsPresenter::new())
-                                .name("PART_ItemsPresenter")?
+                                .name("PART_ItemsPresenter")
                                 .template_bind(
                                     ItemsPresenter::items_panel_property(),
                                     ItemsControl::items_panel_property(),
@@ -183,7 +183,7 @@ fn default_grid_view_style_template(t: &Template<GridView>) -> Result<Ref<Contro
                                 )
                                 .control(),
                         ]),
-                )?,
+                ),
         )
         .control())
 }
@@ -246,17 +246,17 @@ fn default_grid_view_item_style_focus_adorner(t: &Template<Control>) -> Result<R
 /// The template of `GridViewItem` of `default_grid_view_item_style`.
 fn default_grid_view_item_style_template(t: &Template<GridViewItem>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("Root")?
+        .name("Root")
         .children([
             t.make(Border::new())
-                .name("Backplate")?
+                .name("Backplate")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .dynamic(Border::corner_radius_property(), "GridViewItemCornerRadius")
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .set(TemplatedControl::is_template_focus_target_property(), true)
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::content_template_property(),
@@ -277,7 +277,7 @@ fn default_grid_view_item_style_template(t: &Template<GridViewItem>) -> Result<R
                 )
                 .control(),
             t.make(Border::new())
-                .name("SelectionBorder")?
+                .name("SelectionBorder")
                 .dynamic(
                     Border::border_thickness_property(),
                     "GridViewItemSelectedBorderThickness",
@@ -294,13 +294,24 @@ fn default_grid_view_item_style_template(t: &Template<GridViewItem>) -> Result<R
 /// `DefaultGridViewItemStyle`: a control theme of `GridViewItem`.
 fn default_grid_view_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<GridViewItem>();
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::background_property(), "GridViewItemBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "GridViewItemForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "GridViewItemBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "GridViewItemForeground",
+        ),
+    ]);
     theme.set(
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Local,
@@ -314,106 +325,117 @@ fn default_grid_view_item_style(theme: &StyleBuilder) -> Result {
         VerticalAlignment::Center,
     );
     theme.set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 4.0, 4.0));
-    theme.dynamic(Layoutable::min_width_property(), "GridViewItemMinWidth");
-    theme.dynamic(Layoutable::min_height_property(), "GridViewItemMinHeight");
+    theme.dynamics(&[
+        (Layoutable::min_width_property().property(), "GridViewItemMinWidth"),
+        (Layoutable::min_height_property().property(), "GridViewItemMinHeight"),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), default_grid_view_item_style_focus_adorner)),
     );
     theme.template(default_grid_view_item_style_template);
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "GridViewItemBackgroundPointerOver",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "GridViewItemForegroundPointerOver",
-        );
-        Ok(())
-    })?;
-    theme.style(nesting().class(":pressed"), |style| {
-        style.dynamic(TemplatedControl::background_property(), "GridViewItemBackgroundPressed");
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected"), |style| {
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "GridViewItemBackgroundSelected",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "GridViewItemForegroundSelected",
-        );
-        style.style(nesting().template().of::<Border>().name("SelectionBorder"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":pointerover"), |style| {
+    theme.style_dynamics(
+        nesting().class(":pointerover"),
+        &[
+            (
+                TemplatedControl::background_property().property(),
+                "GridViewItemBackgroundPointerOver",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "GridViewItemForegroundPointerOver",
+            ),
+        ],
+    );
+    theme.style_dynamics(
+        nesting().class(":pressed"),
+        &[(
+            TemplatedControl::background_property().property(),
+            "GridViewItemBackgroundPressed",
+        )],
+    );
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.dynamics(&[
+            (
+                TemplatedControl::background_property().property(),
+                "GridViewItemBackgroundSelected",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "GridViewItemForegroundSelected",
+            ),
+        ]);
+        style
+            .nested(nesting().template().of::<Border>().name("SelectionBorder"))
+            .set(Visual::is_visible_property(), true);
+    }
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pointerover"));
         style.dynamic(
             TemplatedControl::background_property(),
             "GridViewItemBackgroundSelectedPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("SelectionBorder"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("SelectionBorder"),
+            &[(
+                Border::border_brush_property().property(),
                 "GridViewItemSelectedPointerOverBorderBrush",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":pressed"), |style| {
+            )],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":selected").class(":pressed"));
         style.dynamic(
             TemplatedControl::background_property(),
             "GridViewItemBackgroundSelectedPressed",
         );
-        style.style(nesting().template().of::<Border>().name("SelectionBorder"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("SelectionBorder"),
+            &[(
+                Border::border_brush_property().property(),
                 "GridViewItemSelectedPressedBorderBrush",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":disabled"), |style| {
-        style.dynamic(Visual::opacity_property(), "ListViewItemDisabledThemeOpacity");
-        Ok(())
-    })?;
-    theme.style(nesting().class(":selected").class(":disabled"), |style| {
+            )],
+        );
+    }
+    theme.style_dynamics(
+        nesting().class(":disabled"),
+        &[(
+            Visual::opacity_property().property(),
+            "ListViewItemDisabledThemeOpacity",
+        )],
+    );
+    {
+        let style = theme.nested(nesting().class(":selected").class(":disabled"));
         style.dynamic(
             TemplatedControl::background_property(),
             "GridViewItemBackgroundSelectedDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("SelectionBorder"), |style| {
-            style.dynamic(
-                Border::border_brush_property(),
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("SelectionBorder"),
+            &[(
+                Border::border_brush_property().property(),
                 "GridViewItemSelectedDisabledBorderBrush",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     Ok(())
 }
 
 /// The template of `GridViewItem` of `grid_view_item_theme`.
 fn grid_view_item_theme_template(t: &Template<GridViewItem>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("Root")?
+        .name("Root")
         .children([
             t.make(Border::new())
-                .name("Backplate")?
+                .name("Backplate")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .dynamic(Border::corner_radius_property(), "GridViewItemCornerRadius")
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .set(TemplatedControl::is_template_focus_target_property(), true)
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(
                     ContentPresenter::content_template_property(),
@@ -434,7 +456,7 @@ fn grid_view_item_theme_template(t: &Template<GridViewItem>) -> Result<Ref<Contr
                 )
                 .control(),
             t.make(Border::new())
-                .name("SelectionBorder")?
+                .name("SelectionBorder")
                 .dynamic(
                     Border::border_thickness_property(),
                     "GridViewItemSelectedBorderThickness",
@@ -445,7 +467,7 @@ fn grid_view_item_theme_template(t: &Template<GridViewItem>) -> Result<Ref<Contr
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(Border::new())
-                .name("MultiSelectSquare")?
+                .name("MultiSelectSquare")
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 4.0, 4.0, 0.0))
                 .set(Layoutable::min_width_property(), 20.0)
                 .set(Layoutable::height_property(), 20.0)
@@ -461,8 +483,8 @@ fn grid_view_item_theme_template(t: &Template<GridViewItem>) -> Result<Ref<Contr
                 .child(
                     Decorator::child_property(),
                     t.make(Path::new())
-                        .name("MultiSelectCheck")?
-                        .static_resource(Path::data_property(), "GlyphGeometryE73E")?
+                        .name("MultiSelectCheck")
+                        .static_resource(Path::data_property(), "GlyphGeometryE73E")
                         .dynamic(Shape::fill_property(), "GridViewItemCheckBrush")
                         .set(Shape::stretch_property(), Stretch::Uniform)
                         .set(Layoutable::width_property(), 13.0)
@@ -488,41 +510,40 @@ fn grid_view_item_theme(theme: &StyleBuilder) -> Result {
     // (s_multiSelectRoundedSquareThickness) while unselected, and the check glyph E73E of 16 px
     // (s_checkMarkGlyphFontSize). The content does not move. Only grids in this mode use this
     // template.
-    theme.style(nesting().class(":multiselect"), |style| {
-        style.template(grid_view_item_theme_template);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":multiselect"))
+        .template(grid_view_item_theme_template);
     // The brushes of the check box (SetMultiSelectCheckBoxBackground, SetMultiSelectCheckBoxBorder,
     // SetMultiSelectCheckBoxForeground), in the order of their precedence.
-    theme.style(nesting().class(":multiselect").class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
-            style.dynamic(Border::background_property(), "GridViewItemCheckBoxSelectedBrush");
-            style.set(Border::border_thickness_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(
+    {
+        let style = theme.nested(nesting().class(":multiselect").class(":selected"));
+        style
+            .nested(nesting().template().of::<Border>().name("MultiSelectSquare"))
+            .dynamic(Border::background_property(), "GridViewItemCheckBoxSelectedBrush")
+            .set(Border::border_thickness_property(), Thickness::uniform(0.0));
+        style
+            .nested(nesting().template().of::<Path>().name("MultiSelectCheck"))
+            .set(Visual::opacity_property(), 1.0);
+    }
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(Border::background_property(), "GridViewItemCheckBoxPointerOverBrush");
-            style.dynamic(
-                Border::border_brush_property(),
+        &[
+            (
+                Border::background_property().property(),
+                "GridViewItemCheckBoxPointerOverBrush",
+            ),
+            (
+                Border::border_brush_property().property(),
                 "GridViewItemCheckBoxPointerOverBorderBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+            ),
+        ],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":selected")
@@ -530,63 +551,64 @@ fn grid_view_item_theme(theme: &StyleBuilder) -> Result {
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "GridViewItemCheckBoxSelectedPointerOverBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "GridViewItemCheckBoxSelectedPointerOverBrush",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":pressed")
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(Border::background_property(), "GridViewItemCheckBoxPressedBrush");
-            style.dynamic(
-                Border::border_brush_property(),
+        &[
+            (
+                Border::background_property().property(),
+                "GridViewItemCheckBoxPressedBrush",
+            ),
+            (
+                Border::border_brush_property().property(),
                 "GridViewItemCheckBoxPressedBorderBrush",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":multiselect").class(":selected").class(":pressed"),
-        |style| {
-            style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
-                style.dynamic(
-                    Border::background_property(),
-                    "GridViewItemCheckBoxSelectedPressedBrush",
-                );
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
-                style.dynamic(Shape::fill_property(), "GridViewItemCheckPressedBrush");
-                Ok(())
-            })?;
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":multiselect").class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
-            style.dynamic(Border::background_property(), "GridViewItemCheckBoxDisabledBrush");
-            style.dynamic(
-                Border::border_brush_property(),
-                "GridViewItemCheckBoxDisabledBorderBrush",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
-            style.dynamic(Shape::fill_property(), "GridViewItemCheckDisabledBrush");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(
+            ),
+        ],
+    );
+    {
+        let style = theme.nested(nesting().class(":multiselect").class(":selected").class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("MultiSelectSquare"),
+            &[(
+                Border::background_property().property(),
+                "GridViewItemCheckBoxSelectedPressedBrush",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("MultiSelectCheck"),
+            &[(Shape::fill_property().property(), "GridViewItemCheckPressedBrush")],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":multiselect").class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("MultiSelectSquare"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "GridViewItemCheckBoxDisabledBrush",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "GridViewItemCheckBoxDisabledBorderBrush",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("MultiSelectCheck"),
+            &[(Shape::fill_property().property(), "GridViewItemCheckDisabledBrush")],
+        );
+    }
+    theme.style_dynamics(
         nesting()
             .class(":multiselect")
             .class(":selected")
@@ -594,14 +616,11 @@ fn grid_view_item_theme(theme: &StyleBuilder) -> Result {
             .template()
             .of::<Border>()
             .name("MultiSelectSquare"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "GridViewItemCheckBoxSelectedDisabledBrush",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "GridViewItemCheckBoxSelectedDisabledBrush",
+        )],
+    );
     Ok(())
 }
 
@@ -611,7 +630,7 @@ fn grid_view_header_item_theme_template(t: &Template<GridViewHeaderItem>) -> Res
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                 .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                 .template_bind(

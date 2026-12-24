@@ -78,7 +78,7 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
             ContentControl::content_property(),
             t.make(Grid::new()).children([
                 t.make(Border::new())
-                    .name("BorderElement")?
+                    .name("BorderElement")
                     .template_bind(Border::background_property(), TemplatedControl::background_property())
                     .template_bind(
                         Border::border_brush_property(),
@@ -103,7 +103,7 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                     )
                     .children([
                         t.make(StackPanel::new())
-                            .name("SpinButtons")?
+                            .name("SpinButtons")
                             .set(DockPanel::dock_property(), Dock::Right)
                             .set(StackPanel::orientation_property(), Orientation::Horizontal)
                             .template_bind(
@@ -112,8 +112,8 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                             )
                             .children([
                                 t.make(RepeatButton::new())
-                                    .name("PART_IncreaseButton")?
-                                    .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")?
+                                    .name("PART_IncreaseButton")
+                                    .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")
                                     .set(Layoutable::margin_property(), Thickness::uniform(4.0))
                                     .template_bind(
                                         TemplatedControl::corner_radius_property(),
@@ -122,7 +122,7 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE70E")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE70E")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -137,11 +137,11 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                                                 HorizontalAlignment::Center,
                                             )
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
-                                    )?
+                                    )
                                     .control(),
                                 t.make(RepeatButton::new())
-                                    .name("PART_DecreaseButton")?
-                                    .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")?
+                                    .name("PART_DecreaseButton")
+                                    .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")
                                     .set(Layoutable::margin_property(), Thickness::new(0.0, 4.0, 4.0, 4.0))
                                     .template_bind(
                                         TemplatedControl::corner_radius_property(),
@@ -150,7 +150,7 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                                     .content(
                                         ContentControl::content_property(),
                                         t.make(Path::new())
-                                            .static_resource(Path::data_property(), "GlyphGeometryE70D")?
+                                            .static_resource(Path::data_property(), "GlyphGeometryE70D")
                                             .bind(
                                                 Shape::fill_property(),
                                                 path()
@@ -165,12 +165,12 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                                                 HorizontalAlignment::Center,
                                             )
                                             .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
-                                    )?
+                                    )
                                     .control(),
                             ])
                             .control(),
                         t.make(ContentPresenter::new())
-                            .name("PART_ContentPresenter")?
+                            .name("PART_ContentPresenter")
                             .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                             .template_bind(
                                 ContentPresenter::content_template_property(),
@@ -196,28 +196,48 @@ fn button_spinner_theme_template(t: &Template<ButtonSpinner>) -> Result<Ref<Cont
                     ])
                     .control(),
             ]),
-        )?
+        )
         .control())
 }
 
 /// The default control theme of `ButtonSpinner`.
 fn button_spinner_theme(theme: &StyleBuilder) -> Result {
     theme.target::<ButtonSpinner>();
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(Layoutable::min_height_property(), "TextControlThemeMinHeight");
-    theme.dynamic(Layoutable::min_width_property(), "TextControlThemeMinWidth");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            Layoutable::min_height_property().property(),
+            "TextControlThemeMinHeight",
+        ),
+        (Layoutable::min_width_property().property(), "TextControlThemeMinWidth"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
         HorizontalAlignment::Stretch,
@@ -230,77 +250,90 @@ fn button_spinner_theme(theme: &StyleBuilder) -> Result {
     theme.set_null(Control::focus_adorner_property());
     theme.template(button_spinner_theme_template);
     // The buttons at the left.
-    theme.style(
-        nesting()
-            .class(":left")
-            .template()
-            .of::<StackPanel>()
-            .name("SpinButtons"),
-        |style| {
-            style.set(DockPanel::dock_property(), Dock::Left);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":left")
+                .template()
+                .of::<StackPanel>()
+                .name("SpinButtons"),
+        )
+        .set(DockPanel::dock_property(), Dock::Left);
     // The states of BorderElement of DefaultTextBoxStyle: PointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("BorderElement"),
-        |style| {
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushPointerOver");
-            style.dynamic(Border::background_property(), "TextControlBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
+        &[
+            (
+                Border::border_brush_property().property(),
+                "TextControlBorderBrushPointerOver",
+            ),
+            (
+                Border::background_property().property(),
+                "TextControlBackgroundPointerOver",
+            ),
+        ],
+    );
     // Focused
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":focus-within")
             .template()
             .of::<Border>()
             .name("BorderElement"),
-        |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundFocused");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushFocused");
-            style.dynamic(
-                Border::border_thickness_property(),
+        &[
+            (Border::background_property().property(), "TextControlBackgroundFocused"),
+            (
+                Border::border_brush_property().property(),
+                "TextControlBorderBrushFocused",
+            ),
+            (
+                Border::border_thickness_property().property(),
                 "TextControlBorderThemeThicknessFocused",
-            );
-            Ok(())
-        },
-    )?;
+            ),
+        ],
+    );
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "TextControlForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "TextControlForegroundDisabled",
+            )],
+        );
+    }
     // Data validation (FerroUI).
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":error")
             .template()
             .of::<Border>()
             .name("BorderElement"),
-        |style| {
-            style.dynamic(Border::border_brush_property(), "SystemFillColorCriticalBrush");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::border_brush_property().property(),
+            "SystemFillColorCriticalBrush",
+        )],
+    );
     Ok(())
 }

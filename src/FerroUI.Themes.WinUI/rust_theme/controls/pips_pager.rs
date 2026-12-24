@@ -152,7 +152,7 @@ fn pips_pager_navigation_button_base_style_focus_adorner(t: &Template<Control>) 
 /// The template of `Button` of `pips_pager_navigation_button_base_style`.
 fn pips_pager_navigation_button_base_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -170,7 +170,7 @@ fn pips_pager_navigation_button_base_style_template(t: &Template<Button>) -> Res
         .child(
             Decorator::child_property(),
             t.make(Border::new())
-                .name("ScaleTransform")?
+                .name("ScaleTransform")
                 .set(
                     Visual::render_transform_origin_property(),
                     literal(RelativePoint::parse("50%,50%"))?,
@@ -179,7 +179,7 @@ fn pips_pager_navigation_button_base_style_template(t: &Template<Button>) -> Res
                 .child(
                     Decorator::child_property(),
                     t.make(Path::new())
-                        .name("Content")?
+                        .name("Content")
                         .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                         .set(Shape::stretch_property(), Stretch::Uniform)
                         .template_bind(Layoutable::width_property(), TemplatedControl::font_size_property())
@@ -200,18 +200,20 @@ fn pips_pager_navigation_button_base_style_template(t: &Template<Button>) -> Res
 fn pips_pager_navigation_button_base_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "PipsPagerNavigationButtonBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "PipsPagerNavigationButtonForeground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "PipsPagerNavigationButtonBorderBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "PipsPagerNavigationButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "PipsPagerNavigationButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "PipsPagerNavigationButtonBorderBrush",
+        ),
+    ]);
     theme.static_resource(
         TemplatedControl::border_thickness_property(),
         "PipsPagerNavigationButtonBorderThickness",
@@ -241,69 +243,83 @@ fn pips_pager_navigation_button_base_style(theme: &StyleBuilder) -> Result {
     theme.static_resource(TemplatedControl::corner_radius_property(), "ControlCornerRadius")?;
     theme.template(pips_pager_navigation_button_base_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerNavigationButtonBackgroundPointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerNavigationButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerNavigationButtonForegroundPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerNavigationButtonBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerNavigationButtonBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "PipsPagerNavigationButtonForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed (PipsPagerNavigationButtonScalePressed, 0.875)
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerNavigationButtonBackgroundPressed",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerNavigationButtonBorderBrushPressed",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerNavigationButtonForegroundPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Border>().name("ScaleTransform"), |style| {
-            style.set(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerNavigationButtonBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerNavigationButtonBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "PipsPagerNavigationButtonForegroundPressed",
+            )],
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("ScaleTransform"))
+            .set(
                 Visual::render_transform_property(),
                 Some(literal(TransformOperations::parse("scale(0.875)"))?),
             );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerNavigationButtonBackgroundDisabled",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerNavigationButtonBorderBrushDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerNavigationButtonForegroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerNavigationButtonBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerNavigationButtonBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "PipsPagerNavigationButtonForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -311,10 +327,9 @@ fn pips_pager_navigation_button_base_style(theme: &StyleBuilder) -> Result {
 fn pips_pager_previous_page_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("PipsPagerNavigationButtonBaseStyle")?;
-    theme.style(nesting().template().of::<Path>().name("Content"), |style| {
-        style.static_resource(Path::data_property(), "GlyphGeometryEDDB")?;
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().template().of::<Path>().name("Content"))
+        .static_resource(Path::data_property(), "GlyphGeometryEDDB")?;
     Ok(())
 }
 
@@ -322,10 +337,9 @@ fn pips_pager_previous_page_button_style(theme: &StyleBuilder) -> Result {
 fn pips_pager_next_page_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("PipsPagerNavigationButtonBaseStyle")?;
-    theme.style(nesting().template().of::<Path>().name("Content"), |style| {
-        style.static_resource(Path::data_property(), "GlyphGeometryEDDC")?;
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().template().of::<Path>().name("Content"))
+        .static_resource(Path::data_property(), "GlyphGeometryEDDC")?;
     Ok(())
 }
 
@@ -352,7 +366,7 @@ fn pips_pager_button_base_style_focus_adorner(t: &Template<Control>) -> Result<R
 /// The template of `Button` of `pips_pager_button_base_style`.
 fn pips_pager_button_base_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -366,11 +380,11 @@ fn pips_pager_button_base_style_template(t: &Template<Button>) -> Result<Ref<Con
         .static_resource(
             Layoutable::width_property(),
             "PipsPagerHorizontalOrientationButtonWidth",
-        )?
+        )
         .static_resource(
             Layoutable::height_property(),
             "PipsPagerHorizontalOrientationButtonHeight",
-        )?
+        )
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -379,8 +393,8 @@ fn pips_pager_button_base_style_template(t: &Template<Button>) -> Result<Ref<Con
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Content")?
-                .static_resource(Path::data_property(), "GlyphGeometryEA3B")?
+                .name("Content")
+                .static_resource(Path::data_property(), "GlyphGeometryEA3B")
                 .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .template_bind(Layoutable::width_property(), TemplatedControl::font_size_property())
@@ -401,18 +415,20 @@ fn pips_pager_button_base_style_template(t: &Template<Button>) -> Result<Ref<Con
 fn pips_pager_button_base_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.based_on("DefaultButtonStyle")?;
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "PipsPagerSelectionIndicatorBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "PipsPagerSelectionIndicatorForeground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "PipsPagerSelectionIndicatorBorderBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "PipsPagerSelectionIndicatorBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "PipsPagerSelectionIndicatorForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "PipsPagerSelectionIndicatorBorderBrush",
+        ),
+    ]);
     theme.static_resource(
         TemplatedControl::border_thickness_property(),
         "PipsPagerButtonBorderThickness",
@@ -434,69 +450,76 @@ fn pips_pager_button_base_style(theme: &StyleBuilder) -> Result {
     theme.static_resource(TemplatedControl::corner_radius_property(), "ControlCornerRadius")?;
     theme.template(pips_pager_button_base_style_template);
     // PointerOver (the glyph at PipsPagerSelectedGlyphFontSize)
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerSelectionIndicatorBackgroundPointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerSelectionIndicatorBorderBrushPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerSelectionIndicatorBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerSelectionIndicatorBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("Content"))
+            .dynamic(
                 Shape::fill_property(),
                 "PipsPagerSelectionIndicatorForegroundPointerOver",
-            );
-            style.set(Layoutable::width_property(), 6.0);
-            style.set(Layoutable::height_property(), 6.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .set(Layoutable::width_property(), 6.0)
+            .set(Layoutable::height_property(), 6.0);
+    }
     // Pressed (the glyph at PipsPagerNormalGlyphFontSize)
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerSelectionIndicatorBackgroundPressed",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerSelectionIndicatorBorderBrushPressed",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerSelectionIndicatorForegroundPressed");
-            style.set(Layoutable::width_property(), 4.0);
-            style.set(Layoutable::height_property(), 4.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerSelectionIndicatorBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerSelectionIndicatorBorderBrushPressed",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("Content"))
+            .dynamic(Shape::fill_property(), "PipsPagerSelectionIndicatorForegroundPressed")
+            .set(Layoutable::width_property(), 4.0)
+            .set(Layoutable::height_property(), 4.0);
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerSelectionIndicatorBackgroundDisabled",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerSelectionIndicatorBorderBrushDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerSelectionIndicatorForegroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerSelectionIndicatorBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerSelectionIndicatorBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "PipsPagerSelectionIndicatorForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -506,18 +529,20 @@ fn pips_pager_selected_pip_button_style(theme: &StyleBuilder) -> Result {
     theme.based_on("PipsPagerButtonBaseStyle")?;
     // PipsPagerSelectedGlyphFontSize
     theme.set(TemplatedControl::font_size_property(), 6.0);
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "PipsPagerSelectionIndicatorBackgroundSelected",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "PipsPagerSelectionIndicatorBorderBrushSelected",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "PipsPagerSelectionIndicatorForegroundSelected",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "PipsPagerSelectionIndicatorBackgroundSelected",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "PipsPagerSelectionIndicatorBorderBrushSelected",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "PipsPagerSelectionIndicatorForegroundSelected",
+        ),
+    ]);
     Ok(())
 }
 
@@ -553,7 +578,7 @@ fn pips_pager_pip_item_style_focus_adorner(t: &Template<Control>) -> Result<Ref<
 /// The template of `ListBoxItem` of `pips_pager_pip_item_style`.
 fn pips_pager_pip_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -571,8 +596,8 @@ fn pips_pager_pip_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref<C
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("Content")?
-                .static_resource(Path::data_property(), "GlyphGeometryEA3B")?
+                .name("Content")
+                .static_resource(Path::data_property(), "GlyphGeometryEA3B")
                 .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .template_bind(Layoutable::width_property(), TemplatedControl::font_size_property())
@@ -592,18 +617,20 @@ fn pips_pager_pip_item_style_template(t: &Template<ListBoxItem>) -> Result<Ref<C
 /// `PipsPagerPipItemStyle`: a control theme of `ListBoxItem`.
 fn pips_pager_pip_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<ListBoxItem>();
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "PipsPagerSelectionIndicatorBackground",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "PipsPagerSelectionIndicatorForeground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "PipsPagerSelectionIndicatorBorderBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "PipsPagerSelectionIndicatorBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "PipsPagerSelectionIndicatorForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "PipsPagerSelectionIndicatorBorderBrush",
+        ),
+    ]);
     theme.static_resource(
         TemplatedControl::border_thickness_property(),
         "PipsPagerButtonBorderThickness",
@@ -636,93 +663,101 @@ fn pips_pager_pip_item_style(theme: &StyleBuilder) -> Result {
     theme.set(TemplatedControl::padding_property(), Thickness::uniform(0.0));
     theme.template(pips_pager_pip_item_style_template);
     // PipsPagerSelectedPipButtonStyle
-    theme.style(nesting().class(":selected"), |style| {
-        style.set(TemplatedControl::font_size_property(), 6.0);
-        style.dynamic(
-            TemplatedControl::background_property(),
-            "PipsPagerSelectionIndicatorBackgroundSelected",
-        );
-        style.dynamic(
-            TemplatedControl::border_brush_property(),
-            "PipsPagerSelectionIndicatorBorderBrushSelected",
-        );
-        style.dynamic(
-            TemplatedControl::foreground_property(),
-            "PipsPagerSelectionIndicatorForegroundSelected",
-        );
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":selected"))
+        .set(TemplatedControl::font_size_property(), 6.0)
+        .dynamics(&[
+            (
+                TemplatedControl::background_property().property(),
+                "PipsPagerSelectionIndicatorBackgroundSelected",
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
+                "PipsPagerSelectionIndicatorBorderBrushSelected",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "PipsPagerSelectionIndicatorForegroundSelected",
+            ),
+        ]);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerSelectionIndicatorBackgroundPointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerSelectionIndicatorBorderBrushPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerSelectionIndicatorBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerSelectionIndicatorBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("Content"))
+            .dynamic(
                 Shape::fill_property(),
                 "PipsPagerSelectionIndicatorForegroundPointerOver",
-            );
-            style.set(Layoutable::width_property(), 6.0);
-            style.set(Layoutable::height_property(), 6.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .set(Layoutable::width_property(), 6.0)
+            .set(Layoutable::height_property(), 6.0);
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerSelectionIndicatorBackgroundPressed",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerSelectionIndicatorBorderBrushPressed",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerSelectionIndicatorForegroundPressed");
-            style.set(Layoutable::width_property(), 4.0);
-            style.set(Layoutable::height_property(), 4.0);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerSelectionIndicatorBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerSelectionIndicatorBorderBrushPressed",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("Content"))
+            .dynamic(Shape::fill_property(), "PipsPagerSelectionIndicatorForegroundPressed")
+            .set(Layoutable::width_property(), 4.0)
+            .set(Layoutable::height_property(), 4.0);
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "PipsPagerSelectionIndicatorBackgroundDisabled",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "PipsPagerSelectionIndicatorBorderBrushDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("Content"), |style| {
-            style.dynamic(Shape::fill_property(), "PipsPagerSelectionIndicatorForegroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "PipsPagerSelectionIndicatorBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "PipsPagerSelectionIndicatorBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("Content"),
+            &[(
+                Shape::fill_property().property(),
+                "PipsPagerSelectionIndicatorForegroundDisabled",
+            )],
+        );
+    }
     Ok(())
 }
 
 /// The template of `ListBox` of `pips_pager_list_style`.
 fn pips_pager_list_style_template(t: &Template<ListBox>) -> Result<Ref<Control>> {
     Ok(t.make(ScrollViewer::new())
-        .name("PART_ScrollViewer")?
+        .name("PART_ScrollViewer")
         .set(
             ScrollViewer::horizontal_scroll_bar_visibility_property(),
             ScrollBarVisibility::Hidden,
@@ -734,13 +769,11 @@ fn pips_pager_list_style_template(t: &Template<ListBox>) -> Result<Ref<Control>>
         .set(ScrollViewer::is_scroll_chaining_enabled_property(), false)
         .content(
             ContentControl::content_property(),
-            t.make(ItemsPresenter::new())
-                .name("PART_ItemsPresenter")?
-                .template_bind(
-                    ItemsPresenter::items_panel_property(),
-                    ItemsControl::items_panel_property(),
-                ),
-        )?
+            t.make(ItemsPresenter::new()).name("PART_ItemsPresenter").template_bind(
+                ItemsPresenter::items_panel_property(),
+                ItemsControl::items_panel_property(),
+            ),
+        )
         .control())
 }
 
@@ -775,12 +808,12 @@ fn template_items_panel(t: &Template<Control>) -> Result<Ref<Panel>> {
 /// The template of `PipsPager` of `pips_pager_theme`.
 fn pips_pager_theme_template(t: &Template<PipsPager>) -> Result<Ref<Control>> {
     Ok(t.make(StackPanel::new())
-        .name("RootPanel")?
+        .name("RootPanel")
         .template_bind(StackPanel::orientation_property(), PipsPager::orientation_property())
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         .children([
             t.make(Button::new())
-                .name("PART_PreviousButton")?
+                .name("PART_PreviousButton")
                 .template_bind(
                     StyledElement::theme_property(),
                     PipsPager::previous_button_theme_property(),
@@ -797,9 +830,9 @@ fn pips_pager_theme_template(t: &Template<PipsPager>) -> Result<Ref<Control>> {
                 )
                 .control(),
             t.make(ListBox::new())
-                .name("PART_PipsPagerList")?
-                .static_resource(StyledElement::theme_property(), "PipsPagerListStyle")?
-                .static_resource(ItemsControl::item_container_theme_property(), "PipsPagerPipItemStyle")?
+                .name("PART_PipsPagerList")
+                .static_resource(StyledElement::theme_property(), "PipsPagerListStyle")
+                .static_resource(ItemsControl::item_container_theme_property(), "PipsPagerPipItemStyle")
                 .bind(
                     ItemsControl::items_source_property(),
                     path()
@@ -825,7 +858,7 @@ fn pips_pager_theme_template(t: &Template<PipsPager>) -> Result<Ref<Control>> {
                 )
                 .control(),
             t.make(Button::new())
-                .name("PART_NextButton")?
+                .name("PART_NextButton")
                 .template_bind(StyledElement::theme_property(), PipsPager::next_button_theme_property())
                 .template_bind(
                     Visual::is_visible_property(),
@@ -859,66 +892,55 @@ fn pips_pager_theme(theme: &StyleBuilder) -> Result {
     theme.static_resource(PipsPager::next_button_theme_property(), "PipsPagerNextPageButtonStyle")?;
     theme.template(pips_pager_theme_template);
     // PreviousPageButtonHidden, NextPageButtonHidden
-    theme.style(
-        nesting()
-            .class(":first-page")
-            .template()
-            .of::<Button>()
-            .name("PART_PreviousButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":last-page")
-            .template()
-            .of::<Button>()
-            .name("PART_NextButton"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":first-page")
+                .template()
+                .of::<Button>()
+                .name("PART_PreviousButton"),
+        )
+        .set(Visual::opacity_property(), 0.0);
+    theme
+        .nested(
+            nesting()
+                .class(":last-page")
+                .template()
+                .of::<Button>()
+                .name("PART_NextButton"),
+        )
+        .set(Visual::opacity_property(), 0.0);
     // HorizontalOrientationView
-    theme.style(nesting().class(":horizontal"), |style| {
-        style.style(nesting().template().of::<StackPanel>().name("RootPanel"), |style| {
-            style.set(StackPanel::orientation_property(), Orientation::Horizontal);
-            Ok(())
-        })?;
-        style.style(
-            Selectors::or([
+    {
+        let style = theme.nested(nesting().class(":horizontal"));
+        style
+            .nested(nesting().template().of::<StackPanel>().name("RootPanel"))
+            .set(StackPanel::orientation_property(), Orientation::Horizontal);
+        style
+            .nested(Selectors::or([
                 nesting().template().of::<Button>().name("PART_PreviousButton"),
                 nesting().template().of::<Button>().name("PART_NextButton"),
-            ]),
-            |style| {
-                style.set(
-                    Visual::render_transform_property(),
-                    Some(literal(TransformOperations::parse("rotate(-90deg)"))?),
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            ]))
+            .set(
+                Visual::render_transform_property(),
+                Some(literal(TransformOperations::parse("rotate(-90deg)"))?),
+            );
+    }
     // VerticalOrientation of the pips
-    theme.style(
-        nesting()
-            .class(":vertical")
-            .template()
-            .of::<ListBox>()
-            .name("PART_PipsPagerList")
-            .descendant()
-            .of::<ListBoxItem>(),
-        |style| {
-            style.static_resource(Layoutable::width_property(), "PipsPagerVerticalOrientationButtonWidth")?;
-            style.static_resource(
-                Layoutable::height_property(),
-                "PipsPagerVerticalOrientationButtonHeight",
-            )?;
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":vertical")
+                .template()
+                .of::<ListBox>()
+                .name("PART_PipsPagerList")
+                .descendant()
+                .of::<ListBoxItem>(),
+        )
+        .static_resource(Layoutable::width_property(), "PipsPagerVerticalOrientationButtonWidth")?
+        .static_resource(
+            Layoutable::height_property(),
+            "PipsPagerVerticalOrientationButtonHeight",
+        )?;
     Ok(())
 }

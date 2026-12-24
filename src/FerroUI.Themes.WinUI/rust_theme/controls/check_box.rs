@@ -89,7 +89,7 @@ fn default_check_box_style_focus_adorner(t: &Template<Control>) -> Result<Ref<Co
 /// The template of `CheckBox` of `default_check_box_style`.
 fn default_check_box_style_template(t: &Template<CheckBox>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -115,18 +115,18 @@ fn default_check_box_style_template(t: &Template<CheckBox>) -> Result<Ref<Contro
                     t.make(Grid::new())
                         .set(Grid::column_property(), 0)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
-                        .static_resource(Layoutable::height_property(), "CheckBoxSize")?
-                        .static_resource(Layoutable::width_property(), "CheckBoxSize")?
+                        .static_resource(Layoutable::height_property(), "CheckBoxSize")
+                        .static_resource(Layoutable::width_property(), "CheckBoxSize")
                         // The glyph is drawn at the size of its ink in the symbol font at CheckBoxGlyphSize.
                         .children([
                             t.make(Rectangle::new())
-                                .name("NormalRectangle")?
+                                .name("NormalRectangle")
                                 .dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillUnchecked")
                                 .dynamic(Shape::stroke_property(), "CheckBoxCheckBackgroundStrokeUnchecked")
-                                .static_resource(Shape::stroke_thickness_property(), "CheckBoxBorderThickness")?
+                                .static_resource(Shape::stroke_thickness_property(), "CheckBoxBorderThickness")
                                 .set(Layoutable::use_layout_rounding_property(), false)
-                                .static_resource(Layoutable::height_property(), "CheckBoxSize")?
-                                .static_resource(Layoutable::width_property(), "CheckBoxSize")?
+                                .static_resource(Layoutable::height_property(), "CheckBoxSize")
+                                .static_resource(Layoutable::width_property(), "CheckBoxSize")
                                 .template_bind_with(
                                     Rectangle::radius_x_property(),
                                     Some(TemplatedControl::corner_radius_property().property()),
@@ -143,9 +143,9 @@ fn default_check_box_style_template(t: &Template<CheckBox>) -> Result<Ref<Contro
                                 )
                                 .control(),
                             t.make(Path::new())
-                                .name("CheckGlyph")?
+                                .name("CheckGlyph")
                                 .dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundUnchecked")
-                                .static_resource(Path::data_property(), "GlyphGeometryE73E")?
+                                .static_resource(Path::data_property(), "GlyphGeometryE73E")
                                 .set(Shape::stretch_property(), Stretch::Uniform)
                                 .set(Layoutable::width_property(), 10.0)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -157,7 +157,7 @@ fn default_check_box_style_template(t: &Template<CheckBox>) -> Result<Ref<Contro
                         ])
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::column_property(), 1)
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -188,12 +188,20 @@ fn default_check_box_style_template(t: &Template<CheckBox>) -> Result<Ref<Contro
 /// `DefaultCheckBoxStyle`: a control theme of `CheckBox`.
 fn default_check_box_style(theme: &StyleBuilder) -> Result {
     theme.target::<CheckBox>();
-    theme.dynamic(TemplatedControl::background_property(), "CheckBoxBackgroundUnchecked");
-    theme.dynamic(TemplatedControl::foreground_property(), "CheckBoxForegroundUnchecked");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "CheckBoxBorderBrushUnchecked",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "CheckBoxBackgroundUnchecked",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "CheckBoxForegroundUnchecked",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "CheckBoxBorderBrushUnchecked",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "CheckBoxPadding")?;
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
@@ -205,11 +213,16 @@ fn default_check_box_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.static_resource(Layoutable::min_width_property(), "CheckBoxMinWidth")?;
     theme.static_resource(Layoutable::min_height_property(), "CheckBoxHeight")?;
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
@@ -220,462 +233,523 @@ fn default_check_box_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_check_box_style_template);
     // The glyph of the check states (AnimatedIcon.State and DownLevelCheckGlyph.Glyph of the source).
-    theme.style(
-        nesting().class(":checked").template().of::<Path>().name("CheckGlyph"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":indeterminate")
-            .template()
-            .of::<Path>()
-            .name("CheckGlyph"),
-        |style| {
-            style.static_resource(Path::data_property(), "GlyphGeometryE9AE")?;
-            style.set(Layoutable::width_property(), 8.0);
-            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":checked").template().of::<Path>().name("CheckGlyph"))
+        .set(Visual::opacity_property(), 1.0);
+    theme
+        .nested(
+            nesting()
+                .class(":indeterminate")
+                .template()
+                .of::<Path>()
+                .name("CheckGlyph"),
+        )
+        .static_resource(Path::data_property(), "GlyphGeometryE9AE")?
+        .set(Layoutable::width_property(), 8.0)
+        .set(Layoutable::margin_property(), Thickness::uniform(0.0))
+        .set(Visual::opacity_property(), 1.0);
     // UncheckedPointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundUncheckedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundUncheckedPointerOver");
-            style.dynamic(
-                Border::border_brush_property(),
-                "CheckBoxBorderBrushUncheckedPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundUncheckedPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundUncheckedPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushUncheckedPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
-                );
-                style.dynamic(
-                    Shape::fill_property(),
+                ),
+                (
+                    Shape::fill_property().property(),
                     "CheckBoxCheckBackgroundFillUncheckedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(
-                Shape::fill_property(),
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(
+                Shape::fill_property().property(),
                 "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     // UncheckedPressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundUncheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundUncheckedPressed");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushUncheckedPressed");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundUncheckedPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundUncheckedPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushUncheckedPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeUncheckedPressed",
-                );
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillUncheckedPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundUncheckedPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "CheckBoxCheckBackgroundFillUncheckedPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "CheckBoxCheckGlyphForegroundUncheckedPressed",
+            )],
+        );
+    }
     // UncheckedDisabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundUncheckedDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundUncheckedDisabled");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushUncheckedDisabled");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundUncheckedDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundUncheckedDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushUncheckedDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
-                );
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillUncheckedDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundUncheckedDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "CheckBoxCheckBackgroundFillUncheckedDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "CheckBoxCheckGlyphForegroundUncheckedDisabled",
+            )],
+        );
+    }
     // CheckedNormal
-    theme.style(nesting().class(":checked"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(ContentPresenter::foreground_property(), "CheckBoxForegroundChecked");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundChecked");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushChecked");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundChecked",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (Border::background_property().property(), "CheckBoxBackgroundChecked"),
+                (Border::border_brush_property().property(), "CheckBoxBorderBrushChecked"),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CheckBoxCheckBackgroundStrokeChecked");
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillChecked");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundChecked");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "CheckBoxCheckBackgroundStrokeChecked",
+                ),
+                (Shape::fill_property().property(), "CheckBoxCheckBackgroundFillChecked"),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(Shape::fill_property().property(), "CheckBoxCheckGlyphForegroundChecked")],
+        );
+    }
     // CheckedPointerOver
-    theme.style(nesting().class(":checked").class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundCheckedPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundCheckedPointerOver");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushCheckedPointerOver");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundCheckedPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundCheckedPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushCheckedPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
-                );
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillCheckedPointerOver");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundCheckedPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "CheckBoxCheckBackgroundFillCheckedPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "CheckBoxCheckGlyphForegroundCheckedPointerOver",
+            )],
+        );
+    }
     // CheckedPressed
-    theme.style(nesting().class(":checked").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundCheckedPressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundCheckedPressed");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushCheckedPressed");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundCheckedPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundCheckedPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushCheckedPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CheckBoxCheckBackgroundStrokeCheckedPressed");
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillCheckedPressed");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundCheckedPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "CheckBoxCheckBackgroundStrokeCheckedPressed",
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "CheckBoxCheckBackgroundFillCheckedPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "CheckBoxCheckGlyphForegroundCheckedPressed",
+            )],
+        );
+    }
     // CheckedDisabled
-    theme.style(nesting().class(":checked").class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":checked").class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundCheckedDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundCheckedDisabled");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushCheckedDisabled");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundCheckedDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundCheckedDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushCheckedDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CheckBoxCheckBackgroundStrokeCheckedDisabled");
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillCheckedDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundCheckedDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "CheckBoxCheckBackgroundStrokeCheckedDisabled",
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "CheckBoxCheckBackgroundFillCheckedDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("CheckGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "CheckBoxCheckGlyphForegroundCheckedDisabled",
+            )],
+        );
+    }
     // IndeterminateNormal
-    theme.style(nesting().class(":indeterminate"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundIndeterminate",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundIndeterminate");
-            style.dynamic(Border::border_brush_property(), "CheckBoxBorderBrushIndeterminate");
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundIndeterminate",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundIndeterminate",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushIndeterminate",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(Shape::stroke_property(), "CheckBoxCheckBackgroundStrokeIndeterminate");
-                style.dynamic(Shape::fill_property(), "CheckBoxCheckBackgroundFillIndeterminate");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundIndeterminate");
-            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[
+                (
+                    Shape::stroke_property().property(),
+                    "CheckBoxCheckBackgroundStrokeIndeterminate",
+                ),
+                (
+                    Shape::fill_property().property(),
+                    "CheckBoxCheckBackgroundFillIndeterminate",
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("CheckGlyph"))
+            .dynamic(Shape::fill_property(), "CheckBoxCheckGlyphForegroundIndeterminate")
+            .set(Layoutable::margin_property(), Thickness::uniform(0.0));
+    }
     // IndeterminatePointerOver
-    theme.style(nesting().class(":indeterminate").class(":pointerover"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate").class(":pointerover"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundIndeterminatePointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(
-                Border::background_property(),
-                "CheckBoxBackgroundIndeterminatePointerOver",
-            );
-            style.dynamic(
-                Border::border_brush_property(),
-                "CheckBoxBorderBrushIndeterminatePointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundIndeterminatePointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundIndeterminatePointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushIndeterminatePointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
-                );
-                style.dynamic(
-                    Shape::fill_property(),
+                ),
+                (
+                    Shape::fill_property().property(),
                     "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("CheckGlyph"))
+            .dynamic(
                 Shape::fill_property(),
                 "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
-            );
-            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .set(Layoutable::margin_property(), Thickness::uniform(0.0));
+    }
     // IndeterminatePressed
-    theme.style(nesting().class(":indeterminate").class(":pressed"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate").class(":pressed"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundIndeterminatePressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundIndeterminatePressed");
-            style.dynamic(
-                Border::border_brush_property(),
-                "CheckBoxBorderBrushIndeterminatePressed",
-            );
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundIndeterminatePressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundIndeterminatePressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushIndeterminatePressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
-                );
-                style.dynamic(
-                    Shape::fill_property(),
+                ),
+                (
+                    Shape::fill_property().property(),
                     "CheckBoxCheckBackgroundFillIndeterminatePressed",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("CheckGlyph"))
+            .dynamic(
                 Shape::fill_property(),
                 "CheckBoxCheckGlyphForegroundIndeterminatePressed",
-            );
-            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .set(Layoutable::margin_property(), Thickness::uniform(0.0));
+    }
     // IndeterminateDisabled
-    theme.style(nesting().class(":indeterminate").class(":disabled"), |style| {
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":indeterminate").class(":disabled"));
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "CheckBoxForegroundIndeterminateDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("RootGrid"), |style| {
-            style.dynamic(Border::background_property(), "CheckBoxBackgroundIndeterminateDisabled");
-            style.dynamic(
-                Border::border_brush_property(),
-                "CheckBoxBorderBrushIndeterminateDisabled",
-            );
-            Ok(())
-        })?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "CheckBoxForegroundIndeterminateDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("RootGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "CheckBoxBackgroundIndeterminateDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "CheckBoxBorderBrushIndeterminateDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<Rectangle>().name("NormalRectangle"),
-            |style| {
-                style.dynamic(
-                    Shape::stroke_property(),
+            &[
+                (
+                    Shape::stroke_property().property(),
                     "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
-                );
-                style.dynamic(
-                    Shape::fill_property(),
+                ),
+                (
+                    Shape::fill_property().property(),
                     "CheckBoxCheckBackgroundFillIndeterminateDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-            style.dynamic(
+                ),
+            ],
+        );
+        style
+            .nested(nesting().template().of::<Path>().name("CheckGlyph"))
+            .dynamic(
                 Shape::fill_property(),
                 "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
-            );
-            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )
+            .set(Layoutable::margin_property(), Thickness::uniform(0.0));
+    }
     Ok(())
 }
 

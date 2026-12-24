@@ -71,11 +71,11 @@ fn item_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
         .static_resource(
             crate::primitives::InfoBarPanel::horizontal_orientation_padding_property(),
             "InfoBarPanelHorizontalOrientationPadding",
-        )?
+        )
         .static_resource(
             crate::primitives::InfoBarPanel::vertical_orientation_padding_property(),
             "InfoBarPanelVerticalOrientationPadding",
-        )?
+        )
         .children([
             t.make(TextBlock::new())
                 .bind(
@@ -92,14 +92,14 @@ fn item_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
                 .static_resource(
                     ::ferroui_controls::primitives::InfoBarPanel::horizontal_orientation_margin_property(),
                     "InfoBarTitleHorizontalOrientationMargin",
-                )?
+                )
                 .static_resource(
                     ::ferroui_controls::primitives::InfoBarPanel::vertical_orientation_margin_property(),
                     "InfoBarTitleVerticalOrientationMargin",
-                )?
+                )
                 .dynamic(TextBlock::foreground_property(), "InfoBarTitleForeground")
-                .static_resource(TextBlock::font_size_property(), "InfoBarTitleFontSize")?
-                .static_resource(TextBlock::font_weight_property(), "InfoBarTitleFontWeight")?
+                .static_resource(TextBlock::font_size_property(), "InfoBarTitleFontSize")
+                .static_resource(TextBlock::font_weight_property(), "InfoBarTitleFontWeight")
                 .set(TextBlock::text_wrapping_property(), TextWrapping::Wrap)
                 .control(),
             t.make(TextBlock::new())
@@ -117,14 +117,14 @@ fn item_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
                 .static_resource(
                     ::ferroui_controls::primitives::InfoBarPanel::horizontal_orientation_margin_property(),
                     "InfoBarMessageHorizontalOrientationMargin",
-                )?
+                )
                 .static_resource(
                     ::ferroui_controls::primitives::InfoBarPanel::vertical_orientation_margin_property(),
                     "InfoBarMessageVerticalOrientationMargin",
-                )?
+                )
                 .dynamic(TextBlock::foreground_property(), "InfoBarMessageForeground")
-                .static_resource(TextBlock::font_size_property(), "InfoBarMessageFontSize")?
-                .static_resource(TextBlock::font_weight_property(), "InfoBarMessageFontWeight")?
+                .static_resource(TextBlock::font_size_property(), "InfoBarMessageFontSize")
+                .static_resource(TextBlock::font_weight_property(), "InfoBarMessageFontWeight")
                 .set(TextBlock::text_wrapping_property(), TextWrapping::Wrap)
                 .control(),
         ])
@@ -134,11 +134,11 @@ fn item_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
 /// A data template of `item` for text.
 fn item_data_template_2(t: &Template<Control>) -> Result<Ref<Control>> {
     Ok(t.make(TextBlock::new())
-        .static_resource(Layoutable::margin_property(), "InfoBarPanelVerticalOrientationPadding")?
+        .static_resource(Layoutable::margin_property(), "InfoBarPanelVerticalOrientationPadding")
         .bind(TextBlock::text_property(), path().binding())
         .dynamic(TextBlock::foreground_property(), "InfoBarMessageForeground")
-        .static_resource(TextBlock::font_size_property(), "InfoBarMessageFontSize")?
-        .static_resource(TextBlock::font_weight_property(), "InfoBarMessageFontWeight")?
+        .static_resource(TextBlock::font_size_property(), "InfoBarMessageFontSize")
+        .static_resource(TextBlock::font_weight_property(), "InfoBarMessageFontWeight")
         .set(TextBlock::text_wrapping_property(), TextWrapping::Wrap)
         .control())
 }
@@ -146,7 +146,7 @@ fn item_data_template_2(t: &Template<Control>) -> Result<Ref<Control>> {
 /// The template of `WindowNotificationManager` of `window_notification_manager_theme`.
 fn window_notification_manager_theme_template(t: &Template<WindowNotificationManager>) -> Result<Ref<Control>> {
     Ok(t.make(ReversibleStackPanel::new())
-        .name("PART_Items")?
+        .name("PART_Items")
         .set(Layoutable::margin_property(), Thickness::uniform(12.0))
         .set(StackPanel::spacing_property(), 8.0)
         .with(|e| {
@@ -164,92 +164,78 @@ fn window_notification_manager_theme(theme: &StyleBuilder) -> Result {
     theme.template(window_notification_manager_theme_template);
     // The cards of the host: the width of a notification card of FerroUI (NotificationCardWidth of
     // the Fluent theme); an InfoBar takes the width of its container.
-    theme.style(
-        nesting()
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items")
-            .child()
-            .of::<NotificationCard>(),
-        |style| {
-            style.set(Layoutable::width_property(), 350.0);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":topleft")
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items"),
-        |style| {
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":topright")
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items"),
-        |style| {
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":topcenter")
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items"),
-        |style| {
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":bottomleft")
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items"),
-        |style| {
-            style.set(ReversibleStackPanel::reverse_order_property(), true);
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom);
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":bottomright")
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items"),
-        |style| {
-            style.set(ReversibleStackPanel::reverse_order_property(), true);
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom);
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":bottomcenter")
-            .template()
-            .of::<ReversibleStackPanel>()
-            .name("PART_Items"),
-        |style| {
-            style.set(ReversibleStackPanel::reverse_order_property(), true);
-            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom);
-            style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items")
+                .child()
+                .of::<NotificationCard>(),
+        )
+        .set(Layoutable::width_property(), 350.0);
+    theme
+        .nested(
+            nesting()
+                .class(":topleft")
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items"),
+        )
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
+    theme
+        .nested(
+            nesting()
+                .class(":topright")
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items"),
+        )
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right);
+    theme
+        .nested(
+            nesting()
+                .class(":topcenter")
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items"),
+        )
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center);
+    theme
+        .nested(
+            nesting()
+                .class(":bottomleft")
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items"),
+        )
+        .set(ReversibleStackPanel::reverse_order_property(), true)
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
+    theme
+        .nested(
+            nesting()
+                .class(":bottomright")
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items"),
+        )
+        .set(ReversibleStackPanel::reverse_order_property(), true)
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right);
+    theme
+        .nested(
+            nesting()
+                .class(":bottomcenter")
+                .template()
+                .of::<ReversibleStackPanel>()
+                .name("PART_Items"),
+        )
+        .set(ReversibleStackPanel::reverse_order_property(), true)
+        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
+        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center);
     Ok(())
 }

@@ -28,51 +28,59 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.add("InfoBarTitleFontWeight", FontWeight::SemiBold);
     resources.add("InfoBarMessageFontSize", 14.0);
     resources.add("InfoBarMessageFontWeight", FontWeight::Normal);
-    resources.add("InfoBarMinHeight", 48.0);
-    resources.add("InfoBarCloseButtonSize", 38.0);
-    resources.add("InfoBarCloseButtonGlyphSize", 16.0);
+    resources.doubles(&[
+        ("InfoBarMinHeight", 48.0),
+        ("InfoBarCloseButtonSize", 38.0),
+        ("InfoBarCloseButtonGlyphSize", 16.0),
+    ]);
     resources.add("InfoBarHyperlinkButtonMargin", Thickness::new(-12.0, 0.0, 0.0, 0.0));
-    resources.text("InfoBarIconBackgroundGlyph", "");
-    resources.text("InfoBarInformationalIconGlyph", "");
-    resources.text("InfoBarErrorIconGlyph", "");
-    resources.text("InfoBarWarningIconGlyph", "");
-    resources.text("InfoBarSuccessIconGlyph", "");
-    resources.add("InfoBarContentRootPadding", Thickness::new(16.0, 0.0, 0.0, 0.0));
-    resources.add("InfoBarIconMargin", Thickness::new(0.0, 16.0, 14.0, 16.0));
+    resources.texts(&[
+        ("InfoBarIconBackgroundGlyph", ""),
+        ("InfoBarInformationalIconGlyph", ""),
+        ("InfoBarErrorIconGlyph", ""),
+        ("InfoBarWarningIconGlyph", ""),
+        ("InfoBarSuccessIconGlyph", ""),
+    ]);
+    resources.thicknesses(&[
+        ("InfoBarContentRootPadding", Thickness::new(16.0, 0.0, 0.0, 0.0)),
+        ("InfoBarIconMargin", Thickness::new(0.0, 16.0, 14.0, 16.0)),
+    ]);
     resources.add("InfoBarIconFontSize", 16.0);
-    resources.add("InfoBarPanelMargin", Thickness::new(0.0, 0.0, 16.0, 0.0));
-    resources.add(
-        "InfoBarPanelHorizontalOrientationPadding",
-        Thickness::new(0.0, 0.0, 0.0, 0.0),
-    );
-    resources.add(
-        "InfoBarPanelVerticalOrientationPadding",
-        Thickness::new(0.0, 14.0, 0.0, 18.0),
-    );
-    resources.add(
-        "InfoBarTitleHorizontalOrientationMargin",
-        Thickness::new(0.0, 14.0, 0.0, 0.0),
-    );
-    resources.add(
-        "InfoBarTitleVerticalOrientationMargin",
-        Thickness::new(0.0, 14.0, 0.0, 0.0),
-    );
-    resources.add(
-        "InfoBarMessageHorizontalOrientationMargin",
-        Thickness::new(12.0, 14.0, 0.0, 0.0),
-    );
-    resources.add(
-        "InfoBarMessageVerticalOrientationMargin",
-        Thickness::new(0.0, 4.0, 0.0, 0.0),
-    );
-    resources.add(
-        "InfoBarActionHorizontalOrientationMargin",
-        Thickness::new(16.0, 8.0, 0.0, 0.0),
-    );
-    resources.add(
-        "InfoBarActionVerticalOrientationMargin",
-        Thickness::new(0.0, 12.0, 0.0, 0.0),
-    );
+    resources.thicknesses(&[
+        ("InfoBarPanelMargin", Thickness::new(0.0, 0.0, 16.0, 0.0)),
+        (
+            "InfoBarPanelHorizontalOrientationPadding",
+            Thickness::new(0.0, 0.0, 0.0, 0.0),
+        ),
+        (
+            "InfoBarPanelVerticalOrientationPadding",
+            Thickness::new(0.0, 14.0, 0.0, 18.0),
+        ),
+        (
+            "InfoBarTitleHorizontalOrientationMargin",
+            Thickness::new(0.0, 14.0, 0.0, 0.0),
+        ),
+        (
+            "InfoBarTitleVerticalOrientationMargin",
+            Thickness::new(0.0, 14.0, 0.0, 0.0),
+        ),
+        (
+            "InfoBarMessageHorizontalOrientationMargin",
+            Thickness::new(12.0, 14.0, 0.0, 0.0),
+        ),
+        (
+            "InfoBarMessageVerticalOrientationMargin",
+            Thickness::new(0.0, 4.0, 0.0, 0.0),
+        ),
+        (
+            "InfoBarActionHorizontalOrientationMargin",
+            Thickness::new(16.0, 8.0, 0.0, 0.0),
+        ),
+        (
+            "InfoBarActionVerticalOrientationMargin",
+            Thickness::new(0.0, 12.0, 0.0, 0.0),
+        ),
+    ]);
     resources.add("InfoBarCloseButtonSymbol", Symbol::Cancel);
     Ok(())
 }
@@ -88,120 +96,126 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "InfoBarErrorSeverityBackgroundBrush",
-        "SystemFillColorCriticalBackgroundBrush",
-    );
-    resources.alias(
-        "InfoBarWarningSeverityBackgroundBrush",
-        "SystemFillColorCautionBackgroundBrush",
-    );
-    resources.alias(
-        "InfoBarSuccessSeverityBackgroundBrush",
-        "SystemFillColorSuccessBackgroundBrush",
-    );
-    resources.alias(
-        "InfoBarInformationalSeverityBackgroundBrush",
-        "SystemFillColorAttentionBackgroundBrush",
-    );
-    resources.alias("InfoBarErrorSeverityIconBackground", "SystemFillColorCriticalBrush");
-    resources.alias("InfoBarWarningSeverityIconBackground", "SystemFillColorCautionBrush");
-    resources.alias("InfoBarSuccessSeverityIconBackground", "SystemFillColorSuccessBrush");
-    resources.alias(
-        "InfoBarInformationalSeverityIconBackground",
-        "SystemFillColorAttentionBrush",
-    );
-    resources.alias("InfoBarErrorSeverityIconForeground", "TextFillColorInverseBrush");
-    resources.alias("InfoBarWarningSeverityIconForeground", "TextFillColorInverseBrush");
-    resources.alias("InfoBarSuccessSeverityIconForeground", "TextFillColorInverseBrush");
-    resources.alias(
-        "InfoBarInformationalSeverityIconForeground",
-        "TextFillColorInverseBrush",
-    );
-    resources.alias("InfoBarTitleForeground", "TextFillColorPrimaryBrush");
-    resources.alias("InfoBarMessageForeground", "TextFillColorPrimaryBrush");
-    resources.alias("InfoBarHyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias("InfoBarBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        (
+            "InfoBarErrorSeverityBackgroundBrush",
+            "SystemFillColorCriticalBackgroundBrush",
+        ),
+        (
+            "InfoBarWarningSeverityBackgroundBrush",
+            "SystemFillColorCautionBackgroundBrush",
+        ),
+        (
+            "InfoBarSuccessSeverityBackgroundBrush",
+            "SystemFillColorSuccessBackgroundBrush",
+        ),
+        (
+            "InfoBarInformationalSeverityBackgroundBrush",
+            "SystemFillColorAttentionBackgroundBrush",
+        ),
+        ("InfoBarErrorSeverityIconBackground", "SystemFillColorCriticalBrush"),
+        ("InfoBarWarningSeverityIconBackground", "SystemFillColorCautionBrush"),
+        ("InfoBarSuccessSeverityIconBackground", "SystemFillColorSuccessBrush"),
+        (
+            "InfoBarInformationalSeverityIconBackground",
+            "SystemFillColorAttentionBrush",
+        ),
+        ("InfoBarErrorSeverityIconForeground", "TextFillColorInverseBrush"),
+        ("InfoBarWarningSeverityIconForeground", "TextFillColorInverseBrush"),
+        ("InfoBarSuccessSeverityIconForeground", "TextFillColorInverseBrush"),
+        (
+            "InfoBarInformationalSeverityIconForeground",
+            "TextFillColorInverseBrush",
+        ),
+        ("InfoBarTitleForeground", "TextFillColorPrimaryBrush"),
+        ("InfoBarMessageForeground", "TextFillColorPrimaryBrush"),
+        ("InfoBarHyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush"),
+        ("InfoBarBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     resources.add("InfoBarBorderThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "InfoBarErrorSeverityBackgroundBrush",
-        "SystemFillColorCriticalBackgroundBrush",
-    );
-    resources.alias(
-        "InfoBarWarningSeverityBackgroundBrush",
-        "SystemFillColorCautionBackgroundBrush",
-    );
-    resources.alias(
-        "InfoBarSuccessSeverityBackgroundBrush",
-        "SystemFillColorSuccessBackgroundBrush",
-    );
-    resources.alias(
-        "InfoBarInformationalSeverityBackgroundBrush",
-        "SystemFillColorAttentionBackgroundBrush",
-    );
-    resources.alias("InfoBarErrorSeverityIconBackground", "SystemFillColorCriticalBrush");
-    resources.alias("InfoBarWarningSeverityIconBackground", "SystemFillColorCautionBrush");
-    resources.alias("InfoBarSuccessSeverityIconBackground", "SystemFillColorSuccessBrush");
-    resources.alias(
-        "InfoBarInformationalSeverityIconBackground",
-        "SystemFillColorAttentionBrush",
-    );
-    resources.alias("InfoBarErrorSeverityIconForeground", "TextFillColorInverseBrush");
-    resources.alias("InfoBarWarningSeverityIconForeground", "TextFillColorInverseBrush");
-    resources.alias("InfoBarSuccessSeverityIconForeground", "TextFillColorInverseBrush");
-    resources.alias(
-        "InfoBarInformationalSeverityIconForeground",
-        "TextFillColorInverseBrush",
-    );
-    resources.alias("InfoBarTitleForeground", "TextFillColorPrimaryBrush");
-    resources.alias("InfoBarMessageForeground", "TextFillColorPrimaryBrush");
-    resources.alias("InfoBarHyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias("InfoBarBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        (
+            "InfoBarErrorSeverityBackgroundBrush",
+            "SystemFillColorCriticalBackgroundBrush",
+        ),
+        (
+            "InfoBarWarningSeverityBackgroundBrush",
+            "SystemFillColorCautionBackgroundBrush",
+        ),
+        (
+            "InfoBarSuccessSeverityBackgroundBrush",
+            "SystemFillColorSuccessBackgroundBrush",
+        ),
+        (
+            "InfoBarInformationalSeverityBackgroundBrush",
+            "SystemFillColorAttentionBackgroundBrush",
+        ),
+        ("InfoBarErrorSeverityIconBackground", "SystemFillColorCriticalBrush"),
+        ("InfoBarWarningSeverityIconBackground", "SystemFillColorCautionBrush"),
+        ("InfoBarSuccessSeverityIconBackground", "SystemFillColorSuccessBrush"),
+        (
+            "InfoBarInformationalSeverityIconBackground",
+            "SystemFillColorAttentionBrush",
+        ),
+        ("InfoBarErrorSeverityIconForeground", "TextFillColorInverseBrush"),
+        ("InfoBarWarningSeverityIconForeground", "TextFillColorInverseBrush"),
+        ("InfoBarSuccessSeverityIconForeground", "TextFillColorInverseBrush"),
+        (
+            "InfoBarInformationalSeverityIconForeground",
+            "TextFillColorInverseBrush",
+        ),
+        ("InfoBarTitleForeground", "TextFillColorPrimaryBrush"),
+        ("InfoBarMessageForeground", "TextFillColorPrimaryBrush"),
+        ("InfoBarHyperlinkButtonForeground", "AccentTextFillColorPrimaryBrush"),
+        ("InfoBarBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     resources.add("InfoBarBorderThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("InfoBarErrorSeverityBackgroundBrush", "SystemColorWindowColorBrush");
-    resources.alias("InfoBarWarningSeverityBackgroundBrush", "SystemColorWindowColorBrush");
-    resources.alias("InfoBarSuccessSeverityBackgroundBrush", "SystemColorWindowColorBrush");
-    resources.alias(
-        "InfoBarInformationalSeverityBackgroundBrush",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("InfoBarErrorSeverityIconBackground", "SystemColorHighlightColorBrush");
-    resources.alias("InfoBarWarningSeverityIconBackground", "SystemColorHighlightColorBrush");
-    resources.alias("InfoBarSuccessSeverityIconBackground", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "InfoBarInformationalSeverityIconBackground",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "InfoBarErrorSeverityIconForeground",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "InfoBarWarningSeverityIconForeground",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "InfoBarSuccessSeverityIconForeground",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "InfoBarInformationalSeverityIconForeground",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("InfoBarTitleForeground", "SystemColorWindowTextColorBrush");
-    resources.alias("InfoBarMessageForeground", "SystemColorWindowTextColorBrush");
-    resources.alias("InfoBarHyperlinkButtonForeground", "SystemColorHotlightColorBrush");
-    resources.alias("InfoBarBorderBrush", "SystemControlTransientBorderBrush");
+    resources.aliases(&[
+        ("InfoBarErrorSeverityBackgroundBrush", "SystemColorWindowColorBrush"),
+        ("InfoBarWarningSeverityBackgroundBrush", "SystemColorWindowColorBrush"),
+        ("InfoBarSuccessSeverityBackgroundBrush", "SystemColorWindowColorBrush"),
+        (
+            "InfoBarInformationalSeverityBackgroundBrush",
+            "SystemColorWindowColorBrush",
+        ),
+        ("InfoBarErrorSeverityIconBackground", "SystemColorHighlightColorBrush"),
+        ("InfoBarWarningSeverityIconBackground", "SystemColorHighlightColorBrush"),
+        ("InfoBarSuccessSeverityIconBackground", "SystemColorHighlightColorBrush"),
+        (
+            "InfoBarInformationalSeverityIconBackground",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "InfoBarErrorSeverityIconForeground",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "InfoBarWarningSeverityIconForeground",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "InfoBarSuccessSeverityIconForeground",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "InfoBarInformationalSeverityIconForeground",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("InfoBarTitleForeground", "SystemColorWindowTextColorBrush"),
+        ("InfoBarMessageForeground", "SystemColorWindowTextColorBrush"),
+        ("InfoBarHyperlinkButtonForeground", "SystemColorHotlightColorBrush"),
+        ("InfoBarBorderBrush", "SystemControlTransientBorderBrush"),
+    ]);
     resources.add("InfoBarBorderThickness", Thickness::uniform(2.0));
     Ok(())
 }

@@ -129,7 +129,7 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
         // The flyout of the item: a MenuFlyoutPresenter (DefaultMenuFlyoutPresenterStyle).
         .children([
             t.make(Border::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::corner_radius_property(),
@@ -142,7 +142,7 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                         // border and the padding MenuBarItemButtonPadding.
                         .children([
                             t.make(Border::new())
-                                .name("Background")?
+                                .name("Background")
                                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                                 .template_bind(
                                     Border::corner_radius_property(),
@@ -159,7 +159,7 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                                 .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_HeaderPresenter")?
+                                .name("PART_HeaderPresenter")
                                 .template_bind(
                                     ContentPresenter::content_property(),
                                     HeaderedSelectingItemsControl::header_property(),
@@ -176,7 +176,7 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                                     ContentPresenter::background_property(),
                                     Some(literal(Brush::parse("Transparent"))?),
                                 )
-                                .static_resource(ContentPresenter::padding_property(), "MenuBarItemButtonPadding")?
+                                .static_resource(ContentPresenter::padding_property(), "MenuBarItemButtonPadding")
                                 .dynamic(ContentPresenter::corner_radius_property(), "ControlCornerRadius")
                                 .dynamic(
                                     ContentPresenter::font_family_property(),
@@ -199,7 +199,7 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                 )
                 .control(),
             t.make(Popup::new())
-                .name("PART_Popup")?
+                .name("PART_Popup")
                 .set(Popup::window_manager_add_shadow_hint_property(), false)
                 .set(Popup::placement_property(), PlacementMode::BottomEdgeAlignedLeft)
                 .set(Popup::is_light_dismiss_enabled_property(), true)
@@ -218,10 +218,10 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                 .child(
                     Popup::child_property(),
                     t.make(Border::new())
-                        .name("ThemeShadowWrapper")?
+                        .name("ThemeShadowWrapper")
                         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
-                        .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")?
+                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
+                        .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")
                         .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
                         .child(
                             Decorator::child_property(),
@@ -234,24 +234,24 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                                 )
                                 .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
                                 .dynamic(Layoutable::min_width_property(), "FlyoutThemeMinWidth")
-                                .static_resource(Layoutable::min_height_property(), "MenuFlyoutThemeMinHeight")?
+                                .static_resource(Layoutable::min_height_property(), "MenuFlyoutThemeMinHeight")
                                 .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
                                 .child(
                                     Decorator::child_property(),
                                     t.make(ScrollViewer::new())
-                                        .name("MenuFlyoutPresenterScrollViewer")?
+                                        .name("MenuFlyoutPresenterScrollViewer")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "MenuFlyoutPresenterScrollViewer",
-                                        )?
+                                        )
                                         .static_resource(
                                             Layoutable::margin_property(),
                                             "MenuFlyoutPresenterThemePadding",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(ItemsPresenter::new())
-                                                .name("PART_ItemsPresenter")?
+                                                .name("PART_ItemsPresenter")
                                                 .template_bind(
                                                     ItemsPresenter::items_panel_property(),
                                                     ItemsControl::items_panel_property(),
@@ -261,7 +261,7 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
                                                     KeyboardNavigationMode::Continue,
                                                 )
                                                 .set(Grid::is_shared_size_scope_property(), true),
-                                        )?,
+                                        ),
                                 ),
                         ),
                 )
@@ -273,15 +273,29 @@ fn default_menu_bar_item_style_template(t: &Template<MenuItem>) -> Result<Ref<Co
 /// `DefaultMenuBarItemStyle`: a control theme of `MenuItem`.
 fn default_menu_bar_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<MenuItem>();
-    theme.dynamic(TemplatedControl::foreground_property(), "MenuBarItemForeground");
-    theme.dynamic(TemplatedControl::background_property(), "MenuBarItemBackground");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "MenuBarItemBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "MenuBarItemBorderBrush");
-    theme.dynamic(Layoutable::margin_property(), "MenuBarItemMargin");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "MenuBarItemForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "MenuBarItemBackground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "MenuBarItemBorderThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "MenuBarItemBorderBrush",
+        ),
+        (Layoutable::margin_property().property(), "MenuBarItemMargin"),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.set(InputElement::is_tab_stop_property(), true);
     theme.set(
         Control::focus_adorner_property(),
@@ -289,16 +303,21 @@ fn default_menu_bar_item_style(theme: &StyleBuilder) -> Result {
     );
     theme.template(default_menu_bar_item_style_template);
     // Selected (the flyout is open)
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":open").template().of::<Border>().name("Background"),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuBarItemBackgroundSelected");
-            style.dynamic(Border::border_brush_property(), "MenuBarItemBorderBrushSelected");
-            Ok(())
-        },
-    )?;
+        &[
+            (
+                Border::background_property().property(),
+                "MenuBarItemBackgroundSelected",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "MenuBarItemBorderBrushSelected",
+            ),
+        ],
+    );
     // PointerOver
-    theme.style(
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":selected")
@@ -316,13 +335,18 @@ fn default_menu_bar_item_style(theme: &StyleBuilder) -> Result {
                 .of::<Border>()
                 .name("Background"),
         ]),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuBarItemBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "MenuBarItemBorderBrushPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[
+            (
+                Border::background_property().property(),
+                "MenuBarItemBackgroundPointerOver",
+            ),
+            (
+                Border::border_brush_property().property(),
+                "MenuBarItemBorderBrushPointerOver",
+            ),
+        ],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":selected")
@@ -340,57 +364,61 @@ fn default_menu_bar_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
         ]),
-        |style| {
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPointerOver");
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "ButtonForegroundPointerOver",
+        )],
+    );
     // Pressed
-    theme.style(
-        nesting()
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("ContentRoot")
-            .class(":pointerover"),
-        |style| {
-            style.style(nesting().descendant().of::<Border>().name("Background"), |style| {
-                style.dynamic(Border::background_property(), "MenuBarItemBackgroundPressed");
-                style.dynamic(Border::border_brush_property(), "MenuBarItemBorderBrushPressed");
-                Ok(())
-            })?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundPressed");
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("ContentRoot")
+                .class(":pointerover"),
+        );
+        style.style_dynamics(
+            nesting().descendant().of::<Border>().name("Background"),
+            &[
+                (Border::background_property().property(), "MenuBarItemBackgroundPressed"),
+                (
+                    Border::border_brush_property().property(),
+                    "MenuBarItemBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "ButtonForegroundPressed",
+            )],
+        );
+    }
     // Disabled of ContentButton
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("PART_HeaderPresenter"),
-        |style| {
-            style.dynamic(ContentPresenter::foreground_property(), "ButtonForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "ButtonForegroundDisabled",
+        )],
+    );
     Ok(())
 }
 
 /// The template of `Menu` of `default_menu_bar_style`.
 fn default_menu_bar_style_template(t: &Template<Menu>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -413,7 +441,7 @@ fn default_menu_bar_style_template(t: &Template<Menu>) -> Result<Ref<Control>> {
         .child(
             Decorator::child_property(),
             t.make(ItemsPresenter::new())
-                .name("PART_ItemsPresenter")?
+                .name("PART_ItemsPresenter")
                 .template_bind(
                     ItemsPresenter::items_panel_property(),
                     ItemsControl::items_panel_property(),

@@ -16,8 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Brush;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::GradientBrush;
 use ferroui_base::media::GradientStop;
 use ferroui_base::media::GradientStops;
@@ -31,11 +29,13 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.text("ControlFastOutSlowInKeySpline", "0,0,0,1");
-    resources.text("ControlNormalAnimationDuration", "00:00:00.250");
-    resources.text("ControlFastAnimationDuration", "00:00:00.167");
-    resources.text("ControlFastAnimationAfterDuration", "00:00:00.168");
-    resources.text("ControlFasterAnimationDuration", "00:00:00.083");
+    resources.texts(&[
+        ("ControlFastOutSlowInKeySpline", "0,0,0,1"),
+        ("ControlNormalAnimationDuration", "00:00:00.250"),
+        ("ControlFastAnimationDuration", "00:00:00.167"),
+        ("ControlFastAnimationAfterDuration", "00:00:00.168"),
+        ("ControlFasterAnimationDuration", "00:00:00.083"),
+    ]);
     Ok(())
 }
 
@@ -50,145 +50,149 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("TextFillColorPrimary", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextFillColorSecondary", Color::from_uint32(0xC5FFFFFF));
-    resources.add("TextFillColorTertiary", Color::from_uint32(0x87FFFFFF));
-    resources.add("TextFillColorDisabled", Color::from_uint32(0x5DFFFFFF));
-    resources.add("TextFillColorInverse", Color::from_uint32(0xE4000000));
-    resources.add("AccentTextFillColorDisabled", Color::from_uint32(0x5DFFFFFF));
-    resources.add("TextOnAccentFillColorSelectedText", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentFillColorPrimary", Color::from_uint32(0xFF000000));
-    resources.add("TextOnAccentFillColorSecondary", Color::from_uint32(0x80000000));
-    resources.add("TextOnAccentFillColorDisabled", Color::from_uint32(0x87FFFFFF));
-    resources.add("ControlFillColorDefault", Color::from_uint32(0x0FFFFFFF));
-    resources.add("ControlFillColorSecondary", Color::from_uint32(0x15FFFFFF));
-    resources.add("ControlFillColorTertiary", Color::from_uint32(0x08FFFFFF));
-    resources.add("ControlFillColorQuarternary", Color::from_uint32(0x0FFFFFFF));
-    resources.add("ControlFillColorDisabled", Color::from_uint32(0x0BFFFFFF));
-    resources.add("ControlFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlFillColorInputActive", Color::from_uint32(0xB31E1E1E));
-    resources.add("ControlStrongFillColorDefault", Color::from_uint32(0x8BFFFFFF));
-    resources.add("ControlStrongFillColorDisabled", Color::from_uint32(0x3FFFFFFF));
-    resources.add("ControlSolidFillColorDefault", Color::from_uint32(0xFF454545));
-    resources.add("SubtleFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("SubtleFillColorSecondary", Color::from_uint32(0x0FFFFFFF));
-    resources.add("SubtleFillColorTertiary", Color::from_uint32(0x0AFFFFFF));
-    resources.add("SubtleFillColorDisabled", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlAltFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlAltFillColorSecondary", Color::from_uint32(0x19000000));
-    resources.add("ControlAltFillColorTertiary", Color::from_uint32(0x0BFFFFFF));
-    resources.add("ControlAltFillColorQuarternary", Color::from_uint32(0x12FFFFFF));
-    resources.add("ControlAltFillColorDisabled", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlOnImageFillColorDefault", Color::from_uint32(0xB31C1C1C));
-    resources.add("ControlOnImageFillColorSecondary", Color::from_uint32(0xFF1A1A1A));
-    resources.add("ControlOnImageFillColorTertiary", Color::from_uint32(0xFF131313));
-    resources.add("ControlOnImageFillColorDisabled", Color::from_uint32(0xFF1E1E1E));
-    resources.add("AccentFillColorDisabled", Color::from_uint32(0x28FFFFFF));
-    resources.add("ControlStrokeColorDefault", Color::from_uint32(0x12FFFFFF));
-    resources.add("ControlStrokeColorSecondary", Color::from_uint32(0x18FFFFFF));
-    resources.add("ControlStrokeColorOnAccentDefault", Color::from_uint32(0x14FFFFFF));
-    resources.add("ControlStrokeColorOnAccentSecondary", Color::from_uint32(0x23000000));
-    resources.add("ControlStrokeColorOnAccentTertiary", Color::from_uint32(0x37000000));
-    resources.add("ControlStrokeColorOnAccentDisabled", Color::from_uint32(0x33000000));
-    resources.add(
-        "ControlStrokeColorForStrongFillWhenOnImage",
-        Color::from_uint32(0x6B000000),
-    );
-    resources.add("CardStrokeColorDefault", Color::from_uint32(0x19000000));
-    resources.add("CardStrokeColorDefaultSolid", Color::from_uint32(0xFF1C1C1C));
-    resources.add("ControlStrongStrokeColorDefault", Color::from_uint32(0x8BFFFFFF));
-    resources.add("ControlStrongStrokeColorDisabled", Color::from_uint32(0x28FFFFFF));
-    resources.add("SurfaceStrokeColorDefault", Color::from_uint32(0x66757575));
-    resources.add("SurfaceStrokeColorFlyout", Color::from_uint32(0x33000000));
-    resources.add("SurfaceStrokeColorInverse", Color::from_uint32(0x0F000000));
-    resources.add("DividerStrokeColorDefault", Color::from_uint32(0x15FFFFFF));
-    resources.add("FocusStrokeColorOuter", Color::from_uint32(0xFFFFFFFF));
-    resources.add("FocusStrokeColorInner", Color::from_uint32(0xB3000000));
-    resources.add("CardBackgroundFillColorDefault", Color::from_uint32(0x0DFFFFFF));
-    resources.add("CardBackgroundFillColorSecondary", Color::from_uint32(0x08FFFFFF));
-    resources.add("CardBackgroundFillColorTertiary", Color::from_uint32(0x12FFFFFF));
-    resources.add("SmokeFillColorDefault", Color::from_uint32(0x4D000000));
-    resources.add("LayerFillColorDefault", Color::from_uint32(0x4C3A3A3A));
-    resources.add("LayerFillColorAlt", Color::from_uint32(0x0DFFFFFF));
-    resources.add("LayerOnAcrylicFillColorDefault", Color::from_uint32(0x09FFFFFF));
-    resources.add("LayerOnAccentAcrylicFillColorDefault", Color::from_uint32(0x09FFFFFF));
-    resources.add("LayerOnMicaBaseAltFillColorDefault", Color::from_uint32(0x733A3A3A));
-    resources.add("LayerOnMicaBaseAltFillColorSecondary", Color::from_uint32(0x0FFFFFFF));
-    resources.add("LayerOnMicaBaseAltFillColorTertiary", Color::from_uint32(0xFF2C2C2C));
-    resources.add("LayerOnMicaBaseAltFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("SolidBackgroundFillColorBase", Color::from_uint32(0xFF202020));
-    resources.add("SolidBackgroundFillColorSecondary", Color::from_uint32(0xFF1C1C1C));
-    resources.add("SolidBackgroundFillColorTertiary", Color::from_uint32(0xFF282828));
-    resources.add("SolidBackgroundFillColorQuarternary", Color::from_uint32(0xFF2C2C2C));
-    resources.add("SolidBackgroundFillColorQuinary", Color::from_uint32(0xFF333333));
-    resources.add("SolidBackgroundFillColorSenary", Color::from_uint32(0xFF373737));
-    resources.add("SolidBackgroundFillColorTransparent", Color::from_uint32(0x00202020));
-    resources.add("SolidBackgroundFillColorBaseAlt", Color::from_uint32(0xFF0A0A0A));
-    resources.add("SystemFillColorSuccess", Color::from_uint32(0xFF6CCB5F));
-    resources.add("SystemFillColorCaution", Color::from_uint32(0xFFFCE100));
-    resources.add("SystemFillColorCritical", Color::from_uint32(0xFFFF99A4));
-    resources.add("SystemFillColorNeutral", Color::from_uint32(0x8BFFFFFF));
-    resources.add("SystemFillColorSolidNeutral", Color::from_uint32(0xFF9D9D9D));
-    resources.add("SystemFillColorAttentionBackground", Color::from_uint32(0x08FFFFFF));
-    resources.add("SystemFillColorSuccessBackground", Color::from_uint32(0xFF393D1B));
-    resources.add("SystemFillColorCautionBackground", Color::from_uint32(0xFF433519));
-    resources.add("SystemFillColorCriticalBackground", Color::from_uint32(0xFF442726));
-    resources.add("SystemFillColorNeutralBackground", Color::from_uint32(0x08FFFFFF));
-    resources.add(
-        "SystemFillColorSolidAttentionBackground",
-        Color::from_uint32(0xFF2E2E2E),
-    );
-    resources.add("SystemFillColorSolidNeutralBackground", Color::from_uint32(0xFF2E2E2E));
-    resources.static_color_brush("TextFillColorPrimaryBrush", "TextFillColorPrimary");
-    resources.static_color_brush("TextFillColorSecondaryBrush", "TextFillColorSecondary");
-    resources.static_color_brush("TextFillColorTertiaryBrush", "TextFillColorTertiary");
-    resources.static_color_brush("TextFillColorDisabledBrush", "TextFillColorDisabled");
-    resources.static_color_brush("TextFillColorInverseBrush", "TextFillColorInverse");
-    resources.dynamic_color_brush("AccentTextFillColorPrimaryBrush", "SystemAccentColorLight3");
-    resources.dynamic_color_brush("AccentTextFillColorSecondaryBrush", "SystemAccentColorLight3");
-    resources.dynamic_color_brush("AccentTextFillColorTertiaryBrush", "SystemAccentColorLight2");
-    resources.static_color_brush("AccentTextFillColorDisabledBrush", "AccentTextFillColorDisabled");
-    resources.static_color_brush(
-        "TextOnAccentFillColorSelectedTextBrush",
-        "TextOnAccentFillColorSelectedText",
-    );
-    resources.static_color_brush("TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorPrimary");
-    resources.static_color_brush("TextOnAccentFillColorSecondaryBrush", "TextOnAccentFillColorSecondary");
-    resources.static_color_brush("TextOnAccentFillColorDisabledBrush", "TextOnAccentFillColorDisabled");
-    resources.static_color_brush("ControlFillColorDefaultBrush", "ControlFillColorDefault");
-    resources.static_color_brush("ControlFillColorSecondaryBrush", "ControlFillColorSecondary");
-    resources.static_color_brush("ControlFillColorTertiaryBrush", "ControlFillColorTertiary");
-    resources.static_color_brush("ControlFillColorQuarternaryBrush", "ControlFillColorQuarternary");
-    resources.static_color_brush("ControlFillColorDisabledBrush", "ControlFillColorDisabled");
-    resources.static_color_brush("ControlFillColorTransparentBrush", "ControlFillColorTransparent");
-    resources.static_color_brush("ControlFillColorInputActiveBrush", "ControlFillColorInputActive");
-    resources.static_color_brush("ControlStrongFillColorDefaultBrush", "ControlStrongFillColorDefault");
-    resources.static_color_brush("ControlStrongFillColorDisabledBrush", "ControlStrongFillColorDisabled");
-    resources.static_color_brush("ControlSolidFillColorDefaultBrush", "ControlSolidFillColorDefault");
-    resources.static_color_brush("SubtleFillColorTransparentBrush", "SubtleFillColorTransparent");
-    resources.static_color_brush("SubtleFillColorSecondaryBrush", "SubtleFillColorSecondary");
-    resources.static_color_brush("SubtleFillColorTertiaryBrush", "SubtleFillColorTertiary");
-    resources.static_color_brush("SubtleFillColorDisabledBrush", "SubtleFillColorDisabled");
-    resources.static_color_brush("ControlAltFillColorTransparentBrush", "ControlAltFillColorTransparent");
-    resources.static_color_brush("ControlAltFillColorSecondaryBrush", "ControlAltFillColorSecondary");
-    resources.static_color_brush("ControlAltFillColorTertiaryBrush", "ControlAltFillColorTertiary");
-    resources.static_color_brush("ControlAltFillColorQuarternaryBrush", "ControlAltFillColorQuarternary");
-    resources.static_color_brush("ControlAltFillColorDisabledBrush", "ControlAltFillColorDisabled");
-    resources.static_color_brush("ControlOnImageFillColorDefaultBrush", "ControlOnImageFillColorDefault");
-    resources.static_color_brush(
-        "ControlOnImageFillColorSecondaryBrush",
-        "ControlOnImageFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "ControlOnImageFillColorTertiaryBrush",
-        "ControlOnImageFillColorTertiary",
-    );
-    resources.static_color_brush(
-        "ControlOnImageFillColorDisabledBrush",
-        "ControlOnImageFillColorDisabled",
-    );
-    resources.dynamic_color_brush("AccentFillColorSelectedTextBackgroundBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("AccentFillColorDefaultBrush", "SystemAccentColorLight2");
+    resources.colors(&[
+        ("TextFillColorPrimary", 0xFFFFFFFF),
+        ("TextFillColorSecondary", 0xC5FFFFFF),
+        ("TextFillColorTertiary", 0x87FFFFFF),
+        ("TextFillColorDisabled", 0x5DFFFFFF),
+        ("TextFillColorInverse", 0xE4000000),
+        ("AccentTextFillColorDisabled", 0x5DFFFFFF),
+        ("TextOnAccentFillColorSelectedText", 0xFFFFFFFF),
+        ("TextOnAccentFillColorPrimary", 0xFF000000),
+        ("TextOnAccentFillColorSecondary", 0x80000000),
+        ("TextOnAccentFillColorDisabled", 0x87FFFFFF),
+        ("ControlFillColorDefault", 0x0FFFFFFF),
+        ("ControlFillColorSecondary", 0x15FFFFFF),
+        ("ControlFillColorTertiary", 0x08FFFFFF),
+        ("ControlFillColorQuarternary", 0x0FFFFFFF),
+        ("ControlFillColorDisabled", 0x0BFFFFFF),
+        ("ControlFillColorTransparent", 0x00FFFFFF),
+        ("ControlFillColorInputActive", 0xB31E1E1E),
+        ("ControlStrongFillColorDefault", 0x8BFFFFFF),
+        ("ControlStrongFillColorDisabled", 0x3FFFFFFF),
+        ("ControlSolidFillColorDefault", 0xFF454545),
+        ("SubtleFillColorTransparent", 0x00FFFFFF),
+        ("SubtleFillColorSecondary", 0x0FFFFFFF),
+        ("SubtleFillColorTertiary", 0x0AFFFFFF),
+        ("SubtleFillColorDisabled", 0x00FFFFFF),
+        ("ControlAltFillColorTransparent", 0x00FFFFFF),
+        ("ControlAltFillColorSecondary", 0x19000000),
+        ("ControlAltFillColorTertiary", 0x0BFFFFFF),
+        ("ControlAltFillColorQuarternary", 0x12FFFFFF),
+        ("ControlAltFillColorDisabled", 0x00FFFFFF),
+        ("ControlOnImageFillColorDefault", 0xB31C1C1C),
+        ("ControlOnImageFillColorSecondary", 0xFF1A1A1A),
+        ("ControlOnImageFillColorTertiary", 0xFF131313),
+        ("ControlOnImageFillColorDisabled", 0xFF1E1E1E),
+        ("AccentFillColorDisabled", 0x28FFFFFF),
+        ("ControlStrokeColorDefault", 0x12FFFFFF),
+        ("ControlStrokeColorSecondary", 0x18FFFFFF),
+        ("ControlStrokeColorOnAccentDefault", 0x14FFFFFF),
+        ("ControlStrokeColorOnAccentSecondary", 0x23000000),
+        ("ControlStrokeColorOnAccentTertiary", 0x37000000),
+        ("ControlStrokeColorOnAccentDisabled", 0x33000000),
+        ("ControlStrokeColorForStrongFillWhenOnImage", 0x6B000000),
+        ("CardStrokeColorDefault", 0x19000000),
+        ("CardStrokeColorDefaultSolid", 0xFF1C1C1C),
+        ("ControlStrongStrokeColorDefault", 0x8BFFFFFF),
+        ("ControlStrongStrokeColorDisabled", 0x28FFFFFF),
+        ("SurfaceStrokeColorDefault", 0x66757575),
+        ("SurfaceStrokeColorFlyout", 0x33000000),
+        ("SurfaceStrokeColorInverse", 0x0F000000),
+        ("DividerStrokeColorDefault", 0x15FFFFFF),
+        ("FocusStrokeColorOuter", 0xFFFFFFFF),
+        ("FocusStrokeColorInner", 0xB3000000),
+        ("CardBackgroundFillColorDefault", 0x0DFFFFFF),
+        ("CardBackgroundFillColorSecondary", 0x08FFFFFF),
+        ("CardBackgroundFillColorTertiary", 0x12FFFFFF),
+        ("SmokeFillColorDefault", 0x4D000000),
+        ("LayerFillColorDefault", 0x4C3A3A3A),
+        ("LayerFillColorAlt", 0x0DFFFFFF),
+        ("LayerOnAcrylicFillColorDefault", 0x09FFFFFF),
+        ("LayerOnAccentAcrylicFillColorDefault", 0x09FFFFFF),
+        ("LayerOnMicaBaseAltFillColorDefault", 0x733A3A3A),
+        ("LayerOnMicaBaseAltFillColorSecondary", 0x0FFFFFFF),
+        ("LayerOnMicaBaseAltFillColorTertiary", 0xFF2C2C2C),
+        ("LayerOnMicaBaseAltFillColorTransparent", 0x00FFFFFF),
+        ("SolidBackgroundFillColorBase", 0xFF202020),
+        ("SolidBackgroundFillColorSecondary", 0xFF1C1C1C),
+        ("SolidBackgroundFillColorTertiary", 0xFF282828),
+        ("SolidBackgroundFillColorQuarternary", 0xFF2C2C2C),
+        ("SolidBackgroundFillColorQuinary", 0xFF333333),
+        ("SolidBackgroundFillColorSenary", 0xFF373737),
+        ("SolidBackgroundFillColorTransparent", 0x00202020),
+        ("SolidBackgroundFillColorBaseAlt", 0xFF0A0A0A),
+        ("SystemFillColorSuccess", 0xFF6CCB5F),
+        ("SystemFillColorCaution", 0xFFFCE100),
+        ("SystemFillColorCritical", 0xFFFF99A4),
+        ("SystemFillColorNeutral", 0x8BFFFFFF),
+        ("SystemFillColorSolidNeutral", 0xFF9D9D9D),
+        ("SystemFillColorAttentionBackground", 0x08FFFFFF),
+        ("SystemFillColorSuccessBackground", 0xFF393D1B),
+        ("SystemFillColorCautionBackground", 0xFF433519),
+        ("SystemFillColorCriticalBackground", 0xFF442726),
+        ("SystemFillColorNeutralBackground", 0x08FFFFFF),
+        ("SystemFillColorSolidAttentionBackground", 0xFF2E2E2E),
+        ("SystemFillColorSolidNeutralBackground", 0xFF2E2E2E),
+    ]);
+    resources.static_color_brushes(&[
+        ("TextFillColorPrimaryBrush", "TextFillColorPrimary"),
+        ("TextFillColorSecondaryBrush", "TextFillColorSecondary"),
+        ("TextFillColorTertiaryBrush", "TextFillColorTertiary"),
+        ("TextFillColorDisabledBrush", "TextFillColorDisabled"),
+        ("TextFillColorInverseBrush", "TextFillColorInverse"),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("AccentTextFillColorPrimaryBrush", "SystemAccentColorLight3"),
+        ("AccentTextFillColorSecondaryBrush", "SystemAccentColorLight3"),
+        ("AccentTextFillColorTertiaryBrush", "SystemAccentColorLight2"),
+    ]);
+    resources.static_color_brushes(&[
+        ("AccentTextFillColorDisabledBrush", "AccentTextFillColorDisabled"),
+        (
+            "TextOnAccentFillColorSelectedTextBrush",
+            "TextOnAccentFillColorSelectedText",
+        ),
+        ("TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorPrimary"),
+        ("TextOnAccentFillColorSecondaryBrush", "TextOnAccentFillColorSecondary"),
+        ("TextOnAccentFillColorDisabledBrush", "TextOnAccentFillColorDisabled"),
+        ("ControlFillColorDefaultBrush", "ControlFillColorDefault"),
+        ("ControlFillColorSecondaryBrush", "ControlFillColorSecondary"),
+        ("ControlFillColorTertiaryBrush", "ControlFillColorTertiary"),
+        ("ControlFillColorQuarternaryBrush", "ControlFillColorQuarternary"),
+        ("ControlFillColorDisabledBrush", "ControlFillColorDisabled"),
+        ("ControlFillColorTransparentBrush", "ControlFillColorTransparent"),
+        ("ControlFillColorInputActiveBrush", "ControlFillColorInputActive"),
+        ("ControlStrongFillColorDefaultBrush", "ControlStrongFillColorDefault"),
+        ("ControlStrongFillColorDisabledBrush", "ControlStrongFillColorDisabled"),
+        ("ControlSolidFillColorDefaultBrush", "ControlSolidFillColorDefault"),
+        ("SubtleFillColorTransparentBrush", "SubtleFillColorTransparent"),
+        ("SubtleFillColorSecondaryBrush", "SubtleFillColorSecondary"),
+        ("SubtleFillColorTertiaryBrush", "SubtleFillColorTertiary"),
+        ("SubtleFillColorDisabledBrush", "SubtleFillColorDisabled"),
+        ("ControlAltFillColorTransparentBrush", "ControlAltFillColorTransparent"),
+        ("ControlAltFillColorSecondaryBrush", "ControlAltFillColorSecondary"),
+        ("ControlAltFillColorTertiaryBrush", "ControlAltFillColorTertiary"),
+        ("ControlAltFillColorQuarternaryBrush", "ControlAltFillColorQuarternary"),
+        ("ControlAltFillColorDisabledBrush", "ControlAltFillColorDisabled"),
+        ("ControlOnImageFillColorDefaultBrush", "ControlOnImageFillColorDefault"),
+        (
+            "ControlOnImageFillColorSecondaryBrush",
+            "ControlOnImageFillColorSecondary",
+        ),
+        (
+            "ControlOnImageFillColorTertiaryBrush",
+            "ControlOnImageFillColorTertiary",
+        ),
+        (
+            "ControlOnImageFillColorDisabledBrush",
+            "ControlOnImageFillColorDisabled",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("AccentFillColorSelectedTextBackgroundBrush", "SystemAccentColor"),
+        ("AccentFillColorDefaultBrush", "SystemAccentColorLight2"),
+    ]);
     resources.deferred("AccentFillColorSecondaryBrush", |scope| {
         Ok(value(
             scope
@@ -207,142 +211,148 @@ fn default_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.static_color_brush("AccentFillColorDisabledBrush", "AccentFillColorDisabled");
-    resources.static_color_brush("ControlStrokeColorDefaultBrush", "ControlStrokeColorDefault");
-    resources.static_color_brush("ControlStrokeColorSecondaryBrush", "ControlStrokeColorSecondary");
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentDefaultBrush",
-        "ControlStrokeColorOnAccentDefault",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentSecondaryBrush",
-        "ControlStrokeColorOnAccentSecondary",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentTertiaryBrush",
-        "ControlStrokeColorOnAccentTertiary",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentDisabledBrush",
-        "ControlStrokeColorOnAccentDisabled",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorForStrongFillWhenOnImageBrush",
-        "ControlStrokeColorForStrongFillWhenOnImage",
-    );
-    resources.static_color_brush("CardStrokeColorDefaultBrush", "CardStrokeColorDefault");
-    resources.static_color_brush("CardStrokeColorDefaultSolidBrush", "CardStrokeColorDefaultSolid");
-    resources.static_color_brush(
-        "ControlStrongStrokeColorDefaultBrush",
-        "ControlStrongStrokeColorDefault",
-    );
-    resources.static_color_brush(
-        "ControlStrongStrokeColorDisabledBrush",
-        "ControlStrongStrokeColorDisabled",
-    );
-    resources.static_color_brush("SurfaceStrokeColorDefaultBrush", "SurfaceStrokeColorDefault");
-    resources.static_color_brush("SurfaceStrokeColorFlyoutBrush", "SurfaceStrokeColorFlyout");
-    resources.static_color_brush("SurfaceStrokeColorInverseBrush", "SurfaceStrokeColorInverse");
-    resources.static_color_brush("DividerStrokeColorDefaultBrush", "DividerStrokeColorDefault");
-    resources.static_color_brush("FocusStrokeColorOuterBrush", "FocusStrokeColorOuter");
-    resources.static_color_brush("FocusStrokeColorInnerBrush", "FocusStrokeColorInner");
-    resources.static_color_brush("CardBackgroundFillColorDefaultBrush", "CardBackgroundFillColorDefault");
-    resources.static_color_brush(
-        "CardBackgroundFillColorSecondaryBrush",
-        "CardBackgroundFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "CardBackgroundFillColorTertiaryBrush",
-        "CardBackgroundFillColorTertiary",
-    );
-    resources.static_color_brush("SmokeFillColorDefaultBrush", "SmokeFillColorDefault");
-    resources.static_color_brush("LayerFillColorDefaultBrush", "LayerFillColorDefault");
-    resources.static_color_brush("LayerFillColorAltBrush", "LayerFillColorAlt");
-    resources.static_color_brush("LayerOnAcrylicFillColorDefaultBrush", "LayerOnAcrylicFillColorDefault");
-    resources.static_color_brush(
-        "LayerOnAccentAcrylicFillColorDefaultBrush",
-        "LayerOnAccentAcrylicFillColorDefault",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorDefaultBrush",
-        "LayerOnMicaBaseAltFillColorDefault",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorSecondaryBrush",
-        "LayerOnMicaBaseAltFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorTertiaryBrush",
-        "LayerOnMicaBaseAltFillColorTertiary",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorTransparentBrush",
-        "LayerOnMicaBaseAltFillColorTransparent",
-    );
-    resources.static_color_brush("SolidBackgroundFillColorBaseBrush", "SolidBackgroundFillColorBase");
-    resources.static_color_brush(
-        "SolidBackgroundFillColorSecondaryBrush",
-        "SolidBackgroundFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "SolidBackgroundFillColorTertiaryBrush",
-        "SolidBackgroundFillColorTertiary",
-    );
-    resources.static_color_brush(
-        "SolidBackgroundFillColorQuarternaryBrush",
-        "SolidBackgroundFillColorQuarternary",
-    );
-    resources.static_color_brush(
-        "SolidBackgroundFillColorQuinaryBrush",
-        "SolidBackgroundFillColorQuinary",
-    );
-    resources.static_color_brush("SolidBackgroundFillColorSenaryBrush", "SolidBackgroundFillColorSenary");
-    resources.static_color_brush(
-        "SolidBackgroundFillColorBaseAltBrush",
-        "SolidBackgroundFillColorBaseAlt",
-    );
+    resources.static_color_brushes(&[
+        ("AccentFillColorDisabledBrush", "AccentFillColorDisabled"),
+        ("ControlStrokeColorDefaultBrush", "ControlStrokeColorDefault"),
+        ("ControlStrokeColorSecondaryBrush", "ControlStrokeColorSecondary"),
+        (
+            "ControlStrokeColorOnAccentDefaultBrush",
+            "ControlStrokeColorOnAccentDefault",
+        ),
+        (
+            "ControlStrokeColorOnAccentSecondaryBrush",
+            "ControlStrokeColorOnAccentSecondary",
+        ),
+        (
+            "ControlStrokeColorOnAccentTertiaryBrush",
+            "ControlStrokeColorOnAccentTertiary",
+        ),
+        (
+            "ControlStrokeColorOnAccentDisabledBrush",
+            "ControlStrokeColorOnAccentDisabled",
+        ),
+        (
+            "ControlStrokeColorForStrongFillWhenOnImageBrush",
+            "ControlStrokeColorForStrongFillWhenOnImage",
+        ),
+        ("CardStrokeColorDefaultBrush", "CardStrokeColorDefault"),
+        ("CardStrokeColorDefaultSolidBrush", "CardStrokeColorDefaultSolid"),
+        (
+            "ControlStrongStrokeColorDefaultBrush",
+            "ControlStrongStrokeColorDefault",
+        ),
+        (
+            "ControlStrongStrokeColorDisabledBrush",
+            "ControlStrongStrokeColorDisabled",
+        ),
+        ("SurfaceStrokeColorDefaultBrush", "SurfaceStrokeColorDefault"),
+        ("SurfaceStrokeColorFlyoutBrush", "SurfaceStrokeColorFlyout"),
+        ("SurfaceStrokeColorInverseBrush", "SurfaceStrokeColorInverse"),
+        ("DividerStrokeColorDefaultBrush", "DividerStrokeColorDefault"),
+        ("FocusStrokeColorOuterBrush", "FocusStrokeColorOuter"),
+        ("FocusStrokeColorInnerBrush", "FocusStrokeColorInner"),
+        ("CardBackgroundFillColorDefaultBrush", "CardBackgroundFillColorDefault"),
+        (
+            "CardBackgroundFillColorSecondaryBrush",
+            "CardBackgroundFillColorSecondary",
+        ),
+        (
+            "CardBackgroundFillColorTertiaryBrush",
+            "CardBackgroundFillColorTertiary",
+        ),
+        ("SmokeFillColorDefaultBrush", "SmokeFillColorDefault"),
+        ("LayerFillColorDefaultBrush", "LayerFillColorDefault"),
+        ("LayerFillColorAltBrush", "LayerFillColorAlt"),
+        ("LayerOnAcrylicFillColorDefaultBrush", "LayerOnAcrylicFillColorDefault"),
+        (
+            "LayerOnAccentAcrylicFillColorDefaultBrush",
+            "LayerOnAccentAcrylicFillColorDefault",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorDefaultBrush",
+            "LayerOnMicaBaseAltFillColorDefault",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorSecondaryBrush",
+            "LayerOnMicaBaseAltFillColorSecondary",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorTertiaryBrush",
+            "LayerOnMicaBaseAltFillColorTertiary",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorTransparentBrush",
+            "LayerOnMicaBaseAltFillColorTransparent",
+        ),
+        ("SolidBackgroundFillColorBaseBrush", "SolidBackgroundFillColorBase"),
+        (
+            "SolidBackgroundFillColorSecondaryBrush",
+            "SolidBackgroundFillColorSecondary",
+        ),
+        (
+            "SolidBackgroundFillColorTertiaryBrush",
+            "SolidBackgroundFillColorTertiary",
+        ),
+        (
+            "SolidBackgroundFillColorQuarternaryBrush",
+            "SolidBackgroundFillColorQuarternary",
+        ),
+        (
+            "SolidBackgroundFillColorQuinaryBrush",
+            "SolidBackgroundFillColorQuinary",
+        ),
+        ("SolidBackgroundFillColorSenaryBrush", "SolidBackgroundFillColorSenary"),
+        (
+            "SolidBackgroundFillColorBaseAltBrush",
+            "SolidBackgroundFillColorBaseAlt",
+        ),
+    ]);
     resources.dynamic_color_brush("SystemFillColorAttentionBrush", "SystemAccentColorLight2");
-    resources.static_color_brush("SystemFillColorSuccessBrush", "SystemFillColorSuccess");
-    resources.static_color_brush("SystemFillColorCautionBrush", "SystemFillColorCaution");
-    resources.static_color_brush("SystemFillColorCriticalBrush", "SystemFillColorCritical");
-    resources.static_color_brush("SystemFillColorNeutralBrush", "SystemFillColorNeutral");
-    resources.static_color_brush("SystemFillColorSolidNeutralBrush", "SystemFillColorSolidNeutral");
-    resources.static_color_brush(
-        "SystemFillColorAttentionBackgroundBrush",
-        "SystemFillColorAttentionBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorSuccessBackgroundBrush",
-        "SystemFillColorSuccessBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorCautionBackgroundBrush",
-        "SystemFillColorCautionBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorCriticalBackgroundBrush",
-        "SystemFillColorCriticalBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorNeutralBackgroundBrush",
-        "SystemFillColorNeutralBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorSolidAttentionBackgroundBrush",
-        "SystemFillColorSolidAttentionBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorSolidNeutralBackgroundBrush",
-        "SystemFillColorSolidNeutralBackground",
-    );
-    resources.color_brush("SystemColorWindowTextColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorWindowColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorButtonFaceColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorButtonTextColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorHighlightColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorHighlightTextColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorHotlightColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorGrayTextColorBrush", 0xFFFF00FF);
+    resources.static_color_brushes(&[
+        ("SystemFillColorSuccessBrush", "SystemFillColorSuccess"),
+        ("SystemFillColorCautionBrush", "SystemFillColorCaution"),
+        ("SystemFillColorCriticalBrush", "SystemFillColorCritical"),
+        ("SystemFillColorNeutralBrush", "SystemFillColorNeutral"),
+        ("SystemFillColorSolidNeutralBrush", "SystemFillColorSolidNeutral"),
+        (
+            "SystemFillColorAttentionBackgroundBrush",
+            "SystemFillColorAttentionBackground",
+        ),
+        (
+            "SystemFillColorSuccessBackgroundBrush",
+            "SystemFillColorSuccessBackground",
+        ),
+        (
+            "SystemFillColorCautionBackgroundBrush",
+            "SystemFillColorCautionBackground",
+        ),
+        (
+            "SystemFillColorCriticalBackgroundBrush",
+            "SystemFillColorCriticalBackground",
+        ),
+        (
+            "SystemFillColorNeutralBackgroundBrush",
+            "SystemFillColorNeutralBackground",
+        ),
+        (
+            "SystemFillColorSolidAttentionBackgroundBrush",
+            "SystemFillColorSolidAttentionBackground",
+        ),
+        (
+            "SystemFillColorSolidNeutralBackgroundBrush",
+            "SystemFillColorSolidNeutralBackground",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("SystemColorWindowTextColorBrush", 0xFFFF00FF),
+        ("SystemColorWindowColorBrush", 0xFFFF00FF),
+        ("SystemColorButtonFaceColorBrush", 0xFFFF00FF),
+        ("SystemColorButtonTextColorBrush", 0xFFFF00FF),
+        ("SystemColorHighlightColorBrush", 0xFFFF00FF),
+        ("SystemColorHighlightTextColorBrush", 0xFFFF00FF),
+        ("SystemColorHotlightColorBrush", 0xFFFF00FF),
+        ("SystemColorGrayTextColorBrush", 0xFFFF00FF),
+    ]);
     resources.deferred("ControlElevationBorderBrush", |scope| {
         Ok(value(
             scope
@@ -361,7 +371,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.33)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")
                             .end()
                             .into(),
                     );
@@ -369,7 +379,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -396,7 +406,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.7)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")
                             .end()
                             .into(),
                     );
@@ -404,7 +414,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.5)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -445,7 +455,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.33)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentSecondary")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentSecondary")
                             .end()
                             .into(),
                     );
@@ -453,7 +463,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentDefault")
                             .end()
                             .into(),
                     );
@@ -467,145 +477,149 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("TextFillColorPrimary", Color::from_uint32(0xE4000000));
-    resources.add("TextFillColorSecondary", Color::from_uint32(0x9E000000));
-    resources.add("TextFillColorTertiary", Color::from_uint32(0x72000000));
-    resources.add("TextFillColorDisabled", Color::from_uint32(0x5C000000));
-    resources.add("TextFillColorInverse", Color::from_uint32(0xFFFFFFFF));
-    resources.add("AccentTextFillColorDisabled", Color::from_uint32(0x5C000000));
-    resources.add("TextOnAccentFillColorSelectedText", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentFillColorPrimary", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentFillColorSecondary", Color::from_uint32(0xB3FFFFFF));
-    resources.add("TextOnAccentFillColorDisabled", Color::from_uint32(0xFFFFFFFF));
-    resources.add("ControlFillColorDefault", Color::from_uint32(0xB3FFFFFF));
-    resources.add("ControlFillColorSecondary", Color::from_uint32(0x80F9F9F9));
-    resources.add("ControlFillColorTertiary", Color::from_uint32(0x4DF9F9F9));
-    resources.add("ControlFillColorQuarternary", Color::from_uint32(0xC2F3F3F3));
-    resources.add("ControlFillColorDisabled", Color::from_uint32(0x4DF9F9F9));
-    resources.add("ControlFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlFillColorInputActive", Color::from_uint32(0xFFFFFFFF));
-    resources.add("ControlStrongFillColorDefault", Color::from_uint32(0x72000000));
-    resources.add("ControlStrongFillColorDisabled", Color::from_uint32(0x51000000));
-    resources.add("ControlSolidFillColorDefault", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SubtleFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("SubtleFillColorSecondary", Color::from_uint32(0x09000000));
-    resources.add("SubtleFillColorTertiary", Color::from_uint32(0x06000000));
-    resources.add("SubtleFillColorDisabled", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlAltFillColorTransparent", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlAltFillColorSecondary", Color::from_uint32(0x06000000));
-    resources.add("ControlAltFillColorTertiary", Color::from_uint32(0x0F000000));
-    resources.add("ControlAltFillColorQuarternary", Color::from_uint32(0x18000000));
-    resources.add("ControlAltFillColorDisabled", Color::from_uint32(0x00FFFFFF));
-    resources.add("ControlOnImageFillColorDefault", Color::from_uint32(0xC9FFFFFF));
-    resources.add("ControlOnImageFillColorSecondary", Color::from_uint32(0xFFF3F3F3));
-    resources.add("ControlOnImageFillColorTertiary", Color::from_uint32(0xFFEBEBEB));
-    resources.add("ControlOnImageFillColorDisabled", Color::from_uint32(0x00FFFFFF));
-    resources.add("AccentFillColorDisabled", Color::from_uint32(0x37000000));
-    resources.add("ControlStrokeColorDefault", Color::from_uint32(0x0F000000));
-    resources.add("ControlStrokeColorSecondary", Color::from_uint32(0x29000000));
-    resources.add("ControlStrokeColorOnAccentDefault", Color::from_uint32(0x14FFFFFF));
-    resources.add("ControlStrokeColorOnAccentSecondary", Color::from_uint32(0x66000000));
-    resources.add("ControlStrokeColorOnAccentTertiary", Color::from_uint32(0x37000000));
-    resources.add("ControlStrokeColorOnAccentDisabled", Color::from_uint32(0x0F000000));
-    resources.add(
-        "ControlStrokeColorForStrongFillWhenOnImage",
-        Color::from_uint32(0x59FFFFFF),
-    );
-    resources.add("CardStrokeColorDefault", Color::from_uint32(0x0F000000));
-    resources.add("CardStrokeColorDefaultSolid", Color::from_uint32(0xFFEBEBEB));
-    resources.add("ControlStrongStrokeColorDefault", Color::from_uint32(0x72000000));
-    resources.add("ControlStrongStrokeColorDisabled", Color::from_uint32(0x37000000));
-    resources.add("SurfaceStrokeColorDefault", Color::from_uint32(0x66757575));
-    resources.add("SurfaceStrokeColorFlyout", Color::from_uint32(0x0F000000));
-    resources.add("SurfaceStrokeColorInverse", Color::from_uint32(0x15FFFFFF));
-    resources.add("DividerStrokeColorDefault", Color::from_uint32(0x0F000000));
-    resources.add("FocusStrokeColorOuter", Color::from_uint32(0xE4000000));
-    resources.add("FocusStrokeColorInner", Color::from_uint32(0xB3FFFFFF));
-    resources.add("CardBackgroundFillColorDefault", Color::from_uint32(0xB3FFFFFF));
-    resources.add("CardBackgroundFillColorSecondary", Color::from_uint32(0x80F6F6F6));
-    resources.add("CardBackgroundFillColorTertiary", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SmokeFillColorDefault", Color::from_uint32(0x4D000000));
-    resources.add("LayerFillColorDefault", Color::from_uint32(0x80FFFFFF));
-    resources.add("LayerFillColorAlt", Color::from_uint32(0xFFFFFFFF));
-    resources.add("LayerOnAcrylicFillColorDefault", Color::from_uint32(0x40FFFFFF));
-    resources.add("LayerOnAccentAcrylicFillColorDefault", Color::from_uint32(0x40FFFFFF));
-    resources.add("LayerOnMicaBaseAltFillColorDefault", Color::from_uint32(0xB3FFFFFF));
-    resources.add("LayerOnMicaBaseAltFillColorSecondary", Color::from_uint32(0x0A000000));
-    resources.add("LayerOnMicaBaseAltFillColorTertiary", Color::from_uint32(0xFFF9F9F9));
-    resources.add("LayerOnMicaBaseAltFillColorTransparent", Color::from_uint32(0x00000000));
-    resources.add("SolidBackgroundFillColorBase", Color::from_uint32(0xFFF3F3F3));
-    resources.add("SolidBackgroundFillColorSecondary", Color::from_uint32(0xFFEEEEEE));
-    resources.add("SolidBackgroundFillColorTertiary", Color::from_uint32(0xFFF9F9F9));
-    resources.add("SolidBackgroundFillColorQuarternary", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SolidBackgroundFillColorQuinary", Color::from_uint32(0xFFFDFDFD));
-    resources.add("SolidBackgroundFillColorSenary", Color::from_uint32(0xFFFFFFFF));
-    resources.add("SolidBackgroundFillColorTransparent", Color::from_uint32(0x00F3F3F3));
-    resources.add("SolidBackgroundFillColorBaseAlt", Color::from_uint32(0xFFDADADA));
-    resources.add("SystemFillColorSuccess", Color::from_uint32(0xFF0F7B0F));
-    resources.add("SystemFillColorCaution", Color::from_uint32(0xFF9D5D00));
-    resources.add("SystemFillColorCritical", Color::from_uint32(0xFFC42B1C));
-    resources.add("SystemFillColorNeutral", Color::from_uint32(0x72000000));
-    resources.add("SystemFillColorSolidNeutral", Color::from_uint32(0xFF8A8A8A));
-    resources.add("SystemFillColorAttentionBackground", Color::from_uint32(0x80F6F6F6));
-    resources.add("SystemFillColorSuccessBackground", Color::from_uint32(0xFFDFF6DD));
-    resources.add("SystemFillColorCautionBackground", Color::from_uint32(0xFFFFF4CE));
-    resources.add("SystemFillColorCriticalBackground", Color::from_uint32(0xFFFDE7E9));
-    resources.add("SystemFillColorNeutralBackground", Color::from_uint32(0x06000000));
-    resources.add(
-        "SystemFillColorSolidAttentionBackground",
-        Color::from_uint32(0xFFF7F7F7),
-    );
-    resources.add("SystemFillColorSolidNeutralBackground", Color::from_uint32(0xFFF3F3F3));
-    resources.static_color_brush("TextFillColorPrimaryBrush", "TextFillColorPrimary");
-    resources.static_color_brush("TextFillColorSecondaryBrush", "TextFillColorSecondary");
-    resources.static_color_brush("TextFillColorTertiaryBrush", "TextFillColorTertiary");
-    resources.static_color_brush("TextFillColorDisabledBrush", "TextFillColorDisabled");
-    resources.static_color_brush("TextFillColorInverseBrush", "TextFillColorInverse");
-    resources.dynamic_color_brush("AccentTextFillColorPrimaryBrush", "SystemAccentColorDark2");
-    resources.dynamic_color_brush("AccentTextFillColorSecondaryBrush", "SystemAccentColorDark3");
-    resources.dynamic_color_brush("AccentTextFillColorTertiaryBrush", "SystemAccentColorDark1");
-    resources.static_color_brush("AccentTextFillColorDisabledBrush", "AccentTextFillColorDisabled");
-    resources.static_color_brush(
-        "TextOnAccentFillColorSelectedTextBrush",
-        "TextOnAccentFillColorSelectedText",
-    );
-    resources.static_color_brush("TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorPrimary");
-    resources.static_color_brush("TextOnAccentFillColorSecondaryBrush", "TextOnAccentFillColorSecondary");
-    resources.static_color_brush("TextOnAccentFillColorDisabledBrush", "TextOnAccentFillColorDisabled");
-    resources.static_color_brush("ControlFillColorDefaultBrush", "ControlFillColorDefault");
-    resources.static_color_brush("ControlFillColorSecondaryBrush", "ControlFillColorSecondary");
-    resources.static_color_brush("ControlFillColorTertiaryBrush", "ControlFillColorTertiary");
-    resources.static_color_brush("ControlFillColorQuarternaryBrush", "ControlFillColorQuarternary");
-    resources.static_color_brush("ControlFillColorDisabledBrush", "ControlFillColorDisabled");
-    resources.static_color_brush("ControlFillColorTransparentBrush", "ControlFillColorTransparent");
-    resources.static_color_brush("ControlFillColorInputActiveBrush", "ControlFillColorInputActive");
-    resources.static_color_brush("ControlStrongFillColorDefaultBrush", "ControlStrongFillColorDefault");
-    resources.static_color_brush("ControlStrongFillColorDisabledBrush", "ControlStrongFillColorDisabled");
-    resources.static_color_brush("ControlSolidFillColorDefaultBrush", "ControlSolidFillColorDefault");
-    resources.static_color_brush("SubtleFillColorTransparentBrush", "SubtleFillColorTransparent");
-    resources.static_color_brush("SubtleFillColorSecondaryBrush", "SubtleFillColorSecondary");
-    resources.static_color_brush("SubtleFillColorTertiaryBrush", "SubtleFillColorTertiary");
-    resources.static_color_brush("SubtleFillColorDisabledBrush", "SubtleFillColorDisabled");
-    resources.static_color_brush("ControlAltFillColorTransparentBrush", "ControlAltFillColorTransparent");
-    resources.static_color_brush("ControlAltFillColorSecondaryBrush", "ControlAltFillColorSecondary");
-    resources.static_color_brush("ControlAltFillColorTertiaryBrush", "ControlAltFillColorTertiary");
-    resources.static_color_brush("ControlAltFillColorQuarternaryBrush", "ControlAltFillColorQuarternary");
-    resources.static_color_brush("ControlAltFillColorDisabledBrush", "ControlAltFillColorDisabled");
-    resources.static_color_brush("ControlOnImageFillColorDefaultBrush", "ControlOnImageFillColorDefault");
-    resources.static_color_brush(
-        "ControlOnImageFillColorSecondaryBrush",
-        "ControlOnImageFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "ControlOnImageFillColorTertiaryBrush",
-        "ControlOnImageFillColorTertiary",
-    );
-    resources.static_color_brush(
-        "ControlOnImageFillColorDisabledBrush",
-        "ControlOnImageFillColorDisabled",
-    );
-    resources.dynamic_color_brush("AccentFillColorSelectedTextBackgroundBrush", "SystemAccentColor");
-    resources.dynamic_color_brush("AccentFillColorDefaultBrush", "SystemAccentColorDark1");
+    resources.colors(&[
+        ("TextFillColorPrimary", 0xE4000000),
+        ("TextFillColorSecondary", 0x9E000000),
+        ("TextFillColorTertiary", 0x72000000),
+        ("TextFillColorDisabled", 0x5C000000),
+        ("TextFillColorInverse", 0xFFFFFFFF),
+        ("AccentTextFillColorDisabled", 0x5C000000),
+        ("TextOnAccentFillColorSelectedText", 0xFFFFFFFF),
+        ("TextOnAccentFillColorPrimary", 0xFFFFFFFF),
+        ("TextOnAccentFillColorSecondary", 0xB3FFFFFF),
+        ("TextOnAccentFillColorDisabled", 0xFFFFFFFF),
+        ("ControlFillColorDefault", 0xB3FFFFFF),
+        ("ControlFillColorSecondary", 0x80F9F9F9),
+        ("ControlFillColorTertiary", 0x4DF9F9F9),
+        ("ControlFillColorQuarternary", 0xC2F3F3F3),
+        ("ControlFillColorDisabled", 0x4DF9F9F9),
+        ("ControlFillColorTransparent", 0x00FFFFFF),
+        ("ControlFillColorInputActive", 0xFFFFFFFF),
+        ("ControlStrongFillColorDefault", 0x72000000),
+        ("ControlStrongFillColorDisabled", 0x51000000),
+        ("ControlSolidFillColorDefault", 0xFFFFFFFF),
+        ("SubtleFillColorTransparent", 0x00FFFFFF),
+        ("SubtleFillColorSecondary", 0x09000000),
+        ("SubtleFillColorTertiary", 0x06000000),
+        ("SubtleFillColorDisabled", 0x00FFFFFF),
+        ("ControlAltFillColorTransparent", 0x00FFFFFF),
+        ("ControlAltFillColorSecondary", 0x06000000),
+        ("ControlAltFillColorTertiary", 0x0F000000),
+        ("ControlAltFillColorQuarternary", 0x18000000),
+        ("ControlAltFillColorDisabled", 0x00FFFFFF),
+        ("ControlOnImageFillColorDefault", 0xC9FFFFFF),
+        ("ControlOnImageFillColorSecondary", 0xFFF3F3F3),
+        ("ControlOnImageFillColorTertiary", 0xFFEBEBEB),
+        ("ControlOnImageFillColorDisabled", 0x00FFFFFF),
+        ("AccentFillColorDisabled", 0x37000000),
+        ("ControlStrokeColorDefault", 0x0F000000),
+        ("ControlStrokeColorSecondary", 0x29000000),
+        ("ControlStrokeColorOnAccentDefault", 0x14FFFFFF),
+        ("ControlStrokeColorOnAccentSecondary", 0x66000000),
+        ("ControlStrokeColorOnAccentTertiary", 0x37000000),
+        ("ControlStrokeColorOnAccentDisabled", 0x0F000000),
+        ("ControlStrokeColorForStrongFillWhenOnImage", 0x59FFFFFF),
+        ("CardStrokeColorDefault", 0x0F000000),
+        ("CardStrokeColorDefaultSolid", 0xFFEBEBEB),
+        ("ControlStrongStrokeColorDefault", 0x72000000),
+        ("ControlStrongStrokeColorDisabled", 0x37000000),
+        ("SurfaceStrokeColorDefault", 0x66757575),
+        ("SurfaceStrokeColorFlyout", 0x0F000000),
+        ("SurfaceStrokeColorInverse", 0x15FFFFFF),
+        ("DividerStrokeColorDefault", 0x0F000000),
+        ("FocusStrokeColorOuter", 0xE4000000),
+        ("FocusStrokeColorInner", 0xB3FFFFFF),
+        ("CardBackgroundFillColorDefault", 0xB3FFFFFF),
+        ("CardBackgroundFillColorSecondary", 0x80F6F6F6),
+        ("CardBackgroundFillColorTertiary", 0xFFFFFFFF),
+        ("SmokeFillColorDefault", 0x4D000000),
+        ("LayerFillColorDefault", 0x80FFFFFF),
+        ("LayerFillColorAlt", 0xFFFFFFFF),
+        ("LayerOnAcrylicFillColorDefault", 0x40FFFFFF),
+        ("LayerOnAccentAcrylicFillColorDefault", 0x40FFFFFF),
+        ("LayerOnMicaBaseAltFillColorDefault", 0xB3FFFFFF),
+        ("LayerOnMicaBaseAltFillColorSecondary", 0x0A000000),
+        ("LayerOnMicaBaseAltFillColorTertiary", 0xFFF9F9F9),
+        ("LayerOnMicaBaseAltFillColorTransparent", 0x00000000),
+        ("SolidBackgroundFillColorBase", 0xFFF3F3F3),
+        ("SolidBackgroundFillColorSecondary", 0xFFEEEEEE),
+        ("SolidBackgroundFillColorTertiary", 0xFFF9F9F9),
+        ("SolidBackgroundFillColorQuarternary", 0xFFFFFFFF),
+        ("SolidBackgroundFillColorQuinary", 0xFFFDFDFD),
+        ("SolidBackgroundFillColorSenary", 0xFFFFFFFF),
+        ("SolidBackgroundFillColorTransparent", 0x00F3F3F3),
+        ("SolidBackgroundFillColorBaseAlt", 0xFFDADADA),
+        ("SystemFillColorSuccess", 0xFF0F7B0F),
+        ("SystemFillColorCaution", 0xFF9D5D00),
+        ("SystemFillColorCritical", 0xFFC42B1C),
+        ("SystemFillColorNeutral", 0x72000000),
+        ("SystemFillColorSolidNeutral", 0xFF8A8A8A),
+        ("SystemFillColorAttentionBackground", 0x80F6F6F6),
+        ("SystemFillColorSuccessBackground", 0xFFDFF6DD),
+        ("SystemFillColorCautionBackground", 0xFFFFF4CE),
+        ("SystemFillColorCriticalBackground", 0xFFFDE7E9),
+        ("SystemFillColorNeutralBackground", 0x06000000),
+        ("SystemFillColorSolidAttentionBackground", 0xFFF7F7F7),
+        ("SystemFillColorSolidNeutralBackground", 0xFFF3F3F3),
+    ]);
+    resources.static_color_brushes(&[
+        ("TextFillColorPrimaryBrush", "TextFillColorPrimary"),
+        ("TextFillColorSecondaryBrush", "TextFillColorSecondary"),
+        ("TextFillColorTertiaryBrush", "TextFillColorTertiary"),
+        ("TextFillColorDisabledBrush", "TextFillColorDisabled"),
+        ("TextFillColorInverseBrush", "TextFillColorInverse"),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("AccentTextFillColorPrimaryBrush", "SystemAccentColorDark2"),
+        ("AccentTextFillColorSecondaryBrush", "SystemAccentColorDark3"),
+        ("AccentTextFillColorTertiaryBrush", "SystemAccentColorDark1"),
+    ]);
+    resources.static_color_brushes(&[
+        ("AccentTextFillColorDisabledBrush", "AccentTextFillColorDisabled"),
+        (
+            "TextOnAccentFillColorSelectedTextBrush",
+            "TextOnAccentFillColorSelectedText",
+        ),
+        ("TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorPrimary"),
+        ("TextOnAccentFillColorSecondaryBrush", "TextOnAccentFillColorSecondary"),
+        ("TextOnAccentFillColorDisabledBrush", "TextOnAccentFillColorDisabled"),
+        ("ControlFillColorDefaultBrush", "ControlFillColorDefault"),
+        ("ControlFillColorSecondaryBrush", "ControlFillColorSecondary"),
+        ("ControlFillColorTertiaryBrush", "ControlFillColorTertiary"),
+        ("ControlFillColorQuarternaryBrush", "ControlFillColorQuarternary"),
+        ("ControlFillColorDisabledBrush", "ControlFillColorDisabled"),
+        ("ControlFillColorTransparentBrush", "ControlFillColorTransparent"),
+        ("ControlFillColorInputActiveBrush", "ControlFillColorInputActive"),
+        ("ControlStrongFillColorDefaultBrush", "ControlStrongFillColorDefault"),
+        ("ControlStrongFillColorDisabledBrush", "ControlStrongFillColorDisabled"),
+        ("ControlSolidFillColorDefaultBrush", "ControlSolidFillColorDefault"),
+        ("SubtleFillColorTransparentBrush", "SubtleFillColorTransparent"),
+        ("SubtleFillColorSecondaryBrush", "SubtleFillColorSecondary"),
+        ("SubtleFillColorTertiaryBrush", "SubtleFillColorTertiary"),
+        ("SubtleFillColorDisabledBrush", "SubtleFillColorDisabled"),
+        ("ControlAltFillColorTransparentBrush", "ControlAltFillColorTransparent"),
+        ("ControlAltFillColorSecondaryBrush", "ControlAltFillColorSecondary"),
+        ("ControlAltFillColorTertiaryBrush", "ControlAltFillColorTertiary"),
+        ("ControlAltFillColorQuarternaryBrush", "ControlAltFillColorQuarternary"),
+        ("ControlAltFillColorDisabledBrush", "ControlAltFillColorDisabled"),
+        ("ControlOnImageFillColorDefaultBrush", "ControlOnImageFillColorDefault"),
+        (
+            "ControlOnImageFillColorSecondaryBrush",
+            "ControlOnImageFillColorSecondary",
+        ),
+        (
+            "ControlOnImageFillColorTertiaryBrush",
+            "ControlOnImageFillColorTertiary",
+        ),
+        (
+            "ControlOnImageFillColorDisabledBrush",
+            "ControlOnImageFillColorDisabled",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("AccentFillColorSelectedTextBackgroundBrush", "SystemAccentColor"),
+        ("AccentFillColorDefaultBrush", "SystemAccentColorDark1"),
+    ]);
     resources.deferred("AccentFillColorSecondaryBrush", |scope| {
         Ok(value(
             scope
@@ -624,134 +638,138 @@ fn light_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.static_color_brush("AccentFillColorDisabledBrush", "AccentFillColorDisabled");
-    resources.static_color_brush("ControlStrokeColorDefaultBrush", "ControlStrokeColorDefault");
-    resources.static_color_brush("ControlStrokeColorSecondaryBrush", "ControlStrokeColorSecondary");
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentDefaultBrush",
-        "ControlStrokeColorOnAccentDefault",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentSecondaryBrush",
-        "ControlStrokeColorOnAccentSecondary",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentTertiaryBrush",
-        "ControlStrokeColorOnAccentTertiary",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorOnAccentDisabledBrush",
-        "ControlStrokeColorOnAccentDisabled",
-    );
-    resources.static_color_brush(
-        "ControlStrokeColorForStrongFillWhenOnImageBrush",
-        "ControlStrokeColorForStrongFillWhenOnImage",
-    );
-    resources.static_color_brush("CardStrokeColorDefaultBrush", "CardStrokeColorDefault");
-    resources.static_color_brush("CardStrokeColorDefaultSolidBrush", "CardStrokeColorDefaultSolid");
-    resources.static_color_brush(
-        "ControlStrongStrokeColorDefaultBrush",
-        "ControlStrongStrokeColorDefault",
-    );
-    resources.static_color_brush(
-        "ControlStrongStrokeColorDisabledBrush",
-        "ControlStrongStrokeColorDisabled",
-    );
-    resources.static_color_brush("SurfaceStrokeColorDefaultBrush", "SurfaceStrokeColorDefault");
-    resources.static_color_brush("SurfaceStrokeColorFlyoutBrush", "SurfaceStrokeColorFlyout");
-    resources.static_color_brush("SurfaceStrokeColorInverseBrush", "SurfaceStrokeColorInverse");
-    resources.static_color_brush("DividerStrokeColorDefaultBrush", "DividerStrokeColorDefault");
-    resources.static_color_brush("FocusStrokeColorOuterBrush", "FocusStrokeColorOuter");
-    resources.static_color_brush("FocusStrokeColorInnerBrush", "FocusStrokeColorInner");
-    resources.static_color_brush("CardBackgroundFillColorDefaultBrush", "CardBackgroundFillColorDefault");
-    resources.static_color_brush(
-        "CardBackgroundFillColorSecondaryBrush",
-        "CardBackgroundFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "CardBackgroundFillColorTertiaryBrush",
-        "CardBackgroundFillColorTertiary",
-    );
-    resources.static_color_brush("SmokeFillColorDefaultBrush", "SmokeFillColorDefault");
-    resources.static_color_brush("LayerFillColorDefaultBrush", "LayerFillColorDefault");
-    resources.static_color_brush("LayerFillColorAltBrush", "LayerFillColorAlt");
-    resources.static_color_brush("LayerOnAcrylicFillColorDefaultBrush", "LayerOnAcrylicFillColorDefault");
-    resources.static_color_brush(
-        "LayerOnAccentAcrylicFillColorDefaultBrush",
-        "LayerOnAccentAcrylicFillColorDefault",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorDefaultBrush",
-        "LayerOnMicaBaseAltFillColorDefault",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorSecondaryBrush",
-        "LayerOnMicaBaseAltFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorTertiaryBrush",
-        "LayerOnMicaBaseAltFillColorTertiary",
-    );
-    resources.static_color_brush(
-        "LayerOnMicaBaseAltFillColorTransparentBrush",
-        "LayerOnMicaBaseAltFillColorTransparent",
-    );
-    resources.static_color_brush("SolidBackgroundFillColorBaseBrush", "SolidBackgroundFillColorBase");
-    resources.static_color_brush(
-        "SolidBackgroundFillColorSecondaryBrush",
-        "SolidBackgroundFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "SolidBackgroundFillColorTertiaryBrush",
-        "SolidBackgroundFillColorTertiary",
-    );
-    resources.static_color_brush(
-        "SolidBackgroundFillColorQuarternaryBrush",
-        "SolidBackgroundFillColorQuarternary",
-    );
-    resources.static_color_brush(
-        "SolidBackgroundFillColorQuinaryBrush",
-        "SolidBackgroundFillColorQuinary",
-    );
-    resources.static_color_brush("SolidBackgroundFillColorSenaryBrush", "SolidBackgroundFillColorSenary");
-    resources.static_color_brush(
-        "SolidBackgroundFillColorBaseAltBrush",
-        "SolidBackgroundFillColorBaseAlt",
-    );
+    resources.static_color_brushes(&[
+        ("AccentFillColorDisabledBrush", "AccentFillColorDisabled"),
+        ("ControlStrokeColorDefaultBrush", "ControlStrokeColorDefault"),
+        ("ControlStrokeColorSecondaryBrush", "ControlStrokeColorSecondary"),
+        (
+            "ControlStrokeColorOnAccentDefaultBrush",
+            "ControlStrokeColorOnAccentDefault",
+        ),
+        (
+            "ControlStrokeColorOnAccentSecondaryBrush",
+            "ControlStrokeColorOnAccentSecondary",
+        ),
+        (
+            "ControlStrokeColorOnAccentTertiaryBrush",
+            "ControlStrokeColorOnAccentTertiary",
+        ),
+        (
+            "ControlStrokeColorOnAccentDisabledBrush",
+            "ControlStrokeColorOnAccentDisabled",
+        ),
+        (
+            "ControlStrokeColorForStrongFillWhenOnImageBrush",
+            "ControlStrokeColorForStrongFillWhenOnImage",
+        ),
+        ("CardStrokeColorDefaultBrush", "CardStrokeColorDefault"),
+        ("CardStrokeColorDefaultSolidBrush", "CardStrokeColorDefaultSolid"),
+        (
+            "ControlStrongStrokeColorDefaultBrush",
+            "ControlStrongStrokeColorDefault",
+        ),
+        (
+            "ControlStrongStrokeColorDisabledBrush",
+            "ControlStrongStrokeColorDisabled",
+        ),
+        ("SurfaceStrokeColorDefaultBrush", "SurfaceStrokeColorDefault"),
+        ("SurfaceStrokeColorFlyoutBrush", "SurfaceStrokeColorFlyout"),
+        ("SurfaceStrokeColorInverseBrush", "SurfaceStrokeColorInverse"),
+        ("DividerStrokeColorDefaultBrush", "DividerStrokeColorDefault"),
+        ("FocusStrokeColorOuterBrush", "FocusStrokeColorOuter"),
+        ("FocusStrokeColorInnerBrush", "FocusStrokeColorInner"),
+        ("CardBackgroundFillColorDefaultBrush", "CardBackgroundFillColorDefault"),
+        (
+            "CardBackgroundFillColorSecondaryBrush",
+            "CardBackgroundFillColorSecondary",
+        ),
+        (
+            "CardBackgroundFillColorTertiaryBrush",
+            "CardBackgroundFillColorTertiary",
+        ),
+        ("SmokeFillColorDefaultBrush", "SmokeFillColorDefault"),
+        ("LayerFillColorDefaultBrush", "LayerFillColorDefault"),
+        ("LayerFillColorAltBrush", "LayerFillColorAlt"),
+        ("LayerOnAcrylicFillColorDefaultBrush", "LayerOnAcrylicFillColorDefault"),
+        (
+            "LayerOnAccentAcrylicFillColorDefaultBrush",
+            "LayerOnAccentAcrylicFillColorDefault",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorDefaultBrush",
+            "LayerOnMicaBaseAltFillColorDefault",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorSecondaryBrush",
+            "LayerOnMicaBaseAltFillColorSecondary",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorTertiaryBrush",
+            "LayerOnMicaBaseAltFillColorTertiary",
+        ),
+        (
+            "LayerOnMicaBaseAltFillColorTransparentBrush",
+            "LayerOnMicaBaseAltFillColorTransparent",
+        ),
+        ("SolidBackgroundFillColorBaseBrush", "SolidBackgroundFillColorBase"),
+        (
+            "SolidBackgroundFillColorSecondaryBrush",
+            "SolidBackgroundFillColorSecondary",
+        ),
+        (
+            "SolidBackgroundFillColorTertiaryBrush",
+            "SolidBackgroundFillColorTertiary",
+        ),
+        (
+            "SolidBackgroundFillColorQuarternaryBrush",
+            "SolidBackgroundFillColorQuarternary",
+        ),
+        (
+            "SolidBackgroundFillColorQuinaryBrush",
+            "SolidBackgroundFillColorQuinary",
+        ),
+        ("SolidBackgroundFillColorSenaryBrush", "SolidBackgroundFillColorSenary"),
+        (
+            "SolidBackgroundFillColorBaseAltBrush",
+            "SolidBackgroundFillColorBaseAlt",
+        ),
+    ]);
     resources.dynamic_color_brush("SystemFillColorAttentionBrush", "SystemAccentColor");
-    resources.static_color_brush("SystemFillColorSuccessBrush", "SystemFillColorSuccess");
-    resources.static_color_brush("SystemFillColorCautionBrush", "SystemFillColorCaution");
-    resources.static_color_brush("SystemFillColorCriticalBrush", "SystemFillColorCritical");
-    resources.static_color_brush("SystemFillColorNeutralBrush", "SystemFillColorNeutral");
-    resources.static_color_brush("SystemFillColorSolidNeutralBrush", "SystemFillColorSolidNeutral");
-    resources.static_color_brush(
-        "SystemFillColorAttentionBackgroundBrush",
-        "SystemFillColorAttentionBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorSuccessBackgroundBrush",
-        "SystemFillColorSuccessBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorCautionBackgroundBrush",
-        "SystemFillColorCautionBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorCriticalBackgroundBrush",
-        "SystemFillColorCriticalBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorNeutralBackgroundBrush",
-        "SystemFillColorNeutralBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorSolidAttentionBackgroundBrush",
-        "SystemFillColorSolidAttentionBackground",
-    );
-    resources.static_color_brush(
-        "SystemFillColorSolidNeutralBackgroundBrush",
-        "SystemFillColorSolidNeutralBackground",
-    );
+    resources.static_color_brushes(&[
+        ("SystemFillColorSuccessBrush", "SystemFillColorSuccess"),
+        ("SystemFillColorCautionBrush", "SystemFillColorCaution"),
+        ("SystemFillColorCriticalBrush", "SystemFillColorCritical"),
+        ("SystemFillColorNeutralBrush", "SystemFillColorNeutral"),
+        ("SystemFillColorSolidNeutralBrush", "SystemFillColorSolidNeutral"),
+        (
+            "SystemFillColorAttentionBackgroundBrush",
+            "SystemFillColorAttentionBackground",
+        ),
+        (
+            "SystemFillColorSuccessBackgroundBrush",
+            "SystemFillColorSuccessBackground",
+        ),
+        (
+            "SystemFillColorCautionBackgroundBrush",
+            "SystemFillColorCautionBackground",
+        ),
+        (
+            "SystemFillColorCriticalBackgroundBrush",
+            "SystemFillColorCriticalBackground",
+        ),
+        (
+            "SystemFillColorNeutralBackgroundBrush",
+            "SystemFillColorNeutralBackground",
+        ),
+        (
+            "SystemFillColorSolidAttentionBackgroundBrush",
+            "SystemFillColorSolidAttentionBackground",
+        ),
+        (
+            "SystemFillColorSolidNeutralBackgroundBrush",
+            "SystemFillColorSolidNeutralBackground",
+        ),
+    ]);
     resources.deferred("ControlElevationBorderBrush", |scope| {
         Ok(value(
             scope
@@ -784,7 +802,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.33)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")
                             .end()
                             .into(),
                     );
@@ -792,7 +810,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -819,7 +837,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.5)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorDefault")
                             .end()
                             .into(),
                     );
@@ -827,7 +845,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.7)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorSecondary")
                             .end()
                             .into(),
                     );
@@ -868,7 +886,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 0.33)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentSecondary")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentSecondary")
                             .end()
                             .into(),
                     );
@@ -876,7 +894,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentDefault")?
+                            .static_resource(GradientStop::color_property(), "ControlStrokeColorOnAccentDefault")
                             .end()
                             .into(),
                     );
@@ -885,209 +903,209 @@ fn light_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.color_brush("SystemColorWindowTextColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorWindowColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorButtonFaceColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorButtonTextColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorHighlightColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorHighlightTextColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorHotlightColorBrush", 0xFFFF00FF);
-    resources.color_brush("SystemColorGrayTextColorBrush", 0xFFFF00FF);
+    resources.color_brushes(&[
+        ("SystemColorWindowTextColorBrush", 0xFFFF00FF),
+        ("SystemColorWindowColorBrush", 0xFFFF00FF),
+        ("SystemColorButtonFaceColorBrush", 0xFFFF00FF),
+        ("SystemColorButtonTextColorBrush", 0xFFFF00FF),
+        ("SystemColorHighlightColorBrush", 0xFFFF00FF),
+        ("SystemColorHighlightTextColorBrush", 0xFFFF00FF),
+        ("SystemColorHotlightColorBrush", 0xFFFF00FF),
+        ("SystemColorGrayTextColorBrush", 0xFFFF00FF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.dynamic_color_brush("TextFillColorPrimaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextFillColorSecondaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextFillColorTertiaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextFillColorDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("TextFillColorInverseBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AccentTextFillColorPrimaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AccentTextFillColorSecondaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AccentTextFillColorTertiaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AccentTextFillColorDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("TextOnAccentFillColorSelectedTextBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextOnAccentFillColorPrimaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextOnAccentFillColorSecondaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextOnAccentFillColorDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ControlFillColorDefaultBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlFillColorSecondaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlFillColorTertiaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlFillColorQuarternaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlFillColorDisabledBrush", "SystemColorButtonFaceColor");
-    resources.deferred("ControlFillColorTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("ControlFillColorInputActiveBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlStrongFillColorDefaultBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlStrongFillColorDisabledBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlSolidFillColorDefaultBrush", "SystemColorButtonFaceColor");
-    resources.deferred("SubtleFillColorTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("SubtleFillColorSecondaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SubtleFillColorTertiaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("SubtleFillColorDisabledBrush", "SystemColorButtonFaceColor");
-    resources.deferred("ControlAltFillColorTransparentBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("ControlAltFillColorSecondaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlAltFillColorTertiaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlAltFillColorQuarternaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlAltFillColorDisabledBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlOnImageFillColorDefaultBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlOnImageFillColorSecondaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlOnImageFillColorTertiaryBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlOnImageFillColorDisabledBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("AccentFillColorSelectedTextBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentFillColorSecondaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentFillColorTertiaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentFillColorDisabledBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ControlStrokeColorDefaultBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlStrokeColorSecondaryBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlStrokeColorOnAccentDefaultBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlStrokeColorOnAccentSecondaryBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlStrokeColorOnAccentTertiaryBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlStrokeColorOnAccentDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush(
-        "ControlStrokeColorForStrongFillWhenOnImageBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("CardStrokeColorDefaultBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("CardStrokeColorDefaultSolidBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ControlStrongStrokeColorDefaultBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlStrongStrokeColorDisabledBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("SurfaceStrokeColorDefaultBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SurfaceStrokeColorFlyoutBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SurfaceStrokeColorInverseBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("DividerStrokeColorDefaultBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("FocusStrokeColorOuterBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("FocusStrokeColorInnerBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("CardBackgroundFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("CardBackgroundFillColorSecondaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("CardBackgroundFillColorTertiaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SmokeFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerFillColorAltBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerOnAcrylicFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerOnAccentAcrylicFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerOnMicaBaseAltFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerOnMicaBaseAltFillColorSecondaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerOnMicaBaseAltFillColorTertiaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("LayerOnMicaBaseAltFillColorTransparentBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorBaseBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorSecondaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorTertiaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorQuarternaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorQuinaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorSenaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SolidBackgroundFillColorBaseAltBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorAttentionBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemFillColorSuccessBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemFillColorCautionBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemFillColorCriticalBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemFillColorNeutralBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemFillColorSolidNeutralBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("SystemFillColorAttentionBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorSuccessBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorCautionBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorCriticalBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorNeutralBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorSolidAttentionBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("SystemFillColorSolidNeutralBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ControlElevationBorderBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("CircleElevationBorderBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("AccentControlElevationBorderBrush", "SystemColorWindowTextColor");
-    resources.add("TextFillColorPrimary", Color::from_uint32(0xFFFF0000));
-    resources.add("TextFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("TextFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("TextFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("TextFillColorInverse", Color::from_uint32(0xFFFF0000));
-    resources.add("AccentTextFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorQuarternary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorTransparent", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlFillColorInputActive", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlSolidFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("SubtleFillColorTransparent", Color::from_uint32(0xFFFF0000));
-    resources.add("SubtleFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("SubtleFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("SubtleFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlAltFillColorTransparent", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlAltFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlAltFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlAltFillColorQuarternary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlAltFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlOnImageFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlOnImageFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlOnImageFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlOnImageFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrokeColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrokeColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrokeColorOnAccentDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrokeColorOnAccentSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrokeColorOnAccentTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrokeColorOnAccentDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("CardStrokeColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("CardStrokeColorDefaultSolid", Color::from_uint32(0xFFFF0000));
-    resources.add("SurfaceStrokeColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("SurfaceStrokeColorFlyout", Color::from_uint32(0xFFFF0000));
-    resources.add("SurfaceStrokeColorInverse", Color::from_uint32(0xFFFF0000));
-    resources.add("DividerStrokeColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("FocusStrokeColorOuter", Color::from_uint32(0xFFFF0000));
-    resources.add("FocusStrokeColorInner", Color::from_uint32(0xFFFF0000));
-    resources.add("CardBackgroundFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("CardBackgroundFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("CardBackgroundFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("SmokeFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerFillColorAlt", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerOnAcrylicFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerOnAccentAcrylicFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerOnMicaBaseAltFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerOnMicaBaseAltFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerOnMicaBaseAltFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("LayerOnMicaBaseAltFillColorTransparent", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorBase", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorTertiary", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorQuarternary", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorQuinary", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorSenary", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorTransparent", Color::from_uint32(0xFFFF0000));
-    resources.add("SolidBackgroundFillColorBaseAlt", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorSuccess", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorCaution", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorCritical", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorNeutral", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorSolidNeutral", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorAttentionBackground", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorSuccessBackground", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorCautionBackground", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorCriticalBackground", Color::from_uint32(0xFFFF0000));
-    resources.add("SystemFillColorNeutralBackground", Color::from_uint32(0xFFFF0000));
-    resources.add(
-        "SystemFillColorSolidAttentionBackground",
-        Color::from_uint32(0xFFFF0000),
-    );
-    resources.add("SystemFillColorSolidNeutralBackground", Color::from_uint32(0xFFFF0000));
-    resources.add("TextOnAccentFillColorSelectedText", Color::from_uint32(0xFFFF0000));
-    resources.add("TextOnAccentFillColorPrimary", Color::from_uint32(0xFFFF0000));
-    resources.add("TextOnAccentFillColorSecondary", Color::from_uint32(0xFFFF0000));
-    resources.add("TextOnAccentFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrongFillColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrongFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add("AccentFillColorDisabled", Color::from_uint32(0xFFFF0000));
-    resources.add(
-        "ControlStrokeColorForStrongFillWhenOnImage",
-        Color::from_uint32(0xFFFF0000),
-    );
-    resources.add("ControlStrongStrokeColorDefault", Color::from_uint32(0xFFFF0000));
-    resources.add("ControlStrongStrokeColorDisabled", Color::from_uint32(0xFFFF0000));
+    resources.dynamic_color_brushes(&[
+        ("TextFillColorPrimaryBrush", "SystemColorWindowTextColor"),
+        ("TextFillColorSecondaryBrush", "SystemColorWindowTextColor"),
+        ("TextFillColorTertiaryBrush", "SystemColorWindowTextColor"),
+        ("TextFillColorDisabledBrush", "SystemColorGrayTextColor"),
+        ("TextFillColorInverseBrush", "SystemColorWindowTextColor"),
+        ("AccentTextFillColorPrimaryBrush", "SystemColorWindowTextColor"),
+        ("AccentTextFillColorSecondaryBrush", "SystemColorWindowTextColor"),
+        ("AccentTextFillColorTertiaryBrush", "SystemColorWindowTextColor"),
+        ("AccentTextFillColorDisabledBrush", "SystemColorGrayTextColor"),
+        ("TextOnAccentFillColorSelectedTextBrush", "SystemColorWindowTextColor"),
+        ("TextOnAccentFillColorPrimaryBrush", "SystemColorWindowTextColor"),
+        ("TextOnAccentFillColorSecondaryBrush", "SystemColorWindowTextColor"),
+        ("TextOnAccentFillColorDisabledBrush", "SystemColorGrayTextColor"),
+        ("ControlFillColorDefaultBrush", "SystemColorButtonFaceColor"),
+        ("ControlFillColorSecondaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlFillColorTertiaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlFillColorQuarternaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlFillColorDisabledBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.color_brush("ControlFillColorTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("ControlFillColorInputActiveBrush", "SystemColorButtonFaceColor"),
+        ("ControlStrongFillColorDefaultBrush", "SystemColorButtonFaceColor"),
+        ("ControlStrongFillColorDisabledBrush", "SystemColorButtonFaceColor"),
+        ("ControlSolidFillColorDefaultBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.color_brush("SubtleFillColorTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("SubtleFillColorSecondaryBrush", "SystemColorButtonFaceColor"),
+        ("SubtleFillColorTertiaryBrush", "SystemColorButtonFaceColor"),
+        ("SubtleFillColorDisabledBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.color_brush("ControlAltFillColorTransparentBrush", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("ControlAltFillColorSecondaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlAltFillColorTertiaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlAltFillColorQuarternaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlAltFillColorDisabledBrush", "SystemColorButtonFaceColor"),
+        ("ControlOnImageFillColorDefaultBrush", "SystemColorButtonFaceColor"),
+        ("ControlOnImageFillColorSecondaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlOnImageFillColorTertiaryBrush", "SystemColorButtonFaceColor"),
+        ("ControlOnImageFillColorDisabledBrush", "SystemColorButtonFaceColor"),
+        ("AccentFillColorSelectedTextBackgroundBrush", "SystemColorWindowColor"),
+        ("AccentFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("AccentFillColorSecondaryBrush", "SystemColorWindowColor"),
+        ("AccentFillColorTertiaryBrush", "SystemColorWindowColor"),
+        ("AccentFillColorDisabledBrush", "SystemColorWindowColor"),
+        ("ControlStrokeColorDefaultBrush", "SystemColorButtonTextColor"),
+        ("ControlStrokeColorSecondaryBrush", "SystemColorButtonTextColor"),
+        ("ControlStrokeColorOnAccentDefaultBrush", "SystemColorButtonTextColor"),
+        ("ControlStrokeColorOnAccentSecondaryBrush", "SystemColorButtonTextColor"),
+        ("ControlStrokeColorOnAccentTertiaryBrush", "SystemColorButtonTextColor"),
+        ("ControlStrokeColorOnAccentDisabledBrush", "SystemColorGrayTextColor"),
+        (
+            "ControlStrokeColorForStrongFillWhenOnImageBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("CardStrokeColorDefaultBrush", "SystemColorWindowTextColor"),
+        ("CardStrokeColorDefaultSolidBrush", "SystemColorWindowTextColor"),
+        ("ControlStrongStrokeColorDefaultBrush", "SystemColorButtonTextColor"),
+        ("ControlStrongStrokeColorDisabledBrush", "SystemColorButtonTextColor"),
+        ("SurfaceStrokeColorDefaultBrush", "SystemColorWindowTextColor"),
+        ("SurfaceStrokeColorFlyoutBrush", "SystemColorWindowTextColor"),
+        ("SurfaceStrokeColorInverseBrush", "SystemColorWindowTextColor"),
+        ("DividerStrokeColorDefaultBrush", "SystemColorWindowTextColor"),
+        ("FocusStrokeColorOuterBrush", "SystemColorWindowTextColor"),
+        ("FocusStrokeColorInnerBrush", "SystemColorWindowColor"),
+        ("CardBackgroundFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("CardBackgroundFillColorSecondaryBrush", "SystemColorWindowColor"),
+        ("CardBackgroundFillColorTertiaryBrush", "SystemColorWindowColor"),
+        ("SmokeFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("LayerFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("LayerFillColorAltBrush", "SystemColorWindowColor"),
+        ("LayerOnAcrylicFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("LayerOnAccentAcrylicFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("LayerOnMicaBaseAltFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("LayerOnMicaBaseAltFillColorSecondaryBrush", "SystemColorWindowColor"),
+        ("LayerOnMicaBaseAltFillColorTertiaryBrush", "SystemColorWindowColor"),
+        ("LayerOnMicaBaseAltFillColorTransparentBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorBaseBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorSecondaryBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorTertiaryBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorQuarternaryBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorQuinaryBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorSenaryBrush", "SystemColorWindowColor"),
+        ("SolidBackgroundFillColorBaseAltBrush", "SystemColorWindowColor"),
+        ("SystemFillColorAttentionBrush", "SystemColorWindowTextColor"),
+        ("SystemFillColorSuccessBrush", "SystemColorWindowTextColor"),
+        ("SystemFillColorCautionBrush", "SystemColorWindowTextColor"),
+        ("SystemFillColorCriticalBrush", "SystemColorWindowTextColor"),
+        ("SystemFillColorNeutralBrush", "SystemColorWindowTextColor"),
+        ("SystemFillColorSolidNeutralBrush", "SystemColorWindowTextColor"),
+        ("SystemFillColorAttentionBackgroundBrush", "SystemColorWindowColor"),
+        ("SystemFillColorSuccessBackgroundBrush", "SystemColorWindowColor"),
+        ("SystemFillColorCautionBackgroundBrush", "SystemColorWindowColor"),
+        ("SystemFillColorCriticalBackgroundBrush", "SystemColorWindowColor"),
+        ("SystemFillColorNeutralBackgroundBrush", "SystemColorWindowColor"),
+        ("SystemFillColorSolidAttentionBackgroundBrush", "SystemColorWindowColor"),
+        ("SystemFillColorSolidNeutralBackgroundBrush", "SystemColorWindowColor"),
+        ("ControlElevationBorderBrush", "SystemColorWindowTextColor"),
+        ("CircleElevationBorderBrush", "SystemColorWindowTextColor"),
+        ("AccentControlElevationBorderBrush", "SystemColorWindowTextColor"),
+    ]);
+    resources.colors(&[
+        ("TextFillColorPrimary", 0xFFFF0000),
+        ("TextFillColorSecondary", 0xFFFF0000),
+        ("TextFillColorTertiary", 0xFFFF0000),
+        ("TextFillColorDisabled", 0xFFFF0000),
+        ("TextFillColorInverse", 0xFFFF0000),
+        ("AccentTextFillColorDisabled", 0xFFFF0000),
+        ("ControlFillColorDefault", 0xFFFF0000),
+        ("ControlFillColorSecondary", 0xFFFF0000),
+        ("ControlFillColorTertiary", 0xFFFF0000),
+        ("ControlFillColorQuarternary", 0xFFFF0000),
+        ("ControlFillColorDisabled", 0xFFFF0000),
+        ("ControlFillColorTransparent", 0xFFFF0000),
+        ("ControlFillColorInputActive", 0xFFFF0000),
+        ("ControlSolidFillColorDefault", 0xFFFF0000),
+        ("SubtleFillColorTransparent", 0xFFFF0000),
+        ("SubtleFillColorSecondary", 0xFFFF0000),
+        ("SubtleFillColorTertiary", 0xFFFF0000),
+        ("SubtleFillColorDisabled", 0xFFFF0000),
+        ("ControlAltFillColorTransparent", 0xFFFF0000),
+        ("ControlAltFillColorSecondary", 0xFFFF0000),
+        ("ControlAltFillColorTertiary", 0xFFFF0000),
+        ("ControlAltFillColorQuarternary", 0xFFFF0000),
+        ("ControlAltFillColorDisabled", 0xFFFF0000),
+        ("ControlOnImageFillColorDefault", 0xFFFF0000),
+        ("ControlOnImageFillColorSecondary", 0xFFFF0000),
+        ("ControlOnImageFillColorTertiary", 0xFFFF0000),
+        ("ControlOnImageFillColorDisabled", 0xFFFF0000),
+        ("ControlStrokeColorDefault", 0xFFFF0000),
+        ("ControlStrokeColorSecondary", 0xFFFF0000),
+        ("ControlStrokeColorOnAccentDefault", 0xFFFF0000),
+        ("ControlStrokeColorOnAccentSecondary", 0xFFFF0000),
+        ("ControlStrokeColorOnAccentTertiary", 0xFFFF0000),
+        ("ControlStrokeColorOnAccentDisabled", 0xFFFF0000),
+        ("CardStrokeColorDefault", 0xFFFF0000),
+        ("CardStrokeColorDefaultSolid", 0xFFFF0000),
+        ("SurfaceStrokeColorDefault", 0xFFFF0000),
+        ("SurfaceStrokeColorFlyout", 0xFFFF0000),
+        ("SurfaceStrokeColorInverse", 0xFFFF0000),
+        ("DividerStrokeColorDefault", 0xFFFF0000),
+        ("FocusStrokeColorOuter", 0xFFFF0000),
+        ("FocusStrokeColorInner", 0xFFFF0000),
+        ("CardBackgroundFillColorDefault", 0xFFFF0000),
+        ("CardBackgroundFillColorSecondary", 0xFFFF0000),
+        ("CardBackgroundFillColorTertiary", 0xFFFF0000),
+        ("SmokeFillColorDefault", 0xFFFF0000),
+        ("LayerFillColorDefault", 0xFFFF0000),
+        ("LayerFillColorAlt", 0xFFFF0000),
+        ("LayerOnAcrylicFillColorDefault", 0xFFFF0000),
+        ("LayerOnAccentAcrylicFillColorDefault", 0xFFFF0000),
+        ("LayerOnMicaBaseAltFillColorDefault", 0xFFFF0000),
+        ("LayerOnMicaBaseAltFillColorSecondary", 0xFFFF0000),
+        ("LayerOnMicaBaseAltFillColorTertiary", 0xFFFF0000),
+        ("LayerOnMicaBaseAltFillColorTransparent", 0xFFFF0000),
+        ("SolidBackgroundFillColorBase", 0xFFFF0000),
+        ("SolidBackgroundFillColorSecondary", 0xFFFF0000),
+        ("SolidBackgroundFillColorTertiary", 0xFFFF0000),
+        ("SolidBackgroundFillColorQuarternary", 0xFFFF0000),
+        ("SolidBackgroundFillColorQuinary", 0xFFFF0000),
+        ("SolidBackgroundFillColorSenary", 0xFFFF0000),
+        ("SolidBackgroundFillColorTransparent", 0xFFFF0000),
+        ("SolidBackgroundFillColorBaseAlt", 0xFFFF0000),
+        ("SystemFillColorSuccess", 0xFFFF0000),
+        ("SystemFillColorCaution", 0xFFFF0000),
+        ("SystemFillColorCritical", 0xFFFF0000),
+        ("SystemFillColorNeutral", 0xFFFF0000),
+        ("SystemFillColorSolidNeutral", 0xFFFF0000),
+        ("SystemFillColorAttentionBackground", 0xFFFF0000),
+        ("SystemFillColorSuccessBackground", 0xFFFF0000),
+        ("SystemFillColorCautionBackground", 0xFFFF0000),
+        ("SystemFillColorCriticalBackground", 0xFFFF0000),
+        ("SystemFillColorNeutralBackground", 0xFFFF0000),
+        ("SystemFillColorSolidAttentionBackground", 0xFFFF0000),
+        ("SystemFillColorSolidNeutralBackground", 0xFFFF0000),
+        ("TextOnAccentFillColorSelectedText", 0xFFFF0000),
+        ("TextOnAccentFillColorPrimary", 0xFFFF0000),
+        ("TextOnAccentFillColorSecondary", 0xFFFF0000),
+        ("TextOnAccentFillColorDisabled", 0xFFFF0000),
+        ("ControlStrongFillColorDefault", 0xFFFF0000),
+        ("ControlStrongFillColorDisabled", 0xFFFF0000),
+        ("AccentFillColorDisabled", 0xFFFF0000),
+        ("ControlStrokeColorForStrongFillWhenOnImage", 0xFFFF0000),
+        ("ControlStrongStrokeColorDefault", 0xFFFF0000),
+        ("ControlStrongStrokeColorDisabled", 0xFFFF0000),
+    ]);
     Ok(())
 }

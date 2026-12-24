@@ -15,7 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -23,8 +22,7 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("FlipViewButtonFontSize", 8.0);
-    resources.add("FlipViewButtonScalePressed", 0.875);
+    resources.doubles(&[("FlipViewButtonFontSize", 8.0), ("FlipViewButtonScalePressed", 0.875)]);
     Ok(())
 }
 
@@ -40,167 +38,179 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("FlipViewButtonBorderThemeThickness", Thickness::uniform(0.0));
-    resources.alias("FlipViewBackground", "SolidBackgroundFillColorBaseBrush");
-    resources.alias(
-        "FlipViewNextPreviousButtonBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBackgroundPointerOver",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBackgroundPressed",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForeground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrush",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrushPointerOver",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrushPressed",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.color_brush("FlipViewButtonBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("FlipViewButtonBorderThemeBrush", 0x59D5D5D5);
-    resources.color_brush("FlipViewButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("FlipViewButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7);
-    resources.color_brush("FlipViewButtonPointerOverBorderThemeBrush", 0x9EC1C1C1);
-    resources.color_brush("FlipViewButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("FlipViewButtonPressedBackgroundThemeBrush", 0xBD292929);
-    resources.color_brush("FlipViewButtonPressedBorderThemeBrush", 0xBD292929);
-    resources.color_brush("FlipViewButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("FlipViewBackground", "SolidBackgroundFillColorBaseBrush"),
+        (
+            "FlipViewNextPreviousButtonBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBackgroundPointerOver",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBackgroundPressed",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForeground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrush",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrushPointerOver",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrushPressed",
+            "ControlStrokeColorDefaultBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("FlipViewButtonBackgroundThemeBrush", 0x59D5D5D5),
+        ("FlipViewButtonBorderThemeBrush", 0x59D5D5D5),
+        ("FlipViewButtonForegroundThemeBrush", 0x99000000),
+        ("FlipViewButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7),
+        ("FlipViewButtonPointerOverBorderThemeBrush", 0x9EC1C1C1),
+        ("FlipViewButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("FlipViewButtonPressedBackgroundThemeBrush", 0xBD292929),
+        ("FlipViewButtonPressedBorderThemeBrush", 0xBD292929),
+        ("FlipViewButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("FlipViewButtonBorderThemeThickness", Thickness::uniform(0.0));
-    resources.alias("FlipViewBackground", "SolidBackgroundFillColorBaseBrush");
-    resources.alias(
-        "FlipViewNextPreviousButtonBackground",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBackgroundPointerOver",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBackgroundPressed",
-        "AcrylicInAppFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForeground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrush",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrushPointerOver",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrushPressed",
-        "ControlStrokeColorDefaultBrush",
-    );
-    resources.color_brush("FlipViewButtonBackgroundThemeBrush", 0x59D5D5D5);
-    resources.color_brush("FlipViewButtonBorderThemeBrush", 0x59D5D5D5);
-    resources.color_brush("FlipViewButtonForegroundThemeBrush", 0x99000000);
-    resources.color_brush("FlipViewButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7);
-    resources.color_brush("FlipViewButtonPointerOverBorderThemeBrush", 0x9EC1C1C1);
-    resources.color_brush("FlipViewButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("FlipViewButtonPressedBackgroundThemeBrush", 0xBD292929);
-    resources.color_brush("FlipViewButtonPressedBorderThemeBrush", 0xBD292929);
-    resources.color_brush("FlipViewButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("FlipViewBackground", "SolidBackgroundFillColorBaseBrush"),
+        (
+            "FlipViewNextPreviousButtonBackground",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBackgroundPointerOver",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBackgroundPressed",
+            "AcrylicInAppFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForeground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrush",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrushPointerOver",
+            "ControlStrokeColorDefaultBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrushPressed",
+            "ControlStrokeColorDefaultBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("FlipViewButtonBackgroundThemeBrush", 0x59D5D5D5),
+        ("FlipViewButtonBorderThemeBrush", 0x59D5D5D5),
+        ("FlipViewButtonForegroundThemeBrush", 0x99000000),
+        ("FlipViewButtonPointerOverBackgroundThemeBrush", 0xF0D7D7D7),
+        ("FlipViewButtonPointerOverBorderThemeBrush", 0x9EC1C1C1),
+        ("FlipViewButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("FlipViewButtonPressedBackgroundThemeBrush", 0xBD292929),
+        ("FlipViewButtonPressedBorderThemeBrush", 0xBD292929),
+        ("FlipViewButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("FlipViewButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("FlipViewBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias(
-        "FlipViewNextPreviousButtonBackground",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBackgroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("FlipViewNextPreviousArrowForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "FlipViewNextPreviousArrowForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousArrowForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrush",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrushPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "FlipViewNextPreviousButtonBorderBrushPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.dynamic_color_brush("FlipViewButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("FlipViewButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("FlipViewButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "FlipViewButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "FlipViewButtonPointerOverBorderThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush(
-        "FlipViewButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "FlipViewButtonPressedBackgroundThemeBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("FlipViewButtonPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "FlipViewButtonPressedForegroundThemeBrush",
-        "SystemColorButtonFaceColor",
-    );
+    resources.aliases(&[
+        ("FlipViewBackground", "SystemColorButtonFaceColorBrush"),
+        (
+            "FlipViewNextPreviousButtonBackground",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBackgroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("FlipViewNextPreviousArrowForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "FlipViewNextPreviousArrowForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "FlipViewNextPreviousArrowForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrush",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrushPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "FlipViewNextPreviousButtonBorderBrushPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("FlipViewButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("FlipViewButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("FlipViewButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "FlipViewButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "FlipViewButtonPointerOverBorderThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        (
+            "FlipViewButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "FlipViewButtonPressedBackgroundThemeBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("FlipViewButtonPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "FlipViewButtonPressedForegroundThemeBrush",
+            "SystemColorButtonFaceColor",
+        ),
+    ]);
     Ok(())
 }

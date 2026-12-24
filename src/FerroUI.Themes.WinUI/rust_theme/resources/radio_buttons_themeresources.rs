@@ -22,8 +22,7 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("RadioButtonsColumnSpacing", 7.0);
-    resources.add("RadioButtonsRowSpacing", 8.0);
+    resources.doubles(&[("RadioButtonsColumnSpacing", 7.0), ("RadioButtonsRowSpacing", 8.0)]);
     resources.add("RadioButtonsTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 8.0));
     Ok(())
 }
@@ -39,24 +38,30 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("RadioButtonsHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonsHeaderForegroundDisabled", "TextFillColorDisabledBrush");
+    resources.aliases(&[
+        ("RadioButtonsHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("RadioButtonsHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("RadioButtonsHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonsHeaderForegroundDisabled", "TextFillColorDisabledBrush");
+    resources.aliases(&[
+        ("RadioButtonsHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("RadioButtonsHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("RadioButtonsHeaderForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "RadioButtonsHeaderForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
+    resources.aliases(&[
+        ("RadioButtonsHeaderForeground", "SystemControlForegroundBaseHighBrush"),
+        (
+            "RadioButtonsHeaderForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+    ]);
     Ok(())
 }

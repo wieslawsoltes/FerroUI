@@ -67,7 +67,7 @@ fn default_list_box_style_items_panel(t: &Template<Control>) -> Result<Ref<Panel
 /// The template of `ListBox` of `default_list_box_style`.
 fn default_list_box_style_template(t: &Template<ListBox>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -86,7 +86,7 @@ fn default_list_box_style_template(t: &Template<ListBox>) -> Result<Ref<Control>
         .child(
             Decorator::child_property(),
             t.make(ScrollViewer::new())
-                .name("PART_ScrollViewer")?
+                .name("PART_ScrollViewer")
                 .template_bind(
                     TemplatedControl::padding_property(),
                     TemplatedControl::padding_property(),
@@ -129,13 +129,11 @@ fn default_list_box_style_template(t: &Template<ListBox>) -> Result<Ref<Control>
                 )
                 .content(
                     ContentControl::content_property(),
-                    t.make(ItemsPresenter::new())
-                        .name("PART_ItemsPresenter")?
-                        .template_bind(
-                            ItemsPresenter::items_panel_property(),
-                            ItemsControl::items_panel_property(),
-                        ),
-                )?,
+                    t.make(ItemsPresenter::new()).name("PART_ItemsPresenter").template_bind(
+                        ItemsPresenter::items_panel_property(),
+                        ItemsControl::items_panel_property(),
+                    ),
+                ),
         )
         .control())
 }
@@ -143,13 +141,15 @@ fn default_list_box_style_template(t: &Template<ListBox>) -> Result<Ref<Control>
 /// `DefaultListBoxStyle`: a control theme of `ListBox`.
 fn default_list_box_style(theme: &StyleBuilder) -> Result {
     theme.target::<ListBox>();
-    theme.dynamic(TemplatedControl::foreground_property(), "ListBoxForeground");
-    theme.dynamic(TemplatedControl::background_property(), "ListBoxBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ListBoxBorder");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ListBoxBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (TemplatedControl::foreground_property().property(), "ListBoxForeground"),
+        (TemplatedControl::background_property().property(), "ListBoxBackground"),
+        (TemplatedControl::border_brush_property().property(), "ListBoxBorder"),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ListBoxBorderThemeThickness",
+        ),
+    ]);
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
         ScrollBarVisibility::Disabled,
@@ -165,11 +165,16 @@ fn default_list_box_style(theme: &StyleBuilder) -> Result {
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Once,
     );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(
         ItemsControl::items_panel_property(),
         items_panel(theme.scope(), default_list_box_style_items_panel),

@@ -39,52 +39,66 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("ContentDialogForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ContentDialogBackground", "SolidBackgroundFillColorBaseBrush");
-    resources.alias("ContentDialogSmokeFill", "SmokeFillColorDefaultBrush");
-    resources.alias("ContentDialogTopOverlay", "LayerFillColorAltBrush");
-    resources.alias("ContentDialogBorderBrush", "SurfaceStrokeColorDefaultBrush");
-    resources.alias("ContentDialogSeparatorBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("ContentDialogForeground", "TextFillColorPrimaryBrush"),
+        ("ContentDialogBackground", "SolidBackgroundFillColorBaseBrush"),
+        ("ContentDialogSmokeFill", "SmokeFillColorDefaultBrush"),
+        ("ContentDialogTopOverlay", "LayerFillColorAltBrush"),
+        ("ContentDialogBorderBrush", "SurfaceStrokeColorDefaultBrush"),
+        ("ContentDialogSeparatorBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     resources.add("ContentDialogBorderWidth", Thickness::uniform(1.0));
-    resources.add("ContentDialogMinWidth", 320.0);
-    resources.add("ContentDialogMaxWidth", 548.0);
-    resources.add("ContentDialogMinHeight", 184.0);
-    resources.add("ContentDialogMaxHeight", 756.0);
+    resources.doubles(&[
+        ("ContentDialogMinWidth", 320.0),
+        ("ContentDialogMaxWidth", 548.0),
+        ("ContentDialogMinHeight", 184.0),
+        ("ContentDialogMaxHeight", 756.0),
+    ]);
     resources.deferred("ContentDialogButtonSpacing", |_| {
         Ok(value(literal(GridLength::parse("8"))?))
     });
-    resources.add("ContentDialogTitleMargin", Thickness::new(0.0, 0.0, 0.0, 12.0));
-    resources.add("ContentDialogPadding", Thickness::uniform(24.0));
-    resources.add("ContentDialogSeparatorThickness", Thickness::new(0.0, 0.0, 0.0, 1.0));
+    resources.thicknesses(&[
+        ("ContentDialogTitleMargin", Thickness::new(0.0, 0.0, 0.0, 12.0)),
+        ("ContentDialogPadding", Thickness::uniform(24.0)),
+        ("ContentDialogSeparatorThickness", Thickness::new(0.0, 0.0, 0.0, 1.0)),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("ContentDialogForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ContentDialogBackground", "SolidBackgroundFillColorBaseBrush");
-    resources.alias("ContentDialogSmokeFill", "SmokeFillColorDefaultBrush");
-    resources.alias("ContentDialogTopOverlay", "LayerFillColorAltBrush");
-    resources.alias("ContentDialogBorderBrush", "SurfaceStrokeColorDefaultBrush");
-    resources.alias("ContentDialogSeparatorBorderBrush", "CardStrokeColorDefaultBrush");
+    resources.aliases(&[
+        ("ContentDialogForeground", "TextFillColorPrimaryBrush"),
+        ("ContentDialogBackground", "SolidBackgroundFillColorBaseBrush"),
+        ("ContentDialogSmokeFill", "SmokeFillColorDefaultBrush"),
+        ("ContentDialogTopOverlay", "LayerFillColorAltBrush"),
+        ("ContentDialogBorderBrush", "SurfaceStrokeColorDefaultBrush"),
+        ("ContentDialogSeparatorBorderBrush", "CardStrokeColorDefaultBrush"),
+    ]);
     resources.add("ContentDialogBorderWidth", Thickness::uniform(1.0));
-    resources.add("ContentDialogMinWidth", 320.0);
-    resources.add("ContentDialogMaxWidth", 548.0);
-    resources.add("ContentDialogMinHeight", 184.0);
-    resources.add("ContentDialogMaxHeight", 756.0);
+    resources.doubles(&[
+        ("ContentDialogMinWidth", 320.0),
+        ("ContentDialogMaxWidth", 548.0),
+        ("ContentDialogMinHeight", 184.0),
+        ("ContentDialogMaxHeight", 756.0),
+    ]);
     resources.deferred("ContentDialogButtonSpacing", |_| {
         Ok(value(literal(GridLength::parse("8"))?))
     });
-    resources.add("ContentDialogTitleMargin", Thickness::new(0.0, 0.0, 0.0, 12.0));
-    resources.add("ContentDialogPadding", Thickness::uniform(24.0));
-    resources.add("ContentDialogSeparatorThickness", Thickness::new(0.0, 0.0, 0.0, 1.0));
+    resources.thicknesses(&[
+        ("ContentDialogTitleMargin", Thickness::new(0.0, 0.0, 0.0, 12.0)),
+        ("ContentDialogPadding", Thickness::uniform(24.0)),
+        ("ContentDialogSeparatorThickness", Thickness::new(0.0, 0.0, 0.0, 1.0)),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("ContentDialogForeground", "SystemColorWindowTextColorBrush");
-    resources.alias("ContentDialogBackground", "SystemColorWindowColorBrush");
+    resources.aliases(&[
+        ("ContentDialogForeground", "SystemColorWindowTextColorBrush"),
+        ("ContentDialogBackground", "SystemColorWindowColorBrush"),
+    ]);
     resources.deferred("ContentDialogSmokeFill", |scope| {
         Ok(value(
             scope
@@ -94,19 +108,25 @@ fn high_contrast_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.alias("ContentDialogTopOverlay", "SystemControlTransparentBrush");
-    resources.alias("ContentDialogBorderBrush", "SystemColorWindowTextColorBrush");
-    resources.alias("ContentDialogSeparatorBorderBrush", "SystemColorWindowTextColorBrush");
+    resources.aliases(&[
+        ("ContentDialogTopOverlay", "SystemControlTransparentBrush"),
+        ("ContentDialogBorderBrush", "SystemColorWindowTextColorBrush"),
+        ("ContentDialogSeparatorBorderBrush", "SystemColorWindowTextColorBrush"),
+    ]);
     resources.add("ContentDialogBorderWidth", Thickness::uniform(2.0));
-    resources.add("ContentDialogMinWidth", 320.0);
-    resources.add("ContentDialogMaxWidth", 548.0);
-    resources.add("ContentDialogMinHeight", 184.0);
-    resources.add("ContentDialogMaxHeight", 756.0);
+    resources.doubles(&[
+        ("ContentDialogMinWidth", 320.0),
+        ("ContentDialogMaxWidth", 548.0),
+        ("ContentDialogMinHeight", 184.0),
+        ("ContentDialogMaxHeight", 756.0),
+    ]);
     resources.deferred("ContentDialogButtonSpacing", |_| {
         Ok(value(literal(GridLength::parse("8"))?))
     });
-    resources.add("ContentDialogTitleMargin", Thickness::new(0.0, 0.0, 0.0, 12.0));
-    resources.add("ContentDialogPadding", Thickness::uniform(24.0));
-    resources.add("ContentDialogSeparatorThickness", Thickness::new(0.0, 0.0, 0.0, 1.0));
+    resources.thicknesses(&[
+        ("ContentDialogTitleMargin", Thickness::new(0.0, 0.0, 0.0, 12.0)),
+        ("ContentDialogPadding", Thickness::uniform(24.0)),
+        ("ContentDialogSeparatorThickness", Thickness::new(0.0, 0.0, 0.0, 1.0)),
+    ]);
     Ok(())
 }

@@ -74,7 +74,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `PersonPicture` of `default_person_picture_style`.
 fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .children([
             t.make(Ellipse::new())
                 .template_bind(Shape::fill_property(), TemplatedControl::background_property())
@@ -87,7 +87,7 @@ fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<
                 .template_bind(Layoutable::height_property(), Layoutable::height_property())
                 .control(),
             t.make(TextBlock::new())
-                .name("InitialsTextBlock")?
+                .name("InitialsTextBlock")
                 .set(TextBlock::font_size_property(), 40.0)
                 .template_bind(
                     TextBlock::foreground_property(),
@@ -102,13 +102,13 @@ fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .control(),
             t.make(Ellipse::new())
-                .name("PersonPictureEllipse")?
+                .name("PersonPictureEllipse")
                 .template_bind(Layoutable::width_property(), Layoutable::width_property())
                 .template_bind(Layoutable::height_property(), Layoutable::height_property())
                 .set(Visual::flow_direction_property(), FlowDirection::LeftToRight)
                 .control(),
             t.make(Grid::new())
-                .name("BadgeGrid")?
+                .name("BadgeGrid")
                 .set(Visual::is_visible_property(), false)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
@@ -116,7 +116,7 @@ fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<
                 // Default font family to "Segoe MDL2 Assets"
                 .children([
                     t.make(Ellipse::new())
-                        .name("BadgingBackgroundEllipse")?
+                        .name("BadgingBackgroundEllipse")
                         .dynamic(Visual::opacity_property(), "PersonPictureEllipseBadgeStrokeOpacity")
                         .dynamic(Shape::fill_property(), "PersonPictureEllipseBadgeFillThemeBrush")
                         .dynamic(Shape::stroke_property(), "PersonPictureEllipseBadgeStrokeThemeBrush")
@@ -126,12 +126,12 @@ fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<
                         )
                         .control(),
                     t.make(Ellipse::new())
-                        .name("BadgingEllipse")?
+                        .name("BadgingEllipse")
                         .set(Visual::opacity_property(), 0.0)
                         .set(Visual::flow_direction_property(), FlowDirection::LeftToRight)
                         .control(),
                     t.make(TextBlock::new())
-                        .name("BadgeNumberTextBlock")?
+                        .name("BadgeNumberTextBlock")
                         .dynamic(
                             TextBlock::foreground_property(),
                             "PersonPictureEllipseBadgeForegroundThemeBrush",
@@ -149,7 +149,7 @@ fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                         .control(),
                     t.make(FontIcon::new())
-                        .name("BadgeGlyphIcon")?
+                        .name("BadgeGlyphIcon")
                         .dynamic(
                             TemplatedControl::foreground_property(),
                             "PersonPictureEllipseBadgeForegroundThemeBrush",
@@ -171,18 +171,20 @@ fn default_person_picture_style_template(t: &Template<PersonPicture>) -> Result<
 /// `DefaultPersonPictureStyle`: a control theme of `PersonPicture`.
 fn default_person_picture_style(theme: &StyleBuilder) -> Result {
     theme.target::<PersonPicture>();
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "PersonPictureForegroundThemeBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "PersonPictureEllipseFillThemeBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "PersonPictureEllipseFillStrokeBrush",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "PersonPictureForegroundThemeBrush",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "PersonPictureEllipseFillThemeBrush",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "PersonPictureEllipseFillStrokeBrush",
+        ),
+    ]);
     theme.set(Layoutable::width_property(), 96.0);
     theme.set(Layoutable::height_property(), 96.0);
     theme.dynamic(
@@ -197,94 +199,79 @@ fn default_person_picture_style(theme: &StyleBuilder) -> Result {
     theme.template(default_person_picture_style_template);
     // The text and the font of the initials, which the states replace: a style, so that the
     // setters of the states win over it (WinUI's template binds them).
-    theme.style(
-        nesting().template().of::<TextBlock>().name("InitialsTextBlock"),
-        |style| {
-            style.bind(
-                TextBlock::font_family_property(),
-                path()
-                    .templated_parent()
-                    .prop(TemplatedControl::font_family_property())
-                    .binding(),
-            );
-            style.bind(
-                TextBlock::text_property(),
-                path()
-                    .templated_parent()
-                    .prop(PersonPicture::template_settings_property())
-                    .prop(PersonPictureTemplateSettings::actual_initials_property())
-                    .binding(),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().template().of::<TextBlock>().name("InitialsTextBlock"))
+        .bind(
+            TextBlock::font_family_property(),
+            path()
+                .templated_parent()
+                .prop(TemplatedControl::font_family_property())
+                .binding(),
+        )
+        .bind(
+            TextBlock::text_property(),
+            path()
+                .templated_parent()
+                .prop(PersonPicture::template_settings_property())
+                .prop(PersonPictureTemplateSettings::actual_initials_property())
+                .binding(),
+        );
     // CommonStates: a photo is available for display.
-    theme.style(
-        nesting()
-            .class(":photo")
-            .template()
-            .of::<Ellipse>()
-            .name("PersonPictureEllipse"),
-        |style| {
-            style.bind(
-                Shape::fill_property(),
-                path()
-                    .templated_parent()
-                    .prop(PersonPicture::template_settings_property())
-                    .prop(PersonPictureTemplateSettings::actual_image_brush_property())
-                    .binding(),
-            );
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":photo")
+                .template()
+                .of::<Ellipse>()
+                .name("PersonPictureEllipse"),
+        )
+        .bind(
+            Shape::fill_property(),
+            path()
+                .templated_parent()
+                .prop(PersonPicture::template_settings_property())
+                .prop(PersonPictureTemplateSettings::actual_image_brush_property())
+                .binding(),
+        );
     // No photo and no initials: the placeholder symbol of a contact.
-    theme.style(
-        nesting()
-            .class(":nophotoorinitials")
-            .template()
-            .of::<TextBlock>()
-            .name("InitialsTextBlock"),
-        |style| {
-            style.dynamic(TextBlock::font_family_property(), "SymbolThemeFontFamily");
-            style.set(TextBlock::text_property(), Some(String::from("")));
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":nophotoorinitials")
+                .template()
+                .of::<TextBlock>()
+                .name("InitialsTextBlock"),
+        )
+        .dynamic(TextBlock::font_family_property(), "SymbolThemeFontFamily")
+        .set(TextBlock::text_property(), Some(String::from("")));
     // Group mode: the placeholder symbol of people.
-    theme.style(
-        nesting()
-            .class(":group")
-            .template()
-            .of::<TextBlock>()
-            .name("InitialsTextBlock"),
-        |style| {
-            style.dynamic(TextBlock::font_family_property(), "SymbolThemeFontFamily");
-            style.set(TextBlock::text_property(), Some(String::from("")));
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":group")
+                .template()
+                .of::<TextBlock>()
+                .name("InitialsTextBlock"),
+        )
+        .dynamic(TextBlock::font_family_property(), "SymbolThemeFontFamily")
+        .set(TextBlock::text_property(), Some(String::from("")));
     // BadgeStates
-    theme.style(
-        nesting().class(":badge").template().of::<Grid>().name("BadgeGrid"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":badgeimage"), |style| {
-        style.style(nesting().template().of::<Grid>().name("BadgeGrid"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Ellipse>().name("BadgingEllipse"), |style| {
-            style.dynamic(
-                Visual::opacity_property(),
+    theme
+        .nested(nesting().class(":badge").template().of::<Grid>().name("BadgeGrid"))
+        .set(Visual::is_visible_property(), true);
+    {
+        let style = theme.nested(nesting().class(":badgeimage"));
+        style
+            .nested(nesting().template().of::<Grid>().name("BadgeGrid"))
+            .set(Visual::is_visible_property(), true);
+        style.style_dynamics(
+            nesting().template().of::<Ellipse>().name("BadgingEllipse"),
+            &[(
+                Visual::opacity_property().property(),
                 "PersonPictureEllipseBadgeImageSourceStrokeOpacity",
-            );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            )],
+        );
+    }
     Ok(())
 }
 

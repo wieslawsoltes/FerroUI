@@ -54,13 +54,13 @@ fn camera_capture_ui_theme_template(t: &Template<CameraCaptureUI>) -> Result<Ref
                 .set(Layoutable::height_property(), 300.0)
                 .child(
                     Decorator::child_property(),
-                    t.make(CameraPreview::new()).name("CapturePreview")?,
+                    t.make(CameraPreview::new()).name("CapturePreview"),
                 )
                 .control(),
             t.make(WrapPanel::new())
                 .children([
                     t.make(Button::new())
-                        .name("CaptureStart")?
+                        .name("CaptureStart")
                         .set(
                             ContentControl::content_property(),
                             Some(value("Start camera".to_string()).expect("a value")),
@@ -71,7 +71,7 @@ fn camera_capture_ui_theme_template(t: &Template<CameraCaptureUI>) -> Result<Ref
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("CapturePhoto")?
+                        .name("CapturePhoto")
                         .set(
                             ContentControl::content_property(),
                             Some(value("Take photo".to_string()).expect("a value")),
@@ -79,7 +79,7 @@ fn camera_capture_ui_theme_template(t: &Template<CameraCaptureUI>) -> Result<Ref
                         .set(AutomationProperties::name_property(), Some(String::from("Take photo")))
                         .control(),
                     t.make(Button::new())
-                        .name("CaptureRecord")?
+                        .name("CaptureRecord")
                         .set(
                             ContentControl::content_property(),
                             Some(value("Record video".to_string()).expect("a value")),
@@ -90,7 +90,7 @@ fn camera_capture_ui_theme_template(t: &Template<CameraCaptureUI>) -> Result<Ref
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("CaptureFinish")?
+                        .name("CaptureFinish")
                         .set(
                             ContentControl::content_property(),
                             Some(value("Finish video".to_string()).expect("a value")),
@@ -101,7 +101,7 @@ fn camera_capture_ui_theme_template(t: &Template<CameraCaptureUI>) -> Result<Ref
                         )
                         .control(),
                     t.make(Button::new())
-                        .name("CaptureCancel")?
+                        .name("CaptureCancel")
                         .set(
                             ContentControl::content_property(),
                             Some(value("Stop / Cancel".to_string()).expect("a value")),
@@ -114,7 +114,7 @@ fn camera_capture_ui_theme_template(t: &Template<CameraCaptureUI>) -> Result<Ref
                 ])
                 .control(),
             t.make(TextBlock::new())
-                .name("CaptureStatus")?
+                .name("CaptureStatus")
                 .set(TextBlock::text_wrapping_property(), TextWrapping::Wrap)
                 .set(
                     AutomationProperties::name_property(),

@@ -37,24 +37,30 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("FlyoutPresenterBackground", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("FlyoutBorderThemeBrush", "SurfaceStrokeColorFlyoutBrush");
+    resources.aliases(&[
+        ("FlyoutPresenterBackground", "AcrylicInAppFillColorDefaultBrush"),
+        ("FlyoutBorderThemeBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
     resources.add("FlyoutBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("FlyoutPresenterBackground", "AcrylicInAppFillColorDefaultBrush");
-    resources.alias("FlyoutBorderThemeBrush", "SurfaceStrokeColorFlyoutBrush");
+    resources.aliases(&[
+        ("FlyoutPresenterBackground", "AcrylicInAppFillColorDefaultBrush"),
+        ("FlyoutBorderThemeBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
     resources.add("FlyoutBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("FlyoutPresenterBackground", "SystemColorWindowColorBrush");
-    resources.alias("FlyoutBorderThemeBrush", "SystemColorWindowTextColorBrush");
+    resources.aliases(&[
+        ("FlyoutPresenterBackground", "SystemColorWindowColorBrush"),
+        ("FlyoutBorderThemeBrush", "SystemColorWindowTextColorBrush"),
+    ]);
     resources.add("FlyoutBorderThemeThickness", Thickness::uniform(2.0));
     Ok(())
 }

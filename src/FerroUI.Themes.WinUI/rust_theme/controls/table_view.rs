@@ -115,7 +115,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `ScrollViewer` of `table_view_scroll_viewer_style`.
 fn table_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .template_bind(
             Border::border_brush_property(),
             TemplatedControl::border_brush_property(),
@@ -144,7 +144,7 @@ fn table_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result
                 // DefaultScrollViewerStyle (its nested styles show them).
                 .children([
                     t.make(Border::new())
-                        .name("PART_HeaderRow")?
+                        .name("PART_HeaderRow")
                         .set(Grid::column_span_property(), 2)
                         .set(Visual::clip_to_bounds_property(), true)
                         .dynamic(Border::background_property(), "TabularSurfaceHeaderBackgroundBrush")
@@ -153,11 +153,11 @@ fn table_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result
                         .set(Border::border_thickness_property(), Thickness::new(0.0, 0.0, 0.0, 1.0))
                         .child(
                             Decorator::child_property(),
-                            t.make(TableViewColumnHeadersPresenter::new()).name("PART_HeaderHost")?,
+                            t.make(TableViewColumnHeadersPresenter::new()).name("PART_HeaderHost"),
                         )
                         .control(),
                     t.make(ScrollContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .set(Grid::row_property(), 1)
                         .set(Grid::row_span_property(), 2)
                         .set(Grid::column_span_property(), 2)
@@ -241,7 +241,7 @@ fn table_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result
                         })?
                         .control(),
                     t.make(ScrollBar::new())
-                        .name("PART_VerticalScrollBar")?
+                        .name("PART_VerticalScrollBar")
                         .set(Grid::row_property(), 1)
                         .set(Grid::column_property(), 1)
                         .dynamic(Layoutable::margin_property(), "ScrollViewerScrollBarMargin")
@@ -271,7 +271,7 @@ fn table_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result
                         )
                         .control(),
                     t.make(ScrollBar::new())
-                        .name("PART_HorizontalScrollBar")?
+                        .name("PART_HorizontalScrollBar")
                         .set(Grid::row_property(), 2)
                         .dynamic(Layoutable::margin_property(), "ScrollViewerScrollBarMargin")
                         .set(InputElement::is_tab_stop_property(), false)
@@ -299,7 +299,7 @@ fn table_view_scroll_viewer_style_template(t: &Template<ScrollViewer>) -> Result
                         )
                         .control(),
                     t.make(Border::new())
-                        .name("ScrollBarSeparator")?
+                        .name("ScrollBarSeparator")
                         .set(Grid::row_property(), 2)
                         .set(Grid::column_property(), 1)
                         .set(Visual::opacity_property(), 0.0)
@@ -344,7 +344,7 @@ fn table_view_scroll_viewer_style(theme: &StyleBuilder) -> Result {
 /// The template of `TableView` of `table_view_theme`.
 fn table_view_theme_template(t: &Template<TableView>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .template_bind(Visual::clip_to_bounds_property(), Visual::clip_to_bounds_property())
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -366,8 +366,8 @@ fn table_view_theme_template(t: &Template<TableView>) -> Result<Ref<Control>> {
                 // EmptyTemplate (WinUI): shown while the table has no rows (:empty).
                 .children([
                     t.make(ScrollViewer::new())
-                        .name("PART_ScrollViewer")?
-                        .static_resource(StyledElement::theme_property(), "TableViewScrollViewerStyle")?
+                        .name("PART_ScrollViewer")
+                        .static_resource(StyledElement::theme_property(), "TableViewScrollViewerStyle")
                         .template_bind(
                             ScrollViewer::vertical_snap_points_type_property(),
                             ScrollViewer::vertical_snap_points_type_property(),
@@ -407,16 +407,16 @@ fn table_view_theme_template(t: &Template<TableView>) -> Result<Ref<Control>> {
                         .content(
                             ContentControl::content_property(),
                             t.make(ItemsPresenter::new())
-                                .name("PART_ItemsPresenter")?
+                                .name("PART_ItemsPresenter")
                                 .template_bind(
                                     ItemsPresenter::items_panel_property(),
                                     ItemsControl::items_panel_property(),
                                 )
                                 .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property()),
-                        )?
+                        )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("PART_EmptyStatePresenter")?
+                        .name("PART_EmptyStatePresenter")
                         .template_bind(
                             ContentPresenter::content_template_property(),
                             TableView::empty_template_property(),
@@ -431,16 +431,24 @@ fn table_view_theme_template(t: &Template<TableView>) -> Result<Ref<Control>> {
 /// The default control theme of `TableView`.
 fn table_view_theme(theme: &StyleBuilder) -> Result {
     theme.target::<TableView>();
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "TabularSurfaceRowBackgroundBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "TabularSurfaceRowForegroundBrush",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "TabularSurfaceGridLineBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TabularSurfaceRowBackgroundBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TabularSurfaceRowForegroundBrush",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TabularSurfaceGridLineBrush",
+        ),
+    ]);
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(1.0));
     // The rounded border of WinUI clips the table to its corner radius.
     theme.set(Visual::clip_to_bounds_property(), true);
@@ -463,24 +471,22 @@ fn table_view_theme(theme: &StyleBuilder) -> Result {
     );
     theme.template(table_view_theme_template);
     // EmptyTemplate (WinUI).
-    theme.style(
-        nesting()
-            .class(":empty")
-            .template()
-            .of::<ContentPresenter>()
-            .name("PART_EmptyStatePresenter"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":empty")
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_EmptyStatePresenter"),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }
 
 /// The template of `TableViewGroupHeader` of `table_view_group_header_theme`.
 fn table_view_group_header_theme_template(t: &Template<TableViewGroupHeader>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("PART_RootBorder")?
+        .name("PART_RootBorder")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
             Border::border_brush_property(),
@@ -495,7 +501,7 @@ fn table_view_group_header_theme_template(t: &Template<TableViewGroupHeader>) ->
             Decorator::child_property(),
             t.make(DockPanel::new()).children([
                 t.make(Border::new())
-                    .name("PART_ExpanderGutter")?
+                    .name("PART_ExpanderGutter")
                     .set(DockPanel::dock_property(), Dock::Left)
                     .set(Layoutable::width_property(), 28.0)
                     .set(
@@ -505,7 +511,7 @@ fn table_view_group_header_theme_template(t: &Template<TableViewGroupHeader>) ->
                     .child(
                         Decorator::child_property(),
                         t.make(Path::new())
-                            .name("PART_ExpanderIcon")?
+                            .name("PART_ExpanderIcon")
                             .set(Layoutable::width_property(), 10.0)
                             .set(Layoutable::height_property(), 10.0)
                             .set(Shape::stretch_property(), Stretch::Uniform)
@@ -519,7 +525,7 @@ fn table_view_group_header_theme_template(t: &Template<TableViewGroupHeader>) ->
                     )
                     .control(),
                 t.make(ContentPresenter::new())
-                    .name("PART_ContentPresenter")?
+                    .name("PART_ContentPresenter")
                     .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                     .template_bind(
                         ContentPresenter::content_template_property(),
@@ -542,22 +548,24 @@ fn table_view_group_header_theme_template(t: &Template<TableViewGroupHeader>) ->
 /// The default control theme of `TableViewGroupHeader`.
 fn table_view_group_header_theme(theme: &StyleBuilder) -> Result {
     theme.target::<TableViewGroupHeader>();
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "TabularSurfaceGroupHeaderBackgroundBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "TabularSurfaceGroupHeaderForegroundBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "TabularSurfaceGroupHeaderBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TabularSurfaceGroupHeaderBorderThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "TabularSurfaceGroupHeaderBackgroundBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TabularSurfaceGroupHeaderForegroundBrush",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TabularSurfaceGroupHeaderBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TabularSurfaceGroupHeaderBorderThickness",
+        ),
+    ]);
     theme.set(
         TemplatedControl::padding_property(),
         Thickness::new(4.0, 6.0, 12.0, 6.0),
@@ -573,41 +581,35 @@ fn table_view_group_header_theme(theme: &StyleBuilder) -> Result {
         VerticalAlignment::Center,
     );
     theme.template(table_view_group_header_theme_template);
-    theme.style(
-        nesting()
-            .not(class(":expanded"))
-            .template()
-            .of::<Path>()
-            .name("PART_ExpanderIcon"),
-        |style| {
-            style.set(
-                Path::data_property(),
-                Some(literal(Geometry::parse("M1,0 L10,10 1,20 0,19 8,10 0,1 Z"))?),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .not(class(":expandable"))
-            .template()
-            .of::<Path>()
-            .name("PART_ExpanderIcon"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("PART_RootBorder"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.8);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .not(class(":expanded"))
+                .template()
+                .of::<Path>()
+                .name("PART_ExpanderIcon"),
+        )
+        .set(
+            Path::data_property(),
+            Some(literal(Geometry::parse("M1,0 L10,10 1,20 0,19 8,10 0,1 Z"))?),
+        );
+    theme
+        .nested(
+            nesting()
+                .not(class(":expandable"))
+                .template()
+                .of::<Path>()
+                .name("PART_ExpanderIcon"),
+        )
+        .set(Visual::is_visible_property(), false);
+    theme
+        .nested(
+            nesting()
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("PART_RootBorder"),
+        )
+        .set(Visual::opacity_property(), 0.8);
     Ok(())
 }

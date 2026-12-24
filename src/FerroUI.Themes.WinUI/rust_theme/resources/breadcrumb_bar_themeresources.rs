@@ -15,10 +15,7 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontWeight;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -40,72 +37,76 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.text("BreadcrumbBarChevronLeftToRight", "");
-    resources.text("BreadcrumbBarChevronRightToLeft", "");
+    resources.texts(&[
+        ("BreadcrumbBarChevronLeftToRight", ""),
+        ("BreadcrumbBarChevronRightToLeft", ""),
+    ]);
     resources.add("BreadcrumbBarChevronPadding", Thickness::symmetric(2.0, 0.0));
     resources.add("BreadcrumbBarItemFontWeight", FontWeight::Normal);
-    resources.alias("BreadcrumbBarNormalForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("BreadcrumbBarHoverForegroundBrush", "TextFillColorSecondaryBrush");
-    resources.alias("BreadcrumbBarPressedForegroundBrush", "TextFillColorTertiaryBrush");
-    resources.alias("BreadcrumbBarDisabledForegroundBrush", "TextFillColorDisabledBrush");
-    resources.alias("BreadcrumbBarFocusForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("BreadcrumbBarCurrentNormalForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "BreadcrumbBarCurrentHoverForegroundBrush",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentPressedForegroundBrush",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentDisabledForegroundBrush",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("BreadcrumbBarCurrentFocusForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("BreadcrumbBarForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.deferred("BreadcrumbBarBackgroundBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("BreadcrumbBarBorderBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.alias(
-        "BreadcrumbBarEllipsisFlyoutPresenterBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
-        "SurfaceStrokeColorFlyoutBrush",
-    );
+    resources.aliases(&[
+        ("BreadcrumbBarNormalForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("BreadcrumbBarHoverForegroundBrush", "TextFillColorSecondaryBrush"),
+        ("BreadcrumbBarPressedForegroundBrush", "TextFillColorTertiaryBrush"),
+        ("BreadcrumbBarDisabledForegroundBrush", "TextFillColorDisabledBrush"),
+        ("BreadcrumbBarFocusForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("BreadcrumbBarCurrentNormalForegroundBrush", "TextFillColorPrimaryBrush"),
+        (
+            "BreadcrumbBarCurrentHoverForegroundBrush",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentPressedForegroundBrush",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentDisabledForegroundBrush",
+            "TextFillColorDisabledBrush",
+        ),
+        ("BreadcrumbBarCurrentFocusForegroundBrush", "TextFillColorPrimaryBrush"),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("BreadcrumbBarForegroundBrush", "TextFillColorPrimaryBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("BreadcrumbBarBackgroundBrush", 0x00FFFFFF),
+        ("BreadcrumbBarBorderBrush", 0x00FFFFFF),
+    ]);
+    resources.aliases(&[
+        (
+            "BreadcrumbBarEllipsisFlyoutPresenterBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
+            "SurfaceStrokeColorFlyoutBrush",
+        ),
+    ]);
     resources.add(
         "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness",
         Thickness::uniform(1.0),
@@ -117,72 +118,76 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.text("BreadcrumbBarChevronLeftToRight", "");
-    resources.text("BreadcrumbBarChevronRightToLeft", "");
+    resources.texts(&[
+        ("BreadcrumbBarChevronLeftToRight", ""),
+        ("BreadcrumbBarChevronRightToLeft", ""),
+    ]);
     resources.add("BreadcrumbBarChevronPadding", Thickness::symmetric(2.0, 0.0));
     resources.add("BreadcrumbBarItemFontWeight", FontWeight::Normal);
-    resources.alias("BreadcrumbBarNormalForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("BreadcrumbBarHoverForegroundBrush", "TextFillColorSecondaryBrush");
-    resources.alias("BreadcrumbBarPressedForegroundBrush", "TextFillColorTertiaryBrush");
-    resources.alias("BreadcrumbBarDisabledForegroundBrush", "TextFillColorDisabledBrush");
-    resources.alias("BreadcrumbBarFocusForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("BreadcrumbBarCurrentNormalForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "BreadcrumbBarCurrentHoverForegroundBrush",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentPressedForegroundBrush",
-        "TextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentDisabledForegroundBrush",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("BreadcrumbBarCurrentFocusForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("BreadcrumbBarForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.deferred("BreadcrumbBarBackgroundBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.deferred("BreadcrumbBarBorderBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.alias(
-        "BreadcrumbBarEllipsisFlyoutPresenterBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
-        "SurfaceStrokeColorFlyoutBrush",
-    );
+    resources.aliases(&[
+        ("BreadcrumbBarNormalForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("BreadcrumbBarHoverForegroundBrush", "TextFillColorSecondaryBrush"),
+        ("BreadcrumbBarPressedForegroundBrush", "TextFillColorTertiaryBrush"),
+        ("BreadcrumbBarDisabledForegroundBrush", "TextFillColorDisabledBrush"),
+        ("BreadcrumbBarFocusForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("BreadcrumbBarCurrentNormalForegroundBrush", "TextFillColorPrimaryBrush"),
+        (
+            "BreadcrumbBarCurrentHoverForegroundBrush",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentPressedForegroundBrush",
+            "TextFillColorTertiaryBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentDisabledForegroundBrush",
+            "TextFillColorDisabledBrush",
+        ),
+        ("BreadcrumbBarCurrentFocusForegroundBrush", "TextFillColorPrimaryBrush"),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("BreadcrumbBarForegroundBrush", "TextFillColorPrimaryBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("BreadcrumbBarBackgroundBrush", 0x00FFFFFF),
+        ("BreadcrumbBarBorderBrush", 0x00FFFFFF),
+    ]);
+    resources.aliases(&[
+        (
+            "BreadcrumbBarEllipsisFlyoutPresenterBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
+            "SurfaceStrokeColorFlyoutBrush",
+        ),
+    ]);
     resources.add(
         "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness",
         Thickness::uniform(1.0),
@@ -194,74 +199,78 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.text("BreadcrumbBarChevronLeftToRight", "");
-    resources.text("BreadcrumbBarChevronRightToLeft", "");
+    resources.texts(&[
+        ("BreadcrumbBarChevronLeftToRight", ""),
+        ("BreadcrumbBarChevronRightToLeft", ""),
+    ]);
     resources.add("BreadcrumbBarChevronPadding", Thickness::symmetric(2.0, 0.0));
     resources.add("BreadcrumbBarItemFontWeight", FontWeight::Normal);
-    resources.alias("BreadcrumbBarNormalForegroundBrush", "SystemColorButtonTextColorBrush");
-    resources.alias("BreadcrumbBarHoverForegroundBrush", "SystemColorHighlightColorBrush");
-    resources.alias("BreadcrumbBarPressedForegroundBrush", "SystemColorHighlightColorBrush");
-    resources.alias("BreadcrumbBarDisabledForegroundBrush", "SystemColorGrayTextColorBrush");
-    resources.alias("BreadcrumbBarFocusForegroundBrush", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "BreadcrumbBarCurrentNormalForegroundBrush",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentHoverForegroundBrush",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentPressedForegroundBrush",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentDisabledForegroundBrush",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarCurrentFocusForegroundBrush",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackground",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("BreadcrumbBarForegroundBrush", "SystemColorButtonTextColorBrush");
-    resources.alias("BreadcrumbBarBackgroundBrush", "SystemControlTransparentBrush");
-    resources.alias("BreadcrumbBarBorderBrush", "SystemControlTransparentBrush");
-    resources.alias(
-        "BreadcrumbBarEllipsisFlyoutPresenterBackground",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
-        "SystemColorWindowTextColorBrush",
-    );
+    resources.aliases(&[
+        ("BreadcrumbBarNormalForegroundBrush", "SystemColorButtonTextColorBrush"),
+        ("BreadcrumbBarHoverForegroundBrush", "SystemColorHighlightColorBrush"),
+        ("BreadcrumbBarPressedForegroundBrush", "SystemColorHighlightColorBrush"),
+        ("BreadcrumbBarDisabledForegroundBrush", "SystemColorGrayTextColorBrush"),
+        ("BreadcrumbBarFocusForegroundBrush", "SystemColorHighlightColorBrush"),
+        (
+            "BreadcrumbBarCurrentNormalForegroundBrush",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentHoverForegroundBrush",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentPressedForegroundBrush",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentDisabledForegroundBrush",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "BreadcrumbBarCurrentFocusForegroundBrush",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackground",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("BreadcrumbBarForegroundBrush", "SystemColorButtonTextColorBrush"),
+        ("BreadcrumbBarBackgroundBrush", "SystemControlTransparentBrush"),
+        ("BreadcrumbBarBorderBrush", "SystemControlTransparentBrush"),
+        (
+            "BreadcrumbBarEllipsisFlyoutPresenterBackground",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
+            "SystemColorWindowTextColorBrush",
+        ),
+    ]);
     resources.add(
         "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness",
         Thickness::uniform(2.0),

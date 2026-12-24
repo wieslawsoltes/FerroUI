@@ -15,16 +15,17 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("RadioButtonCheckGlyphSize", 12.0);
-    resources.add("RadioButtonCheckGlyphPointerOverSize", 14.0);
-    resources.add("RadioButtonCheckGlyphPressedOverSize", 10.0);
+    resources.doubles(&[
+        ("RadioButtonCheckGlyphSize", 12.0),
+        ("RadioButtonCheckGlyphPointerOverSize", 14.0),
+        ("RadioButtonCheckGlyphPressedOverSize", 10.0),
+    ]);
     Ok(())
 }
 
@@ -40,111 +41,115 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
     resources.add("RadioButtonBorderThemeThickness", 1.0);
-    resources.alias("RadioButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("RadioButtonBackground", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBackgroundPointerOver", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBackgroundPressed", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBackgroundDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrushPressed", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrushDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonOuterEllipseStroke", "ControlStrongStrokeColorDefaultBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseStrokePointerOver",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseStrokePressed",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseStrokeDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseFill", "ControlAltFillColorSecondaryBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseFillPointerOver",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseFillPressed",
-        "ControlAltFillColorQuarternaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseFillDisabled",
-        "ControlAltFillColorDisabledBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseCheckedStroke", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokePointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokePressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokeDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseCheckedFill", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphFill", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphFillPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphFillPressed", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("RadioButtonCheckGlyphFillDisabled", "TextOnAccentFillColorPrimary");
-    resources.alias("RadioButtonCheckGlyphStroke", "CircleElevationBorderBrush");
-    resources.alias("RadioButtonCheckGlyphStrokePointerOver", "CircleElevationBorderBrush");
-    resources.alias("RadioButtonCheckGlyphStrokePressed", "CircleElevationBorderBrush");
-    resources.alias("RadioButtonCheckGlyphStrokeDisabled", "CircleElevationBorderBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeChecked",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedPressed",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedDisabled",
-        "ControlElevationBorderBrush",
-    );
-    resources.color_brush("RadioButtonBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("RadioButtonBorderThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("RadioButtonContentDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("RadioButtonContentForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("RadioButtonDisabledBackgroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("RadioButtonDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("RadioButtonDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("RadioButtonForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonPointerOverBackgroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("RadioButtonPointerOverBorderThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("RadioButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("RadioButtonPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("RadioButtonPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("RadioButtonForeground", "TextFillColorPrimaryBrush"),
+        ("RadioButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("RadioButtonForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("RadioButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("RadioButtonBackground", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBackgroundPointerOver", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBackgroundPressed", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBackgroundDisabled", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrush", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrushPressed", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrushDisabled", "ControlFillColorTransparentBrush"),
+        ("RadioButtonOuterEllipseStroke", "ControlStrongStrokeColorDefaultBrush"),
+        (
+            "RadioButtonOuterEllipseStrokePointerOver",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseStrokePressed",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseStrokeDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        ("RadioButtonOuterEllipseFill", "ControlAltFillColorSecondaryBrush"),
+        (
+            "RadioButtonOuterEllipseFillPointerOver",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseFillPressed",
+            "ControlAltFillColorQuarternaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseFillDisabled",
+            "ControlAltFillColorDisabledBrush",
+        ),
+        ("RadioButtonOuterEllipseCheckedStroke", "AccentFillColorDefaultBrush"),
+        (
+            "RadioButtonOuterEllipseCheckedStrokePointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedStrokePressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedStrokeDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        ("RadioButtonOuterEllipseCheckedFill", "AccentFillColorDefaultBrush"),
+        (
+            "RadioButtonOuterEllipseCheckedFillPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        ("RadioButtonCheckGlyphFill", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "RadioButtonCheckGlyphFillPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("RadioButtonCheckGlyphFillPressed", "TextOnAccentFillColorPrimaryBrush"),
+        ("RadioButtonCheckGlyphFillDisabled", "TextOnAccentFillColorPrimary"),
+        ("RadioButtonCheckGlyphStroke", "CircleElevationBorderBrush"),
+        ("RadioButtonCheckGlyphStrokePointerOver", "CircleElevationBorderBrush"),
+        ("RadioButtonCheckGlyphStrokePressed", "CircleElevationBorderBrush"),
+        ("RadioButtonCheckGlyphStrokeDisabled", "CircleElevationBorderBrush"),
+        (
+            "RadioButtonCheckGlyphStrokeChecked",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedPressed",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedDisabled",
+            "ControlElevationBorderBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("RadioButtonBackgroundThemeBrush", 0xCCFFFFFF),
+        ("RadioButtonBorderThemeBrush", 0xCCFFFFFF),
+        ("RadioButtonContentDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("RadioButtonContentForegroundThemeBrush", 0xFFFFFFFF),
+        ("RadioButtonDisabledBackgroundThemeBrush", 0x66FFFFFF),
+        ("RadioButtonDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("RadioButtonDisabledForegroundThemeBrush", 0x66000000),
+        ("RadioButtonForegroundThemeBrush", 0xFF000000),
+        ("RadioButtonPointerOverBackgroundThemeBrush", 0xDEFFFFFF),
+        ("RadioButtonPointerOverBorderThemeBrush", 0xDEFFFFFF),
+        ("RadioButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("RadioButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("RadioButtonPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("RadioButtonPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.dynamic_color_brush(
         "RadioButtonContentPointerOverForegroundThemeBrush",
         "SystemColorHighlightTextColor",
@@ -155,111 +160,115 @@ fn default_theme(resources: &Resources) -> Result {
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
     resources.add("RadioButtonBorderThemeThickness", 1.0);
-    resources.alias("RadioButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("RadioButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("RadioButtonBackground", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBackgroundPointerOver", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBackgroundPressed", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBackgroundDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrush", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrushPressed", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonBorderBrushDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("RadioButtonOuterEllipseStroke", "ControlStrongStrokeColorDefaultBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseStrokePointerOver",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseStrokePressed",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseStrokeDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseFill", "ControlAltFillColorSecondaryBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseFillPointerOver",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseFillPressed",
-        "ControlAltFillColorQuarternaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseFillDisabled",
-        "ControlAltFillColorDisabledBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseCheckedStroke", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokePointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokePressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokeDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseCheckedFill", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphFill", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphFillPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphFillPressed", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("RadioButtonCheckGlyphFillDisabled", "TextOnAccentFillColorPrimary");
-    resources.alias("RadioButtonCheckGlyphStroke", "CircleElevationBorderBrush");
-    resources.alias("RadioButtonCheckGlyphStrokePointerOver", "CircleElevationBorderBrush");
-    resources.alias("RadioButtonCheckGlyphStrokePressed", "CircleElevationBorderBrush");
-    resources.alias("RadioButtonCheckGlyphStrokeDisabled", "CircleElevationBorderBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeChecked",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedPressed",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedDisabled",
-        "ControlElevationBorderBrush",
-    );
-    resources.color_brush("RadioButtonBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("RadioButtonBorderThemeBrush", 0x45000000);
-    resources.color_brush("RadioButtonContentDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("RadioButtonContentForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonDisabledBackgroundThemeBrush", 0x66CACACA);
-    resources.color_brush("RadioButtonDisabledBorderThemeBrush", 0x26000000);
-    resources.color_brush("RadioButtonDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("RadioButtonForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonPointerOverBackgroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("RadioButtonPointerOverBorderThemeBrush", 0x70000000);
-    resources.color_brush("RadioButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonPressedBorderThemeBrush", 0xFF000000);
-    resources.color_brush("RadioButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("RadioButtonForeground", "TextFillColorPrimaryBrush"),
+        ("RadioButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("RadioButtonForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("RadioButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("RadioButtonBackground", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBackgroundPointerOver", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBackgroundPressed", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBackgroundDisabled", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrush", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrushPointerOver", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrushPressed", "ControlFillColorTransparentBrush"),
+        ("RadioButtonBorderBrushDisabled", "ControlFillColorTransparentBrush"),
+        ("RadioButtonOuterEllipseStroke", "ControlStrongStrokeColorDefaultBrush"),
+        (
+            "RadioButtonOuterEllipseStrokePointerOver",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseStrokePressed",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseStrokeDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        ("RadioButtonOuterEllipseFill", "ControlAltFillColorSecondaryBrush"),
+        (
+            "RadioButtonOuterEllipseFillPointerOver",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseFillPressed",
+            "ControlAltFillColorQuarternaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseFillDisabled",
+            "ControlAltFillColorDisabledBrush",
+        ),
+        ("RadioButtonOuterEllipseCheckedStroke", "AccentFillColorDefaultBrush"),
+        (
+            "RadioButtonOuterEllipseCheckedStrokePointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedStrokePressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedStrokeDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        ("RadioButtonOuterEllipseCheckedFill", "AccentFillColorDefaultBrush"),
+        (
+            "RadioButtonOuterEllipseCheckedFillPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        ("RadioButtonCheckGlyphFill", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "RadioButtonCheckGlyphFillPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("RadioButtonCheckGlyphFillPressed", "TextOnAccentFillColorPrimaryBrush"),
+        ("RadioButtonCheckGlyphFillDisabled", "TextOnAccentFillColorPrimary"),
+        ("RadioButtonCheckGlyphStroke", "CircleElevationBorderBrush"),
+        ("RadioButtonCheckGlyphStrokePointerOver", "CircleElevationBorderBrush"),
+        ("RadioButtonCheckGlyphStrokePressed", "CircleElevationBorderBrush"),
+        ("RadioButtonCheckGlyphStrokeDisabled", "CircleElevationBorderBrush"),
+        (
+            "RadioButtonCheckGlyphStrokeChecked",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedPressed",
+            "AccentControlElevationBorderBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedDisabled",
+            "ControlElevationBorderBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("RadioButtonBackgroundThemeBrush", 0xCCFFFFFF),
+        ("RadioButtonBorderThemeBrush", 0x45000000),
+        ("RadioButtonContentDisabledForegroundThemeBrush", 0x66000000),
+        ("RadioButtonContentForegroundThemeBrush", 0xFF000000),
+        ("RadioButtonDisabledBackgroundThemeBrush", 0x66CACACA),
+        ("RadioButtonDisabledBorderThemeBrush", 0x26000000),
+        ("RadioButtonDisabledForegroundThemeBrush", 0x66000000),
+        ("RadioButtonForegroundThemeBrush", 0xFF000000),
+        ("RadioButtonPointerOverBackgroundThemeBrush", 0xDEFFFFFF),
+        ("RadioButtonPointerOverBorderThemeBrush", 0x70000000),
+        ("RadioButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("RadioButtonPressedBackgroundThemeBrush", 0xFF000000),
+        ("RadioButtonPressedBorderThemeBrush", 0xFF000000),
+        ("RadioButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     resources.dynamic_color_brush(
         "RadioButtonContentPointerOverForegroundThemeBrush",
         "SystemColorHighlightTextColor",
@@ -270,120 +279,128 @@ fn light_theme(resources: &Resources) -> Result {
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("RadioButtonBorderThemeThickness", 1.0);
-    resources.alias("RadioButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("RadioButtonForegroundPointerOver", "SystemColorButtonTextColorBrush");
-    resources.alias("RadioButtonForegroundPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("RadioButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("RadioButtonBackground", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBackgroundPointerOver", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBackgroundPressed", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBackgroundDisabled", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBorderBrush", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBorderBrushPointerOver", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBorderBrushPressed", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonBorderBrushDisabled", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonOuterEllipseStroke", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseStrokePointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseStrokePressed",
-        "SystemColorHighlightTextColorBrush",
-    );
+    resources.aliases(&[
+        ("RadioButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("RadioButtonForegroundPointerOver", "SystemColorButtonTextColorBrush"),
+        ("RadioButtonForegroundPressed", "SystemColorButtonTextColorBrush"),
+        ("RadioButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("RadioButtonBackground", "SystemControlTransparentBrush"),
+        ("RadioButtonBackgroundPointerOver", "SystemControlTransparentBrush"),
+        ("RadioButtonBackgroundPressed", "SystemControlTransparentBrush"),
+        ("RadioButtonBackgroundDisabled", "SystemControlTransparentBrush"),
+        ("RadioButtonBorderBrush", "SystemControlTransparentBrush"),
+        ("RadioButtonBorderBrushPointerOver", "SystemControlTransparentBrush"),
+        ("RadioButtonBorderBrushPressed", "SystemControlTransparentBrush"),
+        ("RadioButtonBorderBrushDisabled", "SystemControlTransparentBrush"),
+        ("RadioButtonOuterEllipseStroke", "SystemColorButtonTextColorBrush"),
+        (
+            "RadioButtonOuterEllipseStrokePointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseStrokePressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+    ]);
     resources.dynamic_color_brush("RadioButtonOuterEllipseStrokeDisabled", "SystemColorGrayTextColor");
-    resources.alias("RadioButtonOuterEllipseFill", "SystemColorButtonFaceColorBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseFillPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseFillPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("RadioButtonOuterEllipseFillDisabled", "SystemColorWindowColorBrush");
-    resources.alias("RadioButtonOuterEllipseCheckedStroke", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokePointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedStrokePressed",
-        "SystemColorButtonFaceColorBrush",
-    );
+    resources.aliases(&[
+        ("RadioButtonOuterEllipseFill", "SystemColorButtonFaceColorBrush"),
+        (
+            "RadioButtonOuterEllipseFillPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseFillPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("RadioButtonOuterEllipseFillDisabled", "SystemColorWindowColorBrush"),
+        ("RadioButtonOuterEllipseCheckedStroke", "SystemColorHighlightColorBrush"),
+        (
+            "RadioButtonOuterEllipseCheckedStrokePointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedStrokePressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+    ]);
     resources.dynamic_color_brush(
         "RadioButtonOuterEllipseCheckedStrokeDisabled",
         "SystemColorGrayTextColor",
     );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFill",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillPointerOver",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "RadioButtonOuterEllipseCheckedFillDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphFill", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphFillPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphFillPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("RadioButtonCheckGlyphFillDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("RadioButtonCheckGlyphStroke", "SystemControlTransparentBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphStrokePointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("RadioButtonCheckGlyphStrokePressed", "SystemControlTransparentBrush");
-    resources.alias("RadioButtonCheckGlyphStrokeDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("RadioButtonCheckGlyphStrokeChecked", "SystemControlTransparentBrush");
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "RadioButtonCheckGlyphStrokeCheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.dynamic_color_brush("RadioButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("RadioButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "RadioButtonContentDisabledForegroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("RadioButtonContentForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "RadioButtonContentPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("RadioButtonDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("RadioButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("RadioButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("RadioButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "RadioButtonPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("RadioButtonPointerOverBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "RadioButtonPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("RadioButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("RadioButtonPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("RadioButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
+    resources.aliases(&[
+        (
+            "RadioButtonOuterEllipseCheckedFill",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillPointerOver",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "RadioButtonOuterEllipseCheckedFillDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+        ("RadioButtonCheckGlyphFill", "SystemColorHighlightColorBrush"),
+        (
+            "RadioButtonCheckGlyphFillPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        ("RadioButtonCheckGlyphFillPressed", "SystemColorButtonTextColorBrush"),
+        ("RadioButtonCheckGlyphFillDisabled", "SystemColorGrayTextColorBrush"),
+        ("RadioButtonCheckGlyphStroke", "SystemControlTransparentBrush"),
+        (
+            "RadioButtonCheckGlyphStrokePointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        ("RadioButtonCheckGlyphStrokePressed", "SystemControlTransparentBrush"),
+        ("RadioButtonCheckGlyphStrokeDisabled", "SystemColorGrayTextColorBrush"),
+        ("RadioButtonCheckGlyphStrokeChecked", "SystemControlTransparentBrush"),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "RadioButtonCheckGlyphStrokeCheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("RadioButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("RadioButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "RadioButtonContentDisabledForegroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("RadioButtonContentForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "RadioButtonContentPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("RadioButtonDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("RadioButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("RadioButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("RadioButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "RadioButtonPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("RadioButtonPointerOverBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "RadioButtonPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("RadioButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("RadioButtonPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("RadioButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
     Ok(())
 }

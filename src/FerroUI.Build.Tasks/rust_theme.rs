@@ -690,11 +690,42 @@ impl<'a> Reader<'a> {
                 string.text = Some(string_literal(args[1]).unwrap_or_default());
                 node.child(string);
             }
+            "texts" => {
+                for (k, v) in slice_pairs(args[0])? {
+                    let mut string = Node::new("x:String");
+                    string.attribute("x:Key", k);
+                    string.text = Some(string_literal(v).unwrap_or_default());
+                    node.child(string);
+                }
+            }
+            "colors" => {
+                for (k, v) in slice_pairs(args[0])? {
+                    let argb = hex_of(v).ok_or_else(|| at(v, "a colour was expected"))?;
+                    let mut color = Node::new("Color");
+                    color.attribute("x:Key", k);
+                    color.text = Some(color_text(argb));
+                    node.child(color);
+                }
+            }
+            "doubles" | "thicknesses" | "corner_radii" => {
+                for (k, v) in slice_pairs(args[0])? {
+                    let resource = self.value_resource(v, &k)?;
+                    node.child(resource);
+                }
+            }
             "alias" => {
                 let mut alias = Node::new("StaticResource");
                 alias.attribute("x:Key", key()?);
                 alias.attribute("ResourceKey", string_literal(args[1]).unwrap_or_default());
                 node.child(alias);
+            }
+            "aliases" => {
+                for (k, v) in slice_pairs(args[0])? {
+                    let mut alias = Node::new("StaticResource");
+                    alias.attribute("x:Key", k);
+                    alias.attribute("ResourceKey", string_literal(v).unwrap_or_default());
+                    node.child(alias);
+                }
             }
             "color_brush" => {
                 let mut brush = Node::new("SolidColorBrush");
@@ -703,12 +734,30 @@ impl<'a> Reader<'a> {
                 brush.attribute("Color", color_text(argb));
                 node.child(brush);
             }
+            "color_brushes" => {
+                for (k, v) in slice_pairs(args[0])? {
+                    let mut brush = Node::new("SolidColorBrush");
+                    brush.attribute("x:Key", k);
+                    let argb = hex_of(v).ok_or_else(|| at(v, "a colour was expected"))?;
+                    brush.attribute("Color", color_text(argb));
+                    node.child(brush);
+                }
+            }
             "static_color_brush" | "dynamic_color_brush" => {
                 let mut brush = Node::new("SolidColorBrush");
                 brush.attribute("x:Key", key()?);
                 let extension = if method == "static_color_brush" { "StaticResource" } else { "DynamicResource" };
                 brush.attribute("Color", format!("{{{extension} {}}}", string_literal(args[1]).unwrap_or_default()));
                 node.child(brush);
+            }
+            "static_color_brushes" | "dynamic_color_brushes" => {
+                let extension = if method == "static_color_brushes" { "StaticResource" } else { "DynamicResource" };
+                for (k, v) in slice_pairs(args[0])? {
+                    let mut brush = Node::new("SolidColorBrush");
+                    brush.attribute("x:Key", k);
+                    brush.attribute("Color", format!("{{{extension} {}}}", string_literal(v).unwrap_or_default()));
+                    node.child(brush);
+                }
             }
             "deferred" => {
                 let key = key()?;
@@ -742,6 +791,20 @@ impl<'a> Reader<'a> {
                 };
                 include.attribute("Source", source);
                 self.merged(node).child(include);
+            }
+            "includes" => {
+                for item in slice_elements(args[0])? {
+                    let index: u32 = number_text(item).and_then(|n| n.parse().ok()).ok_or_else(|| at(item, "a unit index"))?;
+                    let document = self.units.get(&index).ok_or_else(|| at(item, format!("no unit {index}")))?;
+                    let mut include = Node::new("MergeResourceInclude");
+                    let source = if self.document.starts_with("Controls/") {
+                        format!("ferres://FerroUI.Themes.WinUI/{document}")
+                    } else {
+                        format!("/{document}")
+                    };
+                    include.attribute("Source", source);
+                    self.merged(node).child(include);
+                }
             }
             "merge" => {
                 let Expr::Call(constructor) = strip_try(args[0]) else { return Err(at(args[0], "a constructor was expected")) };
@@ -944,77 +1007,137 @@ impl<'a> Reader<'a> {
             if matches!(expr, Expr::Call(call) if path_of_call(call) == "Ok") {
                 continue;
             }
-            let Expr::MethodCall(call) = expr else { return Err(at(expr, "a call of a style was expected")) };
-            let method = call.method.to_string();
-            let args: Vec<&Expr> = call.args.iter().collect();
-            match method.as_str() {
-                "target" | "based_on" => {}
-                "set" | "set_value" | "set_null" | "dynamic" | "static_resource" | "bind" | "template_bind" => {
-                    let property = self.property_name_on(target, args[0])?;
-                    let mut setter = Node::new("Setter");
-                    setter.attribute("Property", property);
-                    match method.as_str() {
-                        "set" => {
-                            let value = args[1];
-                            if let Some(child) = self.template_value(value)? {
+            if let Expr::Block(block) = expr {
+                if let Some(Stmt::Local(syn::Local { init: Some(syn::LocalInit { expr: init_expr, .. }), .. })) =
+                    block.block.stmts.first()
+                {
+                    if let Expr::MethodCall(call) = strip_try(init_expr) {
+                        if call.method == "nested" {
+                            let (selector_text, selected) = self.selector(&call.args[0], target.or(parent))?;
+                            let mut nested = Node::new("Style");
+                            nested.attribute("Selector", selector_text);
+                            let rest: Vec<&Stmt> = block.block.stmts[1..].iter().collect();
+                            self.style_statements(&rest, &mut nested, selected.or(parent), parent)?;
+                            node.child(nested);
+                            continue;
+                        }
+                    }
+                }
+            }
+            let (_, calls) = chain(expr);
+            if calls.is_empty() {
+                return Err(at(expr, "a call of a style was expected"));
+            }
+            if calls[0].method == "nested" {
+                let (selector_text, selected) = self.selector(&calls[0].args[0], target.or(parent))?;
+                let mut nested = Node::new("Style");
+                nested.attribute("Selector", selector_text);
+                for call in &calls[1..] {
+                    self.apply_style_call(call, &mut nested, selected.or(parent), parent)?;
+                }
+                node.child(nested);
+                continue;
+            }
+            for call in calls {
+                self.apply_style_call(call, node, target, parent)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn apply_style_call(&mut self, call: &ExprMethodCall, node: &mut Node, target: Option<&'a TypeModel>, parent: Option<&'a TypeModel>) -> R<()> {
+        let method = call.method.to_string();
+        let args: Vec<&Expr> = call.args.iter().collect();
+        match method.as_str() {
+            "target" | "based_on" => {}
+            "set" | "set_value" | "set_null" | "dynamic" | "static_resource" | "bind" | "template_bind" => {
+                let property = self.property_name_on(target, args[0])?;
+                let mut setter = Node::new("Setter");
+                setter.attribute("Property", property);
+                match method.as_str() {
+                    "set" => {
+                        let value = args[1];
+                        if let Some(child) = self.template_value(value)? {
+                            let mut value_element = Node::new("Setter.Value");
+                            value_element.child(child);
+                            setter.child(value_element);
+                        } else {
+                            setter.attribute("Value", self.value_text(value, Some(args[0]))?);
+                        }
+                    }
+                    "set_null" => setter.attribute("Value", "{x:Null}"),
+                    "dynamic" => setter.attribute("Value", self.resource_ref_text(args[1], "DynamicResource")?),
+                    "static_resource" => setter.attribute("Value", self.resource_ref_text(args[1], "StaticResource")?),
+                    "template_bind" => {
+                        let source = self.source_name(args[1])?;
+                        setter.attribute("Value", format!("{{TemplateBinding {source}}}"));
+                    }
+                    "bind" => {
+                        let value = self.binding_value(args[1], target)?;
+                        match value {
+                            BindingValue::Text(text) => setter.attribute("Value", text),
+                            BindingValue::Node(child) => {
                                 let mut value_element = Node::new("Setter.Value");
                                 value_element.child(child);
                                 setter.child(value_element);
-                            } else {
-                                setter.attribute("Value", self.value_text(value, Some(args[0]))?);
                             }
-                        }
-                        "set_null" => setter.attribute("Value", "{x:Null}"),
-                        "dynamic" => setter.attribute("Value", self.resource_ref_text(args[1], "DynamicResource")?),
-                        "static_resource" => setter.attribute("Value", self.resource_ref_text(args[1], "StaticResource")?),
-                        "template_bind" => {
-                            let source = self.source_name(args[1])?;
-                            setter.attribute("Value", format!("{{TemplateBinding {source}}}"));
-                        }
-                        "bind" => {
-                            let value = self.binding_value(args[1], target)?;
-                            match value {
-                                BindingValue::Text(text) => setter.attribute("Value", text),
-                                BindingValue::Node(child) => {
-                                    let mut value_element = Node::new("Setter.Value");
-                                    value_element.child(child);
-                                    setter.child(value_element);
-                                }
-                            }
-                        }
-                        _ => {
-                            let inner = unwrap_call(args[1], &["value"]);
-                            let child = self.object_node(inner, target)?;
-                            setter.child(child);
                         }
                     }
-                    node.child(setter);
+                    _ => {
+                        let inner = unwrap_call(args[1], &["value"]);
+                        let child = self.object_node(inner, target)?;
+                        setter.child(child);
+                    }
                 }
-                "template" => {
-                    let Expr::Path(function) = args[0] else { return Err(at(args[0], "a template function")) };
-                    let mut setter = Node::new("Setter");
-                    setter.attribute("Property", "Template");
-                    setter.child(self.template_function(&path_text(&function.path), "ControlTemplate", target)?);
-                    node.child(setter);
-                }
-                "set_template" => {
-                    let property = self.property_name_on(target, args[0])?;
-                    let Expr::Path(function) = args[1] else { return Err(at(args[1], "a template function")) };
+                node.child(setter);
+            }
+            "dynamics" => {
+                for (prop_expr, key_expr) in slice_expr_pairs(args[0])? {
+                    let property = self.property_name_on(target, prop_expr)?;
                     let mut setter = Node::new("Setter");
                     setter.attribute("Property", property);
-                    setter.child(self.template_function(&path_text(&function.path), "Template", target)?);
+                    setter.attribute("Value", self.resource_ref_text(key_expr, "DynamicResource")?);
                     node.child(setter);
                 }
-                "style" => {
-                    let style = self.nested_style(args[0], args[1], target.or(parent))?;
-                    node.child(style);
-                }
-                "animation" => {
-                    let animation = self.object_node(args[0], target)?;
-                    self.property_element(node, &format!("{}.Animations", node.tag.clone()), false).child(animation);
-                }
-                other => return Err(at(call, format!("`{other}` of a style"))),
             }
+            "style_dynamics" => {
+                let (selector_text, selected) = self.selector(args[0], target.or(parent))?;
+                let mut nested = Node::new("Style");
+                nested.attribute("Selector", selector_text);
+                let nested_target = selected.or(parent);
+                for (prop_expr, key_expr) in slice_expr_pairs(args[1])? {
+                    let property = self.property_name_on(nested_target, prop_expr)?;
+                    let mut setter = Node::new("Setter");
+                    setter.attribute("Property", property);
+                    setter.attribute("Value", self.resource_ref_text(key_expr, "DynamicResource")?);
+                    nested.child(setter);
+                }
+                node.child(nested);
+            }
+            "template" => {
+                let Expr::Path(function) = args[0] else { return Err(at(args[0], "a template function")) };
+                let mut setter = Node::new("Setter");
+                setter.attribute("Property", "Template");
+                setter.child(self.template_function(&path_text(&function.path), "ControlTemplate", target)?);
+                node.child(setter);
+            }
+            "set_template" => {
+                let property = self.property_name_on(target, args[0])?;
+                let Expr::Path(function) = args[1] else { return Err(at(args[1], "a template function")) };
+                let mut setter = Node::new("Setter");
+                setter.attribute("Property", property);
+                setter.child(self.template_function(&path_text(&function.path), "Template", target)?);
+                node.child(setter);
+            }
+            "style" => {
+                let style = self.nested_style(args[0], args[1], target.or(parent))?;
+                node.child(style);
+            }
+            "animation" => {
+                let animation = self.object_node(args[0], target)?;
+                self.property_element(node, &format!("{}.Animations", node.tag.clone()), false).child(animation);
+            }
+            other => return Err(at(call, format!("`{other}` of a style"))),
         }
         Ok(())
     }
@@ -1193,6 +1316,46 @@ fn hex_of(expr: &Expr) -> Option<u32> {
 
 fn color_text(argb: u32) -> String {
     format!("#{argb:08X}")
+}
+
+fn slice_elements(expr: &Expr) -> R<Vec<&Expr>> {
+    let inner = match strip_try(expr) {
+        Expr::Reference(reference) => strip_try(&reference.expr),
+        other => other,
+    };
+    let Expr::Array(array) = inner else {
+        return Err(at(expr, "a slice of entries was expected"));
+    };
+    Ok(array.elems.iter().collect())
+}
+
+fn slice_pairs(expr: &Expr) -> R<Vec<(String, &Expr)>> {
+    let mut pairs = Vec::new();
+    for item in slice_elements(expr)? {
+        let Expr::Tuple(tuple) = strip_try(item) else {
+            return Err(at(item, "a `(key, value)` pair was expected"));
+        };
+        if tuple.elems.len() != 2 {
+            return Err(at(item, "a `(key, value)` pair was expected"));
+        }
+        let key = string_literal(&tuple.elems[0]).ok_or_else(|| at(&tuple.elems[0], "a key was expected"))?;
+        pairs.push((key, &tuple.elems[1]));
+    }
+    Ok(pairs)
+}
+
+fn slice_expr_pairs(expr: &Expr) -> R<Vec<(&Expr, &Expr)>> {
+    let mut pairs = Vec::new();
+    for item in slice_elements(expr)? {
+        let Expr::Tuple(tuple) = strip_try(item) else {
+            return Err(at(item, "a `(property, key)` pair was expected"));
+        };
+        if tuple.elems.len() != 2 {
+            return Err(at(item, "a `(property, key)` pair was expected"));
+        }
+        pairs.push((&tuple.elems[0], &tuple.elems[1]));
+    }
+    Ok(pairs)
 }
 
 enum BindingValue {
@@ -2323,5 +2486,29 @@ mod tests {
             out,
             "<Binding Path=\"Text\" RelativeSource=\"{RelativeSource TemplatedParent}\" Converter=\"{x:Static StringConverters.IsNullOrEmpty}\" />\n"
         );
+    }
+
+    #[test]
+    fn slice_helpers_parse_bulk_table_entries() {
+        let expr: Expr = syn::parse_str("&[(\"A\", 0xFF11_2233), (\"B\", 0x00FF_FFFF)]").unwrap();
+        let pairs = slice_pairs(&expr).unwrap();
+        assert_eq!(pairs.len(), 2);
+        assert_eq!(pairs[0].0, "A");
+        assert_eq!(hex_of(pairs[0].1), Some(0xFF11_2233));
+        assert_eq!(pairs[1].0, "B");
+        assert_eq!(hex_of(pairs[1].1), Some(0x00FF_FFFF));
+
+        let dyn_expr: Expr = syn::parse_str("&[(Border::background_property().property(), \"Bg\")]").unwrap();
+        let dyn_pairs = slice_expr_pairs(&dyn_expr).unwrap();
+        assert_eq!(dyn_pairs.len(), 1);
+        assert_eq!(string_literal(dyn_pairs[0].1).as_deref(), Some("Bg"));
+    }
+
+    #[test]
+    fn stmt_cfg_active_evaluates_feature_attributes() {
+        let active_stmt: Stmt = syn::parse_str("resources.include(1)?;").unwrap();
+        assert!(stmt_cfg_active(&active_stmt));
+        let gated_stmt: Stmt = syn::parse_str("#[cfg(feature = \"definitely-unset-feature\")] resources.include(1)?;").unwrap();
+        assert!(!stmt_cfg_active(&gated_stmt));
     }
 }

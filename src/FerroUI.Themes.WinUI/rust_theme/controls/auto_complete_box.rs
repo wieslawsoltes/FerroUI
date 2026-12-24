@@ -112,7 +112,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Button` of `auto_suggest_box_delete_button_style`.
 fn auto_suggest_box_delete_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ButtonLayoutGrid")?
+        .name("ButtonLayoutGrid")
         .dynamic(Border::border_brush_property(), "TextControlButtonBorderBrush")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
         .template_bind(
@@ -120,16 +120,16 @@ fn auto_suggest_box_delete_button_style_template(t: &Template<Button>) -> Result
             TemplatedControl::border_thickness_property(),
         )
         .dynamic(Border::background_property(), "TextControlButtonBackground")
-        .static_resource(Layoutable::margin_property(), "AutoSuggestBoxDeleteButtonMargin")?
+        .static_resource(Layoutable::margin_property(), "AutoSuggestBoxDeleteButtonMargin")
         .dynamic(Border::corner_radius_property(), "ControlCornerRadius")
         // E894 at AutoSuggestBoxIconFontSize (12 px): the glyph is drawn at the size of its
         // ink, as the delete button of TextBox.
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("GlyphElement")?
+                .name("GlyphElement")
                 .dynamic(Shape::fill_property(), "TextControlButtonForeground")
-                .static_resource(Path::data_property(), "GlyphGeometryE894")?
+                .static_resource(Path::data_property(), "GlyphGeometryE894")
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .set(Layoutable::width_property(), 10.0)
                 .set(Layoutable::height_property(), 10.0)
@@ -144,46 +144,60 @@ fn auto_suggest_box_delete_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.template(auto_suggest_box_delete_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("ButtonLayoutGrid"), |style| {
-            style.dynamic(Border::background_property(), "TextControlButtonBackgroundPointerOver");
-            style.dynamic(
-                Border::border_brush_property(),
-                "TextControlButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("GlyphElement"), |style| {
-            style.dynamic(Shape::fill_property(), "TextControlButtonForegroundPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ButtonLayoutGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlButtonBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlButtonBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("GlyphElement"),
+            &[(
+                Shape::fill_property().property(),
+                "TextControlButtonForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("ButtonLayoutGrid"), |style| {
-            style.dynamic(Border::background_property(), "TextControlButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "TextControlButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("GlyphElement"), |style| {
-            style.dynamic(Shape::fill_property(), "TextControlButtonForegroundPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ButtonLayoutGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlButtonBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlButtonBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("GlyphElement"),
+            &[(Shape::fill_property().property(), "TextControlButtonForegroundPressed")],
+        );
+    }
     // Disabled
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("ButtonLayoutGrid"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("ButtonLayoutGrid"),
+        )
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 
@@ -201,7 +215,7 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                 // InnerRightContent of FerroUI's text box.
                 .children([
                     t.make(Border::new())
-                        .name("BorderElement")?
+                        .name("BorderElement")
                         .set(Grid::column_property(), 0)
                         .set(Grid::column_span_property(), 5)
                         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -220,7 +234,7 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                         )
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("InnerLeftContentPresenter")?
+                        .name("InnerLeftContentPresenter")
                         .template_bind_with(
                             Visual::is_visible_property(),
                             Some(TextBox::inner_left_content_property().property()),
@@ -243,7 +257,7 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                         )
                         .control(),
                     t.make(ScrollViewer::new())
-                        .name("PART_ScrollViewer")?
+                        .name("PART_ScrollViewer")
                         .set(Grid::column_property(), 1)
                         .template_bind(
                             ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -285,7 +299,7 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                         .content(
                             ContentControl::content_property(),
                             t.make(TextPresenter::new())
-                                .name("PART_TextPresenter")?
+                                .name("PART_TextPresenter")
                                 .template_bind_with(
                                     TextPresenter::text_property(),
                                     Some(TextBox::text_property().property()),
@@ -336,10 +350,10 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                                     TextBox::selection_foreground_brush_property(),
                                 )
                                 .template_bind(TextPresenter::caret_brush_property(), TextBox::caret_brush_property()),
-                        )?
+                        )
                         .control(),
                     t.make(TextBlock::new())
-                        .name("PlaceholderTextContentPresenter")?
+                        .name("PlaceholderTextContentPresenter")
                         .set(Grid::column_property(), 1)
                         .set(Grid::column_span_property(), 2)
                         .template_bind(
@@ -382,9 +396,9 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                         })
                         .control(),
                     t.make(Button::new())
-                        .name("DeleteButton")?
+                        .name("DeleteButton")
                         .set(Grid::column_property(), 2)
-                        .static_resource(StyledElement::theme_property(), "AutoSuggestBoxDeleteButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "AutoSuggestBoxDeleteButtonStyle")
                         .bind(
                             Button::command_property(),
                             path()
@@ -413,7 +427,7 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("InnerRightContentPresenter")?
+                        .name("InnerRightContentPresenter")
                         .template_bind_with(
                             Visual::is_visible_property(),
                             Some(TextBox::inner_right_content_property().property()),
@@ -436,7 +450,7 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
                         )
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
@@ -444,24 +458,41 @@ fn auto_suggest_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref
 fn auto_suggest_box_text_box_style(theme: &StyleBuilder) -> Result {
     theme.target::<TextBox>();
     theme.based_on("DefaultTextBoxStyle")?;
-    theme.dynamic(Layoutable::min_width_property(), "TextControlThemeMinWidth");
-    theme.dynamic(Layoutable::min_height_property(), "TextControlThemeMinHeight");
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(
-        TextBox::selection_brush_property(),
-        "TextControlSelectionHighlightColor",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (Layoutable::min_width_property().property(), "TextControlThemeMinWidth"),
+        (
+            Layoutable::min_height_property().property(),
+            "TextControlThemeMinHeight",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TextBox::selection_brush_property().property(),
+            "TextControlSelectionHighlightColor",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
         ScrollBarVisibility::Hidden,
@@ -474,83 +505,101 @@ fn auto_suggest_box_text_box_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::padding_property(), "TextControlThemePadding");
     theme.template(auto_suggest_box_text_box_style_template);
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundDisabled",
+            )],
+        );
+    }
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushPointerOver");
-            style.dynamic(Border::background_property(), "TextControlBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushPointerOver",
+                ),
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
-                    "TextControlForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundPointerOver",
+            )],
+        );
+    }
     // Focused
-    theme.style(nesting().class(":focus"), |style| {
+    {
+        let style = theme.nested(nesting().class(":focus"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundFocused",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundFocused");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushFocused");
-            style.dynamic(
-                Border::border_thickness_property(),
-                "TextControlBorderThemeThicknessFocused",
-            );
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (Border::background_property().property(), "TextControlBackgroundFocused"),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushFocused",
+                ),
+                (
+                    Border::border_thickness_property().property(),
+                    "TextControlBorderThemeThicknessFocused",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundFocused");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundFocused",
+            )],
+        );
+    }
     Ok(())
 }
 
 /// The template of `AutoCompleteBox` of `default_auto_suggest_box_style`.
 fn default_auto_suggest_box_style_template(t: &Template<AutoCompleteBox>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .children([
             t.make(TextBox::new())
-                .name("PART_TextBox")?
-                .static_resource(StyledElement::theme_property(), "AutoSuggestBoxTextBoxStyle")?
+                .name("PART_TextBox")
+                .static_resource(StyledElement::theme_property(), "AutoSuggestBoxTextBoxStyle")
                 .template_bind(
                     TextBox::placeholder_text_property(),
                     AutoCompleteBox::placeholder_text_property(),
@@ -640,17 +689,17 @@ fn default_auto_suggest_box_style_template(t: &Template<AutoCompleteBox>) -> Res
                 )
                 .control(),
             t.make(Popup::new())
-                .name("PART_Popup")?
+                .name("PART_Popup")
                 .set(Popup::window_manager_add_shadow_hint_property(), false)
                 .set(Popup::is_light_dismiss_enabled_property(), true)
                 .template_bind_with(Popup::placement_target_property(), None, None, None, None)
                 .child(
                     Popup::child_property(),
                     t.make(Border::new())
-                        .name("SuggestionsContainer")?
+                        .name("SuggestionsContainer")
                         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
-                        .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")?
+                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
+                        .static_resource(Layoutable::margin_property(), "ThemeShadowFlyoutMargin")
                         .bind(
                             Layoutable::min_width_property(),
                             path()
@@ -677,7 +726,7 @@ fn default_auto_suggest_box_style_template(t: &Template<AutoCompleteBox>) -> Res
                         .child(
                             Decorator::child_property(),
                             t.make(ListBox::new())
-                                .name("PART_SelectingItemsControl")?
+                                .name("PART_SelectingItemsControl")
                                 .template_bind(
                                     ItemsControl::item_template_property(),
                                     AutoCompleteBox::item_template_property(),
@@ -685,7 +734,7 @@ fn default_auto_suggest_box_style_template(t: &Template<AutoCompleteBox>) -> Res
                                 .static_resource(
                                     ItemsControl::item_container_theme_property(),
                                     "DefaultListViewItemStyle",
-                                )?
+                                )
                                 .dynamic(Layoutable::margin_property(), "AutoSuggestListPadding")
                                 .set(
                                     TemplatedControl::background_property(),
@@ -705,27 +754,44 @@ fn default_auto_suggest_box_style(theme: &StyleBuilder) -> Result {
     theme.target::<AutoCompleteBox>();
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
     theme.set(InputElement::is_tab_stop_property(), false);
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(
-        AutoCompleteBox::placeholder_foreground_property(),
-        "TextControlPlaceholderForeground",
-    );
-    theme.dynamic(TemplatedControl::padding_property(), "TextControlThemePadding");
-    theme.dynamic(
-        AutoCompleteBox::max_drop_down_height_property(),
-        "AutoSuggestListMaxHeight",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            AutoCompleteBox::placeholder_foreground_property().property(),
+            "TextControlPlaceholderForeground",
+        ),
+        (
+            TemplatedControl::padding_property().property(),
+            "TextControlThemePadding",
+        ),
+        (
+            AutoCompleteBox::max_drop_down_height_property().property(),
+            "AutoSuggestListMaxHeight",
+        ),
+    ]);
     theme.set_null(Control::focus_adorner_property());
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(default_auto_suggest_box_style_template);

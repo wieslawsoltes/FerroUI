@@ -15,7 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -23,15 +22,18 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("CheckBoxBorderThickness", 1.0);
-    resources.add("CheckBoxSize", 20.0);
-    resources.add("CheckBoxGlyphSize", 12.0);
-    resources.add("CheckBoxHeight", 32.0);
-    resources.add("CheckBoxMinWidth", 120.0);
-    resources.add("CheckBoxPadding", Thickness::new(8.0, 2.5, 0.0, 2.5));
-    resources.add("CheckBoxFocusVisualMargin", Thickness::new(-7.0, -3.0, -7.0, -3.0));
-    resources.text("CheckBoxCheckedGlyph", "");
-    resources.text("CheckBoxIndeterminateGlyph", "");
+    resources.doubles(&[
+        ("CheckBoxBorderThickness", 1.0),
+        ("CheckBoxSize", 20.0),
+        ("CheckBoxGlyphSize", 12.0),
+        ("CheckBoxHeight", 32.0),
+        ("CheckBoxMinWidth", 120.0),
+    ]);
+    resources.thicknesses(&[
+        ("CheckBoxPadding", Thickness::new(8.0, 2.5, 0.0, 2.5)),
+        ("CheckBoxFocusVisualMargin", Thickness::new(-7.0, -3.0, -7.0, -3.0)),
+    ]);
+    resources.texts(&[("CheckBoxCheckedGlyph", ""), ("CheckBoxIndeterminateGlyph", "")]);
     Ok(())
 }
 
@@ -46,681 +48,693 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("CheckBoxForegroundUnchecked", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundUncheckedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundUncheckedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundUncheckedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CheckBoxForegroundChecked", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundCheckedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundCheckedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundCheckedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CheckBoxForegroundIndeterminate", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "CheckBoxForegroundIndeterminatePointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("CheckBoxForegroundIndeterminatePressed", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundIndeterminateDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CheckBoxBackgroundUnchecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBackgroundUncheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBackgroundUncheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundUncheckedDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundChecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBackgroundCheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBackgroundCheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundCheckedDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundIndeterminate", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBackgroundIndeterminatePointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBackgroundIndeterminatePressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBackgroundIndeterminateDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushUnchecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushUncheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushUncheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushUncheckedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushChecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushCheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushCheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBorderBrushCheckedDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBorderBrushIndeterminate", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminatePointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminatePressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminateDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUnchecked",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedPressed",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias("CheckBoxCheckBackgroundStrokeChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminate",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUnchecked",
-        "ControlAltFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedPointerOver",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedPressed",
-        "ControlAltFillColorQuarternaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedDisabled",
-        "ControlAltFillColorDisabledBrush",
-    );
-    resources.alias("CheckBoxCheckBackgroundFillChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminate",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminatePressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminateDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUnchecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedPressed",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedDisabled",
-        "TextOnAccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundChecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedDisabled",
-        "TextOnAccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminate",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminatePressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
-        "TextOnAccentFillColorDisabledBrush",
-    );
-    resources.color_brush("CheckBoxBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("CheckBoxBorderThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("CheckBoxContentDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("CheckBoxContentForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("CheckBoxDisabledBackgroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("CheckBoxDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("CheckBoxDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("CheckBoxForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("CheckBoxPointerOverBorderThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("CheckBoxPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("CheckBoxPressedBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("CheckBoxPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("CheckBoxForegroundUnchecked", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundUncheckedPointerOver", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundUncheckedPressed", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundUncheckedDisabled", "TextFillColorDisabledBrush"),
+        ("CheckBoxForegroundChecked", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundCheckedPointerOver", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundCheckedPressed", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundCheckedDisabled", "TextFillColorDisabledBrush"),
+        ("CheckBoxForegroundIndeterminate", "TextFillColorPrimaryBrush"),
+        (
+            "CheckBoxForegroundIndeterminatePointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("CheckBoxForegroundIndeterminatePressed", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundIndeterminateDisabled", "TextFillColorDisabledBrush"),
+        ("CheckBoxBackgroundUnchecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBackgroundUncheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBackgroundUncheckedPressed", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundUncheckedDisabled", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundChecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBackgroundCheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBackgroundCheckedPressed", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundCheckedDisabled", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundIndeterminate", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBackgroundIndeterminatePointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBackgroundIndeterminatePressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBackgroundIndeterminateDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushUnchecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushUncheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushUncheckedPressed", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushUncheckedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushChecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushCheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushCheckedPressed", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBorderBrushCheckedDisabled", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBorderBrushIndeterminate", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushIndeterminatePointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBorderBrushIndeterminatePressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBorderBrushIndeterminateDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUnchecked",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedPressed",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        ("CheckBoxCheckBackgroundStrokeChecked", "AccentFillColorDefaultBrush"),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminate",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUnchecked",
+            "ControlAltFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedPointerOver",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedPressed",
+            "ControlAltFillColorQuarternaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedDisabled",
+            "ControlAltFillColorDisabledBrush",
+        ),
+        ("CheckBoxCheckBackgroundFillChecked", "AccentFillColorDefaultBrush"),
+        (
+            "CheckBoxCheckBackgroundFillCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillCheckedPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillCheckedDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminate",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminatePressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminateDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUnchecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedPressed",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedDisabled",
+            "TextOnAccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundChecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedDisabled",
+            "TextOnAccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminate",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminatePressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
+            "TextOnAccentFillColorDisabledBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("CheckBoxBackgroundThemeBrush", 0xCCFFFFFF),
+        ("CheckBoxBorderThemeBrush", 0xCCFFFFFF),
+        ("CheckBoxContentDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("CheckBoxContentForegroundThemeBrush", 0xFFFFFFFF),
+        ("CheckBoxDisabledBackgroundThemeBrush", 0x66FFFFFF),
+        ("CheckBoxDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("CheckBoxDisabledForegroundThemeBrush", 0x66000000),
+        ("CheckBoxForegroundThemeBrush", 0xFF000000),
+        ("CheckBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF),
+        ("CheckBoxPointerOverBorderThemeBrush", 0xDEFFFFFF),
+        ("CheckBoxPointerOverForegroundThemeBrush", 0xFF000000),
+        ("CheckBoxPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("CheckBoxPressedBorderThemeBrush", 0xFFFFFFFF),
+        ("CheckBoxPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("CheckBoxForegroundUnchecked", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundUncheckedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundUncheckedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundUncheckedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CheckBoxForegroundChecked", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundCheckedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundCheckedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundCheckedDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CheckBoxForegroundIndeterminate", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "CheckBoxForegroundIndeterminatePointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias("CheckBoxForegroundIndeterminatePressed", "TextFillColorPrimaryBrush");
-    resources.alias("CheckBoxForegroundIndeterminateDisabled", "TextFillColorDisabledBrush");
-    resources.alias("CheckBoxBackgroundUnchecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBackgroundUncheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBackgroundUncheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundUncheckedDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundChecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBackgroundCheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBackgroundCheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundCheckedDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBackgroundIndeterminate", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBackgroundIndeterminatePointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBackgroundIndeterminatePressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBackgroundIndeterminateDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushUnchecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushUncheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushUncheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushUncheckedDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushChecked", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushCheckedPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CheckBoxBorderBrushCheckedPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBorderBrushCheckedDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("CheckBoxBorderBrushIndeterminate", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminatePointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminatePressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminateDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUnchecked",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedPressed",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias("CheckBoxCheckBackgroundStrokeChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminate",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUnchecked",
-        "ControlAltFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedPointerOver",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedPressed",
-        "ControlAltFillColorQuarternaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedDisabled",
-        "ControlAltFillColorDisabledBrush",
-    );
-    resources.alias("CheckBoxCheckBackgroundFillChecked", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedPointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedPressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminate",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminatePressed",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminateDisabled",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUnchecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedPressed",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedDisabled",
-        "TextOnAccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundChecked",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedPointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedPressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedDisabled",
-        "TextOnAccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminate",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminatePressed",
-        "TextOnAccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
-        "TextOnAccentFillColorDisabledBrush",
-    );
-    resources.color_brush("CheckBoxBackgroundThemeBrush", 0xCCFFFFFF);
-    resources.color_brush("CheckBoxBorderThemeBrush", 0x45000000);
-    resources.color_brush("CheckBoxContentDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("CheckBoxContentForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxDisabledBackgroundThemeBrush", 0x66CACACA);
-    resources.color_brush("CheckBoxDisabledBorderThemeBrush", 0x26000000);
-    resources.color_brush("CheckBoxDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("CheckBoxForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF);
-    resources.color_brush("CheckBoxPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxPointerOverBorderThemeBrush", 0x70000000);
-    resources.color_brush("CheckBoxPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxPressedBorderThemeBrush", 0xFF000000);
-    resources.color_brush("CheckBoxPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("CheckBoxForegroundUnchecked", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundUncheckedPointerOver", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundUncheckedPressed", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundUncheckedDisabled", "TextFillColorDisabledBrush"),
+        ("CheckBoxForegroundChecked", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundCheckedPointerOver", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundCheckedPressed", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundCheckedDisabled", "TextFillColorDisabledBrush"),
+        ("CheckBoxForegroundIndeterminate", "TextFillColorPrimaryBrush"),
+        (
+            "CheckBoxForegroundIndeterminatePointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        ("CheckBoxForegroundIndeterminatePressed", "TextFillColorPrimaryBrush"),
+        ("CheckBoxForegroundIndeterminateDisabled", "TextFillColorDisabledBrush"),
+        ("CheckBoxBackgroundUnchecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBackgroundUncheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBackgroundUncheckedPressed", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundUncheckedDisabled", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundChecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBackgroundCheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBackgroundCheckedPressed", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundCheckedDisabled", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBackgroundIndeterminate", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBackgroundIndeterminatePointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBackgroundIndeterminatePressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBackgroundIndeterminateDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushUnchecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushUncheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushUncheckedPressed", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushUncheckedDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushChecked", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushCheckedPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CheckBoxBorderBrushCheckedPressed", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBorderBrushCheckedDisabled", "SubtleFillColorTransparentBrush"),
+        ("CheckBoxBorderBrushIndeterminate", "SubtleFillColorTransparentBrush"),
+        (
+            "CheckBoxBorderBrushIndeterminatePointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBorderBrushIndeterminatePressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxBorderBrushIndeterminateDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUnchecked",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedPressed",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        ("CheckBoxCheckBackgroundStrokeChecked", "AccentFillColorDefaultBrush"),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminate",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUnchecked",
+            "ControlAltFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedPointerOver",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedPressed",
+            "ControlAltFillColorQuarternaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedDisabled",
+            "ControlAltFillColorDisabledBrush",
+        ),
+        ("CheckBoxCheckBackgroundFillChecked", "AccentFillColorDefaultBrush"),
+        (
+            "CheckBoxCheckBackgroundFillCheckedPointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillCheckedPressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillCheckedDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminate",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminatePressed",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminateDisabled",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUnchecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedPressed",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedDisabled",
+            "TextOnAccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundChecked",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedPointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedPressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedDisabled",
+            "TextOnAccentFillColorDisabledBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminate",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminatePressed",
+            "TextOnAccentFillColorSecondaryBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
+            "TextOnAccentFillColorDisabledBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("CheckBoxBackgroundThemeBrush", 0xCCFFFFFF),
+        ("CheckBoxBorderThemeBrush", 0x45000000),
+        ("CheckBoxContentDisabledForegroundThemeBrush", 0x66000000),
+        ("CheckBoxContentForegroundThemeBrush", 0xFF000000),
+        ("CheckBoxDisabledBackgroundThemeBrush", 0x66CACACA),
+        ("CheckBoxDisabledBorderThemeBrush", 0x26000000),
+        ("CheckBoxDisabledForegroundThemeBrush", 0x66000000),
+        ("CheckBoxForegroundThemeBrush", 0xFF000000),
+        ("CheckBoxPointerOverBackgroundThemeBrush", 0xDEFFFFFF),
+        ("CheckBoxPointerOverForegroundThemeBrush", 0xFF000000),
+        ("CheckBoxPointerOverBorderThemeBrush", 0x70000000),
+        ("CheckBoxPressedBackgroundThemeBrush", 0xFF000000),
+        ("CheckBoxPressedBorderThemeBrush", 0xFF000000),
+        ("CheckBoxPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("CheckBoxForegroundUnchecked", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "CheckBoxForegroundUncheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias("CheckBoxForegroundUncheckedPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("CheckBoxForegroundUncheckedDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("CheckBoxForegroundChecked", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "CheckBoxForegroundCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias("CheckBoxForegroundCheckedPressed", "SystemColorButtonTextColorBrush");
-    resources.alias("CheckBoxForegroundCheckedDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("CheckBoxForegroundIndeterminate", "SystemColorWindowTextColorBrush");
-    resources.alias(
-        "CheckBoxForegroundIndeterminatePointerOver",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxForegroundIndeterminatePressed",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxForegroundIndeterminateDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("CheckBoxBackgroundUnchecked", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundUncheckedPointerOver", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundUncheckedPressed", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundUncheckedDisabled", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundChecked", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundCheckedPointerOver", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundCheckedPressed", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundCheckedDisabled", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundIndeterminate", "SystemColorWindowColorBrush");
-    resources.alias(
-        "CheckBoxBackgroundIndeterminatePointerOver",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("CheckBoxBackgroundIndeterminatePressed", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBackgroundIndeterminateDisabled", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushUnchecked", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushUncheckedPointerOver", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushUncheckedPressed", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushUncheckedDisabled", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushChecked", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushCheckedPointerOver", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushCheckedPressed", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushCheckedDisabled", "SystemColorWindowColorBrush");
-    resources.alias("CheckBoxBorderBrushIndeterminate", "SystemColorWindowColorBrush");
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminatePointerOver",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("CheckBoxBorderBrushIndeterminatePressed", "SystemColorWindowColorBrush");
-    resources.alias(
-        "CheckBoxBorderBrushIndeterminateDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUnchecked",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("CheckBoxCheckBackgroundStrokeChecked", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeCheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminate",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUnchecked",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillUncheckedDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias("CheckBoxCheckBackgroundFillChecked", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillCheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminate",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminatePressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckBackgroundFillIndeterminateDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUnchecked",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundUncheckedDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundChecked",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedPointerOver",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundCheckedDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminate",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminatePressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
-        "SystemColorWindowColorBrush",
-    );
-    resources.dynamic_color_brush("CheckBoxBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("CheckBoxBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "CheckBoxContentDisabledForegroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("CheckBoxContentForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("CheckBoxDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("CheckBoxDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("CheckBoxDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("CheckBoxForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("CheckBoxPointerOverBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("CheckBoxPointerOverBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "CheckBoxPointerOverForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("CheckBoxPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("CheckBoxPressedBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("CheckBoxPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
+    resources.aliases(&[
+        ("CheckBoxForegroundUnchecked", "SystemColorButtonTextColorBrush"),
+        (
+            "CheckBoxForegroundUncheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        ("CheckBoxForegroundUncheckedPressed", "SystemColorButtonTextColorBrush"),
+        ("CheckBoxForegroundUncheckedDisabled", "SystemColorGrayTextColorBrush"),
+        ("CheckBoxForegroundChecked", "SystemColorButtonTextColorBrush"),
+        (
+            "CheckBoxForegroundCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        ("CheckBoxForegroundCheckedPressed", "SystemColorButtonTextColorBrush"),
+        ("CheckBoxForegroundCheckedDisabled", "SystemColorGrayTextColorBrush"),
+        ("CheckBoxForegroundIndeterminate", "SystemColorWindowTextColorBrush"),
+        (
+            "CheckBoxForegroundIndeterminatePointerOver",
+            "SystemColorWindowTextColorBrush",
+        ),
+        (
+            "CheckBoxForegroundIndeterminatePressed",
+            "SystemColorWindowTextColorBrush",
+        ),
+        (
+            "CheckBoxForegroundIndeterminateDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("CheckBoxBackgroundUnchecked", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundUncheckedPointerOver", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundUncheckedPressed", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundUncheckedDisabled", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundChecked", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundCheckedPointerOver", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundCheckedPressed", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundCheckedDisabled", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundIndeterminate", "SystemColorWindowColorBrush"),
+        (
+            "CheckBoxBackgroundIndeterminatePointerOver",
+            "SystemColorWindowColorBrush",
+        ),
+        ("CheckBoxBackgroundIndeterminatePressed", "SystemColorWindowColorBrush"),
+        ("CheckBoxBackgroundIndeterminateDisabled", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushUnchecked", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushUncheckedPointerOver", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushUncheckedPressed", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushUncheckedDisabled", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushChecked", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushCheckedPointerOver", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushCheckedPressed", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushCheckedDisabled", "SystemColorWindowColorBrush"),
+        ("CheckBoxBorderBrushIndeterminate", "SystemColorWindowColorBrush"),
+        (
+            "CheckBoxBorderBrushIndeterminatePointerOver",
+            "SystemColorWindowColorBrush",
+        ),
+        ("CheckBoxBorderBrushIndeterminatePressed", "SystemColorWindowColorBrush"),
+        (
+            "CheckBoxBorderBrushIndeterminateDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUnchecked",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeUncheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("CheckBoxCheckBackgroundStrokeChecked", "SystemColorHighlightColorBrush"),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeCheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminate",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundStrokeIndeterminateDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUnchecked",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillUncheckedDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+        ("CheckBoxCheckBackgroundFillChecked", "SystemColorHighlightColorBrush"),
+        (
+            "CheckBoxCheckBackgroundFillCheckedPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillCheckedPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillCheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminate",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminatePressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckBackgroundFillIndeterminateDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUnchecked",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundUncheckedDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundChecked",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedPointerOver",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundCheckedDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminate",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminatePointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminatePressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CheckBoxCheckGlyphForegroundIndeterminateDisabled",
+            "SystemColorWindowColorBrush",
+        ),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("CheckBoxBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("CheckBoxBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "CheckBoxContentDisabledForegroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("CheckBoxContentForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("CheckBoxDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("CheckBoxDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("CheckBoxDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("CheckBoxForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("CheckBoxPointerOverBackgroundThemeBrush", "SystemColorHighlightColor"),
+        ("CheckBoxPointerOverBorderThemeBrush", "SystemColorButtonTextColor"),
+        (
+            "CheckBoxPointerOverForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("CheckBoxPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("CheckBoxPressedBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("CheckBoxPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
     Ok(())
 }

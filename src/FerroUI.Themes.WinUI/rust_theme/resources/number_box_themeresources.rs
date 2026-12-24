@@ -22,12 +22,16 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("NumberBoxSpinButtonBorderThickness", Thickness::new(0.0, 1.0, 1.0, 1.0));
-    resources.add("NumberBoxIconMargin", Thickness::new(10.0, 0.0, 0.0, 0.0));
-    resources.add("NumberBoxPopupHorizonalOffset", -21.0);
-    resources.add("NumberBoxPopupVerticalOffset", -27.0);
-    resources.add("NumberBoxPopupShadowDepth", 16.0);
-    resources.add("NumberBoxMinWidth", 120.0);
+    resources.thicknesses(&[
+        ("NumberBoxSpinButtonBorderThickness", Thickness::new(0.0, 1.0, 1.0, 1.0)),
+        ("NumberBoxIconMargin", Thickness::new(10.0, 0.0, 0.0, 0.0)),
+    ]);
+    resources.doubles(&[
+        ("NumberBoxPopupHorizonalOffset", -21.0),
+        ("NumberBoxPopupVerticalOffset", -27.0),
+        ("NumberBoxPopupShadowDepth", 16.0),
+        ("NumberBoxMinWidth", 120.0),
+    ]);
     resources.add("NumberBoxPopupIndicatorMargin", Thickness::new(0.0, 0.0, 8.0, 0.0));
     Ok(())
 }
@@ -43,9 +47,11 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("NumberBoxPopupIndicatorForeground", "TextFillColorSecondaryBrush");
-    resources.alias("NumberBoxPopupBackground", "AcrylicBackgroundFillColorDefaultBrush");
-    resources.alias("NumberBoxPopupBorderBrush", "SurfaceStrokeColorFlyoutBrush");
+    resources.aliases(&[
+        ("NumberBoxPopupIndicatorForeground", "TextFillColorSecondaryBrush"),
+        ("NumberBoxPopupBackground", "AcrylicBackgroundFillColorDefaultBrush"),
+        ("NumberBoxPopupBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
     resources.add("NumberBoxPopupBorderThickness", Thickness::uniform(1.0));
     resources.alias("NumberBoxPopupSpinButtonBackground", "SubtleFillColorTransparentBrush");
     resources.add("NumberBoxPopupSpinButtonBorderThickness", Thickness::uniform(0.0));
@@ -54,9 +60,11 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("NumberBoxPopupIndicatorForeground", "TextFillColorSecondaryBrush");
-    resources.alias("NumberBoxPopupBackground", "AcrylicBackgroundFillColorDefaultBrush");
-    resources.alias("NumberBoxPopupBorderBrush", "SurfaceStrokeColorFlyoutBrush");
+    resources.aliases(&[
+        ("NumberBoxPopupIndicatorForeground", "TextFillColorSecondaryBrush"),
+        ("NumberBoxPopupBackground", "AcrylicBackgroundFillColorDefaultBrush"),
+        ("NumberBoxPopupBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
     resources.add("NumberBoxPopupBorderThickness", Thickness::uniform(1.0));
     resources.alias("NumberBoxPopupSpinButtonBackground", "SubtleFillColorTransparentBrush");
     resources.add("NumberBoxPopupSpinButtonBorderThickness", Thickness::uniform(0.0));
@@ -65,12 +73,14 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "NumberBoxPopupIndicatorForeground",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias("NumberBoxPopupBackground", "SystemControlBackgroundBaseHighBrush");
-    resources.alias("NumberBoxPopupBorderBrush", "SystemControlTransientBorderBrush");
+    resources.aliases(&[
+        (
+            "NumberBoxPopupIndicatorForeground",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        ("NumberBoxPopupBackground", "SystemControlBackgroundBaseHighBrush"),
+        ("NumberBoxPopupBorderBrush", "SystemControlTransientBorderBrush"),
+    ]);
     resources.add("NumberBoxPopupBorderThickness", Thickness::uniform(1.0));
     resources.alias("NumberBoxPopupSpinButtonBackground", "SystemControlTransparentBrush");
     resources.add("NumberBoxPopupSpinButtonBorderThickness", Thickness::uniform(2.0));

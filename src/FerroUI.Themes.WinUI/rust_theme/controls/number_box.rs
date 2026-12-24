@@ -114,88 +114,91 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn number_box_popup_content_root_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<RepeatButton>();
     theme.based_on("NumberBoxPopupSpinButtonStyle")?;
-    theme.dynamic(TemplatedControl::background_property(), "TextControlButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlButtonForeground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "TextControlButtonBorderBrush",
-    );
-    theme.style(nesting().class(":pointerover"), |style| {
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlButtonBorderBrush",
+        ),
+    ]);
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "TextControlButtonForegroundPointerOver",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "TextControlButtonBackgroundPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "TextControlButtonBorderBrushPointerOver",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "TextControlButtonForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":pressed"), |style| {
+                ),
+            ],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":pressed"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "TextControlButtonForegroundPressed",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::background_property(),
+            &[
+                (
+                    ContentPresenter::background_property().property(),
                     "TextControlButtonBackgroundPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
+                ),
+                (
+                    ContentPresenter::border_brush_property().property(),
                     "TextControlButtonBorderBrushPressed",
-                );
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
+                ),
+                (
+                    ContentPresenter::foreground_property().property(),
                     "TextControlButtonForegroundPressed",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":disabled"), |style| {
+                ),
+            ],
+        );
+    }
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TemplatedControl::foreground_property(),
             "RepeatButtonForegroundDisabled",
         );
-        style.style(
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_ContentPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::border_brush_property(),
-                    "TextControlButtonBorderBrush",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                ContentPresenter::border_brush_property().property(),
+                "TextControlButtonBorderBrush",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -213,7 +216,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
         })?
         .children([
             t.make(ContentPresenter::new())
-                .name("HeaderContentPresenter")?
+                .name("HeaderContentPresenter")
                 .set(Grid::column_span_property(), 3)
                 .template_bind(ContentPresenter::content_property(), NumberBox::header_property())
                 .template_bind(
@@ -236,10 +239,10 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(TextBox::new())
-                .name("InputBox")?
+                .name("InputBox")
                 .set(Grid::row_property(), 1)
                 .set(Grid::column_span_property(), 3)
-                .static_resource(StyledElement::theme_property(), "NumberBoxTextBoxStyle")?
+                .static_resource(StyledElement::theme_property(), "NumberBoxTextBoxStyle")
                 .template_bind(
                     TextBox::placeholder_text_property(),
                     NumberBox::placeholder_text_property(),
@@ -285,7 +288,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 .set(TextBox::text_wrapping_property(), TextWrapping::NoWrap)
                 .control(),
             t.make(Popup::new())
-                .name("UpDownPopup")?
+                .name("UpDownPopup")
                 .set(Grid::row_property(), 1)
                 .set(Grid::column_property(), 1)
                 .bind(
@@ -300,18 +303,18 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 .child(
                     Popup::child_property(),
                     t.make(Border::new())
-                        .static_resource(Layoutable::margin_property(), "ThemeShadowToolTipMargin")?
+                        .static_resource(Layoutable::margin_property(), "ThemeShadowToolTipMargin")
                         .child(
                             Decorator::child_property(),
                             t.make(Border::new())
-                                .name("PopupContentRoot")?
+                                .name("PopupContentRoot")
                                 .set(Decorator::padding_property(), Thickness::uniform(6.0))
                                 .dynamic(Border::background_property(), "NumberBoxPopupBackground")
                                 .dynamic(Border::border_brush_property(), "NumberBoxPopupBorderBrush")
                                 .dynamic(Border::border_thickness_property(), "NumberBoxPopupBorderThickness")
                                 .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
                                 .set(Visual::translation_property(), literal(Vector3D::parse("0,0,16"))?)
-                                .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+                                .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
                                 .child(
                                     Decorator::child_property(),
                                     t.make(Grid::new())
@@ -321,16 +324,16 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                                         })?
                                         .children([
                                             t.make(RepeatButton::new())
-                                                .name("PopupUpSpinButton")?
+                                                .name("PopupUpSpinButton")
                                                 .static_resource(
                                                     StyledElement::theme_property(),
                                                     "NumberBoxPopupContentRootButtonStyle",
-                                                )?
+                                                )
                                                 .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 4.0))
                                                 .content(
                                                     ContentControl::content_property(),
                                                     t.make(Path::new())
-                                                        .static_resource(Path::data_property(), "GlyphGeometryE70E")?
+                                                        .static_resource(Path::data_property(), "GlyphGeometryE70E")
                                                         .bind(
                                                             Shape::fill_property(),
                                                             path()
@@ -348,19 +351,19 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                                                             Layoutable::vertical_alignment_property(),
                                                             VerticalAlignment::Center,
                                                         ),
-                                                )?
+                                                )
                                                 .control(),
                                             t.make(RepeatButton::new())
-                                                .name("PopupDownSpinButton")?
+                                                .name("PopupDownSpinButton")
                                                 .set(Grid::row_property(), 1)
                                                 .static_resource(
                                                     StyledElement::theme_property(),
                                                     "NumberBoxPopupContentRootButtonStyle",
-                                                )?
+                                                )
                                                 .content(
                                                     ContentControl::content_property(),
                                                     t.make(Path::new())
-                                                        .static_resource(Path::data_property(), "GlyphGeometryE70D")?
+                                                        .static_resource(Path::data_property(), "GlyphGeometryE70D")
                                                         .bind(
                                                             Shape::fill_property(),
                                                             path()
@@ -378,7 +381,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                                                             Layoutable::vertical_alignment_property(),
                                                             VerticalAlignment::Center,
                                                         ),
-                                                )?
+                                                )
                                                 .control(),
                                         ]),
                                 ),
@@ -386,7 +389,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 )
                 .control(),
             t.make(Border::new())
-                .name("InputEater")?
+                .name("InputEater")
                 .set(Grid::row_property(), 1)
                 .set(Grid::column_property(), 1)
                 .set(Grid::column_span_property(), 2)
@@ -403,7 +406,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(RepeatButton::new())
-                .name("UpSpinButton")?
+                .name("UpSpinButton")
                 .set(Grid::row_property(), 1)
                 .set(Grid::column_property(), 1)
                 .set(Visual::is_visible_property(), false)
@@ -411,7 +414,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                     TemplatedControl::font_size_property(),
                     TemplatedControl::font_size_property(),
                 )
-                .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")?
+                .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")
                 .set(Layoutable::margin_property(), Thickness::uniform(4.0))
                 .template_bind(
                     TemplatedControl::corner_radius_property(),
@@ -420,7 +423,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 .content(
                     ContentControl::content_property(),
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE70E")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE70E")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -432,10 +435,10 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                         .set(Layoutable::width_property(), 12.0)
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
-                )?
+                )
                 .control(),
             t.make(RepeatButton::new())
-                .name("DownSpinButton")?
+                .name("DownSpinButton")
                 .set(Grid::row_property(), 1)
                 .set(Grid::column_property(), 2)
                 .set(Visual::is_visible_property(), false)
@@ -443,7 +446,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                     TemplatedControl::font_size_property(),
                     TemplatedControl::font_size_property(),
                 )
-                .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")?
+                .static_resource(StyledElement::theme_property(), "NumericUpDownSpinButtonStyle")
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 4.0, 4.0, 4.0))
                 .template_bind(
                     TemplatedControl::corner_radius_property(),
@@ -452,7 +455,7 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                 .content(
                     ContentControl::content_property(),
                     t.make(Path::new())
-                        .static_resource(Path::data_property(), "GlyphGeometryE70D")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE70D")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -464,10 +467,10 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
                         .set(Layoutable::width_property(), 12.0)
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
-                )?
+                )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("DescriptionPresenter")?
+                .name("DescriptionPresenter")
                 .set(Grid::row_property(), 2)
                 .set(Grid::column_span_property(), 3)
                 .template_bind(ContentPresenter::content_property(), NumberBox::description_property())
@@ -484,109 +487,95 @@ fn number_box_theme_template(t: &Template<NumberBox>) -> Result<Ref<Control>> {
 fn number_box_theme(theme: &StyleBuilder) -> Result {
     theme.target::<NumberBox>();
     theme.set(InputElement::is_tab_stop_property(), false);
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::padding_property(), "TextControlThemePadding");
+    theme.dynamics(&[
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::padding_property().property(),
+            "TextControlThemePadding",
+        ),
+    ]);
     theme.template(number_box_theme_template);
     // CommonStates
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("HeaderContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "TextControlHeaderForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "TextControlHeaderForegroundDisabled",
+        )],
+    );
     // SpinButtonStates (SpinButtonsCollapsed sets the base values).
-    theme.style(nesting().class(":spinbuttonsvisible"), |style| {
-        style.style(
-            nesting().template().of::<RepeatButton>().name("DownSpinButton"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<RepeatButton>().name("UpSpinButton"),
-            |style| {
-                style.set(Visual::is_visible_property(), true);
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Border>().name("InputEater"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<TextBox>().name("InputBox"), |style| {
-            style.dynamic(Layoutable::min_width_property(), "NumberBoxMinWidth");
-            style.set(
+    {
+        let style = theme.nested(nesting().class(":spinbuttonsvisible"));
+        style
+            .nested(nesting().template().of::<RepeatButton>().name("DownSpinButton"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<RepeatButton>().name("UpSpinButton"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<Border>().name("InputEater"))
+            .set(Visual::is_visible_property(), true);
+        style
+            .nested(nesting().template().of::<TextBox>().name("InputBox"))
+            .dynamic(Layoutable::min_width_property(), "NumberBoxMinWidth")
+            .set(
                 Control::tag_property(),
                 Some(value("SpinButtonsVisible".to_string()).expect("a value")),
             );
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-    theme.style(
-        nesting()
-            .class(":spinbuttonspopup")
-            .template()
-            .of::<TextBox>()
-            .name("InputBox"),
-        |style| {
-            style.set(
-                Control::tag_property(),
-                Some(value("SpinButtonsPopup".to_string()).expect("a value")),
-            );
-            Ok(())
-        },
-    )?;
+    }
+    theme
+        .nested(
+            nesting()
+                .class(":spinbuttonspopup")
+                .template()
+                .of::<TextBox>()
+                .name("InputBox"),
+        )
+        .set(
+            Control::tag_property(),
+            Some(value("SpinButtonsPopup".to_string()).expect("a value")),
+        );
     // UpSpinButtonEnabledStates and DownSpinButtonEnabledStates.
-    theme.style(nesting().class(":upspinbuttondisabled"), |style| {
-        style.style(
-            nesting().template().of::<RepeatButton>().name("UpSpinButton"),
-            |style| {
-                style.set(InputElement::is_enabled_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<RepeatButton>().name("PopupUpSpinButton"),
-            |style| {
-                style.set(InputElement::is_enabled_property(), false);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
-    theme.style(nesting().class(":downspinbuttondisabled"), |style| {
-        style.style(
-            nesting().template().of::<RepeatButton>().name("DownSpinButton"),
-            |style| {
-                style.set(InputElement::is_enabled_property(), false);
-                Ok(())
-            },
-        )?;
-        style.style(
-            nesting().template().of::<RepeatButton>().name("PopupDownSpinButton"),
-            |style| {
-                style.set(InputElement::is_enabled_property(), false);
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":upspinbuttondisabled"));
+        style
+            .nested(nesting().template().of::<RepeatButton>().name("UpSpinButton"))
+            .set(InputElement::is_enabled_property(), false);
+        style
+            .nested(nesting().template().of::<RepeatButton>().name("PopupUpSpinButton"))
+            .set(InputElement::is_enabled_property(), false);
+    }
+    {
+        let style = theme.nested(nesting().class(":downspinbuttondisabled"));
+        style
+            .nested(nesting().template().of::<RepeatButton>().name("DownSpinButton"))
+            .set(InputElement::is_enabled_property(), false);
+        style
+            .nested(nesting().template().of::<RepeatButton>().name("PopupDownSpinButton"))
+            .set(InputElement::is_enabled_property(), false);
+    }
     Ok(())
 }

@@ -61,12 +61,10 @@ fn items_control_theme_template(t: &Template<ItemsControl>) -> Result<Ref<Contro
         .template_bind(Decorator::padding_property(), TemplatedControl::padding_property())
         .child(
             Decorator::child_property(),
-            t.make(ItemsPresenter::new())
-                .name("PART_ItemsPresenter")?
-                .template_bind(
-                    ItemsPresenter::items_panel_property(),
-                    ItemsControl::items_panel_property(),
-                ),
+            t.make(ItemsPresenter::new()).name("PART_ItemsPresenter").template_bind(
+                ItemsPresenter::items_panel_property(),
+                ItemsControl::items_panel_property(),
+            ),
         )
         .control())
 }

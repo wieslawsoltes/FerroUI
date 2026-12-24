@@ -16,7 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontWeight;
 use ferroui_base::Thickness;
 
@@ -26,29 +25,33 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("DatePickerTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("DatePickerFlyoutPresenterHighlightHeight", 40.0);
-    resources.add("DatePickerFlyoutPresenterItemHeight", 40.0);
-    resources.add("DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 41.0);
-    resources.add("DatePickerThemeMinWidth", 296.0);
-    resources.add("DatePickerThemeMaxWidth", 456.0);
-    resources.add(
-        "DatePickerFlyoutPresenterItemPadding",
-        Thickness::new(0.0, 3.0, 0.0, 6.0),
-    );
-    resources.add(
-        "DatePickerFlyoutPresenterMonthPadding",
-        Thickness::new(9.0, 3.0, 0.0, 6.0),
-    );
-    resources.add("DatePickerHostPadding", Thickness::new(0.0, 3.0, 0.0, 6.0));
-    resources.add("DatePickerHostMonthPadding", Thickness::new(9.0, 3.0, 0.0, 6.0));
-    resources.add(
-        "DatePickerFlyoutPresenterAcceptMargin",
-        Thickness::new(4.0, 4.0, 2.0, 4.0),
-    );
-    resources.add(
-        "DatePickerFlyoutPresenterDismissMargin",
-        Thickness::new(2.0, 4.0, 4.0, 4.0),
-    );
+    resources.doubles(&[
+        ("DatePickerFlyoutPresenterHighlightHeight", 40.0),
+        ("DatePickerFlyoutPresenterItemHeight", 40.0),
+        ("DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 41.0),
+        ("DatePickerThemeMinWidth", 296.0),
+        ("DatePickerThemeMaxWidth", 456.0),
+    ]);
+    resources.thicknesses(&[
+        (
+            "DatePickerFlyoutPresenterItemPadding",
+            Thickness::new(0.0, 3.0, 0.0, 6.0),
+        ),
+        (
+            "DatePickerFlyoutPresenterMonthPadding",
+            Thickness::new(9.0, 3.0, 0.0, 6.0),
+        ),
+        ("DatePickerHostPadding", Thickness::new(0.0, 3.0, 0.0, 6.0)),
+        ("DatePickerHostMonthPadding", Thickness::new(9.0, 3.0, 0.0, 6.0)),
+        (
+            "DatePickerFlyoutPresenterAcceptMargin",
+            Thickness::new(4.0, 4.0, 2.0, 4.0),
+        ),
+        (
+            "DatePickerFlyoutPresenterDismissMargin",
+            Thickness::new(2.0, 4.0, 4.0, 4.0),
+        ),
+    ]);
     Ok(())
 }
 
@@ -63,168 +66,191 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("DatePickerSelectorThemeMinWidth", 80.0);
-    resources.add("DatePickerSpacerThemeWidth", 1.0);
-    resources.add("DatePickerSpacingThemeWidth", 20.0);
-    resources.add("DatePickerSpacingThemeHeight", 20.0);
+    resources.doubles(&[
+        ("DatePickerSelectorThemeMinWidth", 80.0),
+        ("DatePickerSpacerThemeWidth", 1.0),
+        ("DatePickerSpacingThemeWidth", 20.0),
+        ("DatePickerSpacingThemeHeight", 20.0),
+    ]);
     resources.add("DatePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
     resources.add("DatePickerHeaderThemeFontWeight", FontWeight::Normal);
-    resources.alias("DatePickerSpacerFill", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("DatePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("DatePickerButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("DatePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("DatePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "DatePickerButtonBackgroundPointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias("DatePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("DatePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("DatePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("DatePickerButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("DatePickerButtonForegroundDefault", "TextFillColorSecondaryBrush");
-    resources.alias("DatePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("DatePickerButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("DatePickerButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("DatePickerButtonForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "DatePickerFlyoutPresenterBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias("DatePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias("DatePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush");
-    resources.alias(
-        "DatePickerFlyoutPresenterHighlightFill",
-        "AccentAAFillColorDefaultBrush",
-    );
-    resources.alias(
-        "DatePickerFlyoutPresenterHighlightForegroundColor",
-        "TextOnAccentAAFillColorPrimary",
-    );
-    resources.alias(
-        "DatePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.color_brush("DatePickerHeaderForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("DatePickerForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("DatePickerSpacerFill", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("DatePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("DatePickerButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("DatePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("DatePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerButtonBackground", "ControlFillColorDefaultBrush"),
+        (
+            "DatePickerButtonBackgroundPointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        ("DatePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("DatePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("DatePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("DatePickerButtonForeground", "TextFillColorPrimaryBrush"),
+        ("DatePickerButtonForegroundDefault", "TextFillColorSecondaryBrush"),
+        ("DatePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("DatePickerButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("DatePickerButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("DatePickerButtonForegroundFocused", "TextFillColorPrimaryBrush"),
+        (
+            "DatePickerFlyoutPresenterBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        ("DatePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        ("DatePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush"),
+        (
+            "DatePickerFlyoutPresenterHighlightFill",
+            "AccentAAFillColorDefaultBrush",
+        ),
+        (
+            "DatePickerFlyoutPresenterHighlightForegroundColor",
+            "TextOnAccentAAFillColorPrimary",
+        ),
+        (
+            "DatePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("DatePickerHeaderForegroundThemeBrush", 0xFFFFFFFF),
+        ("DatePickerForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.add("DatePickerBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("DatePickerSelectorThemeMinWidth", 80.0);
-    resources.add("DatePickerSpacerThemeWidth", 1.0);
-    resources.add("DatePickerSpacingThemeWidth", 20.0);
-    resources.add("DatePickerSpacingThemeHeight", 20.0);
+    resources.doubles(&[
+        ("DatePickerSelectorThemeMinWidth", 80.0),
+        ("DatePickerSpacerThemeWidth", 1.0),
+        ("DatePickerSpacingThemeWidth", 20.0),
+        ("DatePickerSpacingThemeHeight", 20.0),
+    ]);
     resources.add("DatePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
     resources.add("DatePickerHeaderThemeFontWeight", FontWeight::Normal);
-    resources.alias("DatePickerSpacerFill", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("DatePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("DatePickerButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("DatePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("DatePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("DatePickerButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "DatePickerButtonBackgroundPointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias("DatePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("DatePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("DatePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("DatePickerButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("DatePickerButtonForegroundDefault", "TextFillColorSecondaryBrush");
-    resources.alias("DatePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("DatePickerButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("DatePickerButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("DatePickerButtonForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "DatePickerFlyoutPresenterBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias("DatePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias("DatePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush");
-    resources.alias(
-        "DatePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.color_brush("DatePickerHeaderForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("DatePickerForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("DatePickerSpacerFill", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("DatePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("DatePickerButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("DatePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("DatePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("DatePickerButtonBackground", "ControlFillColorDefaultBrush"),
+        (
+            "DatePickerButtonBackgroundPointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        ("DatePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("DatePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("DatePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("DatePickerButtonForeground", "TextFillColorPrimaryBrush"),
+        ("DatePickerButtonForegroundDefault", "TextFillColorSecondaryBrush"),
+        ("DatePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("DatePickerButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("DatePickerButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("DatePickerButtonForegroundFocused", "TextFillColorPrimaryBrush"),
+        (
+            "DatePickerFlyoutPresenterBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        ("DatePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        ("DatePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush"),
+        (
+            "DatePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("DatePickerHeaderForegroundThemeBrush", 0xFF000000),
+        ("DatePickerForegroundThemeBrush", 0xFF000000),
+    ]);
     resources.add("DatePickerBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias(
-        "DatePickerFlyoutPresenterHighlightFill",
-        "AccentAAFillColorDefaultBrush",
-    );
-    resources.alias(
-        "DatePickerFlyoutPresenterHighlightForegroundColor",
-        "TextOnAccentAAFillColorPrimary",
-    );
+    resources.aliases(&[
+        (
+            "DatePickerFlyoutPresenterHighlightFill",
+            "AccentAAFillColorDefaultBrush",
+        ),
+        (
+            "DatePickerFlyoutPresenterHighlightForegroundColor",
+            "TextOnAccentAAFillColorPrimary",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("DatePickerSpacerFill", "SystemColorButtonTextColorBrush");
-    resources.alias("DatePickerSpacerFillDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("DatePickerHeaderForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("DatePickerHeaderForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("DatePickerButtonBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "DatePickerButtonBorderBrushPointerOver",
-        "SystemColorHighlightColorBrush",
+    resources.aliases(&[
+        ("DatePickerSpacerFill", "SystemColorButtonTextColorBrush"),
+        ("DatePickerSpacerFillDisabled", "SystemColorGrayTextColorBrush"),
+        ("DatePickerHeaderForeground", "SystemColorButtonTextColorBrush"),
+        ("DatePickerHeaderForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("DatePickerButtonBorderBrush", "SystemColorButtonTextColorBrush"),
+        (
+            "DatePickerButtonBorderBrushPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("DatePickerButtonBorderBrushPressed", "SystemColorHighlightColorBrush"),
+        ("DatePickerButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush"),
+        ("DatePickerButtonBackground", "SystemColorButtonFaceColorBrush"),
+        (
+            "DatePickerButtonBackgroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("DatePickerButtonBackgroundPressed", "SystemColorWindowColorBrush"),
+        ("DatePickerButtonBackgroundDisabled", "SystemColorWindowColorBrush"),
+        (
+            "DatePickerButtonBackgroundFocused",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("DatePickerButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("DatePickerButtonForegroundDefault", "SystemColorButtonTextColorBrush"),
+        (
+            "DatePickerButtonForegroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("DatePickerButtonForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("DatePickerButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("DatePickerButtonForegroundFocused", "SystemColorHighlightColorBrush"),
+        ("DatePickerFlyoutPresenterBackground", "SystemColorWindowColorBrush"),
+        (
+            "DatePickerFlyoutPresenterBorderBrush",
+            "SystemColorWindowTextColorBrush",
+        ),
+        ("DatePickerFlyoutPresenterSpacerFill", "SystemColorWindowTextColorBrush"),
+        (
+            "DatePickerFlyoutPresenterHighlightFill",
+            "SystemColorHighlightColorBrush",
+        ),
+    ]);
+    resources.add(
+        "DatePickerFlyoutPresenterHighlightForegroundColor",
+        Color::from_uint32(0x00FFFFFF),
     );
-    resources.alias("DatePickerButtonBorderBrushPressed", "SystemColorHighlightColorBrush");
-    resources.alias("DatePickerButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("DatePickerButtonBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias(
-        "DatePickerButtonBackgroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("DatePickerButtonBackgroundPressed", "SystemColorWindowColorBrush");
-    resources.alias("DatePickerButtonBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias(
-        "DatePickerButtonBackgroundFocused",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("DatePickerButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("DatePickerButtonForegroundDefault", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "DatePickerButtonForegroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("DatePickerButtonForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("DatePickerButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("DatePickerButtonForegroundFocused", "SystemColorHighlightColorBrush");
-    resources.alias("DatePickerFlyoutPresenterBackground", "SystemColorWindowColorBrush");
-    resources.alias(
-        "DatePickerFlyoutPresenterBorderBrush",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias("DatePickerFlyoutPresenterSpacerFill", "SystemColorWindowTextColorBrush");
-    resources.alias(
-        "DatePickerFlyoutPresenterHighlightFill",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.add("DatePickerFlyoutPresenterHighlightForegroundColor", Colors::TRANSPARENT);
     resources.alias(
         "DatePickerLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.add("DatePickerSelectorThemeMinWidth", 80.0);
-    resources.add("DatePickerSpacerThemeWidth", 1.0);
-    resources.add("DatePickerSpacingThemeWidth", 20.0);
-    resources.add("DatePickerSpacingThemeHeight", 20.0);
+    resources.doubles(&[
+        ("DatePickerSelectorThemeMinWidth", 80.0),
+        ("DatePickerSpacerThemeWidth", 1.0),
+        ("DatePickerSpacingThemeWidth", 20.0),
+        ("DatePickerSpacingThemeHeight", 20.0),
+    ]);
     resources.add("DatePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
     resources.add("DatePickerHeaderThemeFontWeight", FontWeight::Normal);
-    resources.dynamic_color_brush("DatePickerHeaderForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("DatePickerForegroundThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brushes(&[
+        ("DatePickerHeaderForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("DatePickerForegroundThemeBrush", "SystemColorButtonTextColor"),
+    ]);
     resources.add("DatePickerBorderThemeThickness", Thickness::uniform(1.0));
     Ok(())
 }

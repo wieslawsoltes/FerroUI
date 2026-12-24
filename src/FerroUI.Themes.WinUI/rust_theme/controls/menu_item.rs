@@ -148,7 +148,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
         // The submenu: a MenuFlyoutPresenter (DefaultMenuFlyoutPresenterStyle).
         .children([
             t.make(Border::new())
-                .name("LayoutRoot")?
+                .name("LayoutRoot")
                 .template_bind(Decorator::padding_property(), TemplatedControl::padding_property())
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
@@ -160,7 +160,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                     Border::border_thickness_property(),
                     TemplatedControl::border_thickness_property(),
                 )
-                .static_resource(Layoutable::margin_property(), "MenuFlyoutItemMargin")?
+                .static_resource(Layoutable::margin_property(), "MenuFlyoutItemMargin")
                 .template_bind(
                     Border::corner_radius_property(),
                     TemplatedControl::corner_radius_property(),
@@ -219,9 +219,9 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                         // (24,0,0,-1) of the source.
                         .children([
                             t.make(Path::new())
-                                .name("CheckGlyph")?
+                                .name("CheckGlyph")
                                 .set(Grid::column_property(), 0)
-                                .static_resource(Path::data_property(), "GlyphGeometryE73E")?
+                                .static_resource(Path::data_property(), "GlyphGeometryE73E")
                                 .dynamic(Shape::fill_property(), "MenuFlyoutSubItemChevron")
                                 .set(Shape::stretch_property(), Stretch::Uniform)
                                 .set(Layoutable::width_property(), 10.0)
@@ -231,7 +231,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                 .set(Visual::is_visible_property(), false)
                                 .control(),
                             t.make(Viewbox::new())
-                                .name("IconRoot")?
+                                .name("IconRoot")
                                 .set(Grid::column_property(), 1)
                                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
@@ -246,7 +246,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                 .child(
                                     Viewbox::child_property(),
                                     t.make(ContentPresenter::new())
-                                        .name("IconContent")?
+                                        .name("IconContent")
                                         .template_bind(ContentPresenter::content_property(), MenuItem::icon_property())
                                         .template_bind(
                                             ContentPresenter::foreground_property(),
@@ -255,7 +255,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                 )
                                 .control(),
                             t.make(ContentPresenter::new())
-                                .name("PART_HeaderPresenter")?
+                                .name("PART_HeaderPresenter")
                                 .set(Grid::column_property(), 2)
                                 .template_bind(
                                     ContentPresenter::content_property(),
@@ -278,9 +278,9 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                 .set(ContentPresenter::recognizes_access_key_property(), true)
                                 .control(),
                             t.make(TextBlock::new())
-                                .name("KeyboardAcceleratorTextBlock")?
+                                .name("KeyboardAcceleratorTextBlock")
                                 .set(Grid::column_property(), 3)
-                                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                                .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                                 .template_bind_with(
                                     TextBlock::text_property(),
                                     Some(MenuItem::input_gesture_property().property()),
@@ -305,9 +305,9 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                 )
                                 .control(),
                             t.make(Path::new())
-                                .name("SubItemChevron")?
+                                .name("SubItemChevron")
                                 .set(Grid::column_property(), 4)
-                                .static_resource(Path::data_property(), "GlyphGeometryE974")?
+                                .static_resource(Path::data_property(), "GlyphGeometryE974")
                                 .dynamic(Shape::fill_property(), "MenuFlyoutSubItemChevron")
                                 .set(Shape::stretch_property(), Stretch::Uniform)
                                 .set(Layoutable::width_property(), 5.5)
@@ -319,7 +319,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                 )
                 .control(),
             t.make(Popup::new())
-                .name("PART_Popup")?
+                .name("PART_Popup")
                 .set(Popup::window_manager_add_shadow_hint_property(), false)
                 .set(Popup::placement_property(), PlacementMode::RightEdgeAlignedTop)
                 .set(Popup::horizontal_offset_property(), -4.0)
@@ -335,10 +335,10 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                 .child(
                     Popup::child_property(),
                     t.make(Border::new())
-                        .name("ThemeShadowWrapper")?
+                        .name("ThemeShadowWrapper")
                         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,40"))?)
-                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
-                        .static_resource(Layoutable::margin_property(), "ThemeShadowSubMenuMargin")?
+                        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
+                        .static_resource(Layoutable::margin_property(), "ThemeShadowSubMenuMargin")
                         .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
                         .child(
                             Decorator::child_property(),
@@ -351,24 +351,24 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                 )
                                 .dynamic(Border::corner_radius_property(), "OverlayCornerRadius")
                                 .dynamic(Layoutable::min_width_property(), "FlyoutThemeMinWidth")
-                                .static_resource(Layoutable::min_height_property(), "MenuFlyoutThemeMinHeight")?
+                                .static_resource(Layoutable::min_height_property(), "MenuFlyoutThemeMinHeight")
                                 .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
                                 .child(
                                     Decorator::child_property(),
                                     t.make(ScrollViewer::new())
-                                        .name("MenuFlyoutPresenterScrollViewer")?
+                                        .name("MenuFlyoutPresenterScrollViewer")
                                         .static_resource(
                                             StyledElement::theme_property(),
                                             "MenuFlyoutPresenterScrollViewer",
-                                        )?
+                                        )
                                         .static_resource(
                                             Layoutable::margin_property(),
                                             "MenuFlyoutPresenterThemePadding",
-                                        )?
+                                        )
                                         .content(
                                             ContentControl::content_property(),
                                             t.make(ItemsPresenter::new())
-                                                .name("PART_ItemsPresenter")?
+                                                .name("PART_ItemsPresenter")
                                                 .template_bind(
                                                     ItemsPresenter::items_panel_property(),
                                                     ItemsControl::items_panel_property(),
@@ -378,7 +378,7 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
                                                     KeyboardNavigationMode::Continue,
                                                 )
                                                 .set(Grid::is_shared_size_scope_property(), true),
-                                        )?,
+                                        ),
                                 ),
                         ),
                 )
@@ -390,201 +390,183 @@ fn default_menu_flyout_item_style_template(t: &Template<MenuItem>) -> Result<Ref
 /// The template of `MenuItem` of `default_menu_flyout_item_style`.
 fn default_menu_flyout_item_style_template_2(t: &Template<MenuItem>) -> Result<Ref<Control>> {
     Ok(t.make(Rectangle::new())
-        .name("SeparatorRectangle")?
+        .name("SeparatorRectangle")
         .dynamic(Shape::fill_property(), "MenuFlyoutSeparatorBackground")
-        .static_resource(Layoutable::margin_property(), "MenuFlyoutSeparatorThemePadding")?
-        .static_resource(Layoutable::height_property(), "MenuFlyoutSeparatorHeight")?
+        .static_resource(Layoutable::margin_property(), "MenuFlyoutSeparatorThemePadding")
+        .static_resource(Layoutable::height_property(), "MenuFlyoutSeparatorHeight")
         .control())
 }
 
 /// `DefaultMenuFlyoutItemStyle`: a control theme of `MenuItem`.
 fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<MenuItem>();
-    theme.dynamic(TemplatedControl::background_property(), "MenuFlyoutItemBackground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "MenuFlyoutItemBackgroundBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "MenuFlyoutItemBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "MenuFlyoutItemForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "MenuFlyoutItemBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "MenuFlyoutItemBackgroundBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "MenuFlyoutItemBorderThickness",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "MenuFlyoutItemForeground",
+        ),
+    ]);
     // MenuFlyoutItemThemePadding, replaced by NarrowPadding of PaddingSizeStates
     // (MenuFlyoutItemThemePaddingNarrow), which applies always: set on the item, as a style of
     // the template's LayoutRoot would not override its template binding of the padding.
     theme.static_resource(TemplatedControl::padding_property(), "MenuFlyoutItemThemePaddingNarrow")?;
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+    ]);
     theme.template(default_menu_flyout_item_style_template);
     // MenuFlyoutItem: PointerOver
-    theme.style(nesting().class(":selected"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutItemBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":selected"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "MenuFlyoutItemBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "MenuFlyoutItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutItemForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconContent"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "MenuFlyoutItemForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutItemForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<TextBlock>()
                 .name("KeyboardAcceleratorTextBlock"),
-            |style| {
-                style.dynamic(
-                    TextBlock::foreground_property(),
-                    "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TextBlock::foreground_property().property(),
+                "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+            )],
+        );
+    }
     // MenuFlyoutItem: Pressed
-    theme.style(
-        nesting()
-            .class(":pressed")
-            .template()
-            .of::<Border>()
-            .name("LayoutRoot")
-            .class(":pointerover"),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutItemBackgroundPressed");
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutItemForegroundPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting().descendant().of::<ContentPresenter>().name("IconContent"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutItemForegroundPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<TextBlock>()
-                    .name("KeyboardAcceleratorTextBlock"),
-                |style| {
-                    style.dynamic(
-                        TextBlock::foreground_property(),
-                        "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":pressed")
+                .template()
+                .of::<Border>()
+                .name("LayoutRoot")
+                .class(":pointerover"),
+        );
+        style.dynamic(Border::background_property(), "MenuFlyoutItemBackgroundPressed");
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutItemForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().descendant().of::<ContentPresenter>().name("IconContent"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutItemForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<TextBlock>()
+                .name("KeyboardAcceleratorTextBlock"),
+            &[(
+                TextBlock::foreground_property().property(),
+                "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+            )],
+        );
+    }
     // MenuFlyoutItem: Disabled
-    theme.style(nesting().class(":disabled"), |style| {
-        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutItemBackgroundDisabled");
-            Ok(())
-        })?;
-        style.style(
+    {
+        let style = theme.nested(nesting().class(":disabled"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "MenuFlyoutItemBackgroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "MenuFlyoutItemForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutItemForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentPresenter>().name("IconContent"),
-            |style| {
-                style.dynamic(
-                    ContentPresenter::foreground_property(),
-                    "MenuFlyoutItemForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        style.style(
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutItemForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
             nesting()
                 .template()
                 .of::<TextBlock>()
                 .name("KeyboardAcceleratorTextBlock"),
-            |style| {
-                style.dynamic(
-                    TextBlock::foreground_property(),
-                    "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TextBlock::foreground_property().property(),
+                "MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+            )],
+        );
+    }
     // IconPlaceholder: the icon column of an item with an icon.
-    theme.style(
-        nesting().class(":icon").template().of::<Viewbox>().name("IconRoot"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":icon").template().of::<Viewbox>().name("IconRoot"))
+        .set(Visual::is_visible_property(), true);
     // ToggleMenuFlyoutItem and RadioMenuFlyoutItem: the check glyph column (CheckPlaceholder),
     // the radio bullet E915 of RadioMenuFlyoutItem, and the keyboard accelerator text.
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting().class(":toggle").template().of::<Path>().name("CheckGlyph"),
             nesting().class(":radio").template().of::<Path>().name("CheckGlyph"),
-        ]),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting().class(":radio").template().of::<Path>().name("CheckGlyph"),
-        |style| {
-            style.static_resource(Path::data_property(), "GlyphGeometryE915")?;
-            style.set(Layoutable::width_property(), 6.0);
-            style.set(Layoutable::margin_property(), Thickness::new(3.0, 0.0, 19.0, 0.0));
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .set(Visual::is_visible_property(), true);
+    theme
+        .nested(nesting().class(":radio").template().of::<Path>().name("CheckGlyph"))
+        .static_resource(Path::data_property(), "GlyphGeometryE915")?
+        .set(Layoutable::width_property(), 6.0)
+        .set(Layoutable::margin_property(), Thickness::new(3.0, 0.0, 19.0, 0.0));
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":toggle")
                 .template()
@@ -595,26 +577,18 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<TextBlock>()
                 .name("KeyboardAcceleratorTextBlock"),
-        ]),
-        |style| {
-            style.set(Layoutable::margin_property(), Thickness::new(24.0, 0.0, 0.0, 0.0));
-            style.dynamic(
-                TextBlock::foreground_property(),
-                "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
-            );
-            Ok(())
-        },
-    )?;
+        ]))
+        .set(Layoutable::margin_property(), Thickness::new(24.0, 0.0, 0.0, 0.0))
+        .dynamic(
+            TextBlock::foreground_property(),
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground",
+        );
     // ToggleMenuFlyoutItem, RadioMenuFlyoutItem: Checked of CheckStates
-    theme.style(
-        nesting().class(":checked").template().of::<Path>().name("CheckGlyph"),
-        |style| {
-            style.set(Visual::opacity_property(), 1.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().class(":checked").template().of::<Path>().name("CheckGlyph"))
+        .set(Visual::opacity_property(), 1.0);
     // ToggleMenuFlyoutItem, RadioMenuFlyoutItem: PointerOver
-    theme.style(
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -629,12 +603,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<Border>()
                 .name("LayoutRoot"),
         ]),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutSubItemBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "MenuFlyoutSubItemBackgroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -649,15 +623,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
         ]),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "MenuFlyoutItemForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "MenuFlyoutItemForegroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -672,12 +643,9 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<Path>()
                 .name("CheckGlyph"),
         ]),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutItemForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(Shape::fill_property().property(), "MenuFlyoutItemForegroundPointerOver")],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -692,15 +660,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("IconContent"),
         ]),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "MenuFlyoutItemForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "MenuFlyoutItemForegroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -715,16 +680,13 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<TextBlock>()
                 .name("KeyboardAcceleratorTextBlock"),
         ]),
-        |style| {
-            style.dynamic(
-                TextBlock::foreground_property(),
-                "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver",
+        )],
+    );
     // ToggleMenuFlyoutItem, RadioMenuFlyoutItem: Pressed
-    theme.style(
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -741,12 +703,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .name("LayoutRoot")
                 .class(":pointerover"),
         ]),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutSubItemBackgroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Border::background_property().property(),
+            "MenuFlyoutSubItemBackgroundPressed",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -769,15 +731,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
         ]),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "MenuFlyoutSubItemForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "MenuFlyoutSubItemForegroundPressed",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -800,12 +759,9 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<Path>()
                 .name("CheckGlyph"),
         ]),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemForegroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(Shape::fill_property().property(), "MenuFlyoutSubItemForegroundPressed")],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -828,15 +784,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("IconContent"),
         ]),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "MenuFlyoutSubItemForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "MenuFlyoutSubItemForegroundPressed",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -859,41 +812,34 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<TextBlock>()
                 .name("KeyboardAcceleratorTextBlock"),
         ]),
-        |style| {
-            style.dynamic(
-                TextBlock::foreground_property(),
-                "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed",
+        )],
+    );
     // ToggleMenuFlyoutItem, RadioMenuFlyoutItem: Disabled (which does not set the background
     // of the layout root)
-    theme.style(
-        nesting()
-            .class(":toggle")
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("LayoutRoot"),
-        |style| {
-            style.template_bind(Border::background_property(), TemplatedControl::background_property());
-            Ok(())
-        },
-    )?;
-    theme.style(
-        nesting()
-            .class(":radio")
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("LayoutRoot"),
-        |style| {
-            style.template_bind(Border::background_property(), TemplatedControl::background_property());
-            Ok(())
-        },
-    )?;
-    theme.style(
+    theme
+        .nested(
+            nesting()
+                .class(":toggle")
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("LayoutRoot"),
+        )
+        .template_bind(Border::background_property(), TemplatedControl::background_property());
+    theme
+        .nested(
+            nesting()
+                .class(":radio")
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("LayoutRoot"),
+        )
+        .template_bind(Border::background_property(), TemplatedControl::background_property());
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -908,15 +854,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("PART_HeaderPresenter"),
         ]),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "MenuFlyoutSubItemForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "MenuFlyoutSubItemForegroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -931,12 +874,9 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<Path>()
                 .name("CheckGlyph"),
         ]),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemForegroundDisabled");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(Shape::fill_property().property(), "MenuFlyoutSubItemForegroundDisabled")],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -951,15 +891,12 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<ContentPresenter>()
                 .name("IconContent"),
         ]),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "MenuFlyoutSubItemForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "MenuFlyoutSubItemForegroundDisabled",
+        )],
+    );
+    theme.style_dynamics(
         Selectors::or([
             nesting()
                 .class(":toggle")
@@ -974,195 +911,173 @@ fn default_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
                 .of::<TextBlock>()
                 .name("KeyboardAcceleratorTextBlock"),
         ]),
-        |style| {
-            style.dynamic(
-                TextBlock::foreground_property(),
-                "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            TextBlock::foreground_property().property(),
+            "ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled",
+        )],
+    );
     // MenuFlyoutSubItem: the setters of DefaultMenuFlyoutSubItemStyle and the chevron.
-    theme.style(nesting().not(of::<MenuItem>().class(":empty")), |style| {
-        style.dynamic(TemplatedControl::background_property(), "MenuFlyoutSubItemBackground");
-        style.dynamic(
-            TemplatedControl::border_brush_property(),
-            "MenuFlyoutSubItemBackgroundBrush",
-        );
-        style.dynamic(
-            TemplatedControl::border_thickness_property(),
-            "MenuFlyoutSubItemBorderThickness",
-        );
-        style.dynamic(TemplatedControl::foreground_property(), "MenuFlyoutSubItemForeground");
-        style.style(nesting().template().of::<Path>().name("SubItemChevron"), |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().not(of::<MenuItem>().class(":empty")));
+        style.dynamics(&[
+            (
+                TemplatedControl::background_property().property(),
+                "MenuFlyoutSubItemBackground",
+            ),
+            (
+                TemplatedControl::border_brush_property().property(),
+                "MenuFlyoutSubItemBackgroundBrush",
+            ),
+            (
+                TemplatedControl::border_thickness_property().property(),
+                "MenuFlyoutSubItemBorderThickness",
+            ),
+            (
+                TemplatedControl::foreground_property().property(),
+                "MenuFlyoutSubItemForeground",
+            ),
+        ]);
+        style
+            .nested(nesting().template().of::<Path>().name("SubItemChevron"))
+            .set(Visual::is_visible_property(), true);
+    }
     // MenuFlyoutSubItem: PointerOver
-    theme.style(
-        nesting().class(":selected").not(of::<MenuItem>().class(":empty")),
-        |style| {
-            style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                style.dynamic(Border::background_property(), "MenuFlyoutSubItemBackgroundPointerOver");
-                Ok(())
-            })?;
-            style.style(
-                nesting()
-                    .template()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundPointerOver",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Path>().name("SubItemChevron"), |style| {
-                style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemChevronPointerOver");
-                Ok(())
-            })?;
-            style.style(
-                nesting().template().of::<ContentPresenter>().name("IconContent"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundPointerOver",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(nesting().class(":selected").not(of::<MenuItem>().class(":empty")));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "MenuFlyoutSubItemBackgroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting()
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundPointerOver",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("SubItemChevron"),
+            &[(Shape::fill_property().property(), "MenuFlyoutSubItemChevronPointerOver")],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentPresenter>().name("IconContent"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundPointerOver",
+            )],
+        );
+    }
     // MenuFlyoutSubItem: Pressed
-    theme.style(
-        nesting()
-            .class(":pressed")
-            .not(of::<MenuItem>().class(":empty"))
-            .template()
-            .of::<Border>()
-            .name("LayoutRoot")
-            .class(":pointerover"),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutSubItemBackgroundPressed");
-            style.style(
-                nesting()
-                    .descendant()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().descendant().of::<Path>().name("SubItemChevron"), |style| {
-                style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemChevronPressed");
-                Ok(())
-            })?;
-            style.style(
-                nesting().descendant().of::<ContentPresenter>().name("IconContent"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":pressed")
+                .not(of::<MenuItem>().class(":empty"))
+                .template()
+                .of::<Border>()
+                .name("LayoutRoot")
+                .class(":pointerover"),
+        );
+        style.dynamic(Border::background_property(), "MenuFlyoutSubItemBackgroundPressed");
+        style.style_dynamics(
+            nesting()
+                .descendant()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().descendant().of::<Path>().name("SubItemChevron"),
+            &[(Shape::fill_property().property(), "MenuFlyoutSubItemChevronPressed")],
+        );
+        style.style_dynamics(
+            nesting().descendant().of::<ContentPresenter>().name("IconContent"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundPressed",
+            )],
+        );
+    }
     // MenuFlyoutSubItem: SubMenuOpened
-    theme.style(
-        nesting().class(":open").not(of::<MenuItem>().class(":empty")),
-        |style| {
-            style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                style.dynamic(
-                    Border::background_property(),
-                    "MenuFlyoutSubItemBackgroundSubMenuOpened",
-                );
-                Ok(())
-            })?;
-            style.style(
-                nesting()
-                    .template()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundSubMenuOpened",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Path>().name("SubItemChevron"), |style| {
-                style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemChevronSubMenuOpened");
-                Ok(())
-            })?;
-            style.style(
-                nesting().template().of::<ContentPresenter>().name("IconContent"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundSubMenuOpened",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(nesting().class(":open").not(of::<MenuItem>().class(":empty")));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "MenuFlyoutSubItemBackgroundSubMenuOpened",
+            )],
+        );
+        style.style_dynamics(
+            nesting()
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundSubMenuOpened",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("SubItemChevron"),
+            &[(
+                Shape::fill_property().property(),
+                "MenuFlyoutSubItemChevronSubMenuOpened",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentPresenter>().name("IconContent"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundSubMenuOpened",
+            )],
+        );
+    }
     // MenuFlyoutSubItem: Disabled
-    theme.style(
-        nesting().class(":disabled").not(of::<MenuItem>().class(":empty")),
-        |style| {
-            style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
-                style.dynamic(Border::background_property(), "MenuFlyoutSubItemBackgroundDisabled");
-                Ok(())
-            })?;
-            style.style(
-                nesting()
-                    .template()
-                    .of::<ContentPresenter>()
-                    .name("PART_HeaderPresenter"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Path>().name("SubItemChevron"), |style| {
-                style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemChevronDisabled");
-                Ok(())
-            })?;
-            style.style(
-                nesting().template().of::<ContentPresenter>().name("IconContent"),
-                |style| {
-                    style.dynamic(
-                        ContentPresenter::foreground_property(),
-                        "MenuFlyoutSubItemForegroundDisabled",
-                    );
-                    Ok(())
-                },
-            )?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(nesting().class(":disabled").not(of::<MenuItem>().class(":empty")));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("LayoutRoot"),
+            &[(
+                Border::background_property().property(),
+                "MenuFlyoutSubItemBackgroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting()
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_HeaderPresenter"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("SubItemChevron"),
+            &[(Shape::fill_property().property(), "MenuFlyoutSubItemChevronDisabled")],
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentPresenter>().name("IconContent"),
+            &[(
+                ContentPresenter::foreground_property().property(),
+                "MenuFlyoutSubItemForegroundDisabled",
+            )],
+        );
+    }
     // MenuFlyoutSeparator: a menu item whose header is "-".
-    theme.style(nesting().class(":separator"), |style| {
-        style.template(default_menu_flyout_item_style_template_2);
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().class(":separator"))
+        .template(default_menu_flyout_item_style_template_2);
     Ok(())
 }
 
@@ -1190,16 +1105,24 @@ fn default_radio_menu_flyout_item_style(theme: &StyleBuilder) -> Result {
 fn default_menu_flyout_sub_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<MenuItem>();
     theme.based_on("DefaultMenuFlyoutItemStyle")?;
-    theme.dynamic(TemplatedControl::background_property(), "MenuFlyoutSubItemBackground");
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "MenuFlyoutSubItemBackgroundBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "MenuFlyoutSubItemBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "MenuFlyoutSubItemForeground");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "MenuFlyoutSubItemBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "MenuFlyoutSubItemBackgroundBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "MenuFlyoutSubItemBorderThickness",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "MenuFlyoutSubItemForeground",
+        ),
+    ]);
     Ok(())
 }
 
@@ -1208,28 +1131,26 @@ fn radio_menu_flyout_sub_item_style(theme: &StyleBuilder) -> Result {
     theme.target::<MenuItem>();
     theme.based_on("DefaultMenuFlyoutSubItemStyle")?;
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
-    theme.style(nesting().template().of::<Path>().name("CheckGlyph"), |style| {
-        style.set(Visual::is_visible_property(), true);
-        style.static_resource(Path::data_property(), "GlyphGeometryE915")?;
-        style.set(Layoutable::width_property(), 6.0);
-        style.set(Layoutable::margin_property(), Thickness::new(3.0, 0.0, 18.0, 0.0));
-        Ok(())
-    })?;
-    theme.style(nesting().template().of::<Path>().name("SubItemChevron"), |style| {
-        style.static_resource(Path::data_property(), "GlyphGeometryE76C")?;
-        style.set(Layoutable::width_property(), 6.4);
-        style.set(Layoutable::margin_property(), Thickness::new(26.8, 0.0, 2.8, -1.0));
-        Ok(())
-    })?;
+    theme
+        .nested(nesting().template().of::<Path>().name("CheckGlyph"))
+        .set(Visual::is_visible_property(), true)
+        .static_resource(Path::data_property(), "GlyphGeometryE915")?
+        .set(Layoutable::width_property(), 6.0)
+        .set(Layoutable::margin_property(), Thickness::new(3.0, 0.0, 18.0, 0.0));
+    theme
+        .nested(nesting().template().of::<Path>().name("SubItemChevron"))
+        .static_resource(Path::data_property(), "GlyphGeometryE76C")?
+        .set(Layoutable::width_property(), 6.4)
+        .set(Layoutable::margin_property(), Thickness::new(26.8, 0.0, 2.8, -1.0));
     // PointerOver, Pressed, SubMenuOpened and Disabled of the check glyph.
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":selected").template().of::<Path>().name("CheckGlyph"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemForegroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Shape::fill_property().property(),
+            "MenuFlyoutSubItemForegroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pressed")
             .template()
@@ -1239,25 +1160,19 @@ fn radio_menu_flyout_sub_item_style(theme: &StyleBuilder) -> Result {
             .descendant()
             .of::<Path>()
             .name("CheckGlyph"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemForegroundPressed");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(Shape::fill_property().property(), "MenuFlyoutSubItemForegroundPressed")],
+    );
+    theme.style_dynamics(
         nesting().class(":open").template().of::<Path>().name("CheckGlyph"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemForegroundSubMenuOpened");
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            Shape::fill_property().property(),
+            "MenuFlyoutSubItemForegroundSubMenuOpened",
+        )],
+    );
+    theme.style_dynamics(
         nesting().class(":disabled").template().of::<Path>().name("CheckGlyph"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "MenuFlyoutSubItemForegroundDisabled");
-            Ok(())
-        },
-    )?;
+        &[(Shape::fill_property().property(), "MenuFlyoutSubItemForegroundDisabled")],
+    );
     Ok(())
 }
 
@@ -1271,14 +1186,14 @@ fn menu_item_theme(theme: &StyleBuilder) -> Result {
 /// The template of `MenuItem` of `touch_menu_item`.
 fn touch_menu_item_template(t: &Template<MenuItem>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("PART_LayoutRoot")?
+        .name("PART_LayoutRoot")
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .dynamic(Border::corner_radius_property(), "ControlCornerRadius")
         .template_bind(Decorator::padding_property(), TemplatedControl::padding_property())
         .child(
             Decorator::child_property(),
             t.make(ContentPresenter::new())
-                .name("PART_HeaderPresenter")?
+                .name("PART_HeaderPresenter")
                 .template_bind(
                     ContentPresenter::content_property(),
                     HeaderedSelectingItemsControl::header_property(),
@@ -1296,28 +1211,36 @@ fn touch_menu_item(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_property(),
         Some(literal(Brush::parse("Transparent"))?),
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "MenuFlyoutItemForeground");
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "MenuFlyoutItemForeground",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(TemplatedControl::padding_property(), Thickness::symmetric(14.0, 10.0));
     theme.set(Layoutable::min_height_property(), 40.0);
     theme.template(touch_menu_item_template);
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":pointerover")
             .template()
             .of::<Border>()
             .name("PART_LayoutRoot"),
-        |style| {
-            style.dynamic(Border::background_property(), "MenuFlyoutItemBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
-    theme.style(nesting().class(":disabled"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+        &[(
+            Border::background_property().property(),
+            "MenuFlyoutItemBackgroundPointerOver",
+        )],
+    );
+    theme.style_dynamics(
+        nesting().class(":disabled"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "MenuFlyoutItemForegroundDisabled",
-        );
-        Ok(())
-    })?;
+        )],
+    );
     Ok(())
 }

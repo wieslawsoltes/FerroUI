@@ -60,10 +60,10 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Calendar` of `default_calendar_view_style`.
 fn default_calendar_view_style_template(t: &Template<Calendar>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("PART_Root")?
+        .name("PART_Root")
         .children([t
             .make(CalendarItem::new())
-            .name("PART_CalendarItem")?
+            .name("PART_CalendarItem")
             .template_bind(
                 TemplatedControl::foreground_property(),
                 TemplatedControl::foreground_property(),
@@ -95,9 +95,20 @@ fn default_calendar_view_style_template(t: &Template<Calendar>) -> Result<Ref<Co
 /// `DefaultCalendarViewStyle`: a control theme of `Calendar`.
 fn default_calendar_view_style(theme: &StyleBuilder) -> Result {
     theme.target::<Calendar>();
-    theme.dynamic(TemplatedControl::foreground_property(), "CalendarViewForeground");
-    theme.dynamic(TemplatedControl::background_property(), "CalendarViewBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "CalendarViewBorderBrush");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "CalendarViewForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "CalendarViewBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "CalendarViewBorderBrush",
+        ),
+    ]);
     theme.set(TemplatedControl::border_thickness_property(), Thickness::uniform(1.0));
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);

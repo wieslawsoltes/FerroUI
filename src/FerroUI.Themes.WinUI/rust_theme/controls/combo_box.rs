@@ -133,7 +133,7 @@ fn combo_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Contro
     Ok(t.make(Panel::new())
         .children([
             t.make(Border::new())
-                .name("BorderElement")?
+                .name("BorderElement")
                 .template_bind(Border::background_property(), TemplatedControl::background_property())
                 .template_bind(
                     Border::border_brush_property(),
@@ -151,7 +151,7 @@ fn combo_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Contro
                 .set(TemplatedControl::is_template_focus_target_property(), true)
                 .control(),
             t.make(ScrollViewer::new())
-                .name("PART_ScrollViewer")?
+                .name("PART_ScrollViewer")
                 .template_bind(
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
                     ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -184,7 +184,7 @@ fn combo_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Contro
                 .content(
                     ContentControl::content_property(),
                     t.make(TextPresenter::new())
-                        .name("PART_TextPresenter")?
+                        .name("PART_TextPresenter")
                         .template_bind_with(
                             TextPresenter::text_property(),
                             Some(TextBox::text_property().property()),
@@ -243,10 +243,10 @@ fn combo_box_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Contro
                             Layoutable::vertical_alignment_property(),
                             TextBox::vertical_content_alignment_property(),
                         ),
-                )?
+                )
                 .control(),
             t.make(TextBlock::new())
-                .name("PlaceholderTextContentPresenter")?
+                .name("PlaceholderTextContentPresenter")
                 .template_bind(
                     TextBlock::foreground_property(),
                     TextBox::placeholder_foreground_property(),
@@ -290,72 +290,90 @@ fn combo_box_text_box_style(theme: &StyleBuilder) -> Result {
     theme.based_on("DefaultTextBoxStyle")?;
     theme.template(combo_box_text_box_style_template);
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundDisabled",
+            )],
+        );
+    }
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushPointerOver");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
-                    "TextControlForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundPointerOver",
+            )],
+        );
+    }
     // Focused
-    theme.style(nesting().class(":focus"), |style| {
+    {
+        let style = theme.nested(nesting().class(":focus"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundFocused",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundFocused");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushFocused");
-            style.dynamic(
-                Border::border_thickness_property(),
-                "TextControlBorderThemeThicknessFocused",
-            );
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (Border::background_property().property(), "TextControlBackgroundFocused"),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushFocused",
+                ),
+                (
+                    Border::border_thickness_property().property(),
+                    "TextControlBorderThemeThicknessFocused",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundFocused");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundFocused",
+            )],
+        );
+    }
     Ok(())
 }
 
@@ -365,7 +383,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
         .content(
             ContentControl::content_property(),
             t.make(Grid::new())
-                .name("LayoutRoot")?
+                .name("LayoutRoot")
                 .with(|e| {
                     e.set_column_definitions(literal(ColumnDefinitions::parse("*,38"))?);
                     Ok(())
@@ -376,7 +394,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                 // at 12 px.
                 .children([
                     t.make(Border::new())
-                        .name("HighlightBackground")?
+                        .name("HighlightBackground")
                         .set(Grid::column_property(), 0)
                         .set(Grid::column_span_property(), 2)
                         .set(Layoutable::margin_property(), Thickness::uniform(-4.0))
@@ -386,12 +404,12 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         .static_resource(
                             Border::border_thickness_property(),
                             "ComboBoxBackgroundBorderThicknessFocused",
-                        )?
-                        .static_resource(Border::corner_radius_property(), "ComboBoxHiglightBorderCornerRadius")?
+                        )
+                        .static_resource(Border::corner_radius_property(), "ComboBoxHiglightBorderCornerRadius")
                         .set(Visual::opacity_property(), 0.0)
                         .control(),
                     t.make(Border::new())
-                        .name("Background")?
+                        .name("Background")
                         .set(Grid::column_property(), 0)
                         .set(Grid::column_span_property(), 2)
                         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -412,14 +430,14 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         .dynamic(Layoutable::min_height_property(), "ComboBoxMinHeight")
                         .control(),
                     t.make(Border::new())
-                        .name("Pill")?
+                        .name("Pill")
                         .set(Grid::column_property(), 0)
-                        .static_resource(StyledElement::theme_property(), "ComboBoxItemPill")?
+                        .static_resource(StyledElement::theme_property(), "ComboBoxItemPill")
                         .set(Layoutable::margin_property(), Thickness::new(1.0, 0.0, 0.0, 0.0))
                         .set(Visual::opacity_property(), 0.0)
                         .control(),
                     t.make(ContentControl::new())
-                        .name("ContentPresenter")?
+                        .name("ContentPresenter")
                         .set(Grid::column_property(), 0)
                         .template_bind(
                             ContentControl::content_property(),
@@ -451,7 +469,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         )
                         .control(),
                     t.make(TextBlock::new())
-                        .name("PlaceholderTextBlock")?
+                        .name("PlaceholderTextBlock")
                         .set(Grid::column_property(), 0)
                         .template_bind(TextBlock::text_property(), ComboBox::placeholder_text_property())
                         .template_bind(
@@ -488,10 +506,10 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         })
                         .control(),
                     t.make(TextBox::new())
-                        .name("PART_EditableTextBox")?
+                        .name("PART_EditableTextBox")
                         .set(Grid::column_property(), 0)
                         .set(Grid::column_span_property(), 2)
-                        .static_resource(StyledElement::theme_property(), "ComboBoxTextBoxStyle")?
+                        .static_resource(StyledElement::theme_property(), "ComboBoxTextBoxStyle")
                         .dynamic(TemplatedControl::padding_property(), "ComboBoxEditableTextPadding")
                         .set(
                             TemplatedControl::border_brush_property(),
@@ -527,7 +545,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         .template_bind(Visual::is_visible_property(), ComboBox::is_editable_property())
                         .control(),
                     t.make(Border::new())
-                        .name("DropDownOverlay")?
+                        .name("DropDownOverlay")
                         .set(Grid::column_property(), 1)
                         .set(
                             Border::background_property(),
@@ -537,7 +555,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         .static_resource(
                             Border::corner_radius_property(),
                             "ComboBoxDropDownButtonBackgroundCornerRadius",
-                        )?
+                        )
                         .set(Layoutable::width_property(), 30.0)
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                         .set(Visual::is_visible_property(), false)
@@ -552,8 +570,8 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         .set(InputElement::is_hit_test_visible_property(), false)
                         .children([t
                             .make(Path::new())
-                            .name("DropDownGlyph")?
-                            .static_resource(Path::data_property(), "GlyphGeometryE96E")?
+                            .name("DropDownGlyph")
+                            .static_resource(Path::data_property(), "GlyphGeometryE96E")
                             .dynamic(Shape::fill_property(), "ComboBoxDropDownGlyphForeground")
                             .set(Shape::stretch_property(), Stretch::Uniform)
                             .set(Layoutable::width_property(), 8.0)
@@ -562,7 +580,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                             .control()])
                         .control(),
                     t.make(Popup::new())
-                        .name("PART_Popup")?
+                        .name("PART_Popup")
                         .set(Popup::window_manager_add_shadow_hint_property(), false)
                         .template_bind_with(
                             Popup::is_open_property(),
@@ -579,9 +597,9 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                         .child(
                             Popup::child_property(),
                             t.make(Border::new())
-                                .name("ThemeShadowWrapper")?
+                                .name("ThemeShadowWrapper")
                                 .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-                                .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+                                .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
                                 .set(Layoutable::margin_property(), Thickness::new(16.0, 7.5, 16.0, 23.0))
                                 .set(
                                     Layoutable::horizontal_alignment_property(),
@@ -591,7 +609,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                                 .child(
                                     Decorator::child_property(),
                                     t.make(Border::new())
-                                        .name("PopupBorder")?
+                                        .name("PopupBorder")
                                         .bind(
                                             Layoutable::min_width_property(),
                                             path()
@@ -613,7 +631,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                                         .child(
                                             Decorator::child_property(),
                                             t.make(ScrollViewer::new())
-                                                .name("ScrollViewer")?
+                                                .name("ScrollViewer")
                                                 .dynamic(
                                                     TemplatedControl::foreground_property(),
                                                     "ComboBoxDropDownForeground",
@@ -638,7 +656,7 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                                                 .content(
                                                     ContentControl::content_property(),
                                                     t.make(ItemsPresenter::new())
-                                                        .name("PART_ItemsPresenter")?
+                                                        .name("PART_ItemsPresenter")
                                                         .dynamic(
                                                             Layoutable::margin_property(),
                                                             "ComboBoxDropdownContentMargin",
@@ -647,13 +665,13 @@ fn default_combo_box_style_template(t: &Template<ComboBox>) -> Result<Ref<Contro
                                                             ItemsPresenter::items_panel_property(),
                                                             ItemsControl::items_panel_property(),
                                                         ),
-                                                )?,
+                                                ),
                                         ),
                                 ),
                         )
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
@@ -668,17 +686,22 @@ fn default_combo_box_style(theme: &StyleBuilder) -> Result {
     );
     theme.dynamic(TemplatedControl::padding_property(), "ComboBoxPadding");
     theme.set(ComboBox::max_drop_down_height_property(), 504.0);
-    theme.dynamic(TemplatedControl::foreground_property(), "ComboBoxForeground");
-    theme.dynamic(TemplatedControl::background_property(), "ComboBoxBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ComboBoxBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ComboBoxBorderThemeThickness",
-    );
-    theme.dynamic(
-        ComboBox::placeholder_foreground_property(),
-        "ComboBoxPlaceHolderForeground",
-    );
+    theme.dynamics(&[
+        (TemplatedControl::foreground_property().property(), "ComboBoxForeground"),
+        (TemplatedControl::background_property().property(), "ComboBoxBackground"),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ComboBoxBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ComboBoxBorderThemeThickness",
+        ),
+        (
+            ComboBox::placeholder_foreground_property().property(),
+            "ComboBoxPlaceHolderForeground",
+        ),
+    ]);
     theme.set(
         KeyboardNavigation::tab_navigation_property(),
         KeyboardNavigationMode::Once,
@@ -699,181 +722,198 @@ fn default_combo_box_style(theme: &StyleBuilder) -> Result {
     );
     theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
     theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set_null(Control::focus_adorner_property());
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.template(default_combo_box_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             ComboBox::placeholder_foreground_property(),
             "ComboBoxPlaceHolderForegroundPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxBackgroundPointerOver");
-            style.dynamic(Border::border_brush_property(), "ComboBoxBorderBrushPointerOver");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Background"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "ComboBoxBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentControl>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "ComboBoxForegroundPointerOver");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "ComboBoxForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pressed"));
         style.dynamic(
             ComboBox::placeholder_foreground_property(),
             "ComboBoxPlaceHolderForegroundPressed",
         );
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "ComboBoxBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Background"),
+            &[
+                (Border::background_property().property(), "ComboBoxBackgroundPressed"),
+                (Border::border_brush_property().property(), "ComboBoxBorderBrushPressed"),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentControl>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "ComboBoxForegroundPressed");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "ComboBoxForegroundPressed",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             ComboBox::placeholder_foreground_property(),
             "ComboBoxPlaceHolderForegroundDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("Background"), |style| {
-            style.dynamic(Border::background_property(), "ComboBoxBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "ComboBoxBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("Background"),
+            &[
+                (Border::background_property().property(), "ComboBoxBackgroundDisabled"),
+                (
+                    Border::border_brush_property().property(),
+                    "ComboBoxBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ContentControl>().name("ContentPresenter"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "ComboBoxForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        style.style(nesting().template().of::<Path>().name("DropDownGlyph"), |style| {
-            style.dynamic(Shape::fill_property(), "ComboBoxDropDownGlyphForegroundDisabled");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "ComboBoxForegroundDisabled",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("DropDownGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "ComboBoxDropDownGlyphForegroundDisabled",
+            )],
+        );
+    }
     // Focused (FocusStates)
-    theme.style(
-        nesting()
-            .class(":focus-visible")
-            .not(of::<ComboBox>().class(":dropdownopen")),
-        |style| {
-            style.dynamic(
-                ComboBox::placeholder_foreground_property(),
-                "ComboBoxPlaceHolderForegroundFocused",
-            );
-            style.style(
-                nesting().template().of::<Border>().name("HighlightBackground"),
-                |style| {
-                    style.set(Visual::opacity_property(), 1.0);
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Border>().name("Pill"), |style| {
-                style.set(Visual::opacity_property(), 1.0);
-                Ok(())
-            })?;
-            style.style(
-                nesting().template().of::<ContentControl>().name("ContentPresenter"),
-                |style| {
-                    style.dynamic(TemplatedControl::foreground_property(), "ComboBoxForegroundFocused");
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Path>().name("DropDownGlyph"), |style| {
-                style.dynamic(Shape::fill_property(), "ComboBoxDropDownGlyphForegroundFocused");
-                Ok(())
-            })?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":focus-visible")
+                .not(of::<ComboBox>().class(":dropdownopen")),
+        );
+        style.dynamic(
+            ComboBox::placeholder_foreground_property(),
+            "ComboBoxPlaceHolderForegroundFocused",
+        );
+        style
+            .nested(nesting().template().of::<Border>().name("HighlightBackground"))
+            .set(Visual::opacity_property(), 1.0);
+        style
+            .nested(nesting().template().of::<Border>().name("Pill"))
+            .set(Visual::opacity_property(), 1.0);
+        style.style_dynamics(
+            nesting().template().of::<ContentControl>().name("ContentPresenter"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "ComboBoxForegroundFocused",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("DropDownGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "ComboBoxDropDownGlyphForegroundFocused",
+            )],
+        );
+    }
     // FocusedPressed
-    theme.style(
-        nesting()
-            .class(":focus-visible")
-            .class(":pressed")
-            .not(of::<ComboBox>().class(":dropdownopen")),
-        |style| {
-            style.dynamic(
-                ComboBox::placeholder_foreground_property(),
-                "ComboBoxPlaceHolderForegroundFocusedPressed",
-            );
-            style.style(
-                nesting().template().of::<ContentControl>().name("ContentPresenter"),
-                |style| {
-                    style.dynamic(
-                        TemplatedControl::foreground_property(),
-                        "ComboBoxForegroundFocusedPressed",
-                    );
-                    Ok(())
-                },
-            )?;
-            style.style(nesting().template().of::<Path>().name("DropDownGlyph"), |style| {
-                style.dynamic(Shape::fill_property(), "ComboBoxDropDownGlyphForegroundFocusedPressed");
-                Ok(())
-            })?;
-            Ok(())
-        },
-    )?;
+    {
+        let style = theme.nested(
+            nesting()
+                .class(":focus-visible")
+                .class(":pressed")
+                .not(of::<ComboBox>().class(":dropdownopen")),
+        );
+        style.dynamic(
+            ComboBox::placeholder_foreground_property(),
+            "ComboBoxPlaceHolderForegroundFocusedPressed",
+        );
+        style.style_dynamics(
+            nesting().template().of::<ContentControl>().name("ContentPresenter"),
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "ComboBoxForegroundFocusedPressed",
+            )],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("DropDownGlyph"),
+            &[(
+                Shape::fill_property().property(),
+                "ComboBoxDropDownGlyphForegroundFocusedPressed",
+            )],
+        );
+    }
     // EditableModeStates
-    theme.style(
-        nesting()
-            .property_is(ComboBox::is_editable_property(), true)
-            .template()
-            .of::<Border>()
-            .name("DropDownOverlay"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(ComboBox::is_editable_property(), true)
+                .template()
+                .of::<Border>()
+                .name("DropDownOverlay"),
+        )
+        .set(Visual::is_visible_property(), true);
     // TextBoxFocused
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .property_is(ComboBox::is_editable_property(), true)
             .class(":focus-within")
             .template()
             .of::<Path>()
             .name("DropDownGlyph"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "ComboBoxEditableDropDownGlyphForeground");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "ComboBoxEditableDropDownGlyphForeground",
+        )],
+    );
     // TextBoxOverlayPointerOver, TextBoxFocusedOverlayPointerOver
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .property_is(ComboBox::is_editable_property(), true)
             .template()
             .of::<Border>()
             .name("DropDownOverlay")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(Border::background_property(), "ComboBoxDropDownBackgroundPointerOver");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ComboBoxDropDownBackgroundPointerOver",
+        )],
+    );
     // TextBoxOverlayPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .property_is(ComboBox::is_editable_property(), true)
             .class(":pressed")
@@ -881,16 +921,13 @@ fn default_combo_box_style(theme: &StyleBuilder) -> Result {
             .of::<Border>()
             .name("DropDownOverlay")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ComboBoxDropDownBackgroundPointerPressed",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ComboBoxDropDownBackgroundPointerPressed",
+        )],
+    );
     // TextBoxFocusedOverlayPressed
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .property_is(ComboBox::is_editable_property(), true)
             .class(":focus-within")
@@ -899,33 +936,29 @@ fn default_combo_box_style(theme: &StyleBuilder) -> Result {
             .of::<Border>()
             .name("DropDownOverlay")
             .class(":pointerover"),
-        |style| {
-            style.dynamic(
-                Border::background_property(),
-                "ComboBoxFocusedDropDownBackgroundPointerPressed",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::background_property().property(),
+            "ComboBoxFocusedDropDownBackgroundPointerPressed",
+        )],
+    );
     // A validation error (FerroUI's DataValidationErrors, which WinUI 3 does not have): the
     // border in the critical fill, as for TextBox.
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":error").template().of::<Border>().name("Background"),
-        |style| {
-            style.dynamic(Border::border_brush_property(), "SystemFillColorCriticalBrush");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::border_brush_property().property(),
+            "SystemFillColorCriticalBrush",
+        )],
+    );
     // An editable combo box is not a tab stop of its own: its text box is (as the other themes
     // of FerroUI).
-    theme.style(nesting().property_is(ComboBox::is_editable_property(), true), |style| {
-        style.set(InputElement::is_tab_stop_property(), false);
-        style.set(
+    theme
+        .nested(nesting().property_is(ComboBox::is_editable_property(), true))
+        .set(InputElement::is_tab_stop_property(), false)
+        .set(
             KeyboardNavigation::tab_navigation_property(),
             KeyboardNavigationMode::Local,
         );
-        Ok(())
-    })?;
     Ok(())
 }
 

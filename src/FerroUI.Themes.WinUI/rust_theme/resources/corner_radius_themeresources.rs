@@ -127,21 +127,27 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("ControlCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0));
-    resources.add("OverlayCornerRadius", CornerRadius::new(8.0, 8.0, 8.0, 8.0));
+    resources.corner_radii(&[
+        ("ControlCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0)),
+        ("OverlayCornerRadius", CornerRadius::new(8.0, 8.0, 8.0, 8.0)),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("ControlCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0));
-    resources.add("OverlayCornerRadius", CornerRadius::new(8.0, 8.0, 8.0, 8.0));
+    resources.corner_radii(&[
+        ("ControlCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0)),
+        ("OverlayCornerRadius", CornerRadius::new(8.0, 8.0, 8.0, 8.0)),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("ControlCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0));
-    resources.add("OverlayCornerRadius", CornerRadius::new(8.0, 8.0, 8.0, 8.0));
+    resources.corner_radii(&[
+        ("ControlCornerRadius", CornerRadius::new(4.0, 4.0, 4.0, 4.0)),
+        ("OverlayCornerRadius", CornerRadius::new(8.0, 8.0, 8.0, 8.0)),
+    ]);
     Ok(())
 }

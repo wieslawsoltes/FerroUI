@@ -23,18 +23,20 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("ScrollViewScrollBarsMargin", Thickness::uniform(1.0));
-    resources.text("ScrollViewScrollBarsSeparatorExpandDelay", "00:00:00.4");
-    resources.text("ScrollViewScrollBarsSeparatorExpandDuration", "00:00:00.1");
-    resources.text("ScrollViewScrollBarsSeparatorContractDelay", "00:00:02");
-    resources.text("ScrollViewScrollBarsSeparatorContractDelayDisabled", "00:00:00");
-    resources.text("ScrollViewScrollBarsSeparatorContractDuration", "00:00:00.1");
-    resources.text(
-        "ScrollViewScrollBarsSeparatorDisplayDelayWithoutAnimation",
-        "00:00:00.725",
-    );
-    resources.text("ScrollViewScrollBarsSeparatorExpandDelayWithoutAnimation", "00:00:00.4");
-    resources.text("ScrollViewScrollBarsSeparatorContractDelayWithoutAnimation", "00:00:02");
-    resources.text("ScrollViewScrollBarsNoTouchDuration", "00:00:00.5");
+    resources.texts(&[
+        ("ScrollViewScrollBarsSeparatorExpandDelay", "00:00:00.4"),
+        ("ScrollViewScrollBarsSeparatorExpandDuration", "00:00:00.1"),
+        ("ScrollViewScrollBarsSeparatorContractDelay", "00:00:02"),
+        ("ScrollViewScrollBarsSeparatorContractDelayDisabled", "00:00:00"),
+        ("ScrollViewScrollBarsSeparatorContractDuration", "00:00:00.1"),
+        (
+            "ScrollViewScrollBarsSeparatorDisplayDelayWithoutAnimation",
+            "00:00:00.725",
+        ),
+        ("ScrollViewScrollBarsSeparatorExpandDelayWithoutAnimation", "00:00:00.4"),
+        ("ScrollViewScrollBarsSeparatorContractDelayWithoutAnimation", "00:00:02"),
+        ("ScrollViewScrollBarsNoTouchDuration", "00:00:00.5"),
+    ]);
     Ok(())
 }
 

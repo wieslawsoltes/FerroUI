@@ -153,8 +153,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                 MenuItem::icon_property(),
                                 scope
                                     .make(PathIcon::new())
-                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE8C6")?,
-                            )?
+                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE8C6"),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -192,8 +192,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                 MenuItem::icon_property(),
                                 scope
                                     .make(PathIcon::new())
-                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE8C8")?,
-                            )?
+                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE8C8"),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -231,8 +231,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                 MenuItem::icon_property(),
                                 scope
                                     .make(PathIcon::new())
-                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE77F")?,
-                            )?
+                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE77F"),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -269,8 +269,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                 MenuItem::icon_property(),
                                 scope
                                     .make(PathIcon::new())
-                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE7A7")?,
-                            )?
+                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE7A7"),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -307,8 +307,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                 MenuItem::icon_property(),
                                 scope
                                     .make(PathIcon::new())
-                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE7A6")?,
-                            )?
+                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE7A6"),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -384,8 +384,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                 MenuItem::icon_property(),
                                 scope
                                     .make(PathIcon::new())
-                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE77F")?,
-                            )?
+                                    .static_resource(PathIcon::data_property(), "GlyphGeometryE77F"),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -429,8 +429,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                 .static_resource(
                     MenuFlyout::flyout_presenter_theme_property(),
                     "TouchMenuFlyoutPresenter",
-                )?
-                .static_resource(MenuFlyout::item_container_theme_property(), "TouchMenuItem")?
+                )
+                .static_resource(MenuFlyout::item_container_theme_property(), "TouchMenuItem")
                 .with(|e| {
                     let items = MenuFlyout::items(e);
                     items.add(value(
@@ -567,8 +567,8 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                 .static_resource(
                     MenuFlyout::flyout_presenter_theme_property(),
                     "TouchMenuFlyoutPresenter",
-                )?
-                .static_resource(MenuFlyout::item_container_theme_property(), "TouchMenuItem")?
+                )
+                .static_resource(MenuFlyout::item_container_theme_property(), "TouchMenuItem")
                 .with(|e| {
                     let items = MenuFlyout::items(e);
                     items.add(value(
@@ -656,7 +656,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `Button` of `text_box_delete_button_style`.
 fn text_box_delete_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ButtonLayoutGrid")?
+        .name("ButtonLayoutGrid")
         .dynamic(Layoutable::margin_property(), "TextBoxInnerButtonMargin")
         .dynamic(Border::border_brush_property(), "TextControlButtonBorderBrush")
         .template_bind(
@@ -676,9 +676,9 @@ fn text_box_delete_button_style_template(t: &Template<Button>) -> Result<Ref<Con
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("GlyphElement")?
+                .name("GlyphElement")
                 .dynamic(Shape::fill_property(), "TextControlButtonForeground")
-                .static_resource(Path::data_property(), "GlyphGeometryE894")?
+                .static_resource(Path::data_property(), "GlyphGeometryE894")
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .set(Layoutable::width_property(), 10.0)
                 .set(Layoutable::height_property(), 10.0)
@@ -693,53 +693,67 @@ fn text_box_delete_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<Button>();
     theme.template(text_box_delete_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("ButtonLayoutGrid"), |style| {
-            style.dynamic(Border::background_property(), "TextControlButtonBackgroundPointerOver");
-            style.dynamic(
-                Border::border_brush_property(),
-                "TextControlButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("GlyphElement"), |style| {
-            style.dynamic(Shape::fill_property(), "TextControlButtonForegroundPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ButtonLayoutGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlButtonBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlButtonBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("GlyphElement"),
+            &[(
+                Shape::fill_property().property(),
+                "TextControlButtonForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("ButtonLayoutGrid"), |style| {
-            style.dynamic(Border::background_property(), "TextControlButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "TextControlButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("GlyphElement"), |style| {
-            style.dynamic(Shape::fill_property(), "TextControlButtonForegroundPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ButtonLayoutGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlButtonBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlButtonBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("GlyphElement"),
+            &[(Shape::fill_property().property(), "TextControlButtonForegroundPressed")],
+        );
+    }
     // Disabled
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("ButtonLayoutGrid"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("ButtonLayoutGrid"),
+        )
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 
 /// The template of `ToggleButton` of `password_box_reveal_button_style`.
 fn password_box_reveal_button_style_template(t: &Template<ToggleButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("ButtonLayoutGrid")?
+        .name("ButtonLayoutGrid")
         .dynamic(Layoutable::margin_property(), "TextBoxInnerButtonMargin")
         .dynamic(Border::border_brush_property(), "TextControlButtonBorderBrush")
         .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
@@ -756,9 +770,9 @@ fn password_box_reveal_button_style_template(t: &Template<ToggleButton>) -> Resu
         .child(
             Decorator::child_property(),
             t.make(Path::new())
-                .name("GlyphElement")?
+                .name("GlyphElement")
                 .dynamic(Shape::fill_property(), "TextControlButtonForeground")
-                .static_resource(Path::data_property(), "GlyphGeometryF78D")?
+                .static_resource(Path::data_property(), "GlyphGeometryF78D")
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .set(Layoutable::width_property(), 11.0)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
@@ -772,46 +786,60 @@ fn password_box_reveal_button_style(theme: &StyleBuilder) -> Result {
     theme.target::<ToggleButton>();
     theme.template(password_box_reveal_button_style_template);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.style(nesting().template().of::<Border>().name("ButtonLayoutGrid"), |style| {
-            style.dynamic(Border::background_property(), "TextControlButtonBackgroundPointerOver");
-            style.dynamic(
-                Border::border_brush_property(),
-                "TextControlButtonBorderBrushPointerOver",
-            );
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("GlyphElement"), |style| {
-            style.dynamic(Shape::fill_property(), "TextControlButtonForegroundPointerOver");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ButtonLayoutGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlButtonBackgroundPointerOver",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlButtonBorderBrushPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("GlyphElement"),
+            &[(
+                Shape::fill_property().property(),
+                "TextControlButtonForegroundPointerOver",
+            )],
+        );
+    }
     // Pressed, CheckedPressed, IndeterminatePressed
-    theme.style(nesting().class(":pressed"), |style| {
-        style.style(nesting().template().of::<Border>().name("ButtonLayoutGrid"), |style| {
-            style.dynamic(Border::background_property(), "TextControlButtonBackgroundPressed");
-            style.dynamic(Border::border_brush_property(), "TextControlButtonBorderBrushPressed");
-            Ok(())
-        })?;
-        style.style(nesting().template().of::<Path>().name("GlyphElement"), |style| {
-            style.dynamic(Shape::fill_property(), "TextControlButtonForegroundPressed");
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":pressed"));
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("ButtonLayoutGrid"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlButtonBackgroundPressed",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlButtonBorderBrushPressed",
+                ),
+            ],
+        );
+        style.style_dynamics(
+            nesting().template().of::<Path>().name("GlyphElement"),
+            &[(Shape::fill_property().property(), "TextControlButtonForegroundPressed")],
+        );
+    }
     // Disabled
-    theme.style(
-        nesting()
-            .class(":disabled")
-            .template()
-            .of::<Border>()
-            .name("ButtonLayoutGrid"),
-        |style| {
-            style.set(Visual::opacity_property(), 0.0);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":disabled")
+                .template()
+                .of::<Border>()
+                .name("ButtonLayoutGrid"),
+        )
+        .set(Visual::opacity_property(), 0.0);
     Ok(())
 }
 
@@ -831,7 +859,7 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                 // InnerRightContent of FerroUI's text box.
                 .children([
                     t.make(Border::new())
-                        .name("BorderElement")?
+                        .name("BorderElement")
                         .set(Grid::column_property(), 0)
                         .set(Grid::column_span_property(), 5)
                         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -855,7 +883,7 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         .template_bind(Layoutable::min_height_property(), Layoutable::min_height_property())
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("InnerLeftContentPresenter")?
+                        .name("InnerLeftContentPresenter")
                         .template_bind_with(
                             Visual::is_visible_property(),
                             Some(TextBox::inner_left_content_property().property()),
@@ -878,7 +906,7 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         )
                         .control(),
                     t.make(ScrollViewer::new())
-                        .name("PART_ScrollViewer")?
+                        .name("PART_ScrollViewer")
                         .set(Grid::column_property(), 1)
                         .template_bind(
                             ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -912,7 +940,7 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         .content(
                             ContentControl::content_property(),
                             t.make(TextPresenter::new())
-                                .name("PART_TextPresenter")?
+                                .name("PART_TextPresenter")
                                 .template_bind_with(
                                     TextPresenter::text_property(),
                                     Some(TextBox::text_property().property()),
@@ -971,10 +999,10 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                                     Layoutable::vertical_alignment_property(),
                                     TextBox::vertical_content_alignment_property(),
                                 ),
-                        )?
+                        )
                         .control(),
                     t.make(TextBlock::new())
-                        .name("PlaceholderTextContentPresenter")?
+                        .name("PlaceholderTextContentPresenter")
                         .set(Grid::column_property(), 1)
                         .set(Grid::column_span_property(), 2)
                         .template_bind(
@@ -1015,9 +1043,9 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         })
                         .control(),
                     t.make(Button::new())
-                        .name("DeleteButton")?
+                        .name("DeleteButton")
                         .set(Grid::column_property(), 2)
-                        .static_resource(StyledElement::theme_property(), "TextBoxDeleteButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "TextBoxDeleteButtonStyle")
                         .bind(
                             Button::command_property(),
                             path()
@@ -1046,9 +1074,9 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                         .control(),
                     t.make(ToggleButton::new())
-                        .name("RevealButton")?
+                        .name("RevealButton")
                         .set(Grid::column_property(), 3)
-                        .static_resource(StyledElement::theme_property(), "PasswordBoxRevealButtonStyle")?
+                        .static_resource(StyledElement::theme_property(), "PasswordBoxRevealButtonStyle")
                         .template_bind_with(
                             ToggleButton::is_checked_property(),
                             Some(TextBox::reveal_password_property().property()),
@@ -1075,7 +1103,7 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch)
                         .control(),
                     t.make(ContentPresenter::new())
-                        .name("InnerRightContentPresenter")?
+                        .name("InnerRightContentPresenter")
                         .template_bind_with(
                             Visual::is_visible_property(),
                             Some(TextBox::inner_right_content_property().property()),
@@ -1098,7 +1126,7 @@ fn default_text_box_style_template(t: &Template<TextBox>) -> Result<Ref<Control>
                         )
                         .control(),
                 ]),
-        )?
+        )
         .control())
 }
 
@@ -1113,27 +1141,44 @@ fn default_text_box_style(theme: &StyleBuilder) -> Result {
         TextBox::vertical_content_alignment_property(),
         VerticalAlignment::Center,
     );
-    theme.dynamic(TemplatedControl::foreground_property(), "TextControlForeground");
-    theme.dynamic(TemplatedControl::background_property(), "TextControlBackground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "TextControlBorderBrush");
-    theme.dynamic(
-        TextBox::selection_brush_property(),
-        "TextControlSelectionHighlightColor",
-    );
-    theme.dynamic(TextBox::caret_brush_property(), "TextControlForegroundFocused");
-    theme.dynamic(
-        TextBox::placeholder_foreground_property(),
-        "TextControlPlaceholderForeground",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "TextControlBorderThemeThickness",
-    );
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextControlForeground",
+        ),
+        (
+            TemplatedControl::background_property().property(),
+            "TextControlBackground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "TextControlBorderBrush",
+        ),
+        (
+            TextBox::selection_brush_property().property(),
+            "TextControlSelectionHighlightColor",
+        ),
+        (
+            TextBox::caret_brush_property().property(),
+            "TextControlForegroundFocused",
+        ),
+        (
+            TextBox::placeholder_foreground_property().property(),
+            "TextControlPlaceholderForeground",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "TextControlBorderThemeThickness",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+    ]);
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
         ScrollBarVisibility::Hidden,
@@ -1143,9 +1188,17 @@ fn default_text_box_style(theme: &StyleBuilder) -> Result {
         ScrollBarVisibility::Hidden,
     );
     theme.set(ScrollViewer::is_deferred_scrolling_enabled_property(), false);
-    theme.dynamic(Layoutable::min_height_property(), "TextControlThemeMinHeight");
-    theme.dynamic(Layoutable::min_width_property(), "TextControlThemeMinWidth");
-    theme.dynamic(TemplatedControl::padding_property(), "TextControlThemePadding");
+    theme.dynamics(&[
+        (
+            Layoutable::min_height_property().property(),
+            "TextControlThemeMinHeight",
+        ),
+        (Layoutable::min_width_property().property(), "TextControlThemeMinWidth"),
+        (
+            TemplatedControl::padding_property().property(),
+            "TextControlThemePadding",
+        ),
+    ]);
     theme.set_null(Control::focus_adorner_property());
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.set(
@@ -1161,142 +1214,150 @@ fn default_text_box_style(theme: &StyleBuilder) -> Result {
     )?;
     theme.template(default_text_box_style_template);
     // A box of several lines: its text at the top, as in WinUI (G-28).
-    theme.style(
-        nesting().property_is(TextBox::accepts_return_property(), true),
-        |style| {
-            style.set(TextBox::vertical_content_alignment_property(), VerticalAlignment::Top);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(nesting().property_is(TextBox::accepts_return_property(), true))
+        .set(TextBox::vertical_content_alignment_property(), VerticalAlignment::Top);
     // PointerOver
-    theme.style(nesting().class(":pointerover"), |style| {
+    {
+        let style = theme.nested(nesting().class(":pointerover"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundPointerOver",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushPointerOver");
-            style.dynamic(Border::background_property(), "TextControlBackgroundPointerOver");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushPointerOver",
+                ),
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundPointerOver",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(
-                    TemplatedControl::foreground_property(),
-                    "TextControlForegroundPointerOver",
-                );
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundPointerOver",
+            )],
+        );
+    }
     // Focused
-    theme.style(nesting().class(":focus"), |style| {
+    {
+        let style = theme.nested(nesting().class(":focus"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundFocused",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundFocused");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushFocused");
-            style.dynamic(
-                Border::border_thickness_property(),
-                "TextControlBorderThemeThicknessFocused",
-            );
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (Border::background_property().property(), "TextControlBackgroundFocused"),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushFocused",
+                ),
+                (
+                    Border::border_thickness_property().property(),
+                    "TextControlBorderThemeThicknessFocused",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundFocused");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundFocused",
+            )],
+        );
+    }
     // Disabled
-    theme.style(nesting().class(":disabled"), |style| {
+    {
+        let style = theme.nested(nesting().class(":disabled"));
         style.dynamic(
             TextBox::placeholder_foreground_property(),
             "TextControlPlaceholderForegroundDisabled",
         );
-        style.style(nesting().template().of::<Border>().name("BorderElement"), |style| {
-            style.dynamic(Border::background_property(), "TextControlBackgroundDisabled");
-            style.dynamic(Border::border_brush_property(), "TextControlBorderBrushDisabled");
-            Ok(())
-        })?;
-        style.style(
+        style.style_dynamics(
+            nesting().template().of::<Border>().name("BorderElement"),
+            &[
+                (
+                    Border::background_property().property(),
+                    "TextControlBackgroundDisabled",
+                ),
+                (
+                    Border::border_brush_property().property(),
+                    "TextControlBorderBrushDisabled",
+                ),
+            ],
+        );
+        style.style_dynamics(
             nesting().template().of::<ScrollViewer>().name("PART_ScrollViewer"),
-            |style| {
-                style.dynamic(TemplatedControl::foreground_property(), "TextControlForegroundDisabled");
-                Ok(())
-            },
-        )?;
-        Ok(())
-    })?;
+            &[(
+                TemplatedControl::foreground_property().property(),
+                "TextControlForegroundDisabled",
+            )],
+        );
+    }
     // A validation error (FerroUI's DataValidationErrors, which WinUI 3 does not have): the
     // border in the critical fill, as a WinUI application shows an error of a field.
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":error")
             .template()
             .of::<Border>()
             .name("BorderElement"),
-        |style| {
-            style.dynamic(Border::border_brush_property(), "SystemFillColorCriticalBrush");
-            Ok(())
-        },
-    )?;
+        &[(
+            Border::border_brush_property().property(),
+            "SystemFillColorCriticalBrush",
+        )],
+    );
     // ButtonVisible of the group ButtonStates.
-    theme.style(
-        nesting()
-            .property_is(TextBox::accepts_return_property(), false)
-            .property_is(TextBox::is_read_only_property(), false)
-            .property_is(TextBox::text_wrapping_property(), TextWrapping::NoWrap)
-            .class(":focus")
-            .not(of::<TextBox>().class(":empty"))
-            .template()
-            .of::<Button>()
-            .name("DeleteButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(TextBox::accepts_return_property(), false)
+                .property_is(TextBox::is_read_only_property(), false)
+                .property_is(TextBox::text_wrapping_property(), TextWrapping::NoWrap)
+                .class(":focus")
+                .not(of::<TextBox>().class(":empty"))
+                .template()
+                .of::<Button>()
+                .name("DeleteButton"),
+        )
+        .set(Visual::is_visible_property(), true);
     // The style class clearButton of FerroUI's text box: the delete button while the box is
     // focused and not empty, whether or not its text wraps.
-    theme.style(
-        nesting()
-            .class("clearButton")
-            .property_is(TextBox::accepts_return_property(), false)
-            .property_is(TextBox::is_read_only_property(), false)
-            .class(":focus")
-            .not(of::<TextBox>().class(":empty"))
-            .template()
-            .of::<Button>()
-            .name("DeleteButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class("clearButton")
+                .property_is(TextBox::accepts_return_property(), false)
+                .property_is(TextBox::is_read_only_property(), false)
+                .class(":focus")
+                .not(of::<TextBox>().class(":empty"))
+                .template()
+                .of::<Button>()
+                .name("DeleteButton"),
+        )
+        .set(Visual::is_visible_property(), true);
     // The style class revealPasswordButton of FerroUI's text box: the reveal button while the
     // box is not empty.
-    theme.style(
-        nesting()
-            .class("revealPasswordButton")
-            .property_is(TextBox::accepts_return_property(), false)
-            .property_is(TextBox::is_read_only_property(), false)
-            .not(of::<TextBox>().class(":empty"))
-            .template()
-            .of::<ToggleButton>()
-            .name("RevealButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class("revealPasswordButton")
+                .property_is(TextBox::accepts_return_property(), false)
+                .property_is(TextBox::is_read_only_property(), false)
+                .not(of::<TextBox>().class(":empty"))
+                .template()
+                .of::<ToggleButton>()
+                .name("RevealButton"),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }
 
@@ -1313,36 +1374,32 @@ fn default_password_box_style(theme: &StyleBuilder) -> Result {
         ),
     )?;
     // ButtonCollapsed: a password box has no delete button.
-    theme.style(
-        nesting()
-            .property_is(TextBox::accepts_return_property(), false)
-            .property_is(TextBox::is_read_only_property(), false)
-            .property_is(TextBox::text_wrapping_property(), TextWrapping::NoWrap)
-            .class(":focus")
-            .not(of::<TextBox>().class(":empty"))
-            .template()
-            .of::<Button>()
-            .name("DeleteButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), false);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(TextBox::accepts_return_property(), false)
+                .property_is(TextBox::is_read_only_property(), false)
+                .property_is(TextBox::text_wrapping_property(), TextWrapping::NoWrap)
+                .class(":focus")
+                .not(of::<TextBox>().class(":empty"))
+                .template()
+                .of::<Button>()
+                .name("DeleteButton"),
+        )
+        .set(Visual::is_visible_property(), false);
     // ButtonVisible (PasswordBox::CanInvokeRevealButton: focused, not empty).
-    theme.style(
-        nesting()
-            .property_is(TextBox::accepts_return_property(), false)
-            .property_is(TextBox::is_read_only_property(), false)
-            .class(":focus")
-            .not(of::<TextBox>().class(":empty"))
-            .template()
-            .of::<ToggleButton>()
-            .name("RevealButton"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .property_is(TextBox::accepts_return_property(), false)
+                .property_is(TextBox::is_read_only_property(), false)
+                .class(":focus")
+                .not(of::<TextBox>().class(":empty"))
+                .template()
+                .of::<ToggleButton>()
+                .name("RevealButton"),
+        )
+        .set(Visual::is_visible_property(), true);
     Ok(())
 }
 

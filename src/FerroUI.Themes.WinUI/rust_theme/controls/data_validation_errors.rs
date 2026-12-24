@@ -75,7 +75,7 @@ fn data_validation_errors_theme_template(t: &Template<DataValidationErrors>) -> 
         .set(DockPanel::last_child_fill_property(), true)
         .children([
             t.make(ContentControl::new())
-                .name("InlineDataValidationContentControl")?
+                .name("InlineDataValidationContentControl")
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 4.0, 0.0, 0.0))
                 .bind(
                     ContentControl::content_property(),
@@ -96,7 +96,7 @@ fn data_validation_errors_theme_template(t: &Template<DataValidationErrors>) -> 
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::padding_property(),
                     TemplatedControl::padding_property(),
@@ -160,7 +160,7 @@ fn tooltip_data_validation_errors_template(t: &Template<DataValidationErrors>) -
         .set(DockPanel::last_child_fill_property(), true)
         .children([
             t.make(ContentControl::new())
-                .name("InlineDataValidationContentControl")?
+                .name("InlineDataValidationContentControl")
                 .bind(
                     ContentControl::content_property(),
                     path().prop(DataValidationErrors::errors_property()).binding(),
@@ -180,7 +180,7 @@ fn tooltip_data_validation_errors_template(t: &Template<DataValidationErrors>) -
                 )
                 .control(),
             t.make(ContentPresenter::new())
-                .name("PART_ContentPresenter")?
+                .name("PART_ContentPresenter")
                 .template_bind(
                     ContentPresenter::padding_property(),
                     TemplatedControl::padding_property(),
@@ -218,7 +218,7 @@ fn tooltip_data_validation_errors_template(t: &Template<DataValidationErrors>) -
 /// A data template of `tooltip_data_validation_errors`.
 fn tooltip_data_validation_errors_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
-        .name("InlineErrorIcon")?
+        .name("InlineErrorIcon")
         .set(Layoutable::width_property(), 16.0)
         .set(Layoutable::height_property(), 16.0)
         .set(Layoutable::margin_property(), Thickness::symmetric(8.0, 0.0))
@@ -235,7 +235,7 @@ fn tooltip_data_validation_errors_data_template(t: &Template<Control>) -> Result
                     style.set(TextBlock::text_wrapping_property(), TextWrapping::Wrap);
                     Ok(())
                 })?,
-        )?
+        )
         // IconBackground: InfoBarIconBackgroundGlyph (F136) at InfoBarIconFontSize.
         // StandardIcon: InfoBarErrorIconGlyph (F13D) at InfoBarIconFontSize.
         .children([
@@ -243,7 +243,7 @@ fn tooltip_data_validation_errors_data_template(t: &Template<Control>) -> Result
                 .set(Layoutable::width_property(), 16.0)
                 .set(Layoutable::height_property(), 16.0)
                 .set(Shape::stretch_property(), Stretch::Uniform)
-                .static_resource(Path::data_property(), "GlyphGeometryF136")?
+                .static_resource(Path::data_property(), "GlyphGeometryF136")
                 .dynamic(Shape::fill_property(), "InfoBarErrorSeverityIconBackground")
                 .control(),
             t.make(Path::new())
@@ -252,7 +252,7 @@ fn tooltip_data_validation_errors_data_template(t: &Template<Control>) -> Result
                 .set(Shape::stretch_property(), Stretch::Uniform)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
-                .static_resource(Path::data_property(), "GlyphGeometryF13D")?
+                .static_resource(Path::data_property(), "GlyphGeometryF13D")
                 .dynamic(Shape::fill_property(), "InfoBarErrorSeverityIconForeground")
                 .control(),
         ])

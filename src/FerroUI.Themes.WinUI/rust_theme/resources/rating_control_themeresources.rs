@@ -21,9 +21,11 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("RatingControlFontSizeForRendering", 32.0);
-    resources.add("RatingControlItemSpacing", 8.0);
-    resources.add("RatingControlCaptionTopMargin", -12.5);
+    resources.doubles(&[
+        ("RatingControlFontSizeForRendering", 32.0),
+        ("RatingControlItemSpacing", 8.0),
+        ("RatingControlCaptionTopMargin", -12.5),
+    ]);
     Ok(())
 }
 
@@ -38,72 +40,78 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("RatingControlUnselectedForeground", "TextFillColorSecondaryBrush");
-    resources.alias("RatingControlSelectedForeground", "AccentFillColorDefaultBrush");
-    resources.alias("RatingControlPlaceholderForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "RatingControlPointerOverPlaceholderForeground",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverUnselectedForeground",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverSelectedForeground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias("RatingControlDisabledSelectedForeground", "TextFillColorDisabledBrush");
-    resources.alias("RatingControlCaptionForeground", "TextFillColorSecondaryBrush");
+    resources.aliases(&[
+        ("RatingControlUnselectedForeground", "TextFillColorSecondaryBrush"),
+        ("RatingControlSelectedForeground", "AccentFillColorDefaultBrush"),
+        ("RatingControlPlaceholderForeground", "TextFillColorPrimaryBrush"),
+        (
+            "RatingControlPointerOverPlaceholderForeground",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "RatingControlPointerOverUnselectedForeground",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "RatingControlPointerOverSelectedForeground",
+            "AccentFillColorDefaultBrush",
+        ),
+        ("RatingControlDisabledSelectedForeground", "TextFillColorDisabledBrush"),
+        ("RatingControlCaptionForeground", "TextFillColorSecondaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("RatingControlUnselectedForeground", "TextFillColorSecondaryBrush");
-    resources.alias("RatingControlSelectedForeground", "AccentFillColorDefaultBrush");
-    resources.alias("RatingControlPlaceholderForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "RatingControlPointerOverPlaceholderForeground",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverUnselectedForeground",
-        "ControlAltFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverSelectedForeground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias("RatingControlDisabledSelectedForeground", "TextFillColorDisabledBrush");
-    resources.alias("RatingControlCaptionForeground", "TextFillColorSecondaryBrush");
+    resources.aliases(&[
+        ("RatingControlUnselectedForeground", "TextFillColorSecondaryBrush"),
+        ("RatingControlSelectedForeground", "AccentFillColorDefaultBrush"),
+        ("RatingControlPlaceholderForeground", "TextFillColorPrimaryBrush"),
+        (
+            "RatingControlPointerOverPlaceholderForeground",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "RatingControlPointerOverUnselectedForeground",
+            "ControlAltFillColorTertiaryBrush",
+        ),
+        (
+            "RatingControlPointerOverSelectedForeground",
+            "AccentFillColorDefaultBrush",
+        ),
+        ("RatingControlDisabledSelectedForeground", "TextFillColorDisabledBrush"),
+        ("RatingControlCaptionForeground", "TextFillColorSecondaryBrush"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias(
-        "RatingControlUnselectedForeground",
-        "SystemControlForegroundBaseLowBrush",
-    );
-    resources.alias("RatingControlSelectedForeground", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "RatingControlPlaceholderForeground",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverPlaceholderForeground",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverUnselectedForeground",
-        "SystemControlForegroundBaseMediumBrush",
-    );
-    resources.alias(
-        "RatingControlPointerOverSelectedForeground",
-        "SystemControlHighlightAccentBrush",
-    );
-    resources.alias("RatingControlDisabledSelectedForeground", "SystemColorGrayTextColor");
-    resources.alias("RatingControlCaptionForeground", "TextFillColorSecondaryBrush");
+    resources.aliases(&[
+        (
+            "RatingControlUnselectedForeground",
+            "SystemControlForegroundBaseLowBrush",
+        ),
+        ("RatingControlSelectedForeground", "SystemControlHighlightAccentBrush"),
+        (
+            "RatingControlPlaceholderForeground",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "RatingControlPointerOverPlaceholderForeground",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "RatingControlPointerOverUnselectedForeground",
+            "SystemControlForegroundBaseMediumBrush",
+        ),
+        (
+            "RatingControlPointerOverSelectedForeground",
+            "SystemControlHighlightAccentBrush",
+        ),
+        ("RatingControlDisabledSelectedForeground", "SystemColorGrayTextColor"),
+        ("RatingControlCaptionForeground", "TextFillColorSecondaryBrush"),
+    ]);
     Ok(())
 }

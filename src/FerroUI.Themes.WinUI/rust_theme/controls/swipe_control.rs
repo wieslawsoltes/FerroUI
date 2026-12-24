@@ -75,7 +75,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `CommandBarButton` of `swipe_item_style`.
 fn swipe_item_style_template(t: &Template<CommandBarButton>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .name("Root")?
+        .name("Root")
         .template_bind(Layoutable::min_width_property(), Layoutable::min_width_property())
         .template_bind(Border::background_property(), TemplatedControl::background_property())
         .template_bind(
@@ -89,7 +89,7 @@ fn swipe_item_style_template(t: &Template<CommandBarButton>) -> Result<Ref<Contr
         .child(
             Decorator::child_property(),
             t.make(Grid::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .set(Layoutable::margin_property(), Thickness::new(4.0, 4.0, 4.0, 2.0))
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
@@ -105,7 +105,7 @@ fn swipe_item_style_template(t: &Template<CommandBarButton>) -> Result<Ref<Contr
                         .child(
                             Viewbox::child_property(),
                             t.make(ContentPresenter::new())
-                                .name("Content")?
+                                .name("Content")
                                 .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 2.0))
                                 .template_bind(ContentPresenter::content_property(), CommandBarButton::icon_property())
                                 .template_bind(
@@ -115,7 +115,7 @@ fn swipe_item_style_template(t: &Template<CommandBarButton>) -> Result<Ref<Contr
                         )
                         .control(),
                     t.make(TextBlock::new())
-                        .name("TextLabel")?
+                        .name("TextLabel")
                         .set(Grid::row_property(), 1)
                         .template_bind(TextBlock::text_property(), CommandBarButton::label_property())
                         .template_bind(
@@ -149,30 +149,27 @@ fn swipe_item_style(theme: &StyleBuilder) -> Result {
     theme.set(Layoutable::width_property(), f64::NAN);
     theme.set(Layoutable::min_height_property(), 40.0);
     theme.template(swipe_item_style_template);
-    theme.style(
+    theme.style_dynamics(
         nesting().class(":pressed").template().of::<Border>().name("Root"),
-        |style| {
-            style.dynamic(Border::background_property(), "SwipeItemBackgroundPressed");
-            Ok(())
-        },
-    )?;
+        &[(Border::background_property().property(), "SwipeItemBackgroundPressed")],
+    );
     Ok(())
 }
 
 /// The template of `SwipeControl` of `default_swipe_control_style`.
 fn default_swipe_control_style_template(t: &Template<SwipeControl>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("RootGrid")?
+        .name("RootGrid")
         .children([
             t.make(Grid::new())
-                .name("SwipeContentRoot")?
-                .children([t.make(StackPanel::new()).name("SwipeContentStackPanel")?.control()])
+                .name("SwipeContentRoot")
+                .children([t.make(StackPanel::new()).name("SwipeContentStackPanel").control()])
                 .control(),
             t.make(Grid::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("ContentPresenter")?
+                        .name("ContentPresenter")
                         .template_bind(
                             ContentPresenter::background_property(),
                             TemplatedControl::background_property(),
@@ -211,7 +208,7 @@ fn default_swipe_control_style_template(t: &Template<SwipeControl>) -> Result<Re
                             AccessibilityView::Raw,
                         )
                         .control(),
-                    t.make(Grid::new()).name("InputEater")?.control(),
+                    t.make(Grid::new()).name("InputEater").control(),
                 ])
                 .control(),
         ])

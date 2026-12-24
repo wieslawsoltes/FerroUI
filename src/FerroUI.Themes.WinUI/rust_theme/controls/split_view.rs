@@ -127,13 +127,13 @@ fn default_split_view_style_template(t: &Template<SplitView>) -> Result<Ref<Cont
         // Content Area
         .children([
             t.make(Panel::new())
-                .name("PART_PaneRoot")?
+                .name("PART_PaneRoot")
                 .set(Visual::clip_to_bounds_property(), true)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                 .set(Visual::z_index_property(), 1)
                 .children([t
                     .make(Border::new())
-                    .name("PaneRoot")?
+                    .name("PaneRoot")
                     .template_bind(Layoutable::width_property(), SplitView::open_pane_length_property())
                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left)
                     .template_bind(Border::background_property(), SplitView::pane_background_property())
@@ -154,7 +154,7 @@ fn default_split_view_style_template(t: &Template<SplitView>) -> Result<Ref<Cont
                         Decorator::child_property(),
                         t.make(Panel::new()).children([
                             t.make(ContentPresenter::new())
-                                .name("PART_PanePresenter")?
+                                .name("PART_PanePresenter")
                                 .template_bind(ContentPresenter::content_property(), SplitView::pane_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -162,7 +162,7 @@ fn default_split_view_style_template(t: &Template<SplitView>) -> Result<Ref<Cont
                                 )
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("HCPaneBorder")?
+                                .name("HCPaneBorder")
                                 .set(Visual::is_visible_property(), false)
                                 .dynamic(Shape::fill_property(), "SystemControlForegroundTransparentBrush")
                                 .set(Layoutable::width_property(), 1.0)
@@ -173,11 +173,11 @@ fn default_split_view_style_template(t: &Template<SplitView>) -> Result<Ref<Cont
                     .control()])
                 .control(),
             t.make(Panel::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .set(Grid::column_property(), 1)
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -193,7 +193,7 @@ fn default_split_view_style_template(t: &Template<SplitView>) -> Result<Ref<Cont
                         )
                         .control(),
                     t.make(Rectangle::new())
-                        .name("LightDismissLayer")?
+                        .name("LightDismissLayer")
                         .set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?))
                         .set(Visual::is_visible_property(), false)
                         .control(),
@@ -232,14 +232,14 @@ fn default_split_view_style_template_2(t: &Template<SplitView>) -> Result<Ref<Co
         })?
         .children([
             t.make(Panel::new())
-                .name("PART_PaneRoot")?
+                .name("PART_PaneRoot")
                 .set(Grid::column_property(), 1)
                 .set(Visual::clip_to_bounds_property(), true)
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                 .set(Visual::z_index_property(), 1)
                 .children([t
                     .make(Border::new())
-                    .name("PaneRoot")?
+                    .name("PaneRoot")
                     .template_bind(Layoutable::width_property(), SplitView::open_pane_length_property())
                     .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                     .template_bind(Border::background_property(), SplitView::pane_background_property())
@@ -260,7 +260,7 @@ fn default_split_view_style_template_2(t: &Template<SplitView>) -> Result<Ref<Co
                         Decorator::child_property(),
                         t.make(Panel::new()).children([
                             t.make(ContentPresenter::new())
-                                .name("PART_PanePresenter")?
+                                .name("PART_PanePresenter")
                                 .template_bind(ContentPresenter::content_property(), SplitView::pane_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -268,7 +268,7 @@ fn default_split_view_style_template_2(t: &Template<SplitView>) -> Result<Ref<Co
                                 )
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("HCPaneBorder")?
+                                .name("HCPaneBorder")
                                 .set(Visual::is_visible_property(), false)
                                 .dynamic(Shape::fill_property(), "SystemControlForegroundTransparentBrush")
                                 .set(Layoutable::width_property(), 1.0)
@@ -279,11 +279,11 @@ fn default_split_view_style_template_2(t: &Template<SplitView>) -> Result<Ref<Co
                     .control()])
                 .control(),
             t.make(Panel::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .set(Grid::column_property(), 0)
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -299,7 +299,7 @@ fn default_split_view_style_template_2(t: &Template<SplitView>) -> Result<Ref<Co
                         )
                         .control(),
                     t.make(Rectangle::new())
-                        .name("LightDismissLayer")?
+                        .name("LightDismissLayer")
                         .set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?))
                         .set(Visual::is_visible_property(), false)
                         .control(),
@@ -338,13 +338,13 @@ fn default_split_view_style_template_3(t: &Template<SplitView>) -> Result<Ref<Co
         })?
         .children([
             t.make(Panel::new())
-                .name("PART_PaneRoot")?
+                .name("PART_PaneRoot")
                 .set(Visual::clip_to_bounds_property(), true)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                 .set(Visual::z_index_property(), 1)
                 .children([t
                     .make(Border::new())
-                    .name("PaneRoot")?
+                    .name("PaneRoot")
                     .template_bind(Layoutable::height_property(), SplitView::open_pane_length_property())
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                     .template_bind(Border::background_property(), SplitView::pane_background_property())
@@ -365,7 +365,7 @@ fn default_split_view_style_template_3(t: &Template<SplitView>) -> Result<Ref<Co
                         Decorator::child_property(),
                         t.make(Panel::new()).children([
                             t.make(ContentPresenter::new())
-                                .name("PART_PanePresenter")?
+                                .name("PART_PanePresenter")
                                 .template_bind(ContentPresenter::content_property(), SplitView::pane_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -373,7 +373,7 @@ fn default_split_view_style_template_3(t: &Template<SplitView>) -> Result<Ref<Co
                                 )
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("HCPaneBorder")?
+                                .name("HCPaneBorder")
                                 .set(Visual::is_visible_property(), false)
                                 .dynamic(Shape::fill_property(), "SystemControlForegroundTransparentBrush")
                                 .set(Layoutable::height_property(), 1.0)
@@ -384,11 +384,11 @@ fn default_split_view_style_template_3(t: &Template<SplitView>) -> Result<Ref<Co
                     .control()])
                 .control(),
             t.make(Panel::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .set(Grid::row_property(), 1)
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -404,7 +404,7 @@ fn default_split_view_style_template_3(t: &Template<SplitView>) -> Result<Ref<Co
                         )
                         .control(),
                     t.make(Rectangle::new())
-                        .name("LightDismissLayer")?
+                        .name("LightDismissLayer")
                         .set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?))
                         .set(Visual::is_visible_property(), false)
                         .control(),
@@ -443,14 +443,14 @@ fn default_split_view_style_template_4(t: &Template<SplitView>) -> Result<Ref<Co
         })?
         .children([
             t.make(Panel::new())
-                .name("PART_PaneRoot")?
+                .name("PART_PaneRoot")
                 .set(Grid::row_property(), 1)
                 .set(Visual::clip_to_bounds_property(), true)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                 .set(Visual::z_index_property(), 1)
                 .children([t
                     .make(Border::new())
-                    .name("PaneRoot")?
+                    .name("PaneRoot")
                     .template_bind(Layoutable::height_property(), SplitView::open_pane_length_property())
                     .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
                     .template_bind(Border::background_property(), SplitView::pane_background_property())
@@ -471,7 +471,7 @@ fn default_split_view_style_template_4(t: &Template<SplitView>) -> Result<Ref<Co
                         Decorator::child_property(),
                         t.make(Panel::new()).children([
                             t.make(ContentPresenter::new())
-                                .name("PART_PanePresenter")?
+                                .name("PART_PanePresenter")
                                 .template_bind(ContentPresenter::content_property(), SplitView::pane_property())
                                 .template_bind(
                                     ContentPresenter::content_template_property(),
@@ -479,7 +479,7 @@ fn default_split_view_style_template_4(t: &Template<SplitView>) -> Result<Ref<Co
                                 )
                                 .control(),
                             t.make(Rectangle::new())
-                                .name("HCPaneBorder")?
+                                .name("HCPaneBorder")
                                 .set(Visual::is_visible_property(), false)
                                 .dynamic(Shape::fill_property(), "SystemControlForegroundTransparentBrush")
                                 .set(Layoutable::height_property(), 1.0)
@@ -490,11 +490,11 @@ fn default_split_view_style_template_4(t: &Template<SplitView>) -> Result<Ref<Co
                     .control()])
                 .control(),
             t.make(Panel::new())
-                .name("ContentRoot")?
+                .name("ContentRoot")
                 .set(Grid::row_property(), 0)
                 .children([
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
                         .template_bind(
                             ContentPresenter::content_template_property(),
@@ -510,7 +510,7 @@ fn default_split_view_style_template_4(t: &Template<SplitView>) -> Result<Ref<Co
                         )
                         .control(),
                     t.make(Rectangle::new())
-                        .name("LightDismissLayer")?
+                        .name("LightDismissLayer")
                         .set(Shape::fill_property(), Some(literal(Brush::parse("Transparent"))?))
                         .set(Visual::is_visible_property(), false)
                         .control(),
@@ -523,14 +523,16 @@ fn default_split_view_style_template_4(t: &Template<SplitView>) -> Result<Ref<Co
 /// `DefaultSplitViewStyle`: a control theme of `SplitView`.
 fn default_split_view_style(theme: &StyleBuilder) -> Result {
     theme.target::<SplitView>();
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "SystemControlForegroundTransparentBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "SplitViewLeftBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_brush_property().property(),
+            "SystemControlForegroundTransparentBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "SplitViewLeftBorderThemeThickness",
+        ),
+    ]);
     theme.set(
         ContentControl::horizontal_content_alignment_property(),
         HorizontalAlignment::Stretch,
@@ -539,132 +541,125 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
         ContentControl::vertical_content_alignment_property(),
         VerticalAlignment::Stretch,
     );
-    theme.dynamic(SplitView::open_pane_length_property(), "SplitViewOpenPaneThemeLength");
-    theme.dynamic(
-        SplitView::compact_pane_length_property(),
-        "SplitViewCompactPaneThemeLength",
-    );
-    theme.dynamic(
-        SplitView::pane_background_property(),
-        "SystemControlPageBackgroundChromeLowBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::corner_radius_property(),
-        "SplitViewPaneRootCornerRadius",
-    );
+    theme.dynamics(&[
+        (
+            SplitView::open_pane_length_property().property(),
+            "SplitViewOpenPaneThemeLength",
+        ),
+        (
+            SplitView::compact_pane_length_property().property(),
+            "SplitViewCompactPaneThemeLength",
+        ),
+        (
+            SplitView::pane_background_property().property(),
+            "SystemControlPageBackgroundChromeLowBrush",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "SplitViewPaneRootCornerRadius",
+        ),
+    ]);
     // The pane at the left (the only placement of WinUI).
     theme.template(default_split_view_style_template);
     // The pane over the content (Overlay, CompactOverlay) or beside it (Inline, CompactInline):
     // the columns of ClosedCompactLeft, OpenInlineLeft and OpenCompactOverlayLeft.
-    theme.style(nesting().class(":left"), |style| {
-        style.style(nesting().class(":overlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 2);
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Panel>().name("ContentRoot"), |style| {
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        style.style(nesting().class(":compactoverlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+    {
+        let style = theme.nested(nesting().class(":left"));
+        {
+            let style = style.nested(nesting().class(":overlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::column_property(), 0)
+                .set(Grid::column_span_property(), 2);
+            style
+                .nested(nesting().template().of::<Panel>().name("ContentRoot"))
+                .set(Grid::column_property(), 0)
+                .set(Grid::column_span_property(), 2);
+        }
+        {
+            let style = style.nested(nesting().class(":compactoverlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::column_property(), 0)
+                .set(Grid::column_span_property(), 2);
+        }
+    }
     // The pane at the right: the states ClosedCompactRight, OpenOverlayRight, OpenInlineRight
     // and OpenCompactOverlayRight.
-    theme.style(nesting().class(":right"), |style| {
+    {
+        let style = theme.nested(nesting().class(":right"));
         style.template(default_split_view_style_template_2);
-        style.style(nesting().class(":overlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 2);
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Panel>().name("ContentRoot"), |style| {
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        style.style(nesting().class(":compactoverlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::column_property(), 0);
-                style.set(Grid::column_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        {
+            let style = style.nested(nesting().class(":overlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::column_property(), 0)
+                .set(Grid::column_span_property(), 2);
+            style
+                .nested(nesting().template().of::<Panel>().name("ContentRoot"))
+                .set(Grid::column_property(), 0)
+                .set(Grid::column_span_property(), 2);
+        }
+        {
+            let style = style.nested(nesting().class(":compactoverlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::column_property(), 0)
+                .set(Grid::column_span_property(), 2);
+        }
+    }
     // The pane at the top (FerroUI only).
-    theme.style(nesting().class(":top"), |style| {
+    {
+        let style = theme.nested(nesting().class(":top"));
         style.template(default_split_view_style_template_3);
-        style.style(nesting().class(":overlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::row_property(), 0);
-                style.set(Grid::row_span_property(), 2);
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Panel>().name("ContentRoot"), |style| {
-                style.set(Grid::row_property(), 0);
-                style.set(Grid::row_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        style.style(nesting().class(":compactoverlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::row_property(), 0);
-                style.set(Grid::row_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        {
+            let style = style.nested(nesting().class(":overlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::row_property(), 0)
+                .set(Grid::row_span_property(), 2);
+            style
+                .nested(nesting().template().of::<Panel>().name("ContentRoot"))
+                .set(Grid::row_property(), 0)
+                .set(Grid::row_span_property(), 2);
+        }
+        {
+            let style = style.nested(nesting().class(":compactoverlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::row_property(), 0)
+                .set(Grid::row_span_property(), 2);
+        }
+    }
     // The pane at the bottom (FerroUI only).
-    theme.style(nesting().class(":bottom"), |style| {
+    {
+        let style = theme.nested(nesting().class(":bottom"));
         style.template(default_split_view_style_template_4);
-        style.style(nesting().class(":overlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::row_property(), 0);
-                style.set(Grid::row_span_property(), 2);
-                Ok(())
-            })?;
-            style.style(nesting().template().of::<Panel>().name("ContentRoot"), |style| {
-                style.set(Grid::row_property(), 0);
-                style.set(Grid::row_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        style.style(nesting().class(":compactoverlay"), |style| {
-            style.style(nesting().template().of::<Panel>().name("PART_PaneRoot"), |style| {
-                style.set(Grid::row_property(), 0);
-                style.set(Grid::row_span_property(), 2);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })?;
+        {
+            let style = style.nested(nesting().class(":overlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::row_property(), 0)
+                .set(Grid::row_span_property(), 2);
+            style
+                .nested(nesting().template().of::<Panel>().name("ContentRoot"))
+                .set(Grid::row_property(), 0)
+                .set(Grid::row_span_property(), 2);
+        }
+        {
+            let style = style.nested(nesting().class(":compactoverlay"));
+            style
+                .nested(nesting().template().of::<Panel>().name("PART_PaneRoot"))
+                .set(Grid::row_property(), 0)
+                .set(Grid::row_span_property(), 2);
+        }
+    }
     // The size of the pane: the open length, or the closed one (0, or CompactPaneLength in the
     // compact modes). These setters style a part of the template from outside a ControlTemplate,
     // where a compiled binding cannot know the templated parent's type, and TemplateBinding has
     // no nested path (TemplateSettings.ClosedPaneWidth): they stay reflection bindings (#603).
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":left")
                 .class(":open")
@@ -677,18 +672,14 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.bind(
-                Layoutable::width_property(),
-                ReflectionBinding::new("OpenPaneLength")
-                    .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .bind(
+            Layoutable::width_property(),
+            ReflectionBinding::new("OpenPaneLength")
+                .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
+        );
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":left")
                 .class(":closed")
@@ -701,18 +692,14 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.bind(
-                Layoutable::width_property(),
-                ReflectionBinding::new("TemplateSettings.ClosedPaneWidth")
-                    .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .bind(
+            Layoutable::width_property(),
+            ReflectionBinding::new("TemplateSettings.ClosedPaneWidth")
+                .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
+        );
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":top")
                 .class(":open")
@@ -725,18 +712,14 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.bind(
-                Layoutable::height_property(),
-                ReflectionBinding::new("OpenPaneLength")
-                    .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]))
+        .bind(
+            Layoutable::height_property(),
+            ReflectionBinding::new("OpenPaneLength")
+                .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
+        );
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":top")
                 .class(":closed")
@@ -749,21 +732,17 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.bind(
-                Layoutable::height_property(),
-                ReflectionBinding::new("TemplateSettings.ClosedPaneHeight")
-                    .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
-            );
-            Ok(())
-        },
-    )?;
+        ]))
+        .bind(
+            Layoutable::height_property(),
+            ReflectionBinding::new("TemplateSettings.ClosedPaneHeight")
+                .with_relative_source(Some(RelativeSource::new(RelativeSourceMode::TemplatedParent))),
+        );
     // The VisualTransitions of DisplayModeStates. Inline panes: Closed to OpenInline in
     // SplitViewPaneAnimationOpenDuration and back in SplitViewPaneAnimationCloseDuration, key
     // spline 0.0,0.35 0.15,1.0.
-    theme.style(
-        Selectors::or([
+    {
+        let style = theme.nested(Selectors::or([
             nesting()
                 .class(":inline")
                 .class(":open")
@@ -776,58 +755,55 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.set_value(
-                Animatable::transitions_property(),
-                value({
-                    let object = Transitions::new();
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::width_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(200.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::height_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(200.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object
-                }),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]));
+        style.set_value(
+            Animatable::transitions_property(),
+            value({
+                let object = Transitions::new();
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::width_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(200.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::height_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(200.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object
+            }),
+        );
+    }
+    {
+        let style = theme.nested(Selectors::or([
             nesting()
                 .class(":inline")
                 .class(":closed")
@@ -840,59 +816,56 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.set_value(
-                Animatable::transitions_property(),
-                value({
-                    let object = Transitions::new();
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::width_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(100.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::height_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(100.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object
-                }),
-            );
-            Ok(())
-        },
-    )?;
+        ]));
+        style.set_value(
+            Animatable::transitions_property(),
+            value({
+                let object = Transitions::new();
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::width_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(100.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::height_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(100.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.0,0.35,0.15,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object
+            }),
+        );
+    }
     // Overlay panes: opened in 350 ms and closed in 120 ms, key spline 0.1,0.9 0.2,1.0.
-    theme.style(
-        Selectors::or([
+    {
+        let style = theme.nested(Selectors::or([
             nesting()
                 .class(":overlay")
                 .class(":open")
@@ -905,58 +878,55 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.set_value(
-                Animatable::transitions_property(),
-                value({
-                    let object = Transitions::new();
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::width_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(350.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::height_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(350.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object
-                }),
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
-        Selectors::or([
+        ]));
+        style.set_value(
+            Animatable::transitions_property(),
+            value({
+                let object = Transitions::new();
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::width_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(350.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::height_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(350.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object
+            }),
+        );
+    }
+    {
+        let style = theme.nested(Selectors::or([
             nesting()
                 .class(":overlay")
                 .class(":closed")
@@ -969,60 +939,58 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Panel>()
                 .name("PART_PaneRoot"),
-        ]),
-        |style| {
-            style.set_value(
-                Animatable::transitions_property(),
-                value({
-                    let object = Transitions::new();
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::width_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(120.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object.add(
-                        style
-                            .scope()
-                            .make(DoubleTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Layoutable::height_property().property()),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(120.0),
-                            )
-                            .set(
-                                TransitionBase::easing_property(),
-                                literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object
-                }),
-            );
-            Ok(())
-        },
-    )?;
+        ]));
+        style.set_value(
+            Animatable::transitions_property(),
+            value({
+                let object = Transitions::new();
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::width_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(120.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object.add(
+                    style
+                        .scope()
+                        .make(DoubleTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Layoutable::height_property().property()),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(120.0),
+                        )
+                        .set(
+                            TransitionBase::easing_property(),
+                            literal(Easing::parse("0.1,0.9,0.2,1.0"))?,
+                        )
+                        .end()
+                        .into(),
+                );
+                object
+            }),
+        );
+    }
     // The BackgroundTransition of the Grid PaneRoot (a BrushTransition of 150 ms, the default
     // duration): solid colour brushes are interpolated, any other change of the background (to or
     // from the acrylic of an overlaying NavigationView pane) is immediate, as in WinUI.
-    theme.style(nesting().template().of::<Border>().name("PaneRoot"), |style| {
+    {
+        let style = theme.nested(nesting().template().of::<Border>().name("PaneRoot"));
         style.set_value(
             Animatable::transitions_property(),
             value({
@@ -1045,14 +1013,13 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 object
             }),
         );
-        Ok(())
-    })?;
+    }
     // Not in WinUI (DEVIATIONS.md, SPV-7): an overlay pane keeps its background while it closes
     // (120 ms, the closing transition), so the content of the pane is not drawn over the content
     // without a background. WinUI changes the background at once (NavigationView's
     // PaneNotOverlaying) and slides the pane out over the content.
-    theme.style(
-        Selectors::or([
+    {
+        let style = theme.nested(Selectors::or([
             nesting()
                 .class(":overlay")
                 .class(":closed")
@@ -1065,53 +1032,48 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Border>()
                 .name("PaneRoot"),
-        ]),
-        |style| {
-            style.set_value(
-                Animatable::transitions_property(),
-                value({
-                    let object = Transitions::new();
-                    object.add(
-                        style
-                            .scope()
-                            .make(SolidColorBrushTransition::new())
-                            .set(
-                                TransitionBase::property_property(),
-                                Some(Border::background_property().property()),
-                            )
-                            .set(
-                                TransitionBase::delay_property(),
-                                SignedDuration::from_milliseconds(120.0),
-                            )
-                            .set(
-                                TransitionBase::duration_property(),
-                                SignedDuration::from_milliseconds(0.0),
-                            )
-                            .end()
-                            .into(),
-                    );
-                    object
-                }),
-            );
-            Ok(())
-        },
-    )?;
+        ]));
+        style.set_value(
+            Animatable::transitions_property(),
+            value({
+                let object = Transitions::new();
+                object.add(
+                    style
+                        .scope()
+                        .make(SolidColorBrushTransition::new())
+                        .set(
+                            TransitionBase::property_property(),
+                            Some(Border::background_property().property()),
+                        )
+                        .set(
+                            TransitionBase::delay_property(),
+                            SignedDuration::from_milliseconds(120.0),
+                        )
+                        .set(
+                            TransitionBase::duration_property(),
+                            SignedDuration::from_milliseconds(0.0),
+                        )
+                        .end()
+                        .into(),
+                );
+                object
+            }),
+        );
+    }
     // The open states show the high contrast border of the pane.
-    theme.style(
-        nesting()
-            .class(":open")
-            .template()
-            .of::<Rectangle>()
-            .name("HCPaneBorder"),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
+    theme
+        .nested(
+            nesting()
+                .class(":open")
+                .template()
+                .of::<Rectangle>()
+                .name("HCPaneBorder"),
+        )
+        .set(Visual::is_visible_property(), true);
     // OpenOverlay and OpenCompactOverlay show the light dismiss layer; OverlayVisible
     // (LightDismissOverlayMode) fills it.
-    theme.style(
-        Selectors::or([
+    theme
+        .nested(Selectors::or([
             nesting()
                 .class(":overlay")
                 .class(":open")
@@ -1124,23 +1086,19 @@ fn default_split_view_style(theme: &StyleBuilder) -> Result {
                 .template()
                 .of::<Rectangle>()
                 .name("LightDismissLayer"),
-        ]),
-        |style| {
-            style.set(Visual::is_visible_property(), true);
-            Ok(())
-        },
-    )?;
-    theme.style(
+        ]))
+        .set(Visual::is_visible_property(), true);
+    theme.style_dynamics(
         nesting()
             .class(":lightDismiss")
             .template()
             .of::<Rectangle>()
             .name("LightDismissLayer"),
-        |style| {
-            style.dynamic(Shape::fill_property(), "SplitViewLightDismissOverlayBackground");
-            Ok(())
-        },
-    )?;
+        &[(
+            Shape::fill_property().property(),
+            "SplitViewLightDismissOverlayBackground",
+        )],
+    );
     Ok(())
 }
 

@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -40,199 +37,211 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("AccentButtonBackground", "AccentFillColorDefaultBrush");
-    resources.alias("AccentButtonBackgroundPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("AccentButtonBackgroundPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("AccentButtonBackgroundDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("AccentButtonForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("AccentButtonForegroundPointerOver", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("AccentButtonForegroundPressed", "TextOnAccentFillColorSecondaryBrush");
-    resources.alias("AccentButtonForegroundDisabled", "TextOnAccentFillColorDisabled");
-    resources.alias("AccentButtonBorderBrush", "AccentControlElevationBorderBrush");
-    resources.alias(
-        "AccentButtonBorderBrushPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias("AccentButtonBorderBrushPressed", "ControlFillColorTransparentBrush");
-    resources.alias("AccentButtonBorderBrushDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("SubtleButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("SubtleButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("SubtleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("SubtleButtonBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("SubtleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SubtleButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("SubtleButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("SubtleButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SubtleButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("SubtleButtonBorderBrushPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("SubtleButtonBorderBrushPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("SubtleButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
+    resources.aliases(&[
+        ("AccentButtonBackground", "AccentFillColorDefaultBrush"),
+        ("AccentButtonBackgroundPointerOver", "AccentFillColorSecondaryBrush"),
+        ("AccentButtonBackgroundPressed", "AccentFillColorTertiaryBrush"),
+        ("AccentButtonBackgroundDisabled", "AccentFillColorDisabledBrush"),
+        ("AccentButtonForeground", "TextOnAccentFillColorPrimaryBrush"),
+        ("AccentButtonForegroundPointerOver", "TextOnAccentFillColorPrimaryBrush"),
+        ("AccentButtonForegroundPressed", "TextOnAccentFillColorSecondaryBrush"),
+        ("AccentButtonForegroundDisabled", "TextOnAccentFillColorDisabled"),
+        ("AccentButtonBorderBrush", "AccentControlElevationBorderBrush"),
+        (
+            "AccentButtonBorderBrushPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        ("AccentButtonBorderBrushPressed", "ControlFillColorTransparentBrush"),
+        ("AccentButtonBorderBrushDisabled", "ControlFillColorTransparentBrush"),
+        ("SubtleButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("SubtleButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("SubtleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("SubtleButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("SubtleButtonForeground", "TextFillColorPrimaryBrush"),
+        ("SubtleButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("SubtleButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("SubtleButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SubtleButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("SubtleButtonBorderBrushPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("SubtleButtonBorderBrushPressed", "SubtleFillColorTertiaryBrush"),
+        ("SubtleButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+    ]);
     resources.add("ButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("ButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("ButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("ButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("ButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("ButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("ButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("ButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.deferred("ButtonBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ButtonBorderThemeBrush", 0xFFFFFFFF);
-    resources.deferred("ButtonDisabledBackgroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.color_brush("ButtonDisabledBorderThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ButtonDisabledForegroundThemeBrush", 0x66FFFFFF);
-    resources.color_brush("ButtonForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF);
-    resources.color_brush("ButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ButtonPressedBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ButtonPressedForegroundThemeBrush", 0xFF000000);
+    resources.aliases(&[
+        ("ButtonBackground", "ControlFillColorDefaultBrush"),
+        ("ButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("ButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("ButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("ButtonForeground", "TextFillColorPrimaryBrush"),
+        ("ButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("ButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("ButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("ButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("ButtonBackgroundThemeBrush", 0x00FFFFFF),
+        ("ButtonBorderThemeBrush", 0xFFFFFFFF),
+        ("ButtonDisabledBackgroundThemeBrush", 0x00FFFFFF),
+        ("ButtonDisabledBorderThemeBrush", 0x66FFFFFF),
+        ("ButtonDisabledForegroundThemeBrush", 0x66FFFFFF),
+        ("ButtonForegroundThemeBrush", 0xFFFFFFFF),
+        ("ButtonPointerOverBackgroundThemeBrush", 0x21FFFFFF),
+        ("ButtonPointerOverForegroundThemeBrush", 0xFFFFFFFF),
+        ("ButtonPressedBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ButtonPressedForegroundThemeBrush", 0xFF000000),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("AccentButtonBackground", "AccentFillColorDefaultBrush");
-    resources.alias("AccentButtonBackgroundPointerOver", "AccentFillColorSecondaryBrush");
-    resources.alias("AccentButtonBackgroundPressed", "AccentFillColorTertiaryBrush");
-    resources.alias("AccentButtonBackgroundDisabled", "AccentFillColorDisabledBrush");
-    resources.alias("AccentButtonForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("AccentButtonForegroundPointerOver", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("AccentButtonForegroundPressed", "TextOnAccentFillColorSecondaryBrush");
-    resources.alias("AccentButtonForegroundDisabled", "TextOnAccentFillColorDisabled");
-    resources.alias("AccentButtonBorderBrush", "AccentControlElevationBorderBrush");
-    resources.alias(
-        "AccentButtonBorderBrushPointerOver",
-        "AccentControlElevationBorderBrush",
-    );
-    resources.alias("AccentButtonBorderBrushPressed", "ControlFillColorTransparentBrush");
-    resources.alias("AccentButtonBorderBrushDisabled", "ControlFillColorTransparentBrush");
-    resources.alias("SubtleButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("SubtleButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("SubtleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("SubtleButtonBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("SubtleButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("SubtleButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("SubtleButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("SubtleButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("SubtleButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("SubtleButtonBorderBrushPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("SubtleButtonBorderBrushPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("SubtleButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
+    resources.aliases(&[
+        ("AccentButtonBackground", "AccentFillColorDefaultBrush"),
+        ("AccentButtonBackgroundPointerOver", "AccentFillColorSecondaryBrush"),
+        ("AccentButtonBackgroundPressed", "AccentFillColorTertiaryBrush"),
+        ("AccentButtonBackgroundDisabled", "AccentFillColorDisabledBrush"),
+        ("AccentButtonForeground", "TextOnAccentFillColorPrimaryBrush"),
+        ("AccentButtonForegroundPointerOver", "TextOnAccentFillColorPrimaryBrush"),
+        ("AccentButtonForegroundPressed", "TextOnAccentFillColorSecondaryBrush"),
+        ("AccentButtonForegroundDisabled", "TextOnAccentFillColorDisabled"),
+        ("AccentButtonBorderBrush", "AccentControlElevationBorderBrush"),
+        (
+            "AccentButtonBorderBrushPointerOver",
+            "AccentControlElevationBorderBrush",
+        ),
+        ("AccentButtonBorderBrushPressed", "ControlFillColorTransparentBrush"),
+        ("AccentButtonBorderBrushDisabled", "ControlFillColorTransparentBrush"),
+        ("SubtleButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("SubtleButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("SubtleButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("SubtleButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("SubtleButtonForeground", "TextFillColorPrimaryBrush"),
+        ("SubtleButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("SubtleButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("SubtleButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("SubtleButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("SubtleButtonBorderBrushPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("SubtleButtonBorderBrushPressed", "SubtleFillColorTertiaryBrush"),
+        ("SubtleButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+    ]);
     resources.add("ButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias("ButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush");
-    resources.alias("ButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("ButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("ButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("ButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("ButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("ButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("ButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("ButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.color_brush("ButtonBackgroundThemeBrush", 0xB3B6B6B6);
-    resources.color_brush("ButtonBorderThemeBrush", 0x33000000);
-    resources.color_brush("ButtonDisabledBackgroundThemeBrush", 0x66CACACA);
-    resources.color_brush("ButtonDisabledBorderThemeBrush", 0x1A000000);
-    resources.color_brush("ButtonDisabledForegroundThemeBrush", 0x66000000);
-    resources.color_brush("ButtonForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ButtonPointerOverBackgroundThemeBrush", 0xD1CDCDCD);
-    resources.color_brush("ButtonPointerOverForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ButtonPressedBackgroundThemeBrush", 0xFF000000);
-    resources.color_brush("ButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
+    resources.aliases(&[
+        ("ButtonBackground", "ControlFillColorDefaultBrush"),
+        ("ButtonBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+        ("ButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("ButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("ButtonForeground", "TextFillColorPrimaryBrush"),
+        ("ButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("ButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("ButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("ButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("ButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("ButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("ButtonBackgroundThemeBrush", 0xB3B6B6B6),
+        ("ButtonBorderThemeBrush", 0x33000000),
+        ("ButtonDisabledBackgroundThemeBrush", 0x66CACACA),
+        ("ButtonDisabledBorderThemeBrush", 0x1A000000),
+        ("ButtonDisabledForegroundThemeBrush", 0x66000000),
+        ("ButtonForegroundThemeBrush", 0xFF000000),
+        ("ButtonPointerOverBackgroundThemeBrush", 0xD1CDCDCD),
+        ("ButtonPointerOverForegroundThemeBrush", 0xFF000000),
+        ("ButtonPressedBackgroundThemeBrush", 0xFF000000),
+        ("ButtonPressedForegroundThemeBrush", 0xFFFFFFFF),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("AccentButtonBackground", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "AccentButtonBackgroundPointerOver",
-        "SystemControlForegroundAccentBrush",
-    );
-    resources.alias(
-        "AccentButtonBackgroundPressed",
-        "SystemControlBackgroundBaseMediumLowBrush",
-    );
-    resources.alias("AccentButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("AccentButtonForeground", "SystemControlHighlightAltAccentBrush");
-    resources.alias(
-        "AccentButtonForegroundPointerOver",
-        "SystemControlBackgroundChromeWhiteBrush",
-    );
-    resources.alias("AccentButtonForegroundPressed", "SystemControlHighlightBaseHighBrush");
-    resources.alias(
-        "AccentButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("AccentButtonBorderBrush", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "AccentButtonBorderBrushPointerOver",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias(
-        "AccentButtonBorderBrushPressed",
-        "SystemControlHighlightTransparentBrush",
-    );
-    resources.alias(
-        "AccentButtonBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias("SubtleButtonBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias(
-        "SubtleButtonBackgroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("SubtleButtonBackgroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("SubtleButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("SubtleButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "SubtleButtonForegroundPointerOver",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias("SubtleButtonForegroundPressed", "SystemControlHighlightBaseHighBrush");
-    resources.alias(
-        "SubtleButtonForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("SubtleButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias("SubtleButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("SubtleButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias(
-        "SubtleButtonBorderBrushDisabled",
-        "SystemControlDisabledTransparentBrush",
-    );
-    resources.alias("ButtonBackground", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("ButtonBackgroundPointerOver", "SystemColorHighlightTextColorBrush");
-    resources.alias("ButtonBackgroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("ButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush");
-    resources.alias("ButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("ButtonForegroundPointerOver", "SystemControlHighlightBaseHighBrush");
-    resources.alias("ButtonForegroundPressed", "SystemControlHighlightBaseHighBrush");
-    resources.alias("ButtonForegroundDisabled", "SystemControlDisabledBaseMediumLowBrush");
-    resources.alias("ButtonBorderBrush", "SystemControlForegroundTransparentBrush");
-    resources.alias("ButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("ButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("ButtonBorderBrushDisabled", "SystemControlDisabledTransparentBrush");
+    resources.aliases(&[
+        ("AccentButtonBackground", "SystemControlHighlightAccentBrush"),
+        (
+            "AccentButtonBackgroundPointerOver",
+            "SystemControlForegroundAccentBrush",
+        ),
+        (
+            "AccentButtonBackgroundPressed",
+            "SystemControlBackgroundBaseMediumLowBrush",
+        ),
+        ("AccentButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("AccentButtonForeground", "SystemControlHighlightAltAccentBrush"),
+        (
+            "AccentButtonForegroundPointerOver",
+            "SystemControlBackgroundChromeWhiteBrush",
+        ),
+        ("AccentButtonForegroundPressed", "SystemControlHighlightBaseHighBrush"),
+        (
+            "AccentButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("AccentButtonBorderBrush", "SystemControlHighlightAccentBrush"),
+        (
+            "AccentButtonBorderBrushPointerOver",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        (
+            "AccentButtonBorderBrushPressed",
+            "SystemControlHighlightTransparentBrush",
+        ),
+        (
+            "AccentButtonBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        ("SubtleButtonBackground", "SystemControlBackgroundBaseLowBrush"),
+        (
+            "SubtleButtonBackgroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("SubtleButtonBackgroundPressed", "SystemColorHighlightTextColorBrush"),
+        ("SubtleButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("SubtleButtonForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "SubtleButtonForegroundPointerOver",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        ("SubtleButtonForegroundPressed", "SystemControlHighlightBaseHighBrush"),
+        (
+            "SubtleButtonForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("SubtleButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        ("SubtleButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush"),
+        ("SubtleButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush"),
+        (
+            "SubtleButtonBorderBrushDisabled",
+            "SystemControlDisabledTransparentBrush",
+        ),
+        ("ButtonBackground", "SystemControlBackgroundBaseLowBrush"),
+        ("ButtonBackgroundPointerOver", "SystemColorHighlightTextColorBrush"),
+        ("ButtonBackgroundPressed", "SystemColorHighlightTextColorBrush"),
+        ("ButtonBackgroundDisabled", "SystemControlBackgroundBaseLowBrush"),
+        ("ButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("ButtonForegroundPointerOver", "SystemControlHighlightBaseHighBrush"),
+        ("ButtonForegroundPressed", "SystemControlHighlightBaseHighBrush"),
+        ("ButtonForegroundDisabled", "SystemControlDisabledBaseMediumLowBrush"),
+        ("ButtonBorderBrush", "SystemControlForegroundTransparentBrush"),
+        ("ButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush"),
+        ("ButtonBorderBrushPressed", "SystemColorHighlightTextColorBrush"),
+        ("ButtonBorderBrushDisabled", "SystemControlDisabledTransparentBrush"),
+    ]);
     resources.add("ButtonBorderThemeThickness", Thickness::uniform(1.0));
-    resources.dynamic_color_brush("ButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ButtonBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ButtonDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ButtonForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ButtonPointerOverBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ButtonPointerOverForegroundThemeBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor");
+    resources.dynamic_color_brushes(&[
+        ("ButtonBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ButtonBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ButtonDisabledBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ButtonDisabledBorderThemeBrush", "SystemColorGrayTextColor"),
+        ("ButtonDisabledForegroundThemeBrush", "SystemColorGrayTextColor"),
+        ("ButtonForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ButtonPointerOverBackgroundThemeBrush", "SystemColorHighlightColor"),
+        ("ButtonPointerOverForegroundThemeBrush", "SystemColorHighlightTextColor"),
+        ("ButtonPressedBackgroundThemeBrush", "SystemColorButtonTextColor"),
+        ("ButtonPressedForegroundThemeBrush", "SystemColorButtonFaceColor"),
+    ]);
     Ok(())
 }

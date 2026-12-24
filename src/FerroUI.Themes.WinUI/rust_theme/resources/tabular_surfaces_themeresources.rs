@@ -16,9 +16,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -40,35 +37,37 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.color_brush("TabularSurfaceRowBackgroundBrush", 0x00FFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundPointerOverBrush", 0x0FFFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundPressedBrush", 0x0AFFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundSelectedBrush", 0x0FFFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundSelectedPointerOverBrush", 0x0AFFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundSelectedPressedBrush", 0x0FFFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundDisabledBrush", 0x00FFFFFF);
+    resources.color_brushes(&[
+        ("TabularSurfaceRowBackgroundBrush", 0x00FFFFFF),
+        ("TabularSurfaceRowBackgroundPointerOverBrush", 0x0FFFFFFF),
+        ("TabularSurfaceRowBackgroundPressedBrush", 0x0AFFFFFF),
+        ("TabularSurfaceRowBackgroundSelectedBrush", 0x0FFFFFFF),
+        ("TabularSurfaceRowBackgroundSelectedPointerOverBrush", 0x0AFFFFFF),
+        ("TabularSurfaceRowBackgroundSelectedPressedBrush", 0x0FFFFFFF),
+        ("TabularSurfaceRowBackgroundDisabledBrush", 0x00FFFFFF),
+    ]);
     resources.dynamic_color_brush("TabularSurfaceSelectionIndicatorBrush", "SystemAccentColor");
-    resources.color_brush("TabularSurfaceSelectionIndicatorDisabledBrush", 0x5DFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundSelectedBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundSelectedPointerOverBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundSelectedPressedBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundPointerOverBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundPressedBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceRowForegroundDisabledBrush", 0x5DFFFFFF);
-    resources.color_brush("TabularSurfaceHeaderBackgroundBrush", 0x26FFFFFF);
-    resources.color_brush("TabularSurfaceHeaderForegroundBrush", 0xC5FFFFFF);
-    resources.color_brush("TabularSurfaceHeaderSeparatorBrush", 0x12FFFFFF);
-    resources.color_brush("TabularSurfaceHeaderBackgroundPointerOverBrush", 0x0FFFFFFF);
-    resources.color_brush("TabularSurfaceHeaderBackgroundPressedBrush", 0x0AFFFFFF);
-    resources.color_brush("TabularSurfaceHeaderForegroundPointerOverBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceHeaderForegroundPressedBrush", 0xFFFFFFFF);
-    resources.color_brush("TabularSurfaceGroupHeaderBackgroundBrush", 0x4C3A3A3A);
-    resources.color_brush("TabularSurfaceGroupHeaderForegroundBrush", 0xFFFFFFFF);
+    resources.color_brushes(&[
+        ("TabularSurfaceSelectionIndicatorDisabledBrush", 0x5DFFFFFF),
+        ("TabularSurfaceRowForegroundBrush", 0xFFFFFFFF),
+        ("TabularSurfaceRowForegroundSelectedBrush", 0xFFFFFFFF),
+        ("TabularSurfaceRowForegroundSelectedPointerOverBrush", 0xFFFFFFFF),
+        ("TabularSurfaceRowForegroundSelectedPressedBrush", 0xFFFFFFFF),
+        ("TabularSurfaceRowForegroundPointerOverBrush", 0xFFFFFFFF),
+        ("TabularSurfaceRowForegroundPressedBrush", 0xFFFFFFFF),
+        ("TabularSurfaceRowForegroundDisabledBrush", 0x5DFFFFFF),
+        ("TabularSurfaceHeaderBackgroundBrush", 0x26FFFFFF),
+        ("TabularSurfaceHeaderForegroundBrush", 0xC5FFFFFF),
+        ("TabularSurfaceHeaderSeparatorBrush", 0x12FFFFFF),
+        ("TabularSurfaceHeaderBackgroundPointerOverBrush", 0x0FFFFFFF),
+        ("TabularSurfaceHeaderBackgroundPressedBrush", 0x0AFFFFFF),
+        ("TabularSurfaceHeaderForegroundPointerOverBrush", 0xFFFFFFFF),
+        ("TabularSurfaceHeaderForegroundPressedBrush", 0xFFFFFFFF),
+        ("TabularSurfaceGroupHeaderBackgroundBrush", 0x4C3A3A3A),
+        ("TabularSurfaceGroupHeaderForegroundBrush", 0xFFFFFFFF),
+    ]);
     resources.add("TabularSurfaceGroupHeaderCountOpacity", 0.7);
-    resources.deferred("TabularSurfaceGroupHeaderBorderBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brush("TabularSurfaceGroupHeaderBorderBrush", 0x00FFFFFF);
     resources.add("TabularSurfaceGroupHeaderBorderThickness", Thickness::uniform(0.0));
     resources.color_brush("TabularSurfaceGridLineBrush", 0x29FFFFFF);
     Ok(())
@@ -76,35 +75,37 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.color_brush("TabularSurfaceRowBackgroundBrush", 0x00FFFFFF);
-    resources.color_brush("TabularSurfaceRowBackgroundPointerOverBrush", 0x09000000);
-    resources.color_brush("TabularSurfaceRowBackgroundPressedBrush", 0x06000000);
-    resources.color_brush("TabularSurfaceRowBackgroundSelectedBrush", 0x09000000);
-    resources.color_brush("TabularSurfaceRowBackgroundSelectedPointerOverBrush", 0x06000000);
-    resources.color_brush("TabularSurfaceRowBackgroundSelectedPressedBrush", 0x09000000);
-    resources.color_brush("TabularSurfaceRowBackgroundDisabledBrush", 0x00FFFFFF);
+    resources.color_brushes(&[
+        ("TabularSurfaceRowBackgroundBrush", 0x00FFFFFF),
+        ("TabularSurfaceRowBackgroundPointerOverBrush", 0x09000000),
+        ("TabularSurfaceRowBackgroundPressedBrush", 0x06000000),
+        ("TabularSurfaceRowBackgroundSelectedBrush", 0x09000000),
+        ("TabularSurfaceRowBackgroundSelectedPointerOverBrush", 0x06000000),
+        ("TabularSurfaceRowBackgroundSelectedPressedBrush", 0x09000000),
+        ("TabularSurfaceRowBackgroundDisabledBrush", 0x00FFFFFF),
+    ]);
     resources.dynamic_color_brush("TabularSurfaceSelectionIndicatorBrush", "SystemAccentColor");
-    resources.color_brush("TabularSurfaceSelectionIndicatorDisabledBrush", 0x5C000000);
-    resources.color_brush("TabularSurfaceRowForegroundBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceRowForegroundSelectedBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceRowForegroundSelectedPointerOverBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceRowForegroundSelectedPressedBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceRowForegroundPointerOverBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceRowForegroundPressedBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceRowForegroundDisabledBrush", 0x5C000000);
-    resources.color_brush("TabularSurfaceHeaderBackgroundBrush", 0x26000000);
-    resources.color_brush("TabularSurfaceHeaderForegroundBrush", 0x9E000000);
-    resources.color_brush("TabularSurfaceHeaderSeparatorBrush", 0x0F000000);
-    resources.color_brush("TabularSurfaceHeaderBackgroundPointerOverBrush", 0x09000000);
-    resources.color_brush("TabularSurfaceHeaderBackgroundPressedBrush", 0x06000000);
-    resources.color_brush("TabularSurfaceHeaderForegroundPointerOverBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceHeaderForegroundPressedBrush", 0xE4000000);
-    resources.color_brush("TabularSurfaceGroupHeaderBackgroundBrush", 0x14000000);
-    resources.color_brush("TabularSurfaceGroupHeaderForegroundBrush", 0xE4000000);
+    resources.color_brushes(&[
+        ("TabularSurfaceSelectionIndicatorDisabledBrush", 0x5C000000),
+        ("TabularSurfaceRowForegroundBrush", 0xE4000000),
+        ("TabularSurfaceRowForegroundSelectedBrush", 0xE4000000),
+        ("TabularSurfaceRowForegroundSelectedPointerOverBrush", 0xE4000000),
+        ("TabularSurfaceRowForegroundSelectedPressedBrush", 0xE4000000),
+        ("TabularSurfaceRowForegroundPointerOverBrush", 0xE4000000),
+        ("TabularSurfaceRowForegroundPressedBrush", 0xE4000000),
+        ("TabularSurfaceRowForegroundDisabledBrush", 0x5C000000),
+        ("TabularSurfaceHeaderBackgroundBrush", 0x26000000),
+        ("TabularSurfaceHeaderForegroundBrush", 0x9E000000),
+        ("TabularSurfaceHeaderSeparatorBrush", 0x0F000000),
+        ("TabularSurfaceHeaderBackgroundPointerOverBrush", 0x09000000),
+        ("TabularSurfaceHeaderBackgroundPressedBrush", 0x06000000),
+        ("TabularSurfaceHeaderForegroundPointerOverBrush", 0xE4000000),
+        ("TabularSurfaceHeaderForegroundPressedBrush", 0xE4000000),
+        ("TabularSurfaceGroupHeaderBackgroundBrush", 0x14000000),
+        ("TabularSurfaceGroupHeaderForegroundBrush", 0xE4000000),
+    ]);
     resources.add("TabularSurfaceGroupHeaderCountOpacity", 0.7);
-    resources.deferred("TabularSurfaceGroupHeaderBorderBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
+    resources.color_brush("TabularSurfaceGroupHeaderBorderBrush", 0x00FFFFFF);
     resources.add("TabularSurfaceGroupHeaderBorderThickness", Thickness::uniform(0.0));
     resources.color_brush("TabularSurfaceGridLineBrush", 0x29000000);
     Ok(())
@@ -112,70 +113,72 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.dynamic_color_brush("TabularSurfaceRowBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowBackgroundPointerOverBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("TabularSurfaceRowBackgroundPressedBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("TabularSurfaceRowBackgroundSelectedBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowBackgroundSelectedPointerOverBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowBackgroundSelectedPressedBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("TabularSurfaceRowBackgroundDisabledBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("TabularSurfaceSelectionIndicatorBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush(
-        "TabularSurfaceSelectionIndicatorDisabledBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush("TabularSurfaceRowForegroundBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowForegroundSelectedBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowForegroundSelectedPointerOverBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowForegroundSelectedPressedBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowForegroundPointerOverBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceRowForegroundPressedBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("TabularSurfaceRowForegroundDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("TabularSurfaceHeaderBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("TabularSurfaceHeaderForegroundBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TabularSurfaceHeaderSeparatorBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush(
-        "TabularSurfaceHeaderBackgroundPointerOverBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceHeaderBackgroundPressedBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceHeaderForegroundPointerOverBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "TabularSurfaceHeaderForegroundPressedBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("TabularSurfaceGroupHeaderBackgroundBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("TabularSurfaceGroupHeaderForegroundBrush", "SystemColorWindowTextColor");
+    resources.dynamic_color_brushes(&[
+        ("TabularSurfaceRowBackgroundBrush", "SystemColorWindowColor"),
+        (
+            "TabularSurfaceRowBackgroundPointerOverBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("TabularSurfaceRowBackgroundPressedBrush", "SystemColorHighlightColor"),
+        ("TabularSurfaceRowBackgroundSelectedBrush", "SystemColorHighlightColor"),
+        (
+            "TabularSurfaceRowBackgroundSelectedPointerOverBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "TabularSurfaceRowBackgroundSelectedPressedBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("TabularSurfaceRowBackgroundDisabledBrush", "SystemColorWindowColor"),
+        ("TabularSurfaceSelectionIndicatorBrush", "SystemColorHighlightTextColor"),
+        (
+            "TabularSurfaceSelectionIndicatorDisabledBrush",
+            "SystemColorGrayTextColor",
+        ),
+        ("TabularSurfaceRowForegroundBrush", "SystemColorWindowTextColor"),
+        (
+            "TabularSurfaceRowForegroundSelectedBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "TabularSurfaceRowForegroundSelectedPointerOverBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "TabularSurfaceRowForegroundSelectedPressedBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "TabularSurfaceRowForegroundPointerOverBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "TabularSurfaceRowForegroundPressedBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("TabularSurfaceRowForegroundDisabledBrush", "SystemColorGrayTextColor"),
+        ("TabularSurfaceHeaderBackgroundBrush", "SystemColorWindowColor"),
+        ("TabularSurfaceHeaderForegroundBrush", "SystemColorWindowTextColor"),
+        ("TabularSurfaceHeaderSeparatorBrush", "SystemColorWindowTextColor"),
+        (
+            "TabularSurfaceHeaderBackgroundPointerOverBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "TabularSurfaceHeaderBackgroundPressedBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "TabularSurfaceHeaderForegroundPointerOverBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "TabularSurfaceHeaderForegroundPressedBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        ("TabularSurfaceGroupHeaderBackgroundBrush", "SystemColorWindowColor"),
+        ("TabularSurfaceGroupHeaderForegroundBrush", "SystemColorWindowTextColor"),
+    ]);
     resources.add("TabularSurfaceGroupHeaderCountOpacity", 1.0);
     resources.dynamic_color_brush("TabularSurfaceGroupHeaderBorderBrush", "SystemColorWindowTextColor");
     resources.add(

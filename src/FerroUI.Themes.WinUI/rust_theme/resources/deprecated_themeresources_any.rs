@@ -51,38 +51,46 @@ fn default_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.add("TextOnAccentFillColorDefault", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentAAFillColorPrimary", Color::from_uint32(0xFF000000));
-    resources.add("TextOnAccentAAFillColorSecondary", Color::from_uint32(0x80000000));
-    resources.add("TextOnAccentAAFillColorDisabled", Color::from_uint32(0x87FFFFFF));
-    resources.add("ControlAAFillColorDefault", Color::from_uint32(0x8BFFFFFF));
-    resources.add("ControlAAFillColorDisabled", Color::from_uint32(0x3FFFFFFF));
-    resources.add("AccentAAFillColorDisabled", Color::from_uint32(0x28FFFFFF));
-    resources.add("ControlStrokeColorForAAFillOnImage", Color::from_uint32(0x6B000000));
-    resources.add("ControlAAStrokeColorDefault", Color::from_uint32(0x8BFFFFFF));
-    resources.add("ControlAAStrokeColorDisabled", Color::from_uint32(0x28FFFFFF));
-    resources.static_color_brush("TextOnAccentFillColorDefaultBrush", "TextOnAccentFillColorDefault");
-    resources.static_color_brush("TextOnAccentAAFillColorPrimaryBrush", "TextOnAccentAAFillColorPrimary");
-    resources.static_color_brush(
-        "TextOnAccentAAFillColorSecondaryBrush",
-        "TextOnAccentAAFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "TextOnAccentAAFillColorDisabledBrush",
-        "TextOnAccentAAFillColorDisabled",
-    );
-    resources.static_color_brush("ControlAAFillColorDefaultBrush", "ControlAAFillColorDefault");
-    resources.static_color_brush("ControlAAFillColorDisabledBrush", "ControlAAFillColorDisabled");
-    resources.dynamic_color_brush("AccentAAFillColorDefaultBrush", "SystemAccentColorLight2");
-    resources.dynamic_color_brush("AccentAAFillColorSecondaryBrush", "SystemAccentColorLight3");
-    resources.dynamic_color_brush("AccentAAFillColorTertiaryBrush", "SystemAccentColorLight1");
-    resources.static_color_brush("AccentAAFillColorDisabledBrush", "AccentAAFillColorDisabled");
-    resources.static_color_brush(
-        "ControlStrokeColorForAAFillOnImageBrush",
-        "ControlStrokeColorForAAFillOnImage",
-    );
-    resources.static_color_brush("ControlAAStrokeColorDefaultBrush", "ControlAAStrokeColorDefault");
-    resources.static_color_brush("ControlAAStrokeColorDisabledBrush", "ControlAAStrokeColorDisabled");
+    resources.colors(&[
+        ("TextOnAccentFillColorDefault", 0xFFFFFFFF),
+        ("TextOnAccentAAFillColorPrimary", 0xFF000000),
+        ("TextOnAccentAAFillColorSecondary", 0x80000000),
+        ("TextOnAccentAAFillColorDisabled", 0x87FFFFFF),
+        ("ControlAAFillColorDefault", 0x8BFFFFFF),
+        ("ControlAAFillColorDisabled", 0x3FFFFFFF),
+        ("AccentAAFillColorDisabled", 0x28FFFFFF),
+        ("ControlStrokeColorForAAFillOnImage", 0x6B000000),
+        ("ControlAAStrokeColorDefault", 0x8BFFFFFF),
+        ("ControlAAStrokeColorDisabled", 0x28FFFFFF),
+    ]);
+    resources.static_color_brushes(&[
+        ("TextOnAccentFillColorDefaultBrush", "TextOnAccentFillColorDefault"),
+        ("TextOnAccentAAFillColorPrimaryBrush", "TextOnAccentAAFillColorPrimary"),
+        (
+            "TextOnAccentAAFillColorSecondaryBrush",
+            "TextOnAccentAAFillColorSecondary",
+        ),
+        (
+            "TextOnAccentAAFillColorDisabledBrush",
+            "TextOnAccentAAFillColorDisabled",
+        ),
+        ("ControlAAFillColorDefaultBrush", "ControlAAFillColorDefault"),
+        ("ControlAAFillColorDisabledBrush", "ControlAAFillColorDisabled"),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("AccentAAFillColorDefaultBrush", "SystemAccentColorLight2"),
+        ("AccentAAFillColorSecondaryBrush", "SystemAccentColorLight3"),
+        ("AccentAAFillColorTertiaryBrush", "SystemAccentColorLight1"),
+    ]);
+    resources.static_color_brushes(&[
+        ("AccentAAFillColorDisabledBrush", "AccentAAFillColorDisabled"),
+        (
+            "ControlStrokeColorForAAFillOnImageBrush",
+            "ControlStrokeColorForAAFillOnImage",
+        ),
+        ("ControlAAStrokeColorDefaultBrush", "ControlAAStrokeColorDefault"),
+        ("ControlAAStrokeColorDisabledBrush", "ControlAAStrokeColorDisabled"),
+    ]);
     Ok(())
 }
 
@@ -101,65 +109,77 @@ fn light_theme(resources: &Resources) -> Result {
                 .end(),
         ))
     });
-    resources.add("TextOnAccentFillColorDefault", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentAAFillColorPrimary", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentAAFillColorSecondary", Color::from_uint32(0xB3FFFFFF));
-    resources.add("TextOnAccentAAFillColorDisabled", Color::from_uint32(0xFFFFFFFF));
-    resources.add("ControlAAFillColorDefault", Color::from_uint32(0x72000000));
-    resources.add("ControlAAFillColorDisabled", Color::from_uint32(0x51000000));
-    resources.add("AccentAAFillColorDisabled", Color::from_uint32(0x37000000));
-    resources.add("ControlStrokeColorForAAFillOnImage", Color::from_uint32(0x59FFFFFF));
-    resources.add("ControlAAStrokeColorDefault", Color::from_uint32(0x72000000));
-    resources.add("ControlAAStrokeColorDisabled", Color::from_uint32(0x37000000));
-    resources.static_color_brush("TextOnAccentFillColorDefaultBrush", "TextOnAccentFillColorDefault");
-    resources.static_color_brush("TextOnAccentAAFillColorPrimaryBrush", "TextOnAccentAAFillColorPrimary");
-    resources.static_color_brush(
-        "TextOnAccentAAFillColorSecondaryBrush",
-        "TextOnAccentAAFillColorSecondary",
-    );
-    resources.static_color_brush(
-        "TextOnAccentAAFillColorDisabledBrush",
-        "TextOnAccentAAFillColorDisabled",
-    );
-    resources.static_color_brush("ControlAAFillColorDefaultBrush", "ControlAAFillColorDefault");
-    resources.static_color_brush("ControlAAFillColorDisabledBrush", "ControlAAFillColorDisabled");
-    resources.dynamic_color_brush("AccentAAFillColorDefaultBrush", "SystemAccentColorDark1");
-    resources.dynamic_color_brush("AccentAAFillColorSecondaryBrush", "SystemAccentColorDark2");
-    resources.dynamic_color_brush("AccentAAFillColorTertiaryBrush", "SystemAccentColor");
-    resources.static_color_brush("AccentAAFillColorDisabledBrush", "AccentAAFillColorDisabled");
-    resources.static_color_brush(
-        "ControlStrokeColorForAAFillOnImageBrush",
-        "ControlStrokeColorForAAFillOnImage",
-    );
-    resources.static_color_brush("ControlAAStrokeColorDefaultBrush", "ControlAAStrokeColorDefault");
-    resources.static_color_brush("ControlAAStrokeColorDisabledBrush", "ControlAAStrokeColorDisabled");
+    resources.colors(&[
+        ("TextOnAccentFillColorDefault", 0xFFFFFFFF),
+        ("TextOnAccentAAFillColorPrimary", 0xFFFFFFFF),
+        ("TextOnAccentAAFillColorSecondary", 0xB3FFFFFF),
+        ("TextOnAccentAAFillColorDisabled", 0xFFFFFFFF),
+        ("ControlAAFillColorDefault", 0x72000000),
+        ("ControlAAFillColorDisabled", 0x51000000),
+        ("AccentAAFillColorDisabled", 0x37000000),
+        ("ControlStrokeColorForAAFillOnImage", 0x59FFFFFF),
+        ("ControlAAStrokeColorDefault", 0x72000000),
+        ("ControlAAStrokeColorDisabled", 0x37000000),
+    ]);
+    resources.static_color_brushes(&[
+        ("TextOnAccentFillColorDefaultBrush", "TextOnAccentFillColorDefault"),
+        ("TextOnAccentAAFillColorPrimaryBrush", "TextOnAccentAAFillColorPrimary"),
+        (
+            "TextOnAccentAAFillColorSecondaryBrush",
+            "TextOnAccentAAFillColorSecondary",
+        ),
+        (
+            "TextOnAccentAAFillColorDisabledBrush",
+            "TextOnAccentAAFillColorDisabled",
+        ),
+        ("ControlAAFillColorDefaultBrush", "ControlAAFillColorDefault"),
+        ("ControlAAFillColorDisabledBrush", "ControlAAFillColorDisabled"),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("AccentAAFillColorDefaultBrush", "SystemAccentColorDark1"),
+        ("AccentAAFillColorSecondaryBrush", "SystemAccentColorDark2"),
+        ("AccentAAFillColorTertiaryBrush", "SystemAccentColor"),
+    ]);
+    resources.static_color_brushes(&[
+        ("AccentAAFillColorDisabledBrush", "AccentAAFillColorDisabled"),
+        (
+            "ControlStrokeColorForAAFillOnImageBrush",
+            "ControlStrokeColorForAAFillOnImage",
+        ),
+        ("ControlAAStrokeColorDefaultBrush", "ControlAAStrokeColorDefault"),
+        ("ControlAAStrokeColorDisabledBrush", "ControlAAStrokeColorDisabled"),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.add("TextOnAccentFillColorDefault", Color::from_uint32(0xFFFFFFFF));
-    resources.add("TextOnAccentAAFillColorPrimary", Color::from_uint32(0xFF000000));
-    resources.add("TextOnAccentAAFillColorSecondary", Color::from_uint32(0x80000000));
-    resources.add("TextOnAccentAAFillColorDisabled", Color::from_uint32(0x87FFFFFF));
-    resources.add("ControlAAFillColorDefault", Color::from_uint32(0x8BFFFFFF));
-    resources.add("ControlAAFillColorDisabled", Color::from_uint32(0x3FFFFFFF));
-    resources.add("AccentAAFillColorDisabled", Color::from_uint32(0x28FFFFFF));
-    resources.add("ControlStrokeColorForAAFillOnImage", Color::from_uint32(0x6B000000));
-    resources.add("ControlAAStrokeColorDefault", Color::from_uint32(0x8BFFFFFF));
-    resources.add("ControlAAStrokeColorDisabled", Color::from_uint32(0x28FFFFFF));
-    resources.dynamic_color_brush("TextOnAccentFillColorDefaultBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextOnAccentAAFillColorPrimaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextOnAccentAAFillColorSecondaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("TextOnAccentAAFillColorDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ControlAAFillColorDefaultBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ControlAAFillColorDisabledBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("AccentAAFillColorDefaultBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAAFillColorSecondaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAAFillColorTertiaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("AccentAAFillColorDisabledBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ControlStrokeColorForAAFillOnImageBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlAAStrokeColorDefaultBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ControlAAStrokeColorDisabledBrush", "SystemColorButtonTextColor");
+    resources.colors(&[
+        ("TextOnAccentFillColorDefault", 0xFFFFFFFF),
+        ("TextOnAccentAAFillColorPrimary", 0xFF000000),
+        ("TextOnAccentAAFillColorSecondary", 0x80000000),
+        ("TextOnAccentAAFillColorDisabled", 0x87FFFFFF),
+        ("ControlAAFillColorDefault", 0x8BFFFFFF),
+        ("ControlAAFillColorDisabled", 0x3FFFFFFF),
+        ("AccentAAFillColorDisabled", 0x28FFFFFF),
+        ("ControlStrokeColorForAAFillOnImage", 0x6B000000),
+        ("ControlAAStrokeColorDefault", 0x8BFFFFFF),
+        ("ControlAAStrokeColorDisabled", 0x28FFFFFF),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("TextOnAccentFillColorDefaultBrush", "SystemColorWindowTextColor"),
+        ("TextOnAccentAAFillColorPrimaryBrush", "SystemColorWindowTextColor"),
+        ("TextOnAccentAAFillColorSecondaryBrush", "SystemColorWindowTextColor"),
+        ("TextOnAccentAAFillColorDisabledBrush", "SystemColorGrayTextColor"),
+        ("ControlAAFillColorDefaultBrush", "SystemColorButtonFaceColor"),
+        ("ControlAAFillColorDisabledBrush", "SystemColorButtonFaceColor"),
+        ("AccentAAFillColorDefaultBrush", "SystemColorWindowColor"),
+        ("AccentAAFillColorSecondaryBrush", "SystemColorWindowColor"),
+        ("AccentAAFillColorTertiaryBrush", "SystemColorWindowColor"),
+        ("AccentAAFillColorDisabledBrush", "SystemColorWindowColor"),
+        ("ControlStrokeColorForAAFillOnImageBrush", "SystemColorButtonTextColor"),
+        ("ControlAAStrokeColorDefaultBrush", "SystemColorButtonTextColor"),
+        ("ControlAAStrokeColorDisabledBrush", "SystemColorButtonTextColor"),
+    ]);
     Ok(())
 }

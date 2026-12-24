@@ -22,11 +22,15 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("AppBarSeparatorMargin", Thickness::new(2.0, 8.0, 2.0, 8.0));
-    resources.add("AppBarOverflowSeparatorMargin", Thickness::new(0.0, 4.0, 0.0, 4.0));
-    resources.add("AppBarSeparatorWidth", 1.0);
-    resources.add("AppBarOverflowSeparatorHeight", 1.0);
-    resources.add("AppBarSeparatorCornerRadius", 0.5);
+    resources.thicknesses(&[
+        ("AppBarSeparatorMargin", Thickness::new(2.0, 8.0, 2.0, 8.0)),
+        ("AppBarOverflowSeparatorMargin", Thickness::new(0.0, 4.0, 0.0, 4.0)),
+    ]);
+    resources.doubles(&[
+        ("AppBarSeparatorWidth", 1.0),
+        ("AppBarOverflowSeparatorHeight", 1.0),
+        ("AppBarSeparatorCornerRadius", 0.5),
+    ]);
     Ok(())
 }
 

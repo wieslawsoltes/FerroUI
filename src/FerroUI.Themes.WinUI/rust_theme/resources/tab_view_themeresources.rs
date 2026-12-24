@@ -17,7 +17,6 @@ use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Brush;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::GradientBrush;
 use ferroui_base::media::GradientStop;
 use ferroui_base::media::GradientStops;
@@ -31,52 +30,68 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("TabViewHeaderPadding", Thickness::new(0.0, 8.0, 0.0, 0.0));
-    resources.add("TabViewItemHeaderPadding", Thickness::new(8.0, 3.0, 4.0, 3.0));
-    resources.add("TabViewSelectedItemHeaderPadding", Thickness::new(9.0, 3.0, 5.0, 4.0));
-    resources.add("TabViewItemMinHeight", 32.0);
-    resources.add("TabViewItemMaxWidth", 240.0);
-    resources.add("TabViewItemMinWidth", 100.0);
-    resources.add("TabViewItemHeaderFontSize", 12.0);
-    resources.add("TabViewItemHeaderIconSize", 16.0);
+    resources.thicknesses(&[
+        ("TabViewHeaderPadding", Thickness::new(0.0, 8.0, 0.0, 0.0)),
+        ("TabViewItemHeaderPadding", Thickness::new(8.0, 3.0, 4.0, 3.0)),
+        ("TabViewSelectedItemHeaderPadding", Thickness::new(9.0, 3.0, 5.0, 4.0)),
+    ]);
+    resources.doubles(&[
+        ("TabViewItemMinHeight", 32.0),
+        ("TabViewItemMaxWidth", 240.0),
+        ("TabViewItemMinWidth", 100.0),
+        ("TabViewItemHeaderFontSize", 12.0),
+        ("TabViewItemHeaderIconSize", 16.0),
+    ]);
     resources.add("TabViewItemHeaderIconMargin", Thickness::new(0.0, 0.0, 10.0, 0.0));
-    resources.add("TabViewItemHeaderCloseButtonHeight", 24.0);
-    resources.add("TabViewItemHeaderCloseButtonWidth", 32.0);
-    resources.add("TabViewItemHeaderCloseButtonSize", 16.0);
-    resources.add("TabViewItemHeaderCloseFontSize", 12.0);
-    resources.add("TabViewItemHeaderCloseMargin", Thickness::new(4.0, 0.0, 0.0, 0.0));
-    resources.add(
-        "TabViewItemHeaderPaddingWithCloseButton",
-        Thickness::new(8.0, 3.0, 4.0, 3.0),
-    );
-    resources.add(
-        "TabViewItemHeaderPaddingWithoutCloseButton",
-        Thickness::new(8.0, 3.0, 8.0, 3.0),
-    );
-    resources.add("TabViewItemScrollButtonWidth", 32.0);
-    resources.add("TabViewItemScrollButtonHeight", 24.0);
-    resources.add("TabViewItemScrollButonFontSize", 8.0);
-    resources.add("TabViewItemScrollButtonPadding", Thickness::new(7.0, 3.0, 7.0, 3.0));
-    resources.add(
-        "TabViewItemLeftScrollButtonContainerPadding",
-        Thickness::new(8.0, 0.0, 3.0, 3.0),
-    );
-    resources.add(
-        "TabViewItemRightScrollButtonContainerPadding",
-        Thickness::new(3.0, 0.0, 8.0, 3.0),
-    );
-    resources.add("TabViewItemAddButtonWidth", 32.0);
-    resources.add("TabViewItemAddButtonHeight", 24.0);
-    resources.add("TabViewItemAddButtonFontSize", 12.0);
+    resources.doubles(&[
+        ("TabViewItemHeaderCloseButtonHeight", 24.0),
+        ("TabViewItemHeaderCloseButtonWidth", 32.0),
+        ("TabViewItemHeaderCloseButtonSize", 16.0),
+        ("TabViewItemHeaderCloseFontSize", 12.0),
+    ]);
+    resources.thicknesses(&[
+        ("TabViewItemHeaderCloseMargin", Thickness::new(4.0, 0.0, 0.0, 0.0)),
+        (
+            "TabViewItemHeaderPaddingWithCloseButton",
+            Thickness::new(8.0, 3.0, 4.0, 3.0),
+        ),
+        (
+            "TabViewItemHeaderPaddingWithoutCloseButton",
+            Thickness::new(8.0, 3.0, 8.0, 3.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("TabViewItemScrollButtonWidth", 32.0),
+        ("TabViewItemScrollButtonHeight", 24.0),
+        ("TabViewItemScrollButonFontSize", 8.0),
+    ]);
+    resources.thicknesses(&[
+        ("TabViewItemScrollButtonPadding", Thickness::new(7.0, 3.0, 7.0, 3.0)),
+        (
+            "TabViewItemLeftScrollButtonContainerPadding",
+            Thickness::new(8.0, 0.0, 3.0, 3.0),
+        ),
+        (
+            "TabViewItemRightScrollButtonContainerPadding",
+            Thickness::new(3.0, 0.0, 8.0, 3.0),
+        ),
+    ]);
+    resources.doubles(&[
+        ("TabViewItemAddButtonWidth", 32.0),
+        ("TabViewItemAddButtonHeight", 24.0),
+        ("TabViewItemAddButtonFontSize", 12.0),
+    ]);
     resources.add(
         "TabViewItemAddButtonContainerPadding",
         Thickness::new(3.0, 0.0, 0.0, 3.0),
     );
     resources.add("TabViewShadowDepth", 16.0);
-    resources.add("TabViewItemSeparatorMargin", Thickness::new(0.0, 8.0, 0.0, 8.0));
-    resources.add("TabViewItemBorderThickness", Thickness::uniform(1.0));
-    resources.add("TabViewSelectedItemBorderThickness", Thickness::new(1.0, 1.0, 1.0, 0.0));
-    resources.add("TabViewSelectedItemHeaderMargin", Thickness::new(-1.0, 0.0, -1.0, 1.0));
+    resources.thicknesses(&[
+        ("TabViewItemSeparatorMargin", Thickness::new(0.0, 8.0, 0.0, 8.0)),
+        ("TabViewItemBorderThickness", Thickness::uniform(1.0)),
+        ("TabViewSelectedItemBorderThickness", Thickness::new(1.0, 1.0, 1.0, 0.0)),
+        ("TabViewSelectedItemHeaderMargin", Thickness::new(-1.0, 0.0, -1.0, 1.0)),
+    ]);
     Ok(())
 }
 
@@ -91,163 +106,167 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("TabViewBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TabViewItemHeaderBackground",
-        "LayerOnMicaBaseAltFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundSelected",
-        "SolidBackgroundFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDragBackground",
-        "SolidBackgroundFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundPointerOver",
-        "LayerOnMicaBaseAltFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundPressed",
-        "LayerOnMicaBaseAltFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundDisabled",
-        "LayerOnMicaBaseAltFillColorTransparentBrush",
-    );
-    resources.alias("TabViewItemHeaderForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemHeaderForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("TabViewItemHeaderForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewItemHeaderForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewItemIconForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemIconForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("TabViewItemIconForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewItemIconForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemIconForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TabViewButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("TabViewButtonBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBorderBrushPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewScrollButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewScrollButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "TabViewScrollButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewScrollButtonForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewScrollButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TabViewScrollButtonForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("TabViewScrollButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewScrollButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TabViewScrollButtonBorderBrushPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewItemSeparator", "DividerStrokeColorDefaultBrush");
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPressedCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPointerOverCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderSelectedCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDisabledCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewItemHeaderCloseButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPressedCloseButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPointerOverCloseButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderSelectedCloseButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDisabledCloseButtonForeground",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewButtonBackgroundActiveTab", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonForegroundActiveTab", "ControlStrongFillColorDefaultBrush");
-    resources.alias("TabViewBorderBrush", "CardStrokeColorDefault");
-    resources.alias("TabViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.add("TabViewButtonBorderThickness", Thickness::uniform(0.0));
-    resources.add("TabViewItemHeaderCloseButtonBorderThickness", Thickness::uniform(0.0));
+    resources.aliases(&[
+        ("TabViewBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "TabViewItemHeaderBackground",
+            "LayerOnMicaBaseAltFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundSelected",
+            "SolidBackgroundFillColorTertiaryBrush",
+        ),
+        (
+            "TabViewItemHeaderDragBackground",
+            "SolidBackgroundFillColorTertiaryBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundPointerOver",
+            "LayerOnMicaBaseAltFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundPressed",
+            "LayerOnMicaBaseAltFillColorDefaultBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundDisabled",
+            "LayerOnMicaBaseAltFillColorTransparentBrush",
+        ),
+        ("TabViewItemHeaderForeground", "TextFillColorSecondaryBrush"),
+        ("TabViewItemHeaderForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("TabViewItemHeaderForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("TabViewItemHeaderForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("TabViewItemHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewItemIconForeground", "TextFillColorSecondaryBrush"),
+        ("TabViewItemIconForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("TabViewItemIconForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("TabViewItemIconForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("TabViewItemIconForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TabViewButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("TabViewButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonForeground", "TextFillColorPrimaryBrush"),
+        ("TabViewButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TabViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TabViewButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBorderBrushPointerOver", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("TabViewScrollButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("TabViewScrollButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "TabViewScrollButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewScrollButtonBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewScrollButtonForeground", "TextFillColorSecondaryBrush"),
+        ("TabViewScrollButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        (
+            "TabViewScrollButtonForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("TabViewScrollButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewScrollButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "TabViewScrollButtonBorderBrushPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewScrollButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewScrollButtonBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewItemSeparator", "DividerStrokeColorDefaultBrush"),
+        (
+            "TabViewItemHeaderCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewItemHeaderPressedCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderPointerOverCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderSelectedCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderDisabledCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewItemHeaderCloseButtonForeground", "TextFillColorPrimaryBrush"),
+        (
+            "TabViewItemHeaderCloseButtonForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderPressedCloseButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderPointerOverCloseButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderSelectedCloseButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderDisabledCloseButtonForeground",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewButtonBackgroundActiveTab", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonForegroundActiveTab", "ControlStrongFillColorDefaultBrush"),
+        ("TabViewBorderBrush", "CardStrokeColorDefault"),
+        ("TabViewItemBorderBrush", "SubtleFillColorTransparentBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("TabViewButtonBorderThickness", Thickness::uniform(0.0)),
+        ("TabViewItemHeaderCloseButtonBorderThickness", Thickness::uniform(0.0)),
+    ]);
     resources.deferred("TabViewSelectedItemBorderBrush", |scope| {
         Ok(value(
             scope
@@ -280,7 +299,7 @@ fn default_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .set(GradientStop::color_property(), Colors::TRANSPARENT)
+                            .set(GradientStop::color_property(), Color::from_uint32(0x00FFFFFF))
                             .end()
                             .into(),
                     );
@@ -302,163 +321,167 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("TabViewBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TabViewItemHeaderBackground",
-        "LayerOnMicaBaseAltFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundSelected",
-        "SolidBackgroundFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDragBackground",
-        "SolidBackgroundFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundPointerOver",
-        "LayerOnMicaBaseAltFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundPressed",
-        "LayerOnMicaBaseAltFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderBackgroundDisabled",
-        "LayerOnMicaBaseAltFillColorTransparentBrush",
-    );
-    resources.alias("TabViewItemHeaderForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemHeaderForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("TabViewItemHeaderForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewItemHeaderForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewItemIconForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemIconForegroundPressed", "TextFillColorTertiaryBrush");
-    resources.alias("TabViewItemIconForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewItemIconForegroundPointerOver", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewItemIconForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("TabViewButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("TabViewButtonBackgroundDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TabViewButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBorderBrushPressed", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBorderBrushPointerOver", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewScrollButtonBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewScrollButtonBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias(
-        "TabViewScrollButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBackgroundDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewScrollButtonForeground", "TextFillColorSecondaryBrush");
-    resources.alias("TabViewScrollButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias(
-        "TabViewScrollButtonForegroundPointerOver",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias("TabViewScrollButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TabViewScrollButtonBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TabViewScrollButtonBorderBrushPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewItemSeparator", "DividerStrokeColorDefaultBrush");
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPressedCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPointerOverCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderSelectedCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDisabledCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewItemHeaderCloseButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPressedCloseButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPointerOverCloseButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderSelectedCloseButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDisabledCloseButtonForeground",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushPressed",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushSelected",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewButtonBackgroundActiveTab", "SubtleFillColorTransparentBrush");
-    resources.alias("TabViewButtonForegroundActiveTab", "ControlStrongFillColorDefaultBrush");
-    resources.alias("TabViewBorderBrush", "CardStrokeColorDefault");
-    resources.alias("TabViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.add("TabViewButtonBorderThickness", Thickness::uniform(0.0));
-    resources.add("TabViewItemHeaderCloseButtonBorderThickness", Thickness::uniform(0.0));
+    resources.aliases(&[
+        ("TabViewBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "TabViewItemHeaderBackground",
+            "LayerOnMicaBaseAltFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundSelected",
+            "SolidBackgroundFillColorTertiaryBrush",
+        ),
+        (
+            "TabViewItemHeaderDragBackground",
+            "SolidBackgroundFillColorTertiaryBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundPointerOver",
+            "LayerOnMicaBaseAltFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundPressed",
+            "LayerOnMicaBaseAltFillColorDefaultBrush",
+        ),
+        (
+            "TabViewItemHeaderBackgroundDisabled",
+            "LayerOnMicaBaseAltFillColorTransparentBrush",
+        ),
+        ("TabViewItemHeaderForeground", "TextFillColorSecondaryBrush"),
+        ("TabViewItemHeaderForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("TabViewItemHeaderForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("TabViewItemHeaderForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("TabViewItemHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewItemIconForeground", "TextFillColorSecondaryBrush"),
+        ("TabViewItemIconForegroundPressed", "TextFillColorTertiaryBrush"),
+        ("TabViewItemIconForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("TabViewItemIconForegroundPointerOver", "TextFillColorSecondaryBrush"),
+        ("TabViewItemIconForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("TabViewButtonBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("TabViewButtonBackgroundDisabled", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonForeground", "TextFillColorPrimaryBrush"),
+        ("TabViewButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TabViewButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TabViewButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBorderBrushPressed", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBorderBrushPointerOver", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonBorderBrushDisabled", "SubtleFillColorTransparentBrush"),
+        ("TabViewScrollButtonBackground", "SubtleFillColorTransparentBrush"),
+        ("TabViewScrollButtonBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        (
+            "TabViewScrollButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewScrollButtonBackgroundDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewScrollButtonForeground", "TextFillColorSecondaryBrush"),
+        ("TabViewScrollButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        (
+            "TabViewScrollButtonForegroundPointerOver",
+            "TextFillColorSecondaryBrush",
+        ),
+        ("TabViewScrollButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TabViewScrollButtonBorderBrush", "SubtleFillColorTransparentBrush"),
+        (
+            "TabViewScrollButtonBorderBrushPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewScrollButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewScrollButtonBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewItemSeparator", "DividerStrokeColorDefaultBrush"),
+        (
+            "TabViewItemHeaderCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewItemHeaderPressedCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderPointerOverCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderSelectedCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderDisabledCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewItemHeaderCloseButtonForeground", "TextFillColorPrimaryBrush"),
+        (
+            "TabViewItemHeaderCloseButtonForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderPressedCloseButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderPointerOverCloseButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderSelectedCloseButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "TabViewItemHeaderDisabledCloseButtonForeground",
+            "TextFillColorDisabledBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushPressed",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushSelected",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewButtonBackgroundActiveTab", "SubtleFillColorTransparentBrush"),
+        ("TabViewButtonForegroundActiveTab", "ControlStrongFillColorDefaultBrush"),
+        ("TabViewBorderBrush", "CardStrokeColorDefault"),
+        ("TabViewItemBorderBrush", "SubtleFillColorTransparentBrush"),
+    ]);
+    resources.thicknesses(&[
+        ("TabViewButtonBorderThickness", Thickness::uniform(0.0)),
+        ("TabViewItemHeaderCloseButtonBorderThickness", Thickness::uniform(0.0)),
+    ]);
     resources.deferred("TabViewSelectedItemBorderBrush", |scope| {
         Ok(value(
             scope
@@ -491,7 +514,7 @@ fn light_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .set(GradientStop::color_property(), Colors::TRANSPARENT)
+                            .set(GradientStop::color_property(), Color::from_uint32(0x00FFFFFF))
                             .end()
                             .into(),
                     );
@@ -513,166 +536,170 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("TabViewBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("TabViewItemHeaderBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("TabViewItemHeaderBackgroundSelected", "SystemColorWindowColorBrush");
-    resources.alias("TabViewItemHeaderDragBackground", "SystemColorWindowColorBrush");
-    resources.alias(
-        "TabViewItemHeaderBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("TabViewItemHeaderBackgroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("TabViewItemHeaderBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("TabViewItemHeaderForeground", "SystemColorWindowTextColorBrush");
-    resources.alias(
-        "TabViewItemHeaderForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TabViewItemHeaderForegroundSelected", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "TabViewItemHeaderForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TabViewItemHeaderForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TabViewItemIconForeground", "SystemColorWindowTextColorBrush");
-    resources.alias("TabViewItemIconForegroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias("TabViewItemIconForegroundSelected", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "TabViewItemIconForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TabViewItemIconForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TabViewButtonBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("TabViewButtonBackgroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("TabViewButtonBackgroundPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("TabViewButtonBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("TabViewButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("TabViewButtonForegroundPressed", "SystemColorHighlightTextColorBrush");
-    resources.alias(
-        "TabViewButtonForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TabViewButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TabViewButtonBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias("TabViewButtonBorderBrushPressed", "SystemColorHighlightColorBrush");
-    resources.alias("TabViewButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush");
-    resources.alias("TabViewButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TabViewScrollButtonBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias("TabViewScrollButtonBackgroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "TabViewScrollButtonBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("TabViewScrollButtonBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias("TabViewScrollButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "TabViewScrollButtonForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TabViewScrollButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TabViewScrollButtonBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "TabViewScrollButtonBorderBrushPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBorderBrushPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "TabViewScrollButtonBorderBrushDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("TabViewItemSeparator", "SystemColorWindowTextColorBrush");
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackground",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackgroundPressed",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBackgroundPointerOver",
-        "SystemColorButtonFaceColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPressedCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPointerOverCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderSelectedCloseButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDisabledCloseButtonBackground",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForeground",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForegroundPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonForegroundPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPressedCloseButtonForeground",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderPointerOverCloseButtonForeground",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderSelectedCloseButtonForeground",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderDisabledCloseButtonForeground",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushPointerOver",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushPressed",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushSelected",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "TabViewItemHeaderCloseButtonBorderBrushDisabled",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("TabViewButtonBackgroundActiveTab", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "TabViewButtonForegroundActiveTab",
-        "SystemControlBackgroundBaseMediumBrush",
-    );
+    resources.aliases(&[
+        ("TabViewBackground", "SystemColorButtonFaceColorBrush"),
+        ("TabViewItemHeaderBackground", "SystemColorButtonFaceColorBrush"),
+        ("TabViewItemHeaderBackgroundSelected", "SystemColorWindowColorBrush"),
+        ("TabViewItemHeaderDragBackground", "SystemColorWindowColorBrush"),
+        (
+            "TabViewItemHeaderBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("TabViewItemHeaderBackgroundPressed", "SystemColorHighlightColorBrush"),
+        ("TabViewItemHeaderBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("TabViewItemHeaderForeground", "SystemColorWindowTextColorBrush"),
+        (
+            "TabViewItemHeaderForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TabViewItemHeaderForegroundSelected", "SystemColorHighlightColorBrush"),
+        (
+            "TabViewItemHeaderForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TabViewItemHeaderForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TabViewItemIconForeground", "SystemColorWindowTextColorBrush"),
+        ("TabViewItemIconForegroundPressed", "SystemColorHighlightTextColorBrush"),
+        ("TabViewItemIconForegroundSelected", "SystemColorHighlightColorBrush"),
+        (
+            "TabViewItemIconForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TabViewItemIconForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TabViewButtonBackground", "SystemColorButtonFaceColorBrush"),
+        ("TabViewButtonBackgroundPressed", "SystemColorHighlightColorBrush"),
+        ("TabViewButtonBackgroundPointerOver", "SystemColorHighlightColorBrush"),
+        ("TabViewButtonBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("TabViewButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("TabViewButtonForegroundPressed", "SystemColorHighlightTextColorBrush"),
+        (
+            "TabViewButtonForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TabViewButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TabViewButtonBorderBrush", "SystemColorButtonTextColorBrush"),
+        ("TabViewButtonBorderBrushPressed", "SystemColorHighlightColorBrush"),
+        ("TabViewButtonBorderBrushPointerOver", "SystemColorHighlightColorBrush"),
+        ("TabViewButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush"),
+        ("TabViewScrollButtonBackground", "SystemColorButtonFaceColorBrush"),
+        ("TabViewScrollButtonBackgroundPressed", "SystemColorHighlightColorBrush"),
+        (
+            "TabViewScrollButtonBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("TabViewScrollButtonBackgroundDisabled", "SystemColorWindowColorBrush"),
+        ("TabViewScrollButtonForeground", "SystemColorButtonTextColorBrush"),
+        (
+            "TabViewScrollButtonForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "TabViewScrollButtonForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TabViewScrollButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TabViewScrollButtonBorderBrush", "SystemColorButtonTextColorBrush"),
+        (
+            "TabViewScrollButtonBorderBrushPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "TabViewScrollButtonBorderBrushPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "TabViewScrollButtonBorderBrushDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("TabViewItemSeparator", "SystemColorWindowTextColorBrush"),
+        (
+            "TabViewItemHeaderCloseButtonBackground",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBackgroundPressed",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBackgroundPointerOver",
+            "SystemColorButtonFaceColorBrush",
+        ),
+        (
+            "TabViewItemHeaderPressedCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderPointerOverCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderSelectedCloseButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderDisabledCloseButtonBackground",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonForeground",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonForegroundPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonForegroundPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderPressedCloseButtonForeground",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderPointerOverCloseButtonForeground",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderSelectedCloseButtonForeground",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "TabViewItemHeaderDisabledCloseButtonForeground",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushPointerOver",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushPressed",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushSelected",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "TabViewItemHeaderCloseButtonBorderBrushDisabled",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("TabViewButtonBackgroundActiveTab", "SubtleFillColorTransparentBrush"),
+        (
+            "TabViewButtonForegroundActiveTab",
+            "SystemControlBackgroundBaseMediumBrush",
+        ),
+    ]);
     resources.dynamic_color_brush("TabViewBorderBrush", "SystemColorHighlightColor");
     resources.alias("TabViewItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.add("TabViewButtonBorderThickness", Thickness::uniform(1.0));
-    resources.add("TabViewItemHeaderCloseButtonBorderThickness", Thickness::uniform(1.0));
+    resources.thicknesses(&[
+        ("TabViewButtonBorderThickness", Thickness::uniform(1.0)),
+        ("TabViewItemHeaderCloseButtonBorderThickness", Thickness::uniform(1.0)),
+    ]);
     resources.deferred("TabViewSelectedItemBorderBrush", |scope| {
         Ok(value(
             scope
@@ -705,7 +732,7 @@ fn high_contrast_theme(resources: &Resources) -> Result {
                         scope
                             .make(GradientStop::new())
                             .set(GradientStop::offset_property(), 1.0)
-                            .set(GradientStop::color_property(), Colors::TRANSPARENT)
+                            .set(GradientStop::color_property(), Color::from_uint32(0x00FFFFFF))
                             .end()
                             .into(),
                     );

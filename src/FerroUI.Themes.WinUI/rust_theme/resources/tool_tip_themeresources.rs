@@ -15,7 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
 use ferroui_base::Thickness;
 
 /// Adds the resources of the document to `resources`.
@@ -41,14 +40,20 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn default_theme(resources: &Resources) -> Result {
     resources.add("ToolTipContentThemeFontSize", 12.0);
     resources.add("ToolTipBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ToolTipForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToolTipBackground", "SystemControlBackgroundChromeMediumLowBrush");
-    resources.alias("ToolTipBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.color_brush("ToolTipBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToolTipBorderThemeBrush", 0xFF808080);
-    resources.color_brush("ToolTipForegroundThemeBrush", 0xFF666666);
-    resources.alias("ToolTipForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("ToolTipBackgroundBrush", "AcrylicInAppFillColorDefaultBrush");
+    resources.aliases(&[
+        ("ToolTipForeground", "TextFillColorPrimaryBrush"),
+        ("ToolTipBackground", "SystemControlBackgroundChromeMediumLowBrush"),
+        ("ToolTipBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("ToolTipBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToolTipBorderThemeBrush", 0xFF808080),
+        ("ToolTipForegroundThemeBrush", 0xFF666666),
+    ]);
+    resources.aliases(&[
+        ("ToolTipForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("ToolTipBackgroundBrush", "AcrylicInAppFillColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
@@ -56,14 +61,20 @@ fn default_theme(resources: &Resources) -> Result {
 fn light_theme(resources: &Resources) -> Result {
     resources.add("ToolTipContentThemeFontSize", 12.0);
     resources.add("ToolTipBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ToolTipForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ToolTipBackground", "SystemControlBackgroundChromeMediumLowBrush");
-    resources.alias("ToolTipBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.color_brush("ToolTipBackgroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ToolTipBorderThemeBrush", 0xFF808080);
-    resources.color_brush("ToolTipForegroundThemeBrush", 0xFF666666);
-    resources.alias("ToolTipForegroundBrush", "TextFillColorPrimaryBrush");
-    resources.alias("ToolTipBackgroundBrush", "AcrylicInAppFillColorDefaultBrush");
+    resources.aliases(&[
+        ("ToolTipForeground", "TextFillColorPrimaryBrush"),
+        ("ToolTipBackground", "SystemControlBackgroundChromeMediumLowBrush"),
+        ("ToolTipBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+    ]);
+    resources.color_brushes(&[
+        ("ToolTipBackgroundThemeBrush", 0xFFFFFFFF),
+        ("ToolTipBorderThemeBrush", 0xFF808080),
+        ("ToolTipForegroundThemeBrush", 0xFF666666),
+    ]);
+    resources.aliases(&[
+        ("ToolTipForegroundBrush", "TextFillColorPrimaryBrush"),
+        ("ToolTipBackgroundBrush", "AcrylicInAppFillColorDefaultBrush"),
+    ]);
     Ok(())
 }
 
@@ -71,13 +82,19 @@ fn light_theme(resources: &Resources) -> Result {
 fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("ToolTipContentThemeFontSize", 12.0);
     resources.add("ToolTipBorderThemeThickness", Thickness::uniform(1.0));
-    resources.alias("ToolTipForeground", "SystemControlForegroundBaseHighBrush");
-    resources.alias("ToolTipBackground", "SystemControlBackgroundChromeMediumLowBrush");
-    resources.alias("ToolTipBorderBrush", "SystemColorWindowTextColorBrush");
-    resources.dynamic_color_brush("ToolTipBackgroundThemeBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ToolTipBorderThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ToolTipForegroundThemeBrush", "SystemColorWindowTextColor");
-    resources.alias("ToolTipForegroundBrush", "SystemColorWindowTextColorBrush");
-    resources.alias("ToolTipBackgroundBrush", "SystemColorWindowColorBrush");
+    resources.aliases(&[
+        ("ToolTipForeground", "SystemControlForegroundBaseHighBrush"),
+        ("ToolTipBackground", "SystemControlBackgroundChromeMediumLowBrush"),
+        ("ToolTipBorderBrush", "SystemColorWindowTextColorBrush"),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ToolTipBackgroundThemeBrush", "SystemColorWindowColor"),
+        ("ToolTipBorderThemeBrush", "SystemColorWindowTextColor"),
+        ("ToolTipForegroundThemeBrush", "SystemColorWindowTextColor"),
+    ]);
+    resources.aliases(&[
+        ("ToolTipForegroundBrush", "SystemColorWindowTextColorBrush"),
+        ("ToolTipBackgroundBrush", "SystemColorWindowColorBrush"),
+    ]);
     Ok(())
 }

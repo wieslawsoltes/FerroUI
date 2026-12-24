@@ -84,7 +84,7 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 /// The template of `RepeatButton` of `scroll_button_style`.
 fn scroll_button_style_template(t: &Template<RepeatButton>) -> Result<Ref<Control>> {
     Ok(t.make(ContentPresenter::new())
-        .name("ContentPresenter")?
+        .name("ContentPresenter")
         .template_bind(
             ContentPresenter::background_property(),
             TemplatedControl::background_property(),
@@ -139,49 +139,69 @@ fn scroll_button_style(theme: &StyleBuilder) -> Result {
     theme.based_on("DefaultRepeatButtonStyle")?;
     theme.set(Layoutable::min_width_property(), 16.0);
     theme.set(Layoutable::min_height_property(), 16.0);
-    theme.dynamic(TemplatedControl::background_property(), "ScrollButtonBackground");
-    theme.dynamic(TemplatedControl::foreground_property(), "ScrollButtonForeground");
-    theme.dynamic(TemplatedControl::border_brush_property(), "ScrollButtonBorderBrush");
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "ScrollButtonStyleBorderThickness",
-    );
-    theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
-    theme.dynamic(TemplatedControl::font_family_property(), "SymbolThemeFontFamily");
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "ScrollButtonBackground",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "ScrollButtonForeground",
+        ),
+        (
+            TemplatedControl::border_brush_property().property(),
+            "ScrollButtonBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "ScrollButtonStyleBorderThickness",
+        ),
+        (
+            TemplatedControl::corner_radius_property().property(),
+            "ControlCornerRadius",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "SymbolThemeFontFamily",
+        ),
+    ]);
     theme.set(TemplatedControl::font_size_property(), 8.0);
     theme.template(scroll_button_style_template);
-    theme.style(nesting().class(":pointerover"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+    theme.style_dynamics(
+        nesting().class(":pointerover"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "ScrollButtonForegroundPointerOver",
-        );
-        Ok(())
-    })?;
-    theme.style(nesting().class(":pressed"), |style| {
-        style.dynamic(TemplatedControl::foreground_property(), "ScrollButtonForegroundPressed");
-        Ok(())
-    })?;
-    theme.style(nesting().class(":disabled"), |style| {
-        style.dynamic(
-            TemplatedControl::foreground_property(),
+        )],
+    );
+    theme.style_dynamics(
+        nesting().class(":pressed"),
+        &[(
+            TemplatedControl::foreground_property().property(),
+            "ScrollButtonForegroundPressed",
+        )],
+    );
+    theme.style_dynamics(
+        nesting().class(":disabled"),
+        &[(
+            TemplatedControl::foreground_property().property(),
             "ScrollButtonForegroundDisabled",
-        );
-        Ok(())
-    })?;
+        )],
+    );
     Ok(())
 }
 
 /// A data template of `default_annotated_scroll_bar_style`.
 fn default_annotated_scroll_bar_style_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
-        .static_resource(Layoutable::min_width_property(), "LabelsGridMinWidth")?
+        .static_resource(Layoutable::min_width_property(), "LabelsGridMinWidth")
         .child(
             Decorator::child_property(),
             t.make(TextBlock::new())
                 .set(Layoutable::margin_property(), Thickness::new(0.0, -5.0, 0.0, -2.0))
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                 .set(TextBlock::text_alignment_property(), TextAlignment::Right)
-                .static_resource(StyledElement::theme_property(), "BodyTextBlockStyle")?
+                .static_resource(StyledElement::theme_property(), "BodyTextBlockStyle")
                 .set(
                     AutomationProperties::accessibility_view_property(),
                     AccessibilityView::Raw,
@@ -204,7 +224,7 @@ fn template_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
                 .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 2.0))
                 .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
-                .static_resource(StyledElement::theme_property(), "BaseTextBlockStyle")?
+                .static_resource(StyledElement::theme_property(), "BaseTextBlockStyle")
                 .set(
                     AutomationProperties::accessibility_view_property(),
                     AccessibilityView::Raw,
@@ -218,16 +238,16 @@ fn template_data_template(t: &Template<Control>) -> Result<Ref<Control>> {
 /// The template of `AnnotatedScrollBar` of `default_annotated_scroll_bar_style`.
 fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("PART_RootGrid")?
+        .name("PART_RootGrid")
         .with(|e| {
             e.set_row_definitions(literal(RowDefinitions::parse("Auto,*,Auto"))?);
             Ok(())
         })?
         .children([
             t.make(RepeatButton::new())
-                .name("PART_VerticalIncrementRepeatButton")?
+                .name("PART_VerticalIncrementRepeatButton")
                 .set(Grid::row_property(), 0)
-                .static_resource(StyledElement::theme_property(), "ScrollButtonStyle")?
+                .static_resource(StyledElement::theme_property(), "ScrollButtonStyle")
                 .set(
                     AutomationProperties::accessibility_view_property(),
                     AccessibilityView::Raw,
@@ -237,8 +257,8 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                 .content(
                     ContentControl::content_property(),
                     t.make(Path::new())
-                        .name("PART_VerticalIncrementRepeatIcon")?
-                        .static_resource(Path::data_property(), "GlyphGeometryEDDB")?
+                        .name("PART_VerticalIncrementRepeatIcon")
+                        .static_resource(Path::data_property(), "GlyphGeometryEDDB")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -247,24 +267,24 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                                 .binding(),
                         )
                         .set(Shape::stretch_property(), Stretch::Uniform)
-                        .static_resource(Layoutable::width_property(), "ScrollButtonFontSize")?,
-                )?
+                        .static_resource(Layoutable::width_property(), "ScrollButtonFontSize"),
+                )
                 .control(),
             t.make(Grid::new())
-                .name("PART_VerticalGrid")?
+                .name("PART_VerticalGrid")
                 .set(Grid::row_property(), 1)
                 .children([
                     t.make(Grid::new())
-                        .name("PART_LabelsGrid")?
+                        .name("PART_LabelsGrid")
                         .set(
                             Panel::background_property(),
                             Some(literal(Brush::parse("Transparent"))?),
                         )
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
-                        .static_resource(Layoutable::min_width_property(), "LabelsGridMinWidth")?
+                        .static_resource(Layoutable::min_width_property(), "LabelsGridMinWidth")
                         .control(),
                     t.make(Border::new())
-                        .name("PART_ToolTipRail")?
+                        .name("PART_ToolTipRail")
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                         .set(Layoutable::width_property(), 1.0)
                         .set(ToolTip::service_enabled_property(), false)
@@ -272,12 +292,12 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                         .content(
                             ToolTip::tip_property(),
                             t.make(ToolTip::new())
-                                .name("PART_DetailLabelToolTip")?
-                                .static_resource(Layoutable::max_width_property(), "AnnotatedScrollBarTooltipMaxWidth")?
+                                .name("PART_DetailLabelToolTip")
+                                .static_resource(Layoutable::max_width_property(), "AnnotatedScrollBarTooltipMaxWidth")
                                 .static_resource(
                                     Layoutable::min_height_property(),
                                     "AnnotatedScrollBarTooltipMinHeight",
-                                )?
+                                )
                                 .set(
                                     ContentControl::vertical_content_alignment_property(),
                                     VerticalAlignment::Center,
@@ -286,29 +306,29 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                                 .content(
                                     ContentControl::content_property(),
                                     t.make(ContentPresenter::new())
-                                        .name("PART_TooltipContentPresenter")?
+                                        .name("PART_TooltipContentPresenter")
                                         .set(
                                             ContentPresenter::content_template_property(),
                                             Some(data_template(t.scope(), template_data_template)),
                                         ),
-                                )?,
-                        )?
+                                ),
+                        )
                         .control(),
                     t.make(Border::new())
-                        .name("PART_VerticalThumbGhost")?
+                        .name("PART_VerticalThumbGhost")
                         .set(Visual::is_visible_property(), false)
-                        .static_resource(Layoutable::width_property(), "ThumbWidth")?
-                        .static_resource(Layoutable::height_property(), "ThumbHeight")?
-                        .static_resource(Border::corner_radius_property(), "ThumbCornerRadius")?
+                        .static_resource(Layoutable::width_property(), "ThumbWidth")
+                        .static_resource(Layoutable::height_property(), "ThumbHeight")
+                        .static_resource(Border::corner_radius_property(), "ThumbCornerRadius")
                         .dynamic(Border::background_property(), "AccentFillColorDisabledBrush")
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
                         .control(),
                     t.make(Border::new())
-                        .name("PART_VerticalThumb")?
-                        .static_resource(Layoutable::width_property(), "ThumbWidth")?
-                        .static_resource(Layoutable::height_property(), "ThumbHeight")?
-                        .static_resource(Border::corner_radius_property(), "ThumbCornerRadius")?
+                        .name("PART_VerticalThumb")
+                        .static_resource(Layoutable::width_property(), "ThumbWidth")
+                        .static_resource(Layoutable::height_property(), "ThumbHeight")
+                        .static_resource(Border::corner_radius_property(), "ThumbCornerRadius")
                         .dynamic(Border::background_property(), "VerticalThumbBrush")
                         .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
                         .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
@@ -316,9 +336,9 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                 ])
                 .control(),
             t.make(RepeatButton::new())
-                .name("PART_VerticalDecrementRepeatButton")?
+                .name("PART_VerticalDecrementRepeatButton")
                 .set(Grid::row_property(), 2)
-                .static_resource(StyledElement::theme_property(), "ScrollButtonStyle")?
+                .static_resource(StyledElement::theme_property(), "ScrollButtonStyle")
                 .set(
                     AutomationProperties::accessibility_view_property(),
                     AccessibilityView::Raw,
@@ -328,8 +348,8 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                 .content(
                     ContentControl::content_property(),
                     t.make(Path::new())
-                        .name("PART_VerticalDecrementRepeatIcon")?
-                        .static_resource(Path::data_property(), "GlyphGeometryEDDC")?
+                        .name("PART_VerticalDecrementRepeatIcon")
+                        .static_resource(Path::data_property(), "GlyphGeometryEDDC")
                         .bind(
                             Shape::fill_property(),
                             path()
@@ -338,8 +358,8 @@ fn default_annotated_scroll_bar_style_template(t: &Template<AnnotatedScrollBar>)
                                 .binding(),
                         )
                         .set(Shape::stretch_property(), Stretch::Uniform)
-                        .static_resource(Layoutable::width_property(), "ScrollButtonFontSize")?,
-                )?
+                        .static_resource(Layoutable::width_property(), "ScrollButtonFontSize"),
+                )
                 .control(),
         ])
         .control())

@@ -16,7 +16,6 @@ use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
 use ferroui_base::media::FontWeight;
 use ferroui_base::Thickness;
 
@@ -26,16 +25,20 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
     resources.add("TimePickerTopHeaderMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("TimePickerFlyoutPresenterHighlightHeight", 40.0);
-    resources.add("TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 41.0);
-    resources.add("TimePickerThemeMinWidth", 242.0);
-    resources.add("TimePickerThemeMaxWidth", 456.0);
-    resources.add("TimePickerFlyoutPresenterItemHeight", 40.0);
-    resources.add(
-        "TimePickerFlyoutPresenterItemPadding",
-        Thickness::new(0.0, 3.0, 0.0, 6.0),
-    );
-    resources.add("TimePickerHostPadding", Thickness::new(0.0, 3.0, 0.0, 6.0));
+    resources.doubles(&[
+        ("TimePickerFlyoutPresenterHighlightHeight", 40.0),
+        ("TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 41.0),
+        ("TimePickerThemeMinWidth", 242.0),
+        ("TimePickerThemeMaxWidth", 456.0),
+        ("TimePickerFlyoutPresenterItemHeight", 40.0),
+    ]);
+    resources.thicknesses(&[
+        (
+            "TimePickerFlyoutPresenterItemPadding",
+            Thickness::new(0.0, 3.0, 0.0, 6.0),
+        ),
+        ("TimePickerHostPadding", Thickness::new(0.0, 3.0, 0.0, 6.0)),
+    ]);
     Ok(())
 }
 
@@ -50,168 +53,193 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("TimePickerSpacerFill", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TimePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TimePickerButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("TimePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("TimePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "TimePickerButtonBackgroundPointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias("TimePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("TimePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("TimePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("TimePickerButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TimePickerButtonForegroundDefault", "TextFillColorSecondaryBrush");
-    resources.alias("TimePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TimePickerButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TimePickerButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TimePickerButtonForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TimePickerFlyoutPresenterBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias("TimePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias("TimePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush");
-    resources.alias(
-        "TimePickerFlyoutPresenterHighlightFill",
-        "AccentAAFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TimePickerFlyoutPresenterHighlightForegroundColor",
-        "TextOnAccentAAFillColorPrimary",
-    );
-    resources.alias(
-        "TimePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.color_brush("TimePickerHeaderForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("TimePickerForegroundThemeBrush", 0xFF000000);
-    resources.add("TimePickerSelectorThemeMinWidth", 80.0);
-    resources.add("TimePickerSpacerThemeWidth", 1.0);
-    resources.add("TimePickerBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("TimePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("TimePickerFirstHostThemeMargin", Thickness::new(0.0, 0.0, 20.0, 0.0));
-    resources.add("TimePickerThirdHostThemeMargin", Thickness::new(20.0, 0.0, 0.0, 0.0));
+    resources.aliases(&[
+        ("TimePickerSpacerFill", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("TimePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TimePickerButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("TimePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("TimePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerButtonBackground", "ControlFillColorDefaultBrush"),
+        (
+            "TimePickerButtonBackgroundPointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        ("TimePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("TimePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("TimePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("TimePickerButtonForeground", "TextFillColorPrimaryBrush"),
+        ("TimePickerButtonForegroundDefault", "TextFillColorSecondaryBrush"),
+        ("TimePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TimePickerButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TimePickerButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TimePickerButtonForegroundFocused", "TextFillColorPrimaryBrush"),
+        (
+            "TimePickerFlyoutPresenterBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        ("TimePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        ("TimePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush"),
+        (
+            "TimePickerFlyoutPresenterHighlightFill",
+            "AccentAAFillColorDefaultBrush",
+        ),
+        (
+            "TimePickerFlyoutPresenterHighlightForegroundColor",
+            "TextOnAccentAAFillColorPrimary",
+        ),
+        (
+            "TimePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("TimePickerHeaderForegroundThemeBrush", 0xFFFFFFFF),
+        ("TimePickerForegroundThemeBrush", 0xFF000000),
+    ]);
+    resources.doubles(&[
+        ("TimePickerSelectorThemeMinWidth", 80.0),
+        ("TimePickerSpacerThemeWidth", 1.0),
+    ]);
+    resources.thicknesses(&[
+        ("TimePickerBorderThemeThickness", Thickness::uniform(1.0)),
+        ("TimePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+        ("TimePickerFirstHostThemeMargin", Thickness::new(0.0, 0.0, 20.0, 0.0)),
+        ("TimePickerThirdHostThemeMargin", Thickness::new(20.0, 0.0, 0.0, 0.0)),
+    ]);
     resources.add("TimePickerHeaderThemeFontWeight", FontWeight::Normal);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("TimePickerSpacerFill", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerHeaderForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TimePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TimePickerButtonBorderBrush", "ControlElevationBorderBrush");
-    resources.alias("TimePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush");
-    resources.alias("TimePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush");
-    resources.alias("TimePickerButtonBackground", "ControlFillColorDefaultBrush");
-    resources.alias(
-        "TimePickerButtonBackgroundPointerOver",
-        "ControlFillColorSecondaryBrush",
-    );
-    resources.alias("TimePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush");
-    resources.alias("TimePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush");
-    resources.alias("TimePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush");
-    resources.alias("TimePickerButtonForeground", "TextFillColorPrimaryBrush");
-    resources.alias("TimePickerButtonForegroundDefault", "TextFillColorSecondaryBrush");
-    resources.alias("TimePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("TimePickerButtonForegroundPressed", "TextFillColorSecondaryBrush");
-    resources.alias("TimePickerButtonForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias("TimePickerButtonForegroundFocused", "TextFillColorPrimaryBrush");
-    resources.alias(
-        "TimePickerFlyoutPresenterBackground",
-        "AcrylicBackgroundFillColorDefaultBrush",
-    );
-    resources.alias("TimePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush");
-    resources.alias("TimePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush");
-    resources.alias(
-        "TimePickerFlyoutPresenterHighlightFill",
-        "AccentAAFillColorDefaultBrush",
-    );
-    resources.alias(
-        "TimePickerFlyoutPresenterHighlightForegroundColor",
-        "TextOnAccentAAFillColorPrimary",
-    );
-    resources.alias(
-        "TimePickerLightDismissOverlayBackground",
-        "SystemControlPageBackgroundMediumAltMediumBrush",
-    );
-    resources.color_brush("TimePickerForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("TimePickerHeaderForegroundThemeBrush", 0xFF000000);
-    resources.add("TimePickerSelectorThemeMinWidth", 80.0);
-    resources.add("TimePickerSpacerThemeWidth", 1.0);
-    resources.add("TimePickerBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("TimePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
-    resources.add("TimePickerFirstHostThemeMargin", Thickness::new(0.0, 0.0, 20.0, 0.0));
-    resources.add("TimePickerThirdHostThemeMargin", Thickness::new(20.0, 0.0, 0.0, 0.0));
+    resources.aliases(&[
+        ("TimePickerSpacerFill", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerSpacerFillDisabled", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerHeaderForeground", "TextFillColorPrimaryBrush"),
+        ("TimePickerHeaderForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TimePickerButtonBorderBrush", "ControlElevationBorderBrush"),
+        ("TimePickerButtonBorderBrushPointerOver", "ControlElevationBorderBrush"),
+        ("TimePickerButtonBorderBrushPressed", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerButtonBorderBrushDisabled", "ControlStrokeColorDefaultBrush"),
+        ("TimePickerButtonBackground", "ControlFillColorDefaultBrush"),
+        (
+            "TimePickerButtonBackgroundPointerOver",
+            "ControlFillColorSecondaryBrush",
+        ),
+        ("TimePickerButtonBackgroundPressed", "ControlFillColorTertiaryBrush"),
+        ("TimePickerButtonBackgroundDisabled", "ControlFillColorDisabledBrush"),
+        ("TimePickerButtonBackgroundFocused", "ControlFillColorDefaultBrush"),
+        ("TimePickerButtonForeground", "TextFillColorPrimaryBrush"),
+        ("TimePickerButtonForegroundDefault", "TextFillColorSecondaryBrush"),
+        ("TimePickerButtonForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("TimePickerButtonForegroundPressed", "TextFillColorSecondaryBrush"),
+        ("TimePickerButtonForegroundDisabled", "TextFillColorDisabledBrush"),
+        ("TimePickerButtonForegroundFocused", "TextFillColorPrimaryBrush"),
+        (
+            "TimePickerFlyoutPresenterBackground",
+            "AcrylicBackgroundFillColorDefaultBrush",
+        ),
+        ("TimePickerFlyoutPresenterBorderBrush", "SurfaceStrokeColorFlyoutBrush"),
+        ("TimePickerFlyoutPresenterSpacerFill", "DividerStrokeColorDefaultBrush"),
+        (
+            "TimePickerFlyoutPresenterHighlightFill",
+            "AccentAAFillColorDefaultBrush",
+        ),
+        (
+            "TimePickerFlyoutPresenterHighlightForegroundColor",
+            "TextOnAccentAAFillColorPrimary",
+        ),
+        (
+            "TimePickerLightDismissOverlayBackground",
+            "SystemControlPageBackgroundMediumAltMediumBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("TimePickerForegroundThemeBrush", 0xFF000000),
+        ("TimePickerHeaderForegroundThemeBrush", 0xFF000000),
+    ]);
+    resources.doubles(&[
+        ("TimePickerSelectorThemeMinWidth", 80.0),
+        ("TimePickerSpacerThemeWidth", 1.0),
+    ]);
+    resources.thicknesses(&[
+        ("TimePickerBorderThemeThickness", Thickness::uniform(1.0)),
+        ("TimePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0)),
+        ("TimePickerFirstHostThemeMargin", Thickness::new(0.0, 0.0, 20.0, 0.0)),
+        ("TimePickerThirdHostThemeMargin", Thickness::new(20.0, 0.0, 0.0, 0.0)),
+    ]);
     resources.add("TimePickerHeaderThemeFontWeight", FontWeight::Normal);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("TimePickerSpacerFill", "SystemColorButtonTextColorBrush");
-    resources.alias("TimePickerSpacerFillDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TimePickerHeaderForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("TimePickerHeaderForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TimePickerButtonBorderBrush", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "TimePickerButtonBorderBrushPointerOver",
-        "SystemColorHighlightColorBrush",
+    resources.aliases(&[
+        ("TimePickerSpacerFill", "SystemColorButtonTextColorBrush"),
+        ("TimePickerSpacerFillDisabled", "SystemColorGrayTextColorBrush"),
+        ("TimePickerHeaderForeground", "SystemColorButtonTextColorBrush"),
+        ("TimePickerHeaderForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TimePickerButtonBorderBrush", "SystemColorButtonTextColorBrush"),
+        (
+            "TimePickerButtonBorderBrushPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("TimePickerButtonBorderBrushPressed", "SystemColorHighlightColorBrush"),
+        ("TimePickerButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush"),
+        ("TimePickerButtonBackground", "SystemColorButtonFaceColorBrush"),
+        (
+            "TimePickerButtonBackgroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TimePickerButtonBackgroundPressed", "SystemColorWindowColorBrush"),
+        ("TimePickerButtonBackgroundDisabled", "SystemColorWindowColorBrush"),
+        (
+            "TimePickerButtonBackgroundFocused",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        ("TimePickerButtonForeground", "SystemColorButtonTextColorBrush"),
+        ("TimePickerButtonForegroundDefault", "SystemColorButtonTextColorBrush"),
+        (
+            "TimePickerButtonForegroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        ("TimePickerButtonForegroundPressed", "SystemColorHighlightColorBrush"),
+        ("TimePickerButtonForegroundDisabled", "SystemColorGrayTextColorBrush"),
+        ("TimePickerButtonForegroundFocused", "SystemColorHighlightColorBrush"),
+        ("TimePickerFlyoutPresenterBackground", "SystemColorWindowColorBrush"),
+        (
+            "TimePickerFlyoutPresenterBorderBrush",
+            "SystemColorWindowTextColorBrush",
+        ),
+        ("TimePickerFlyoutPresenterSpacerFill", "SystemColorWindowTextColorBrush"),
+        (
+            "TimePickerFlyoutPresenterHighlightFill",
+            "SystemColorHighlightColorBrush",
+        ),
+    ]);
+    resources.add(
+        "TimePickerFlyoutPresenterHighlightForegroundColor",
+        Color::from_uint32(0x00FFFFFF),
     );
-    resources.alias("TimePickerButtonBorderBrushPressed", "SystemColorHighlightColorBrush");
-    resources.alias("TimePickerButtonBorderBrushDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TimePickerButtonBackground", "SystemColorButtonFaceColorBrush");
-    resources.alias(
-        "TimePickerButtonBackgroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TimePickerButtonBackgroundPressed", "SystemColorWindowColorBrush");
-    resources.alias("TimePickerButtonBackgroundDisabled", "SystemColorWindowColorBrush");
-    resources.alias(
-        "TimePickerButtonBackgroundFocused",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias("TimePickerButtonForeground", "SystemColorButtonTextColorBrush");
-    resources.alias("TimePickerButtonForegroundDefault", "SystemColorButtonTextColorBrush");
-    resources.alias(
-        "TimePickerButtonForegroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias("TimePickerButtonForegroundPressed", "SystemColorHighlightColorBrush");
-    resources.alias("TimePickerButtonForegroundDisabled", "SystemColorGrayTextColorBrush");
-    resources.alias("TimePickerButtonForegroundFocused", "SystemColorHighlightColorBrush");
-    resources.alias("TimePickerFlyoutPresenterBackground", "SystemColorWindowColorBrush");
-    resources.alias(
-        "TimePickerFlyoutPresenterBorderBrush",
-        "SystemColorWindowTextColorBrush",
-    );
-    resources.alias("TimePickerFlyoutPresenterSpacerFill", "SystemColorWindowTextColorBrush");
-    resources.alias(
-        "TimePickerFlyoutPresenterHighlightFill",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.add("TimePickerFlyoutPresenterHighlightForegroundColor", Colors::TRANSPARENT);
     resources.alias(
         "TimePickerLightDismissOverlayBackground",
         "SystemControlPageBackgroundMediumAltMediumBrush",
     );
-    resources.dynamic_color_brush("TimePickerForegroundThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("TimePickerHeaderForegroundThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brushes(&[
+        ("TimePickerForegroundThemeBrush", "SystemColorButtonTextColor"),
+        ("TimePickerHeaderForegroundThemeBrush", "SystemColorButtonTextColor"),
+    ]);
     resources.add("TimePickerSelectorThemeMinWidth", 80.0);
     resources.add("TimePickerHeaderThemeMargin", Thickness::new(0.0, 0.0, 0.0, 4.0));
     resources.add("TimePickerSpacerThemeWidth", 1.0);
-    resources.add("TimePickerBorderThemeThickness", Thickness::uniform(1.0));
-    resources.add("TimePickerFirstHostThemeMargin", Thickness::new(0.0, 0.0, 20.0, 0.0));
-    resources.add("TimePickerThirdHostThemeMargin", Thickness::new(20.0, 0.0, 0.0, 0.0));
+    resources.thicknesses(&[
+        ("TimePickerBorderThemeThickness", Thickness::uniform(1.0)),
+        ("TimePickerFirstHostThemeMargin", Thickness::new(0.0, 0.0, 20.0, 0.0)),
+        ("TimePickerThirdHostThemeMargin", Thickness::new(20.0, 0.0, 0.0, 0.0)),
+    ]);
     resources.add("TimePickerHeaderThemeFontWeight", FontWeight::Normal);
     Ok(())
 }

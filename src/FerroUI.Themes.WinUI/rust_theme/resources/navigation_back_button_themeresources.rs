@@ -21,8 +21,10 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.theme(ThemeVariant::default(), default_theme)?;
     resources.theme(ThemeVariant::light(), light_theme)?;
     resources.theme(WinUITheme::high_contrast(), high_contrast_theme)?;
-    resources.add("NavigationBackButtonWidth", 40.0);
-    resources.add("NavigationBackButtonHeight", 36.0);
+    resources.doubles(&[
+        ("NavigationBackButtonWidth", 40.0),
+        ("NavigationBackButtonHeight", 36.0),
+    ]);
     Ok(())
 }
 

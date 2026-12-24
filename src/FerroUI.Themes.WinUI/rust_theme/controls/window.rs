@@ -56,7 +56,7 @@ fn window_theme_template(t: &Template<Window>) -> Result<Ref<Control>> {
     Ok(t.make(Panel::new())
         .children([
             t.make(Border::new())
-                .name("PART_TransparencyFallback")?
+                .name("PART_TransparencyFallback")
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .control(),
             t.make(Border::new())
@@ -74,11 +74,11 @@ fn window_theme_template(t: &Template<Window>) -> Result<Ref<Control>> {
                 )
                 .control(),
             t.make(VisualLayerManager::new())
-                .name("PART_VisualLayerManager")?
+                .name("PART_VisualLayerManager")
                 .child(
                     Decorator::child_property(),
                     t.make(ContentPresenter::new())
-                        .name("PART_ContentPresenter")?
+                        .name("PART_ContentPresenter")
                         .template_bind(
                             ContentPresenter::content_template_property(),
                             ContentControl::content_template_property(),
@@ -102,24 +102,32 @@ fn window_theme_template(t: &Template<Window>) -> Result<Ref<Control>> {
 /// The default control theme of `Window`.
 fn window_theme(theme: &StyleBuilder) -> Result {
     theme.target::<Window>();
-    theme.dynamic(
-        TemplatedControl::background_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(
-        TopLevel::transparency_background_fallback_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(
-        TopLevel::system_bar_color_property(),
-        "SolidBackgroundFillColorBaseBrush",
-    );
-    theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
-    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
-    theme.dynamic(
-        TemplatedControl::font_family_property(),
-        "ContentControlThemeFontFamily",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::background_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TopLevel::transparency_background_fallback_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TopLevel::system_bar_color_property().property(),
+            "SolidBackgroundFillColorBaseBrush",
+        ),
+        (
+            TemplatedControl::foreground_property().property(),
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            TemplatedControl::font_size_property().property(),
+            "ControlContentThemeFontSize",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "ContentControlThemeFontFamily",
+        ),
+    ]);
     theme.set(
         TextBlock::layout_rounding_placement_property(),
         TextLayoutRoundingPlacement::Above,
@@ -127,12 +135,9 @@ fn window_theme(theme: &StyleBuilder) -> Result {
     theme.template(window_theme_template);
     // A window with a system backdrop (Mica, desktop acrylic) draws no background of its own:
     // the backdrop is drawn behind the content (docs/porting/winui-materials.md).
-    theme.style(nesting().class(":system-backdrop"), |style| {
-        style.set(
-            TemplatedControl::background_property(),
-            Some(literal(Brush::parse("Transparent"))?),
-        );
-        Ok(())
-    })?;
+    theme.nested(nesting().class(":system-backdrop")).set(
+        TemplatedControl::background_property(),
+        Some(literal(Brush::parse("Transparent"))?),
+    );
     Ok(())
 }

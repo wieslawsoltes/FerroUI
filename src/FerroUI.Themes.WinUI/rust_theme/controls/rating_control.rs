@@ -113,12 +113,12 @@ fn rating_control_theme_focus_adorner(t: &Template<Control>) -> Result<Ref<Contr
 /// The template of `RatingControl` of `rating_control_theme`.
 fn rating_control_theme_template(t: &Template<RatingControl>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new())
-        .name("LayoutRoot")?
+        .name("LayoutRoot")
         .template_bind(Panel::background_property(), TemplatedControl::background_property())
         // The margin is on the stack panel, which the content presenter does not clip.
         .children([
             t.make(StackPanel::new())
-                .name("CaptionStackPanel")?
+                .name("CaptionStackPanel")
                 .set(StackPanel::orientation_property(), Orientation::Horizontal)
                 .set(
                     Layoutable::margin_property(),
@@ -126,20 +126,20 @@ fn rating_control_theme_template(t: &Template<RatingControl>) -> Result<Ref<Cont
                 )
                 .children([
                     t.make(StackPanel::new())
-                        .name("RatingBackgroundStackPanel")?
+                        .name("RatingBackgroundStackPanel")
                         .set(StackPanel::orientation_property(), Orientation::Horizontal)
                         .set(
                             Panel::background_property(),
                             Some(literal(Brush::parse("Transparent"))?),
                         )
                         .set(Layoutable::margin_property(), Thickness::new(20.0, 20.0, 0.0, 20.0))
-                        .static_resource(StackPanel::spacing_property(), "RatingControlItemSpacing")?
-                        .static_resource(TextElement::font_size_property(), "RatingControlFontSizeForRendering")?
+                        .static_resource(StackPanel::spacing_property(), "RatingControlItemSpacing")
+                        .static_resource(TextElement::font_size_property(), "RatingControlFontSizeForRendering")
                         .dynamic(TextElement::foreground_property(), "RatingControlUnselectedForeground")
                         .control(),
                     t.make(TextBlock::new())
-                        .name("Caption")?
-                        .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")?
+                        .name("Caption")
+                        .static_resource(StyledElement::theme_property(), "CaptionTextBlockStyle")
                         .set(Layoutable::margin_property(), Thickness::new(12.0, 0.0, 20.0, 0.0))
                         .set(TextBlock::text_line_bounds_property(), TextLineBounds::Tight)
                         .set(TextBlock::font_size_property(), 12.0)
@@ -154,7 +154,7 @@ fn rating_control_theme_template(t: &Template<RatingControl>) -> Result<Ref<Cont
                 ])
                 .control(),
             t.make(ContentPresenter::new())
-                .name("ForegroundContentPresenter")?
+                .name("ForegroundContentPresenter")
                 .set(InputElement::is_hit_test_visible_property(), false)
                 .content(
                     ContentPresenter::content_property(),
@@ -166,14 +166,14 @@ fn rating_control_theme_template(t: &Template<RatingControl>) -> Result<Ref<Cont
                         )
                         .children([t
                             .make(StackPanel::new())
-                            .name("RatingForegroundStackPanel")?
+                            .name("RatingForegroundStackPanel")
                             .set(StackPanel::orientation_property(), Orientation::Horizontal)
                             .set(InputElement::is_hit_test_visible_property(), false)
                             .set(Layoutable::margin_property(), Thickness::new(40.0, 40.0, 40.0, 40.0))
-                            .static_resource(StackPanel::spacing_property(), "RatingControlItemSpacing")?
-                            .static_resource(TextElement::font_size_property(), "RatingControlFontSizeForRendering")?
+                            .static_resource(StackPanel::spacing_property(), "RatingControlItemSpacing")
+                            .static_resource(TextElement::font_size_property(), "RatingControlFontSizeForRendering")
                             .control()]),
-                )?
+                )
                 .control(),
         ])
         .control())
@@ -183,100 +183,87 @@ fn rating_control_theme_template(t: &Template<RatingControl>) -> Result<Ref<Cont
 fn rating_control_theme(theme: &StyleBuilder) -> Result {
     theme.target::<RatingControl>();
     theme.set(Layoutable::min_height_property(), 32.0);
-    theme.dynamic(
-        TemplatedControl::foreground_property(),
-        "RatingControlCaptionForeground",
-    );
-    theme.dynamic(TemplatedControl::font_family_property(), "SymbolThemeFontFamily");
+    theme.dynamics(&[
+        (
+            TemplatedControl::foreground_property().property(),
+            "RatingControlCaptionForeground",
+        ),
+        (
+            TemplatedControl::font_family_property().property(),
+            "SymbolThemeFontFamily",
+        ),
+    ]);
     theme.set(
         Control::focus_adorner_property(),
         Some(focus_adorner(theme.scope(), rating_control_theme_focus_adorner)),
     );
     theme.template(rating_control_theme_template);
     // CommonStates
-    theme.style(
+    theme.style_dynamics(
         nesting()
             .class(":placeholder")
             .template()
             .of::<ContentPresenter>()
             .name("ForegroundContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RatingControlPlaceholderForeground",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RatingControlPlaceholderForeground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointeroverplaceholder")
             .template()
             .of::<ContentPresenter>()
             .name("ForegroundContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RatingControlPointerOverPlaceholderForeground",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RatingControlPointerOverPlaceholderForeground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointeroverunselected")
             .template()
             .of::<ContentPresenter>()
             .name("ForegroundContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RatingControlPointerOverUnselectedForeground",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RatingControlPointerOverUnselectedForeground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":set")
             .template()
             .of::<ContentPresenter>()
             .name("ForegroundContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RatingControlSelectedForeground",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RatingControlSelectedForeground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":pointeroverset")
             .template()
             .of::<ContentPresenter>()
             .name("ForegroundContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RatingControlSelectedForeground",
-            );
-            Ok(())
-        },
-    )?;
-    theme.style(
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RatingControlSelectedForeground",
+        )],
+    );
+    theme.style_dynamics(
         nesting()
             .class(":disabled")
             .template()
             .of::<ContentPresenter>()
             .name("ForegroundContentPresenter"),
-        |style| {
-            style.dynamic(
-                ContentPresenter::foreground_property(),
-                "RatingControlDisabledSelectedForeground",
-            );
-            Ok(())
-        },
-    )?;
+        &[(
+            ContentPresenter::foreground_property().property(),
+            "RatingControlDisabledSelectedForeground",
+        )],
+    );
     Ok(())
 }

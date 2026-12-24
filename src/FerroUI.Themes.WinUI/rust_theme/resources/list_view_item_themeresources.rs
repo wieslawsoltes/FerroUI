@@ -15,9 +15,6 @@
 use crate::rust_theme::prelude::*;
 use crate::WinUITheme;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::media::Color;
-use ferroui_base::media::Colors;
-use ferroui_base::media::SolidColorBrush;
 use ferroui_base::CornerRadius;
 use ferroui_base::Thickness;
 
@@ -40,378 +37,404 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.add("ListViewItemContentOffsetX", -40.5);
-    resources.add("ListViewItemDisabledThemeOpacity", 0.3);
-    resources.add("ListViewItemDragThemeOpacity", 0.8);
-    resources.add("ListViewItemReorderThemeOpacity", 0.8);
-    resources.add("ListViewItemReorderTargetThemeOpacity", 0.5);
-    resources.add("ListViewItemReorderTargetThemeScale", 0.95);
-    resources.add("ListViewItemReorderHintThemeOffset", 10.0);
-    resources.add("ListViewItemSelectedBorderThemeThickness", 4.0);
-    resources.add("ListViewItemMinWidth", 88.0);
-    resources.add("ListViewItemMinHeight", 40.0);
+    resources.doubles(&[
+        ("ListViewItemContentOffsetX", -40.5),
+        ("ListViewItemDisabledThemeOpacity", 0.3),
+        ("ListViewItemDragThemeOpacity", 0.8),
+        ("ListViewItemReorderThemeOpacity", 0.8),
+        ("ListViewItemReorderTargetThemeOpacity", 0.5),
+        ("ListViewItemReorderTargetThemeScale", 0.95),
+        ("ListViewItemReorderHintThemeOffset", 10.0),
+        ("ListViewItemSelectedBorderThemeThickness", 4.0),
+        ("ListViewItemMinWidth", 88.0),
+        ("ListViewItemMinHeight", 40.0),
+    ]);
     resources.add(
         "ListViewItemCompactSelectedBorderThemeThickness",
         Thickness::uniform(4.0),
     );
-    resources.alias("ListViewItemBorderBackground", "SubtleFillColorTertiaryBrush");
-    resources.alias("ListViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ListViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ListViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("ListViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ListViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("ListViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias("ListViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundSelectedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("ListViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
-    resources.alias("ListViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("ListViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ListViewItemCheckBoxBrush", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ListViewItemDragBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ListViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "ListViewItemPlaceholderBackground",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ListViewItemMultiArrangeOverlayTextBorder",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "ListViewItemMultiArrangeOverlayTextBackground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.color_brush("ListViewItemCheckHintThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemCheckSelectingThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemCheckThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemDragBackgroundThemeBrush", 0x994617B4);
-    resources.deferred("ListViewItemDragForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ListViewItemFocusBorderThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemOverlayBackgroundThemeBrush", 0xA6000000);
-    resources.color_brush("ListViewItemOverlayForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemOverlaySecondaryForegroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("ListViewItemPlaceholderBackgroundThemeBrush", 0xFF3D3D3D);
-    resources.color_brush("ListViewItemPointerOverBackgroundThemeBrush", 0x4DFFFFFF);
-    resources.color_brush("ListViewItemSelectedBackgroundThemeBrush", 0xFF4617B4);
-    resources.color_brush("ListViewItemSelectedForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.color_brush("ListViewItemSelectedPointerOverBorderThemeBrush", 0xFF5F37BE);
-    resources.add("ListViewItemCornerRadius", CornerRadius::uniform(4.0));
-    resources.add("ListViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0));
-    resources.add("ListViewItemSelectionIndicatorCornerRadius", CornerRadius::uniform(1.5));
-    resources.alias("ListViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush");
-    resources.alias("ListViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush");
-    resources.alias(
-        "ListViewItemCheckBoxPointerOverBrush",
-        "ControlAltFillColorSecondaryBrush",
-    );
-    resources.alias("ListViewItemCheckBoxPressedBrush", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ListViewItemCheckBoxDisabledBrush", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ListViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "ListViewItemCheckBoxSelectedPointerOverBrush",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxSelectedPressedBrush",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxSelectedDisabledBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxPointerOverBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxPressedBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxDisabledBorderBrush",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "ListViewItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("ListViewItemSelectionIndicatorBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "ListViewItemSelectionIndicatorPointerOverBrush",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemSelectionIndicatorPressedBrush",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemSelectionIndicatorDisabledBrush",
-        "AccentFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("ListViewItemBorderBackground", "SubtleFillColorTertiaryBrush"),
+        ("ListViewItemBackground", "SubtleFillColorTransparentBrush"),
+        ("ListViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ListViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("ListViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "ListViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("ListViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        ("ListViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundSelectedPressed", "TextFillColorPrimaryBrush"),
+        ("ListViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("ListViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+        ("ListViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush"),
+        ("ListViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush"),
+        ("ListViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush"),
+        ("ListViewItemCheckBoxBrush", "ControlAltFillColorSecondaryBrush"),
+        ("ListViewItemDragBackground", "SubtleFillColorTransparentBrush"),
+        ("ListViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "ListViewItemPlaceholderBackground",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+        (
+            "ListViewItemMultiArrangeOverlayTextBorder",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "ListViewItemMultiArrangeOverlayTextBackground",
+            "AccentFillColorDefaultBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ListViewItemCheckHintThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemCheckSelectingThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemCheckThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemDragBackgroundThemeBrush", 0x994617B4),
+        ("ListViewItemDragForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemFocusBorderThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemOverlayBackgroundThemeBrush", 0xA6000000),
+        ("ListViewItemOverlayForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemOverlaySecondaryForegroundThemeBrush", 0x99FFFFFF),
+        ("ListViewItemPlaceholderBackgroundThemeBrush", 0xFF3D3D3D),
+        ("ListViewItemPointerOverBackgroundThemeBrush", 0x4DFFFFFF),
+        ("ListViewItemSelectedBackgroundThemeBrush", 0xFF4617B4),
+        ("ListViewItemSelectedForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+        ("ListViewItemSelectedPointerOverBorderThemeBrush", 0xFF5F37BE),
+    ]);
+    resources.corner_radii(&[
+        ("ListViewItemCornerRadius", CornerRadius::uniform(4.0)),
+        ("ListViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0)),
+        ("ListViewItemSelectionIndicatorCornerRadius", CornerRadius::uniform(1.5)),
+    ]);
+    resources.aliases(&[
+        ("ListViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush"),
+        ("ListViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush"),
+        (
+            "ListViewItemCheckBoxPointerOverBrush",
+            "ControlAltFillColorSecondaryBrush",
+        ),
+        ("ListViewItemCheckBoxPressedBrush", "ControlAltFillColorSecondaryBrush"),
+        ("ListViewItemCheckBoxDisabledBrush", "ControlAltFillColorSecondaryBrush"),
+        ("ListViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush"),
+        (
+            "ListViewItemCheckBoxSelectedPointerOverBrush",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "ListViewItemCheckBoxSelectedPressedBrush",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "ListViewItemCheckBoxSelectedDisabledBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "ListViewItemCheckBoxBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "ListViewItemCheckBoxPointerOverBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "ListViewItemCheckBoxPressedBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "ListViewItemCheckBoxDisabledBorderBrush",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "ListViewItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("ListViewItemSelectionIndicatorBrush", "AccentFillColorDefaultBrush"),
+        (
+            "ListViewItemSelectionIndicatorPointerOverBrush",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "ListViewItemSelectionIndicatorPressedBrush",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "ListViewItemSelectionIndicatorDisabledBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.add("ListViewItemContentOffsetX", -40.5);
-    resources.add("ListViewItemDisabledThemeOpacity", 0.3);
-    resources.add("ListViewItemDragThemeOpacity", 0.8);
-    resources.add("ListViewItemReorderThemeOpacity", 0.8);
-    resources.add("ListViewItemReorderTargetThemeOpacity", 0.5);
-    resources.add("ListViewItemReorderTargetThemeScale", 0.95);
-    resources.add("ListViewItemReorderHintThemeOffset", 10.0);
-    resources.add("ListViewItemSelectedBorderThemeThickness", 4.0);
-    resources.add("ListViewItemMinWidth", 88.0);
-    resources.add("ListViewItemMinHeight", 40.0);
+    resources.doubles(&[
+        ("ListViewItemContentOffsetX", -40.5),
+        ("ListViewItemDisabledThemeOpacity", 0.3),
+        ("ListViewItemDragThemeOpacity", 0.8),
+        ("ListViewItemReorderThemeOpacity", 0.8),
+        ("ListViewItemReorderTargetThemeOpacity", 0.5),
+        ("ListViewItemReorderTargetThemeScale", 0.95),
+        ("ListViewItemReorderHintThemeOffset", 10.0),
+        ("ListViewItemSelectedBorderThemeThickness", 4.0),
+        ("ListViewItemMinWidth", 88.0),
+        ("ListViewItemMinHeight", 40.0),
+    ]);
     resources.add(
         "ListViewItemCompactSelectedBorderThemeThickness",
         Thickness::uniform(4.0),
     );
-    resources.alias("ListViewItemBorderBackground", "SubtleFillColorTertiaryBrush");
-    resources.alias("ListViewItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ListViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush");
-    resources.alias("ListViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush");
-    resources.alias("ListViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush");
-    resources.alias(
-        "ListViewItemBackgroundSelectedPointerOver",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias("ListViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush");
-    resources.alias("ListViewItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundSelected", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemForegroundSelectedPressed", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("ListViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
-    resources.alias("ListViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("ListViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush");
-    resources.alias("ListViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("ListViewItemCheckBoxBrush", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ListViewItemDragBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("ListViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias(
-        "ListViewItemPlaceholderBackground",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ListViewItemMultiArrangeOverlayTextBorder",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "ListViewItemMultiArrangeOverlayTextBackground",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.color_brush("ListViewItemCheckHintThemeBrush", 0xFF4617B4);
-    resources.color_brush("ListViewItemCheckSelectingThemeBrush", 0xFF4617B4);
-    resources.color_brush("ListViewItemCheckThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemDragBackgroundThemeBrush", 0x994617B4);
-    resources.deferred("ListViewItemDragForegroundThemeBrush", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::WHITE)))
-    });
-    resources.color_brush("ListViewItemFocusBorderThemeBrush", 0xFF000000);
-    resources.color_brush("ListViewItemOverlayBackgroundThemeBrush", 0xA6000000);
-    resources.color_brush("ListViewItemOverlaySecondaryForegroundThemeBrush", 0x99FFFFFF);
-    resources.color_brush("ListViewItemOverlayForegroundThemeBrush", 0xFFFFFFFF);
-    resources.color_brush("ListViewItemPlaceholderBackgroundThemeBrush", 0xFF3D3D3D);
-    resources.color_brush("ListViewItemPointerOverBackgroundThemeBrush", 0x4D000000);
-    resources.color_brush("ListViewItemSelectedBackgroundThemeBrush", 0xFF4617B4);
-    resources.color_brush("ListViewItemSelectedForegroundThemeBrush", 0xFF000000);
-    resources.color_brush("ListViewItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE);
-    resources.color_brush("ListViewItemSelectedPointerOverBorderThemeBrush", 0xFF5F37BE);
-    resources.add("ListViewItemCornerRadius", CornerRadius::uniform(4.0));
-    resources.add("ListViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0));
-    resources.add("ListViewItemSelectionIndicatorCornerRadius", CornerRadius::uniform(1.5));
-    resources.alias("ListViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush");
-    resources.alias("ListViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush");
-    resources.alias(
-        "ListViewItemCheckBoxPointerOverBrush",
-        "ControlAltFillColorSecondaryBrush",
-    );
-    resources.alias("ListViewItemCheckBoxPressedBrush", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ListViewItemCheckBoxDisabledBrush", "ControlAltFillColorSecondaryBrush");
-    resources.alias("ListViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "ListViewItemCheckBoxSelectedPointerOverBrush",
-        "AccentFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxSelectedPressedBrush",
-        "AccentFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxSelectedDisabledBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxPointerOverBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxPressedBorderBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemCheckBoxDisabledBorderBrush",
-        "ControlStrongStrokeColorDisabledBrush",
-    );
-    resources.alias(
-        "ListViewItemBackgroundSelectedDisabled",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias("ListViewItemSelectionIndicatorBrush", "AccentFillColorDefaultBrush");
-    resources.alias(
-        "ListViewItemSelectionIndicatorPointerOverBrush",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemSelectionIndicatorPressedBrush",
-        "AccentFillColorDefaultBrush",
-    );
-    resources.alias(
-        "ListViewItemSelectionIndicatorDisabledBrush",
-        "AccentFillColorDisabledBrush",
-    );
+    resources.aliases(&[
+        ("ListViewItemBorderBackground", "SubtleFillColorTertiaryBrush"),
+        ("ListViewItemBackground", "SubtleFillColorTransparentBrush"),
+        ("ListViewItemBackgroundPointerOver", "SubtleFillColorSecondaryBrush"),
+        ("ListViewItemBackgroundPressed", "SubtleFillColorTertiaryBrush"),
+        ("ListViewItemBackgroundSelected", "SubtleFillColorSecondaryBrush"),
+        (
+            "ListViewItemBackgroundSelectedPointerOver",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        ("ListViewItemBackgroundSelectedPressed", "SubtleFillColorSecondaryBrush"),
+        ("ListViewItemForeground", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundPointerOver", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundPressed", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundSelected", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundSelectedPointerOver", "TextFillColorPrimaryBrush"),
+        ("ListViewItemForegroundSelectedPressed", "TextFillColorPrimaryBrush"),
+        ("ListViewItemFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("ListViewItemFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+        ("ListViewItemFocusBorderBrush", "FocusStrokeColorOuterBrush"),
+        ("ListViewItemFocusSecondaryBorderBrush", "TextFillColorPrimaryBrush"),
+        ("ListViewItemCheckBrush", "TextOnAccentFillColorPrimaryBrush"),
+        ("ListViewItemCheckBoxBrush", "ControlAltFillColorSecondaryBrush"),
+        ("ListViewItemDragBackground", "SubtleFillColorTransparentBrush"),
+        ("ListViewItemDragForeground", "TextOnAccentFillColorPrimaryBrush"),
+        (
+            "ListViewItemPlaceholderBackground",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+        (
+            "ListViewItemMultiArrangeOverlayTextBorder",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        (
+            "ListViewItemMultiArrangeOverlayTextBackground",
+            "AccentFillColorDefaultBrush",
+        ),
+    ]);
+    resources.color_brushes(&[
+        ("ListViewItemCheckHintThemeBrush", 0xFF4617B4),
+        ("ListViewItemCheckSelectingThemeBrush", 0xFF4617B4),
+        ("ListViewItemCheckThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemDragBackgroundThemeBrush", 0x994617B4),
+        ("ListViewItemDragForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemFocusBorderThemeBrush", 0xFF000000),
+        ("ListViewItemOverlayBackgroundThemeBrush", 0xA6000000),
+        ("ListViewItemOverlaySecondaryForegroundThemeBrush", 0x99FFFFFF),
+        ("ListViewItemOverlayForegroundThemeBrush", 0xFFFFFFFF),
+        ("ListViewItemPlaceholderBackgroundThemeBrush", 0xFF3D3D3D),
+        ("ListViewItemPointerOverBackgroundThemeBrush", 0x4D000000),
+        ("ListViewItemSelectedBackgroundThemeBrush", 0xFF4617B4),
+        ("ListViewItemSelectedForegroundThemeBrush", 0xFF000000),
+        ("ListViewItemSelectedPointerOverBackgroundThemeBrush", 0xFF5F37BE),
+        ("ListViewItemSelectedPointerOverBorderThemeBrush", 0xFF5F37BE),
+    ]);
+    resources.corner_radii(&[
+        ("ListViewItemCornerRadius", CornerRadius::uniform(4.0)),
+        ("ListViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0)),
+        ("ListViewItemSelectionIndicatorCornerRadius", CornerRadius::uniform(1.5)),
+    ]);
+    resources.aliases(&[
+        ("ListViewItemCheckPressedBrush", "TextOnAccentFillColorSecondaryBrush"),
+        ("ListViewItemCheckDisabledBrush", "TextOnAccentFillColorDisabledBrush"),
+        (
+            "ListViewItemCheckBoxPointerOverBrush",
+            "ControlAltFillColorSecondaryBrush",
+        ),
+        ("ListViewItemCheckBoxPressedBrush", "ControlAltFillColorSecondaryBrush"),
+        ("ListViewItemCheckBoxDisabledBrush", "ControlAltFillColorSecondaryBrush"),
+        ("ListViewItemCheckBoxSelectedBrush", "AccentFillColorDefaultBrush"),
+        (
+            "ListViewItemCheckBoxSelectedPointerOverBrush",
+            "AccentFillColorSecondaryBrush",
+        ),
+        (
+            "ListViewItemCheckBoxSelectedPressedBrush",
+            "AccentFillColorTertiaryBrush",
+        ),
+        (
+            "ListViewItemCheckBoxSelectedDisabledBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "ListViewItemCheckBoxBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "ListViewItemCheckBoxPointerOverBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "ListViewItemCheckBoxPressedBorderBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "ListViewItemCheckBoxDisabledBorderBrush",
+            "ControlStrongStrokeColorDisabledBrush",
+        ),
+        (
+            "ListViewItemBackgroundSelectedDisabled",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        ("ListViewItemSelectionIndicatorBrush", "AccentFillColorDefaultBrush"),
+        (
+            "ListViewItemSelectionIndicatorPointerOverBrush",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "ListViewItemSelectionIndicatorPressedBrush",
+            "AccentFillColorDefaultBrush",
+        ),
+        (
+            "ListViewItemSelectionIndicatorDisabledBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+    ]);
     Ok(())
 }
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.dynamic_color_brush("ListViewItemBorderBackground", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ListViewItemBackground", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemBackgroundPointerOver", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ListViewItemBackgroundPressed", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ListViewItemBackgroundSelected", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ListViewItemBackgroundSelectedPointerOver", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ListViewItemBackgroundSelectedPressed", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ListViewItemForeground", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListViewItemForegroundPointerOver", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ListViewItemForegroundPressed", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ListViewItemForegroundSelected", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ListViewItemForegroundSelectedPressed", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush(
-        "ListViewItemForegroundSelectedPointerOver",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush("ListViewItemFocusVisualPrimaryBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemFocusVisualSecondaryBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemFocusBorderBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemFocusSecondaryBorderBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxBrush", "SystemColorButtonFaceColor");
-    resources.deferred("ListViewItemDragBackground", |_| {
-        Ok(value(SolidColorBrush::with_color(Colors::TRANSPARENT)))
-    });
-    resources.dynamic_color_brush("ListViewItemDragForeground", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemPlaceholderBackground", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush(
-        "ListViewItemMultiArrangeOverlayTextBorder",
-        "SystemColorWindowTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemMultiArrangeOverlayTextBackground",
-        "SystemColorWindowColor",
-    );
-    resources.add("ListViewItemContentOffsetX", -40.5);
-    resources.add("ListViewItemDisabledThemeOpacity", 0.3);
-    resources.add("ListViewItemDragThemeOpacity", 0.8);
-    resources.add("ListViewItemReorderThemeOpacity", 0.8);
-    resources.add("ListViewItemReorderTargetThemeOpacity", 0.5);
-    resources.add("ListViewItemReorderTargetThemeScale", 0.95);
-    resources.add("ListViewItemReorderHintThemeOffset", 10.0);
-    resources.add("ListViewItemSelectedBorderThemeThickness", 4.0);
-    resources.add("ListViewItemMinWidth", 88.0);
-    resources.add("ListViewItemMinHeight", 40.0);
+    resources.dynamic_color_brushes(&[
+        ("ListViewItemBorderBackground", "SystemColorButtonFaceColor"),
+        ("ListViewItemBackground", "SystemColorWindowColor"),
+        ("ListViewItemBackgroundPointerOver", "SystemColorHighlightColor"),
+        ("ListViewItemBackgroundPressed", "SystemColorHighlightColor"),
+        ("ListViewItemBackgroundSelected", "SystemColorHighlightColor"),
+        ("ListViewItemBackgroundSelectedPointerOver", "SystemColorHighlightColor"),
+        ("ListViewItemBackgroundSelectedPressed", "SystemColorHighlightColor"),
+        ("ListViewItemForeground", "SystemColorButtonTextColor"),
+        ("ListViewItemForegroundPointerOver", "SystemColorHighlightTextColor"),
+        ("ListViewItemForegroundPressed", "SystemColorHighlightTextColor"),
+        ("ListViewItemForegroundSelected", "SystemColorHighlightTextColor"),
+        ("ListViewItemForegroundSelectedPressed", "SystemColorHighlightTextColor"),
+        (
+            "ListViewItemForegroundSelectedPointerOver",
+            "SystemColorHighlightTextColor",
+        ),
+        ("ListViewItemFocusVisualPrimaryBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemFocusVisualSecondaryBrush", "SystemColorWindowColor"),
+        ("ListViewItemFocusBorderBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemFocusSecondaryBorderBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemCheckBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemCheckBoxBrush", "SystemColorButtonFaceColor"),
+    ]);
+    resources.color_brush("ListViewItemDragBackground", 0x00FFFFFF);
+    resources.dynamic_color_brushes(&[
+        ("ListViewItemDragForeground", "SystemColorWindowTextColor"),
+        ("ListViewItemPlaceholderBackground", "SystemColorButtonFaceColor"),
+        (
+            "ListViewItemMultiArrangeOverlayTextBorder",
+            "SystemColorWindowTextColor",
+        ),
+        (
+            "ListViewItemMultiArrangeOverlayTextBackground",
+            "SystemColorWindowColor",
+        ),
+    ]);
+    resources.doubles(&[
+        ("ListViewItemContentOffsetX", -40.5),
+        ("ListViewItemDisabledThemeOpacity", 0.3),
+        ("ListViewItemDragThemeOpacity", 0.8),
+        ("ListViewItemReorderThemeOpacity", 0.8),
+        ("ListViewItemReorderTargetThemeOpacity", 0.5),
+        ("ListViewItemReorderTargetThemeScale", 0.95),
+        ("ListViewItemReorderHintThemeOffset", 10.0),
+        ("ListViewItemSelectedBorderThemeThickness", 4.0),
+        ("ListViewItemMinWidth", 88.0),
+        ("ListViewItemMinHeight", 40.0),
+    ]);
     resources.add(
         "ListViewItemCompactSelectedBorderThemeThickness",
         Thickness::uniform(4.0),
     );
-    resources.dynamic_color_brush("ListViewItemCheckHintThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckSelectingThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckThemeBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ListViewItemDragBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush("ListViewItemDragForegroundThemeBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush("ListViewItemFocusBorderThemeBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListViewItemOverlayBackgroundThemeBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ListViewItemOverlayForegroundThemeBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush(
-        "ListViewItemOverlaySecondaryForegroundThemeBrush",
-        "SystemColorWindowTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemPlaceholderBackgroundThemeBrush",
-        "SystemColorGrayTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush("ListViewItemSelectedBackgroundThemeBrush", "SystemColorHighlightColor");
-    resources.dynamic_color_brush(
-        "ListViewItemSelectedForegroundThemeBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemSelectedPointerOverBackgroundThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemSelectedPointerOverBorderThemeBrush",
-        "SystemColorHighlightColor",
-    );
-    resources.add("ListViewItemCornerRadius", CornerRadius::uniform(4.0));
-    resources.add("ListViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0));
-    resources.add("ListViewItemSelectionIndicatorCornerRadius", CornerRadius::uniform(1.5));
-    resources.dynamic_color_brush("ListViewItemCheckPressedBrush", "SystemColorWindowTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckDisabledBrush", "SystemColorGrayTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxPointerOverBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxPressedBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxDisabledBrush", "SystemColorButtonFaceColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxSelectedBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxSelectedPointerOverBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxSelectedPressedBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxSelectedDisabledBrush", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxBorderBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush(
-        "ListViewItemCheckBoxPointerOverBorderBrush",
-        "SystemColorButtonTextColor",
-    );
-    resources.dynamic_color_brush("ListViewItemCheckBoxPressedBorderBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListViewItemCheckBoxDisabledBorderBrush", "SystemColorButtonTextColor");
-    resources.dynamic_color_brush("ListViewItemBackgroundSelectedDisabled", "SystemColorWindowColor");
-    resources.dynamic_color_brush("ListViewItemSelectionIndicatorBrush", "SystemColorHighlightTextColor");
-    resources.dynamic_color_brush(
-        "ListViewItemSelectionIndicatorPointerOverBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemSelectionIndicatorPressedBrush",
-        "SystemColorHighlightTextColor",
-    );
-    resources.dynamic_color_brush(
-        "ListViewItemSelectionIndicatorDisabledBrush",
-        "SystemColorGrayTextColor",
-    );
+    resources.dynamic_color_brushes(&[
+        ("ListViewItemCheckHintThemeBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemCheckSelectingThemeBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemCheckThemeBrush", "SystemColorHighlightTextColor"),
+        ("ListViewItemDragBackgroundThemeBrush", "SystemColorHighlightColor"),
+        ("ListViewItemDragForegroundThemeBrush", "SystemColorHighlightTextColor"),
+        ("ListViewItemFocusBorderThemeBrush", "SystemColorButtonTextColor"),
+        ("ListViewItemOverlayBackgroundThemeBrush", "SystemColorButtonFaceColor"),
+        ("ListViewItemOverlayForegroundThemeBrush", "SystemColorWindowTextColor"),
+        (
+            "ListViewItemOverlaySecondaryForegroundThemeBrush",
+            "SystemColorWindowTextColor",
+        ),
+        (
+            "ListViewItemPlaceholderBackgroundThemeBrush",
+            "SystemColorGrayTextColor",
+        ),
+        (
+            "ListViewItemPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        ("ListViewItemSelectedBackgroundThemeBrush", "SystemColorHighlightColor"),
+        (
+            "ListViewItemSelectedForegroundThemeBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ListViewItemSelectedPointerOverBackgroundThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+        (
+            "ListViewItemSelectedPointerOverBorderThemeBrush",
+            "SystemColorHighlightColor",
+        ),
+    ]);
+    resources.corner_radii(&[
+        ("ListViewItemCornerRadius", CornerRadius::uniform(4.0)),
+        ("ListViewItemCheckBoxCornerRadius", CornerRadius::uniform(3.0)),
+        ("ListViewItemSelectionIndicatorCornerRadius", CornerRadius::uniform(1.5)),
+    ]);
+    resources.dynamic_color_brushes(&[
+        ("ListViewItemCheckPressedBrush", "SystemColorWindowTextColor"),
+        ("ListViewItemCheckDisabledBrush", "SystemColorGrayTextColor"),
+        ("ListViewItemCheckBoxPointerOverBrush", "SystemColorButtonFaceColor"),
+        ("ListViewItemCheckBoxPressedBrush", "SystemColorButtonFaceColor"),
+        ("ListViewItemCheckBoxDisabledBrush", "SystemColorButtonFaceColor"),
+        ("ListViewItemCheckBoxSelectedBrush", "SystemColorWindowColor"),
+        ("ListViewItemCheckBoxSelectedPointerOverBrush", "SystemColorWindowColor"),
+        ("ListViewItemCheckBoxSelectedPressedBrush", "SystemColorWindowColor"),
+        ("ListViewItemCheckBoxSelectedDisabledBrush", "SystemColorWindowColor"),
+        ("ListViewItemCheckBoxBorderBrush", "SystemColorButtonTextColor"),
+        (
+            "ListViewItemCheckBoxPointerOverBorderBrush",
+            "SystemColorButtonTextColor",
+        ),
+        ("ListViewItemCheckBoxPressedBorderBrush", "SystemColorButtonTextColor"),
+        ("ListViewItemCheckBoxDisabledBorderBrush", "SystemColorButtonTextColor"),
+        ("ListViewItemBackgroundSelectedDisabled", "SystemColorWindowColor"),
+        ("ListViewItemSelectionIndicatorBrush", "SystemColorHighlightTextColor"),
+        (
+            "ListViewItemSelectionIndicatorPointerOverBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ListViewItemSelectionIndicatorPressedBrush",
+            "SystemColorHighlightTextColor",
+        ),
+        (
+            "ListViewItemSelectionIndicatorDisabledBrush",
+            "SystemColorGrayTextColor",
+        ),
+    ]);
     Ok(())
 }

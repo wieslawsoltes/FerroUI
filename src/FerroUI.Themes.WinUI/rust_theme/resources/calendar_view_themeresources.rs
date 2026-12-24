@@ -38,175 +38,181 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 
 /// The `Default` theme dictionary.
 fn default_theme(resources: &Resources) -> Result {
-    resources.alias("CalendarViewFocusBorderBrush", "AccentFillColorSecondaryBrush");
-    resources.alias("CalendarViewSelectedHoverBorderBrush", "AccentFillColorSecondaryBrush");
-    resources.alias("CalendarViewSelectedPressedBorderBrush", "SubtleFillColorTertiaryBrush");
-    resources.alias("CalendarViewSelectedBorderBrush", "AccentFillColorDefaultBrush");
-    resources.alias("CalendarViewHoverBorderBrush", "SubtleFillColorSecondaryBrush");
-    resources.alias("CalendarViewPressedBorderBrush", "SubtleFillColorTertiaryBrush");
-    resources.alias("CalendarViewTodayForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("CalendarViewBlackoutForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewSelectedForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias("CalendarViewPressedForeground", "TextFillColorSecondaryBrush");
-    resources.alias("CalendarViewOutOfScopeForeground", "TextFillColorSecondaryBrush");
-    resources.alias("CalendarViewCalendarItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewOutOfScopeBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewCalendarItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewBackground", "ControlFillColorInputActiveBrush");
-    resources.alias("CalendarViewBorderBrush", "ControlStrokeColorDefaultBrush");
-    resources.alias("CalendarViewWeekDayForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "CalendarViewNavigationButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundPointerOver",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundPressed",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundDisabled",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemRevealBorderBrush",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CalendarViewFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("CalendarViewFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
-    resources.alias(
-        "CalendarViewBlackoutStrikethroughBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedDisabledBorderBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CalendarViewTodaySelectedInnerBorderBrush",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("CalendarViewDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("CalendarViewSelectedHoverForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias(
-        "CalendarViewSelectedPressedForeground",
-        "AccentTextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedDisabledForeground",
-        "AccentTextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarViewOutOfScopeHoverForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewOutOfScopePressedForeground", "TextFillColorTertiaryBrush");
-    resources.alias(
-        "CalendarViewCalendarItemHoverBackground",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemPressedBackground",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemDisabledBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CalendarViewCalendarItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewTodayBackground", "AccentFillColorDefaultBrush");
-    resources.alias("CalendarViewTodayBlackoutBackground", "AccentFillColorTertiaryBrush");
-    resources.alias(
-        "CalendarViewTodayBlackoutForeground",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("CalendarViewTodayHoverBackground", "AccentFillColorSecondaryBrush");
-    resources.alias("CalendarViewTodayPressedBackground", "AccentFillColorTertiaryBrush");
-    resources.alias("CalendarViewTodayDisabledBackground", "AccentFillColorDisabledBrush");
-    resources.alias("CalendarViewBlackoutBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CalendarViewNavigationButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForeground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarViewDayItemFontSize", "ControlContentThemeFontSize");
-    resources.alias("CalendarViewMonthYearItemFontSize", "ControlContentThemeFontSize");
-    resources.add("CalendarViewFirstOfMonthLabelFontSize", 8.0);
-    resources.add("CalendarViewFirstOfYearDecadeLabelFontSize", 8.0);
-    resources.add("CalendarViewHeaderNavigationButtonFontSize", 14.0);
-    resources.add("CalendarViewNavigationButtonFontSize", 8.0);
-    resources.add("CalendarViewDayItemMargin", Thickness::new(0.0, 3.0, 0.0, 0.0));
-    resources.add("CalendarViewWeekDayMargin", Thickness::uniform(1.0));
-    resources.add("CalendarViewWeekDayPadding", Thickness::uniform(12.0));
-    resources.add("CalendarViewMonthYearItemMargin", Thickness::uniform(0.0));
-    resources.add(
-        "CalendarViewFirstOfMonthLabelMargin",
-        Thickness::new(0.0, 2.0, 0.0, 0.0),
-    );
-    resources.add(
-        "CalendarViewFirstOfYearDecadeLabelMargin",
-        Thickness::new(0.0, 9.0, 0.0, 0.0),
-    );
-    resources.add(
-        "CalendarViewHeaderNavigationButtonPadding",
-        Thickness::new(8.0, 7.0, 8.0, 8.0),
-    );
-    resources.add(
-        "CalendarViewNavigationButtonPadding",
-        Thickness::new(12.0, 11.5, 12.0, 11.5),
-    );
-    resources.add(
-        "CalendarViewHeaderNavigationButtonMargin",
-        Thickness::new(7.0, 6.0, 3.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationPreviousButtonMargin",
-        Thickness::new(3.0, 6.0, 3.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationNextButtonMargin",
-        Thickness::new(3.0, 6.0, 7.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationButtonFocusVisualMargin",
-        Thickness::uniform(-2.0),
-    );
+    resources.aliases(&[
+        ("CalendarViewFocusBorderBrush", "AccentFillColorSecondaryBrush"),
+        ("CalendarViewSelectedHoverBorderBrush", "AccentFillColorSecondaryBrush"),
+        ("CalendarViewSelectedPressedBorderBrush", "SubtleFillColorTertiaryBrush"),
+        ("CalendarViewSelectedBorderBrush", "AccentFillColorDefaultBrush"),
+        ("CalendarViewHoverBorderBrush", "SubtleFillColorSecondaryBrush"),
+        ("CalendarViewPressedBorderBrush", "SubtleFillColorTertiaryBrush"),
+        ("CalendarViewTodayForeground", "TextOnAccentFillColorPrimaryBrush"),
+        ("CalendarViewBlackoutForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewSelectedForeground", "AccentTextFillColorPrimaryBrush"),
+        ("CalendarViewPressedForeground", "TextFillColorSecondaryBrush"),
+        ("CalendarViewOutOfScopeForeground", "TextFillColorSecondaryBrush"),
+        ("CalendarViewCalendarItemForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewOutOfScopeBackground", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewCalendarItemBackground", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewBackground", "ControlFillColorInputActiveBrush"),
+        ("CalendarViewBorderBrush", "ControlStrokeColorDefaultBrush"),
+        ("CalendarViewWeekDayForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "CalendarViewNavigationButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundPointerOver",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundPressed",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundDisabled",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+        (
+            "CalendarViewCalendarItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "CalendarViewCalendarItemRevealBorderBrush",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CalendarViewFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("CalendarViewFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+        (
+            "CalendarViewBlackoutStrikethroughBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "CalendarViewSelectedDisabledBorderBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "CalendarViewTodaySelectedInnerBorderBrush",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("CalendarViewDisabledForeground", "TextFillColorDisabledBrush"),
+        ("CalendarViewSelectedHoverForeground", "AccentTextFillColorPrimaryBrush"),
+        (
+            "CalendarViewSelectedPressedForeground",
+            "AccentTextFillColorTertiaryBrush",
+        ),
+        (
+            "CalendarViewSelectedDisabledForeground",
+            "AccentTextFillColorDisabledBrush",
+        ),
+        ("CalendarViewOutOfScopeHoverForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewOutOfScopePressedForeground", "TextFillColorTertiaryBrush"),
+        (
+            "CalendarViewCalendarItemHoverBackground",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarViewCalendarItemPressedBackground",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "CalendarViewCalendarItemDisabledBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CalendarViewCalendarItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewTodayBackground", "AccentFillColorDefaultBrush"),
+        ("CalendarViewTodayBlackoutBackground", "AccentFillColorTertiaryBrush"),
+        (
+            "CalendarViewTodayBlackoutForeground",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("CalendarViewTodayHoverBackground", "AccentFillColorSecondaryBrush"),
+        ("CalendarViewTodayPressedBackground", "AccentFillColorTertiaryBrush"),
+        ("CalendarViewTodayDisabledBackground", "AccentFillColorDisabledBrush"),
+        ("CalendarViewBlackoutBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "CalendarViewNavigationButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForeground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("CalendarViewDayItemFontSize", "ControlContentThemeFontSize"),
+        ("CalendarViewMonthYearItemFontSize", "ControlContentThemeFontSize"),
+    ]);
+    resources.doubles(&[
+        ("CalendarViewFirstOfMonthLabelFontSize", 8.0),
+        ("CalendarViewFirstOfYearDecadeLabelFontSize", 8.0),
+        ("CalendarViewHeaderNavigationButtonFontSize", 14.0),
+        ("CalendarViewNavigationButtonFontSize", 8.0),
+    ]);
+    resources.thicknesses(&[
+        ("CalendarViewDayItemMargin", Thickness::new(0.0, 3.0, 0.0, 0.0)),
+        ("CalendarViewWeekDayMargin", Thickness::uniform(1.0)),
+        ("CalendarViewWeekDayPadding", Thickness::uniform(12.0)),
+        ("CalendarViewMonthYearItemMargin", Thickness::uniform(0.0)),
+        (
+            "CalendarViewFirstOfMonthLabelMargin",
+            Thickness::new(0.0, 2.0, 0.0, 0.0),
+        ),
+        (
+            "CalendarViewFirstOfYearDecadeLabelMargin",
+            Thickness::new(0.0, 9.0, 0.0, 0.0),
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonPadding",
+            Thickness::new(8.0, 7.0, 8.0, 8.0),
+        ),
+        (
+            "CalendarViewNavigationButtonPadding",
+            Thickness::new(12.0, 11.5, 12.0, 11.5),
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonMargin",
+            Thickness::new(7.0, 6.0, 3.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationPreviousButtonMargin",
+            Thickness::new(3.0, 6.0, 3.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationNextButtonMargin",
+            Thickness::new(3.0, 6.0, 7.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationButtonFocusVisualMargin",
+            Thickness::uniform(-2.0),
+        ),
+    ]);
     resources.add("CalendarViewHeaderNavigationFontWeight", FontWeight::SemiBold);
     resources.add("CalendarViewWeekDayFontWeight", FontWeight::SemiBold);
     resources.add("CalendarViewTodayFontWeight", FontWeight::Normal);
@@ -215,175 +221,181 @@ fn default_theme(resources: &Resources) -> Result {
 
 /// The `Light` theme dictionary.
 fn light_theme(resources: &Resources) -> Result {
-    resources.alias("CalendarViewFocusBorderBrush", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewSelectedHoverBorderBrush", "AccentFillColorSecondaryBrush");
-    resources.alias("CalendarViewSelectedPressedBorderBrush", "SubtleFillColorTertiaryBrush");
-    resources.alias("CalendarViewSelectedBorderBrush", "AccentFillColorDefaultBrush");
-    resources.alias("CalendarViewHoverBorderBrush", "SubtleFillColorSecondaryBrush");
-    resources.alias("CalendarViewPressedBorderBrush", "SubtleFillColorTertiaryBrush");
-    resources.alias("CalendarViewTodayForeground", "TextOnAccentFillColorPrimaryBrush");
-    resources.alias("CalendarViewBlackoutForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewSelectedForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias("CalendarViewPressedForeground", "TextFillColorSecondaryBrush");
-    resources.alias("CalendarViewOutOfScopeForeground", "TextFillColorSecondaryBrush");
-    resources.alias("CalendarViewCalendarItemForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewOutOfScopeBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewCalendarItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewBackground", "ControlFillColorInputActiveBrush");
-    resources.alias("CalendarViewBorderBrush", "ControlStrokeColorDefaultBrush");
-    resources.alias("CalendarViewWeekDayForegroundDisabled", "TextFillColorDisabledBrush");
-    resources.alias(
-        "CalendarViewNavigationButtonBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundPointerOver",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundPressed",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundDisabled",
-        "ControlStrongFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemRevealBackground",
-        "SystemControlTransparentRevealBackgroundBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemRevealBorderBrush",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBorderBrushPointerOver",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBorderBrush",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CalendarViewFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush");
-    resources.alias("CalendarViewFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush");
-    resources.alias(
-        "CalendarViewBlackoutStrikethroughBrush",
-        "ControlStrongStrokeColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedDisabledBorderBrush",
-        "AccentFillColorDisabledBrush",
-    );
-    resources.alias(
-        "CalendarViewTodaySelectedInnerBorderBrush",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("CalendarViewDisabledForeground", "TextFillColorDisabledBrush");
-    resources.alias("CalendarViewSelectedHoverForeground", "AccentTextFillColorPrimaryBrush");
-    resources.alias(
-        "CalendarViewSelectedPressedForeground",
-        "AccentTextFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedDisabledForeground",
-        "AccentTextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarViewOutOfScopeHoverForeground", "TextFillColorPrimaryBrush");
-    resources.alias("CalendarViewOutOfScopePressedForeground", "TextFillColorTertiaryBrush");
-    resources.alias(
-        "CalendarViewCalendarItemHoverBackground",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemPressedBackground",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemDisabledBackground",
-        "SubtleFillColorTransparentBrush",
-    );
-    resources.alias("CalendarViewCalendarItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewTodayBackground", "AccentFillColorDefaultBrush");
-    resources.alias("CalendarViewTodayBlackoutBackground", "AccentFillColorTertiaryBrush");
-    resources.alias(
-        "CalendarViewTodayBlackoutForeground",
-        "TextOnAccentFillColorPrimaryBrush",
-    );
-    resources.alias("CalendarViewTodayHoverBackground", "AccentFillColorSecondaryBrush");
-    resources.alias("CalendarViewTodayPressedBackground", "AccentFillColorTertiaryBrush");
-    resources.alias("CalendarViewTodayDisabledBackground", "AccentFillColorDisabledBrush");
-    resources.alias("CalendarViewBlackoutBackground", "SubtleFillColorTransparentBrush");
-    resources.alias(
-        "CalendarViewNavigationButtonBackgroundPointerOver",
-        "SubtleFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBackgroundPressed",
-        "SubtleFillColorTertiaryBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForeground",
-        "ControlStrongFillColorDefaultBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForeground",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundPointerOver",
-        "TextFillColorPrimaryBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundPressed",
-        "TextFillColorSecondaryBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundDisabled",
-        "TextFillColorDisabledBrush",
-    );
-    resources.alias("CalendarViewDayItemFontSize", "ControlContentThemeFontSize");
-    resources.alias("CalendarViewMonthYearItemFontSize", "ControlContentThemeFontSize");
-    resources.add("CalendarViewFirstOfMonthLabelFontSize", 8.0);
-    resources.add("CalendarViewFirstOfYearDecadeLabelFontSize", 8.0);
-    resources.add("CalendarViewHeaderNavigationButtonFontSize", 14.0);
-    resources.add("CalendarViewNavigationButtonFontSize", 8.0);
-    resources.add("CalendarViewDayItemMargin", Thickness::new(0.0, 3.0, 0.0, 0.0));
-    resources.add("CalendarViewWeekDayMargin", Thickness::uniform(1.0));
-    resources.add("CalendarViewWeekDayPadding", Thickness::uniform(12.0));
-    resources.add("CalendarViewMonthYearItemMargin", Thickness::uniform(0.0));
-    resources.add(
-        "CalendarViewFirstOfMonthLabelMargin",
-        Thickness::new(0.0, 2.0, 0.0, 0.0),
-    );
-    resources.add(
-        "CalendarViewFirstOfYearDecadeLabelMargin",
-        Thickness::new(0.0, 9.0, 0.0, 0.0),
-    );
-    resources.add(
-        "CalendarViewHeaderNavigationButtonPadding",
-        Thickness::new(8.0, 7.0, 8.0, 8.0),
-    );
-    resources.add(
-        "CalendarViewNavigationButtonPadding",
-        Thickness::new(12.0, 11.5, 12.0, 11.5),
-    );
-    resources.add(
-        "CalendarViewHeaderNavigationButtonMargin",
-        Thickness::new(7.0, 6.0, 3.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationPreviousButtonMargin",
-        Thickness::new(3.0, 6.0, 3.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationNextButtonMargin",
-        Thickness::new(3.0, 6.0, 7.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationButtonFocusVisualMargin",
-        Thickness::uniform(-2.0),
-    );
+    resources.aliases(&[
+        ("CalendarViewFocusBorderBrush", "TextFillColorPrimaryBrush"),
+        ("CalendarViewSelectedHoverBorderBrush", "AccentFillColorSecondaryBrush"),
+        ("CalendarViewSelectedPressedBorderBrush", "SubtleFillColorTertiaryBrush"),
+        ("CalendarViewSelectedBorderBrush", "AccentFillColorDefaultBrush"),
+        ("CalendarViewHoverBorderBrush", "SubtleFillColorSecondaryBrush"),
+        ("CalendarViewPressedBorderBrush", "SubtleFillColorTertiaryBrush"),
+        ("CalendarViewTodayForeground", "TextOnAccentFillColorPrimaryBrush"),
+        ("CalendarViewBlackoutForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewSelectedForeground", "AccentTextFillColorPrimaryBrush"),
+        ("CalendarViewPressedForeground", "TextFillColorSecondaryBrush"),
+        ("CalendarViewOutOfScopeForeground", "TextFillColorSecondaryBrush"),
+        ("CalendarViewCalendarItemForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewOutOfScopeBackground", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewCalendarItemBackground", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewBackground", "ControlFillColorInputActiveBrush"),
+        ("CalendarViewBorderBrush", "ControlStrokeColorDefaultBrush"),
+        ("CalendarViewWeekDayForegroundDisabled", "TextFillColorDisabledBrush"),
+        (
+            "CalendarViewNavigationButtonBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundPointerOver",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundPressed",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundDisabled",
+            "ControlStrongFillColorDisabledBrush",
+        ),
+        (
+            "CalendarViewCalendarItemRevealBackground",
+            "SystemControlTransparentRevealBackgroundBrush",
+        ),
+        (
+            "CalendarViewCalendarItemRevealBorderBrush",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBorderBrushPointerOver",
+            "SubtleFillColorTransparentBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBorderBrush",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CalendarViewFocusVisualPrimaryBrush", "FocusStrokeColorOuterBrush"),
+        ("CalendarViewFocusVisualSecondaryBrush", "FocusStrokeColorInnerBrush"),
+        (
+            "CalendarViewBlackoutStrikethroughBrush",
+            "ControlStrongStrokeColorDefaultBrush",
+        ),
+        (
+            "CalendarViewSelectedDisabledBorderBrush",
+            "AccentFillColorDisabledBrush",
+        ),
+        (
+            "CalendarViewTodaySelectedInnerBorderBrush",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("CalendarViewDisabledForeground", "TextFillColorDisabledBrush"),
+        ("CalendarViewSelectedHoverForeground", "AccentTextFillColorPrimaryBrush"),
+        (
+            "CalendarViewSelectedPressedForeground",
+            "AccentTextFillColorTertiaryBrush",
+        ),
+        (
+            "CalendarViewSelectedDisabledForeground",
+            "AccentTextFillColorDisabledBrush",
+        ),
+        ("CalendarViewOutOfScopeHoverForeground", "TextFillColorPrimaryBrush"),
+        ("CalendarViewOutOfScopePressedForeground", "TextFillColorTertiaryBrush"),
+        (
+            "CalendarViewCalendarItemHoverBackground",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarViewCalendarItemPressedBackground",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "CalendarViewCalendarItemDisabledBackground",
+            "SubtleFillColorTransparentBrush",
+        ),
+        ("CalendarViewCalendarItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewTodayBackground", "AccentFillColorDefaultBrush"),
+        ("CalendarViewTodayBlackoutBackground", "AccentFillColorTertiaryBrush"),
+        (
+            "CalendarViewTodayBlackoutForeground",
+            "TextOnAccentFillColorPrimaryBrush",
+        ),
+        ("CalendarViewTodayHoverBackground", "AccentFillColorSecondaryBrush"),
+        ("CalendarViewTodayPressedBackground", "AccentFillColorTertiaryBrush"),
+        ("CalendarViewTodayDisabledBackground", "AccentFillColorDisabledBrush"),
+        ("CalendarViewBlackoutBackground", "SubtleFillColorTransparentBrush"),
+        (
+            "CalendarViewNavigationButtonBackgroundPointerOver",
+            "SubtleFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBackgroundPressed",
+            "SubtleFillColorTertiaryBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForeground",
+            "ControlStrongFillColorDefaultBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForeground",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundPointerOver",
+            "TextFillColorPrimaryBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundPressed",
+            "TextFillColorSecondaryBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundDisabled",
+            "TextFillColorDisabledBrush",
+        ),
+        ("CalendarViewDayItemFontSize", "ControlContentThemeFontSize"),
+        ("CalendarViewMonthYearItemFontSize", "ControlContentThemeFontSize"),
+    ]);
+    resources.doubles(&[
+        ("CalendarViewFirstOfMonthLabelFontSize", 8.0),
+        ("CalendarViewFirstOfYearDecadeLabelFontSize", 8.0),
+        ("CalendarViewHeaderNavigationButtonFontSize", 14.0),
+        ("CalendarViewNavigationButtonFontSize", 8.0),
+    ]);
+    resources.thicknesses(&[
+        ("CalendarViewDayItemMargin", Thickness::new(0.0, 3.0, 0.0, 0.0)),
+        ("CalendarViewWeekDayMargin", Thickness::uniform(1.0)),
+        ("CalendarViewWeekDayPadding", Thickness::uniform(12.0)),
+        ("CalendarViewMonthYearItemMargin", Thickness::uniform(0.0)),
+        (
+            "CalendarViewFirstOfMonthLabelMargin",
+            Thickness::new(0.0, 2.0, 0.0, 0.0),
+        ),
+        (
+            "CalendarViewFirstOfYearDecadeLabelMargin",
+            Thickness::new(0.0, 9.0, 0.0, 0.0),
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonPadding",
+            Thickness::new(8.0, 7.0, 8.0, 8.0),
+        ),
+        (
+            "CalendarViewNavigationButtonPadding",
+            Thickness::new(12.0, 11.5, 12.0, 11.5),
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonMargin",
+            Thickness::new(7.0, 6.0, 3.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationPreviousButtonMargin",
+            Thickness::new(3.0, 6.0, 3.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationNextButtonMargin",
+            Thickness::new(3.0, 6.0, 7.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationButtonFocusVisualMargin",
+            Thickness::uniform(-2.0),
+        ),
+    ]);
     resources.add("CalendarViewHeaderNavigationFontWeight", FontWeight::SemiBold);
     resources.add("CalendarViewWeekDayFontWeight", FontWeight::SemiBold);
     resources.add("CalendarViewTodayFontWeight", FontWeight::Normal);
@@ -392,214 +404,220 @@ fn light_theme(resources: &Resources) -> Result {
 
 /// The `HighContrast` theme dictionary.
 fn high_contrast_theme(resources: &Resources) -> Result {
-    resources.alias("CalendarViewFocusBorderBrush", "SystemControlForegroundBaseHighBrush");
-    resources.alias(
-        "CalendarViewSelectedHoverBorderBrush",
-        "SystemControlHighlightListAccentMediumBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedPressedBorderBrush",
-        "SystemControlHighlightListAccentHighBrush",
-    );
-    resources.alias("CalendarViewSelectedBorderBrush", "SystemControlHighlightAccentBrush");
-    resources.alias(
-        "CalendarViewHoverBorderBrush",
-        "SystemControlHighlightBaseMediumLowBrush",
-    );
-    resources.alias(
-        "CalendarViewPressedBorderBrush",
-        "SystemControlHighlightBaseMediumBrush",
-    );
-    resources.alias(
-        "CalendarViewTodayForeground",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "CalendarViewBlackoutForeground",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias("CalendarViewSelectedForeground", "SystemControlHighlightBaseHighBrush");
-    resources.alias("CalendarViewPressedForeground", "SystemControlHighlightBaseHighBrush");
-    resources.alias(
-        "CalendarViewOutOfScopeForeground",
-        "SystemControlHyperlinkBaseHighBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemForeground",
-        "SystemControlForegroundBaseHighBrush",
-    );
-    resources.alias(
-        "CalendarViewOutOfScopeBackground",
-        "SystemControlDisabledChromeMediumLowBrush",
-    );
-    resources.alias("CalendarViewCalendarItemBackground", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewForeground", "SystemControlHyperlinkBaseMediumHighBrush");
-    resources.alias("CalendarViewBackground", "SystemControlBackgroundAltHighBrush");
-    resources.alias("CalendarViewBorderBrush", "SystemControlForegroundChromeMediumBrush");
-    resources.alias(
-        "CalendarViewWeekDayForegroundDisabled",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBackground",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemRevealBackground",
-        "SystemControlBackgroundAltHighBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemRevealBorderBrush",
-        "SystemControlTransparentRevealBorderBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBorderBrushPointerOver",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBorderBrush",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("CalendarViewFocusVisualPrimaryBrush", "SystemColorWindowTextColorBrush");
-    resources.alias("CalendarViewFocusVisualSecondaryBrush", "SystemColorWindowColorBrush");
-    resources.alias(
-        "CalendarViewBlackoutStrikethroughBrush",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedDisabledBorderBrush",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewTodaySelectedInnerBorderBrush",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias(
-        "CalendarViewDisabledForeground",
-        "SystemControlDisabledBaseMediumLowBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedHoverForeground",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedPressedForeground",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias(
-        "CalendarViewSelectedDisabledForeground",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewOutOfScopeHoverForeground",
-        "SystemControlHyperlinkBaseHighBrush",
-    );
-    resources.alias(
-        "CalendarViewOutOfScopePressedForeground",
-        "SystemControlHighlightBaseHighBrush",
-    );
-    resources.alias("CalendarViewCalendarItemHoverBackground", "SystemColorWindowColorBrush");
-    resources.alias(
-        "CalendarViewCalendarItemPressedBackground",
-        "SystemColorWindowColorBrush",
-    );
-    resources.alias(
-        "CalendarViewCalendarItemDisabledBackground",
-        "SystemControlTransparentBrush",
-    );
-    resources.alias("CalendarViewCalendarItemBorderBrush", "SubtleFillColorTransparentBrush");
-    resources.alias("CalendarViewTodayBackground", "SystemColorHighlightColorBrush");
-    resources.alias("CalendarViewTodayBlackoutBackground", "SystemColorHighlightColorBrush");
-    resources.alias(
-        "CalendarViewTodayBlackoutForeground",
-        "SystemControlHighlightAltChromeWhiteBrush",
-    );
-    resources.alias("CalendarViewTodayHoverBackground", "SystemColorHighlightColorBrush");
-    resources.alias("CalendarViewTodayPressedBackground", "SystemColorHighlightColorBrush");
-    resources.alias("CalendarViewTodayDisabledBackground", "SystemColorHighlightColorBrush");
-    resources.alias("CalendarViewBlackoutBackground", "SystemControlTransparentBrush");
-    resources.alias(
-        "CalendarViewNavigationButtonBackgroundPointerOver",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonBackgroundPressed",
-        "SystemColorHighlightColorBrush",
-    );
-    resources.alias(
-        "CalendarViewNavigationButtonForeground",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForeground",
-        "SystemColorButtonTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundPointerOver",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundPressed",
-        "SystemColorHighlightTextColorBrush",
-    );
-    resources.alias(
-        "CalendarViewHeaderNavigationButtonForegroundDisabled",
-        "SystemColorGrayTextColorBrush",
-    );
-    resources.alias("CalendarViewDayItemFontSize", "ControlContentThemeFontSize");
-    resources.alias("CalendarViewMonthYearItemFontSize", "ControlContentThemeFontSize");
-    resources.add("CalendarViewFirstOfMonthLabelFontSize", 8.0);
-    resources.add("CalendarViewFirstOfYearDecadeLabelFontSize", 8.0);
-    resources.add("CalendarViewHeaderNavigationButtonFontSize", 14.0);
-    resources.add("CalendarViewNavigationButtonFontSize", 8.0);
-    resources.add("CalendarViewDayItemMargin", Thickness::new(0.0, 3.0, 0.0, 0.0));
-    resources.add("CalendarViewWeekDayMargin", Thickness::uniform(1.0));
-    resources.add("CalendarViewWeekDayPadding", Thickness::uniform(12.0));
-    resources.add("CalendarViewMonthYearItemMargin", Thickness::uniform(0.0));
-    resources.add(
-        "CalendarViewFirstOfMonthLabelMargin",
-        Thickness::new(0.0, 2.0, 0.0, 0.0),
-    );
-    resources.add(
-        "CalendarViewFirstOfYearDecadeLabelMargin",
-        Thickness::new(0.0, 9.0, 0.0, 0.0),
-    );
-    resources.add(
-        "CalendarViewHeaderNavigationButtonPadding",
-        Thickness::new(8.0, 7.0, 8.0, 8.0),
-    );
-    resources.add(
-        "CalendarViewNavigationButtonPadding",
-        Thickness::new(12.0, 11.5, 12.0, 11.5),
-    );
-    resources.add(
-        "CalendarViewHeaderNavigationButtonMargin",
-        Thickness::new(7.0, 6.0, 3.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationPreviousButtonMargin",
-        Thickness::new(3.0, 6.0, 3.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationNextButtonMargin",
-        Thickness::new(3.0, 6.0, 7.0, 7.0),
-    );
-    resources.add(
-        "CalendarViewNavigationButtonFocusVisualMargin",
-        Thickness::uniform(-2.0),
-    );
+    resources.aliases(&[
+        ("CalendarViewFocusBorderBrush", "SystemControlForegroundBaseHighBrush"),
+        (
+            "CalendarViewSelectedHoverBorderBrush",
+            "SystemControlHighlightListAccentMediumBrush",
+        ),
+        (
+            "CalendarViewSelectedPressedBorderBrush",
+            "SystemControlHighlightListAccentHighBrush",
+        ),
+        ("CalendarViewSelectedBorderBrush", "SystemControlHighlightAccentBrush"),
+        (
+            "CalendarViewHoverBorderBrush",
+            "SystemControlHighlightBaseMediumLowBrush",
+        ),
+        (
+            "CalendarViewPressedBorderBrush",
+            "SystemControlHighlightBaseMediumBrush",
+        ),
+        (
+            "CalendarViewTodayForeground",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "CalendarViewBlackoutForeground",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        ("CalendarViewSelectedForeground", "SystemControlHighlightBaseHighBrush"),
+        ("CalendarViewPressedForeground", "SystemControlHighlightBaseHighBrush"),
+        (
+            "CalendarViewOutOfScopeForeground",
+            "SystemControlHyperlinkBaseHighBrush",
+        ),
+        (
+            "CalendarViewCalendarItemForeground",
+            "SystemControlForegroundBaseHighBrush",
+        ),
+        (
+            "CalendarViewOutOfScopeBackground",
+            "SystemControlDisabledChromeMediumLowBrush",
+        ),
+        ("CalendarViewCalendarItemBackground", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewForeground", "SystemControlHyperlinkBaseMediumHighBrush"),
+        ("CalendarViewBackground", "SystemControlBackgroundAltHighBrush"),
+        ("CalendarViewBorderBrush", "SystemControlForegroundChromeMediumBrush"),
+        (
+            "CalendarViewWeekDayForegroundDisabled",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBackground",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CalendarViewCalendarItemRevealBackground",
+            "SystemControlBackgroundAltHighBrush",
+        ),
+        (
+            "CalendarViewCalendarItemRevealBorderBrush",
+            "SystemControlTransparentRevealBorderBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBorderBrushPointerOver",
+            "SystemControlTransparentBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBorderBrush",
+            "SystemControlTransparentBrush",
+        ),
+        ("CalendarViewFocusVisualPrimaryBrush", "SystemColorWindowTextColorBrush"),
+        ("CalendarViewFocusVisualSecondaryBrush", "SystemColorWindowColorBrush"),
+        (
+            "CalendarViewBlackoutStrikethroughBrush",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CalendarViewSelectedDisabledBorderBrush",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CalendarViewTodaySelectedInnerBorderBrush",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        (
+            "CalendarViewDisabledForeground",
+            "SystemControlDisabledBaseMediumLowBrush",
+        ),
+        (
+            "CalendarViewSelectedHoverForeground",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        (
+            "CalendarViewSelectedPressedForeground",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        (
+            "CalendarViewSelectedDisabledForeground",
+            "SystemColorGrayTextColorBrush",
+        ),
+        (
+            "CalendarViewOutOfScopeHoverForeground",
+            "SystemControlHyperlinkBaseHighBrush",
+        ),
+        (
+            "CalendarViewOutOfScopePressedForeground",
+            "SystemControlHighlightBaseHighBrush",
+        ),
+        ("CalendarViewCalendarItemHoverBackground", "SystemColorWindowColorBrush"),
+        (
+            "CalendarViewCalendarItemPressedBackground",
+            "SystemColorWindowColorBrush",
+        ),
+        (
+            "CalendarViewCalendarItemDisabledBackground",
+            "SystemControlTransparentBrush",
+        ),
+        ("CalendarViewCalendarItemBorderBrush", "SubtleFillColorTransparentBrush"),
+        ("CalendarViewTodayBackground", "SystemColorHighlightColorBrush"),
+        ("CalendarViewTodayBlackoutBackground", "SystemColorHighlightColorBrush"),
+        (
+            "CalendarViewTodayBlackoutForeground",
+            "SystemControlHighlightAltChromeWhiteBrush",
+        ),
+        ("CalendarViewTodayHoverBackground", "SystemColorHighlightColorBrush"),
+        ("CalendarViewTodayPressedBackground", "SystemColorHighlightColorBrush"),
+        ("CalendarViewTodayDisabledBackground", "SystemColorHighlightColorBrush"),
+        ("CalendarViewBlackoutBackground", "SystemControlTransparentBrush"),
+        (
+            "CalendarViewNavigationButtonBackgroundPointerOver",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonBackgroundPressed",
+            "SystemColorHighlightColorBrush",
+        ),
+        (
+            "CalendarViewNavigationButtonForeground",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForeground",
+            "SystemColorButtonTextColorBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundPointerOver",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundPressed",
+            "SystemColorHighlightTextColorBrush",
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonForegroundDisabled",
+            "SystemColorGrayTextColorBrush",
+        ),
+        ("CalendarViewDayItemFontSize", "ControlContentThemeFontSize"),
+        ("CalendarViewMonthYearItemFontSize", "ControlContentThemeFontSize"),
+    ]);
+    resources.doubles(&[
+        ("CalendarViewFirstOfMonthLabelFontSize", 8.0),
+        ("CalendarViewFirstOfYearDecadeLabelFontSize", 8.0),
+        ("CalendarViewHeaderNavigationButtonFontSize", 14.0),
+        ("CalendarViewNavigationButtonFontSize", 8.0),
+    ]);
+    resources.thicknesses(&[
+        ("CalendarViewDayItemMargin", Thickness::new(0.0, 3.0, 0.0, 0.0)),
+        ("CalendarViewWeekDayMargin", Thickness::uniform(1.0)),
+        ("CalendarViewWeekDayPadding", Thickness::uniform(12.0)),
+        ("CalendarViewMonthYearItemMargin", Thickness::uniform(0.0)),
+        (
+            "CalendarViewFirstOfMonthLabelMargin",
+            Thickness::new(0.0, 2.0, 0.0, 0.0),
+        ),
+        (
+            "CalendarViewFirstOfYearDecadeLabelMargin",
+            Thickness::new(0.0, 9.0, 0.0, 0.0),
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonPadding",
+            Thickness::new(8.0, 7.0, 8.0, 8.0),
+        ),
+        (
+            "CalendarViewNavigationButtonPadding",
+            Thickness::new(12.0, 11.5, 12.0, 11.5),
+        ),
+        (
+            "CalendarViewHeaderNavigationButtonMargin",
+            Thickness::new(7.0, 6.0, 3.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationPreviousButtonMargin",
+            Thickness::new(3.0, 6.0, 3.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationNextButtonMargin",
+            Thickness::new(3.0, 6.0, 7.0, 7.0),
+        ),
+        (
+            "CalendarViewNavigationButtonFocusVisualMargin",
+            Thickness::uniform(-2.0),
+        ),
+    ]);
     resources.add("CalendarViewHeaderNavigationFontWeight", FontWeight::SemiBold);
     resources.add("CalendarViewWeekDayFontWeight", FontWeight::SemiBold);
     resources.add("CalendarViewTodayFontWeight", FontWeight::Normal);

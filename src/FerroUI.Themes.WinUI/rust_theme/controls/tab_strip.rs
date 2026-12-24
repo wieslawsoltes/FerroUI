@@ -87,7 +87,7 @@ fn default_selector_bar_style_template(t: &Template<TabStrip>) -> Result<Ref<Con
         .child(
             Decorator::child_property(),
             t.make(ItemsPresenter::new())
-                .name("PART_ItemsPresenter")?
+                .name("PART_ItemsPresenter")
                 .template_bind(
                     ItemsPresenter::items_panel_property(),
                     ItemsControl::items_panel_property(),

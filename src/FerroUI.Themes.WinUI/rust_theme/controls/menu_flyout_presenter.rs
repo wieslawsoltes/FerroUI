@@ -84,9 +84,9 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
 fn default_menu_flyout_presenter_style_template(t: &Template<MenuFlyoutPresenter>) -> Result<Ref<Control>> {
     // The theme shadow on a border of its own (G-24).
     Ok(t.make(Border::new())
-        .name("ThemeShadowWrapper")?
+        .name("ThemeShadowWrapper")
         .set(Visual::translation_property(), literal(Vector3D::parse("0,0,32"))?)
-        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")?
+        .static_resource(Visual::shadow_property(), "WinUIThemeShadow")
         .template_bind(
             Border::corner_radius_property(),
             TemplatedControl::corner_radius_property(),
@@ -111,8 +111,8 @@ fn default_menu_flyout_presenter_style_template(t: &Template<MenuFlyoutPresenter
                 .child(
                     Decorator::child_property(),
                     t.make(ScrollViewer::new())
-                        .name("MenuFlyoutPresenterScrollViewer")?
-                        .static_resource(StyledElement::theme_property(), "MenuFlyoutPresenterScrollViewer")?
+                        .name("MenuFlyoutPresenterScrollViewer")
+                        .static_resource(StyledElement::theme_property(), "MenuFlyoutPresenterScrollViewer")
                         .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
                         .template_bind(
                             ScrollViewer::horizontal_scroll_bar_visibility_property(),
@@ -125,7 +125,7 @@ fn default_menu_flyout_presenter_style_template(t: &Template<MenuFlyoutPresenter
                         .content(
                             ContentControl::content_property(),
                             t.make(ItemsPresenter::new())
-                                .name("PART_ItemsPresenter")?
+                                .name("PART_ItemsPresenter")
                                 .template_bind(
                                     ItemsPresenter::items_panel_property(),
                                     ItemsControl::items_panel_property(),
@@ -135,7 +135,7 @@ fn default_menu_flyout_presenter_style_template(t: &Template<MenuFlyoutPresenter
                                     KeyboardNavigationMode::Continue,
                                 )
                                 .set(Grid::is_shared_size_scope_property(), true),
-                        )?,
+                        ),
                 ),
         )
         .control())
@@ -152,14 +152,16 @@ fn default_menu_flyout_presenter_style(theme: &StyleBuilder) -> Result {
         MenuFlyoutPresenter::system_backdrop_property(),
         "MenuFlyoutSystemBackdrop",
     )?;
-    theme.dynamic(
-        TemplatedControl::border_brush_property(),
-        "MenuFlyoutPresenterBorderBrush",
-    );
-    theme.dynamic(
-        TemplatedControl::border_thickness_property(),
-        "MenuFlyoutPresenterBorderThemeThickness",
-    );
+    theme.dynamics(&[
+        (
+            TemplatedControl::border_brush_property().property(),
+            "MenuFlyoutPresenterBorderBrush",
+        ),
+        (
+            TemplatedControl::border_thickness_property().property(),
+            "MenuFlyoutPresenterBorderThemeThickness",
+        ),
+    ]);
     theme.static_resource(TemplatedControl::padding_property(), "MenuFlyoutPresenterThemePadding")?;
     theme.set(
         ScrollViewer::horizontal_scroll_bar_visibility_property(),
