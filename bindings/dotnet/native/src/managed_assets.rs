@@ -23,7 +23,8 @@ static BY_NAME: [u8; 1] = [0];
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblyCalls {
-    /// Finds the assembly of a name, or that of the question for no name, and says what it has ([`ferro_avalonia_assembly_is`]). It says nothing for none.
+    /// Finds the assembly of a name, or that of the question for no name, and says what it has ([`ferro_avalonia_assembly_is`]). It says nothing for none. The name
+    /// is as an address has it, in lower case, whatever the case of that of the assembly.
     pub find: unsafe extern "C" fn(name: *const u8, length: i64, question: *mut c_void, into: *mut c_void),
     /// Answers a question with an assembly and what was found in it: an asset at a place of its memory, a resource by its name, or the addresses of several, each
     /// on a line.
@@ -338,7 +339,8 @@ mod tests {
     unsafe extern "C" fn find(name: *const u8, length: i64, _: *mut c_void, into: *mut c_void) {
         // SAFETY: the test calls this as FerroUI does.
         unsafe {
-            if slice(name, length) == b"Own.Project" {
+            // As .NET does: an address has the name in lower case.
+            if slice(name, length).eq_ignore_ascii_case(b"Own.Project") {
                 let names = ["Own.Project"].into_iter().chain(resources().map(|(name, _)| name)).collect::<Vec<_>>().join("\n");
                 ferro_avalonia_assembly_is(into, std::ptr::null_mut(), names.as_ptr().cast(), names.len() as i64);
             }
