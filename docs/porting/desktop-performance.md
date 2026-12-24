@@ -10483,9 +10483,8 @@ application.
 frame, 970.8 and now 41.2 (23.6x). `list`, 2.3 and now 1.0 (2.29x). `cards`, whose cards move by their render transforms, took 103.4 before the copy and takes 103.4 with it. The
 copy costs the look at the other visuals, two passes, and for a frame in the threads one more recording.
 
-**The time on the GPU, and what is open.** On an Apple M1 the GPU takes 2.16 ms for a frame of `list` and took 1.83 (0.85x), three turns of each side. The cards of that list are simple, and two passes over
-the window cost the GPU more than drawing them. The whole frame is faster nevertheless, 3.14 ms instead of 3.53 (1.12x), as the threads do a third of the work. A copy in one pass
-is possible between two layers that are used in turns. The band threads share the texture of the layer, so that is a change of its own and is not done.
+**The time on the GPU.** On an Apple M1 the GPU takes 1.39 ms for a frame of `list`, where main takes 1.83 (1.32x), and the whole frame takes 2.29 ms instead of 3.54 (1.55x). The two passes of the
+copy had cost the GPU more than drawing the simple cards of that list, 2.16 ms, as long as the layer was copied as a whole to be put onto the window (section 9.156).
 
 ### 9.153 A shadow is blurred the same way wherever it is
 
@@ -10578,3 +10577,38 @@ a layer in memory.
 
 Test: `an_ordinary_layer_is_drawn_onto_the_window_without_a_copy_of_it` counts the passes and the copies the device is asked for: two passes and no copy, where one copy was made before. It draws on the layer
 again before the GPU has the frame, and the window shows what the layer had when it was drawn onto it.
+
+### 9.157 A frame is late by the display, not by the frame before it
+
+A layer that is drawn by one thread goes over to the threads of the bands, or to a frame that is made ready while the one before is shown, when four frames in a row are late (`PipelinePolicy`). A frame was
+late when it cost more than half of the time since the one before it began. That hides the frames that matter most: one that needs a little more than an interval of the display misses its refresh, so the
+next one begins after two intervals, and is called in time for twice the time it had. In the scene `moves`, at 60 pictures a second on an Apple M1, 12 of 240 frames came late for that reason, where main
+had none: main worked so much longer on each frame that it went over at once.
+
+The time a frame has is now the interval of the display where the frames begin further apart than that (`DisplayInterval`). The interval is learnt from the frames: the least of the periods, each the middle one
+of three, so that a tick that comes early after a late one does not count. A pause does not end it. Where the frames begin further apart for long, it goes there by a 256th of the way with each
+frame, so a program that shows 15 pictures a second is not taken for late.
+
+| Scene, 240 frames at 60 Hz (Apple M1) | Refreshes missed on main | Before the rule | With it |
+|---|---:|---:|---:|
+| `moves` | 0 | 12 | 0 |
+| `cards` | 0 | 0 | 0 |
+| `gauntlet:16` | 15 | 0 | 0 |
+| `patchwork:17` | 9 | 10 | 10 |
+
+Tests: `a_frame_that_misses_its_refresh_by_little_is_late`, `a_tick_that_comes_early_is_not_the_interval_of_the_display`, `drawings_that_change_less_often_than_the_display_are_not_late`.
+
+### 9.158 The class of an object is a bit
+
+A check of a class (`Ref::is`, `downcast_ref`) walked up the classes of the object until it met the one it was asked for. The walk is short for a class near the top and long for one near the bottom, and
+the trees ask for few classes: an element, a visual, something that is laid out, a control. Thirteen of them have a bit now (`type_kinds` in `type_system.rs`). The type of each class
+has the bits of its base and its own, so a check for one of these reads a number. Any other class is found by the walk, as before. In a build with debug assertions each answer is compared
+with the walk.
+
+Test: `a_check_by_kind_gives_the_answers_of_the_type_check`.
+
+### 9.159 The way up to the root takes no handles
+
+An element that is laid out first looks at all those above it, up to one that is known to be in order (`LayoutManager::lay_out`). It took a handle to each of them, two writes to its count, though most of
+them are laid out already and nothing is done with them. Nothing runs during that look, so the tree holds them. Now it takes handles only for those that are laid out with the element, and for
+those that stay known to the next one.

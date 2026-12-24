@@ -437,6 +437,8 @@ pub(crate) struct CompositionItemPlacements {
     /// (whether it is far outside, where its item is, what moves with it), and the next one is mostly below the same
     /// parent: all of that is one search of the map (section 9.135).
     last: Option<(WeakRef<Visual>, CompositionItemPlacement)>,
+    /// What the first walk found, until there is a second one: where the visuals of a pass have one parent, it is the only one, and nothing is searched for.
+    first: Vec<(usize, CompositionItemPlacement)>,
     /// How often the map was searched for a parent.
     #[cfg(test)]
     pub(crate) searches: usize,
@@ -463,10 +465,23 @@ impl CompositionItemPlacements {
     /// (section 9.129). Without an end the map has an entry for every visual of a window that has children, and emptying it writes to all the
     /// room it has, in each frame after that one too.
     fn keep(&mut self, key: usize, placement: CompositionItemPlacement) {
+        if self.last.is_none() {
+            self.first.push((key, placement));
+            return;
+        }
         if self.below.len() == Self::KEPT {
             self.below.clear();
         }
         self.below.insert(key, placement);
+    }
+
+    /// Another walk begins: what the first one found can be searched from now on.
+    fn walk(&mut self) {
+        if self.last.is_some() && !self.first.is_empty() {
+            let mut first = std::mem::take(&mut self.first);
+            first.drain(..).for_each(|(key, placement)| self.keep(key, placement));
+            self.first = first;
+        }
     }
 
     /// The most entries that are kept.
@@ -475,13 +490,14 @@ impl CompositionItemPlacements {
     /// Releases the visuals the entries hold.
     pub(crate) fn clear(&mut self) {
         self.last = None;
+        self.first.clear();
         self.below.clear();
     }
 
     /// The number of visuals a placement is kept for.
     #[cfg(test)]
     pub(crate) fn count(&self) -> usize {
-        self.below.len()
+        self.first.len() + self.below.len()
     }
 }
 
@@ -2143,6 +2159,7 @@ impl Visual {
             Some(placement) => placement,
             None => {
                 let parent = self.visual_parent()?;
+                placements.walk();
                 let below = Self::placement_below(&parent, placements)?;
                 #[cfg(test)]
                 {
@@ -3606,6 +3623,16 @@ impl Visual {
     #[inline]
     pub fn visual_parent(&self) -> Option<Ref<Visual>> {
         self.visual_parent.upgrade()
+    }
+
+    /// The control's parent visual, without a handle to it.
+    ///
+    /// # Safety
+    /// The tree holds the parent as long as nothing runs that may change it.
+    #[inline]
+    pub(crate) unsafe fn visual_parent_unheld(&self) -> Option<&Visual> {
+        // SAFETY: nothing writes the cell while it is read; the caller answers for the rest.
+        unsafe { self.visual_parent.peek()?.with_live(|parent| &*(parent as *const Visual)) }
     }
 
     /// The number of visuals attached to a rooted visual tree (on this

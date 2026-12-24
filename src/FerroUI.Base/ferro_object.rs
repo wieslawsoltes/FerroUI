@@ -77,6 +77,19 @@ impl Hearer {
         }
     }
 
+    /// Whether it hears a change of a property.
+    #[inline]
+    fn hears(&self, property_id: u32) -> bool {
+        #[cfg(test)]
+        LISTENERS_ASKED.with(|asked| asked.set(asked.get() + 1));
+        match self {
+            Self::One(id, _) => *id == property_id || *id == WILDCARD_PROPERTY_ID,
+            Self::Templated(count, _, shape) => shape.is_followed(*count as usize, property_id),
+            Self::Rows(rows) => rows.upgrade().is_some_and(|rows| rows.sources().contains(&property_id)),
+            Self::Listener(id, _) => *id == property_id,
+        }
+    }
+
     fn hears_all(&self) -> bool {
         matches!(self, Self::One(WILDCARD_PROPERTY_ID, _))
     }
@@ -119,13 +132,13 @@ struct PropertyChangedListenerState {
     entries: SmallVec<[(u64, Hearer); 2]>,
     /// The bits of the properties somebody hears, and all of them where somebody hears every property. A property without
     /// its bit is heard by nobody; one with its bit may be: some properties have a bit in common.
-    heard: u32,
+    heard: u64,
 }
 
 impl PropertyChangedListenerState {
     #[inline]
-    fn bits_of(property_id: u32) -> u32 {
-        if property_id == WILDCARD_PROPERTY_ID { u32::MAX } else { 1 << (property_id & 31) }
+    fn bits_of(property_id: u32) -> u64 {
+        if property_id == WILDCARD_PROPERTY_ID { u64::MAX } else { 1 << (property_id & 63) }
     }
 
     /// The place of the first entry that hears a property.
@@ -134,7 +147,7 @@ impl PropertyChangedListenerState {
         if self.heard & Self::bits_of(property_id) == 0 {
             return None;
         }
-        self.entries.iter().position(|(_, hearer)| hearer.times(property_id) != 0)
+        self.entries.iter().position(|(_, hearer)| hearer.hears(property_id))
     }
 
     /// Somebody left. Many leave one after the other, so the bits are made again each time half of the entries did, not

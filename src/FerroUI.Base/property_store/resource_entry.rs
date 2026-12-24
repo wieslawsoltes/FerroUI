@@ -88,6 +88,11 @@ impl ResourceEntry {
         self.value.set(if is_unset { Some(self.property.routes().route_get_default_value(element.get_type())) } else { value });
     }
 
+    /// Whether the resource stays what it is until resources change: it was found, and is the same for every theme variant there.
+    pub(crate) fn stays_found(&self) -> bool {
+        self.is_theme_invariant.get() && self.host.is_some()
+    }
+
     /// The number of the last change of resources when the value was looked up.
     pub(crate) fn looked_up_at(&self) -> i32 {
         self.looked_up_at.get()
@@ -101,10 +106,10 @@ impl ResourceEntry {
     pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement, resources: bool) {
         let mut found = ResourceFound::default();
         if !resources {
-            found = ResourceFound { host: self.host.get(), theme_invariant: self.is_theme_invariant.get() };
-            if found.host.is_some() && found.theme_invariant {
+            if self.stays_found() {
                 return;
             }
+            found = ResourceFound { host: self.host.get(), theme_invariant: self.is_theme_invariant.get() };
         }
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
         let value = (*self.binding).resolve_resource(element, self.property, &mut found);

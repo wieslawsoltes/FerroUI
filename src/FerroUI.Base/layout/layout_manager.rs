@@ -14,6 +14,7 @@ use crate::utilities::HandlerList;
 use crate::{Matrix, Rect, Ref, Size, Visual};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -75,8 +76,11 @@ pub struct LayoutManager {
     way_flags: Cell<u8>,
     /// Whether an element was shown or hidden or left the tree since the way of the last element of a queue began.
     ways_changed: Cell<bool>,
-    /// An element of a queue and those above it up to the way, while they are laid out; empty then, and kept for its memory.
-    way_up: RefCell<Vec<Ref<Layoutable>>>,
+    /// An element of a queue and those above it up to the way: while the way is looked for, when nothing runs that could free one of them. Kept for its
+    /// memory.
+    way_up: RefCell<Vec<NonNull<Layoutable>>>,
+    /// Those above an element of a queue that are laid out with it or left on the way, the lowest first; empty then, and kept for its memory.
+    above: RefCell<Vec<Ref<Layoutable>>>,
 }
 
 impl LayoutManager {
@@ -108,6 +112,7 @@ impl LayoutManager {
             way_flags: Cell::new(0),
             ways_changed: Cell::new(false),
             way_up: RefCell::default(),
+            above: RefCell::default(),
         })
     }
 
@@ -391,8 +396,10 @@ impl LayoutManager {
         let mut known = 0;
         // The highest element that is not laid out, and the lowest above the first one with more than one child, which nobody asks for at the last one.
         let (mut highest, mut shared) = (0, None);
-        let mut at = control.clone();
+        let mut next = NonNull::from(&**control);
         let is_shown = loop {
+            // SAFETY: the queue holds the first, and the tree those above it: nothing runs before the handles are taken below.
+            let at = unsafe { next.as_ref() };
             if !at.is_visible() || !at.is_attached_to_visual_tree() {
                 break false;
             }
@@ -405,18 +412,18 @@ impl LayoutManager {
             }
             #[cfg(test)]
             WAY_STEPS.set(WAY_STEPS.get() + 1);
-            let above = at.visual_parent().and_then(|parent| parent.downcast::<Layoutable>().ok());
-            way_up.push(at);
-            let Some(above) = above else { break true };
+            way_up.push(next);
+            // SAFETY: as above.
+            let Some(element) = unsafe { at.visual_parent_unheld() }.and_then(|parent| parent.downcast_ref::<Layoutable>()) else { break true };
             #[cfg(test)]
-            let place = shares_ways(|| self.place_on_way(&above));
+            let place = shares_ways(|| self.place_on_way(element));
             #[cfg(not(test))]
-            let place = self.place_on_way(&above);
+            let place = self.place_on_way(element);
             if let Some(place) = place {
                 known = place + 1;
                 break true;
             }
-            at = above;
+            next = NonNull::from(element);
         };
 
         let mut measure_first = false;
@@ -426,9 +433,14 @@ impl LayoutManager {
             // behind. The last element leaves no way, unless its new size makes the one above it invalid: then that one comes next, and those above
             // it one after the other.
             let end = if is_last { 1 } else { shared.unwrap_or(way_up.len()) };
-            let leaves_way = end < way_up.len() && self.has_in_tree(&way_up[1]);
+            // SAFETY: as above, for all that is read of `way_up` here.
+            let leaves_way = end < way_up.len() && self.has_in_tree(unsafe { way_up[1].as_ref() });
             // Nothing has run since the way up, so those above the highest are as they were.
-            for element in way_up[..=highest].iter().rev() {
+            let mut above = std::mem::take(&mut *self.above.borrow_mut());
+            let held = if leaves_way { way_up.len() - 1 } else { highest };
+            above.extend(way_up[1..=held].iter().map(|element| unsafe { element.as_ref() }.to_ref()));
+            for place in (0..=highest).rev() {
+                let element = if place == 0 { control } else { &above[place - 1] };
                 if flags & FLAG_ARRANGE_VALID == 0 {
                     // If the control being measured has a valid measure here then its measure was handled by an ancestor and can be ignored. The
                     // measure may have also caused the control to be removed.
@@ -450,12 +462,12 @@ impl LayoutManager {
                     }
                 }
             }
-            if leaves_way && !(is_last && way_up[1].is_laid_out(flags)) {
+            if leaves_way && !(is_last && above[0].is_laid_out(flags)) {
                 self.cut_way(known);
                 // Not where an element of it was taken off since.
                 if self.way.borrow().len() == known && !self.ways_changed.get() {
-                    while way_up.len() > end {
-                        let Some(element) = way_up.pop().filter(|element| element.is_laid_out(flags)) else { break };
+                    while above.len() >= end {
+                        let Some(element) = above.pop().filter(|element| element.is_laid_out(flags)) else { break };
                         #[cfg(test)]
                         WAY_MARKS.set(WAY_MARKS.get() + 1);
                         element.set_is_on_way(true);
@@ -463,6 +475,8 @@ impl LayoutManager {
                     }
                 }
             }
+            above.clear();
+            *self.above.borrow_mut() = above;
         }
         way_up.clear();
         *self.way_up.borrow_mut() = way_up;

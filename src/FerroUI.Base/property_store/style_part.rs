@@ -115,6 +115,12 @@ impl OwnEntry {
         (!has_ended(&self.frame)).then(|| (self.entry.clone(), self.frame.clone()))
     }
 
+    /// The entry as what looks a resource up, where it is.
+    fn as_resource(&self) -> Option<&ResourceEntry> {
+        // SAFETY: as [`resource`](Self::resource) says.
+        self.is_resource.then(|| unsafe { &*(Rc::as_ptr(&self.entry) as *const ResourceEntry) })
+    }
+
     /// The entry as what looks a resource up.
     fn resource(&self) -> Option<Rc<ResourceEntry>> {
         if !self.is_resource {
@@ -1000,7 +1006,12 @@ impl ValueStore {
         let entries: SmallVec<[Rc<ResourceEntry>; 4]> = {
             let extra = rare.style_extra.borrow();
             let Some(extra) = extra.as_ref() else { return };
-            let of = |gives: bool| extra.entries.iter().filter(move |own| self.is_giving(&own.entry) == gives).filter_map(OwnEntry::resource);
+            // Without other resources most stay as they are, and are not asked for what they give.
+            let looks = || extra.entries.iter().filter(|own| own.as_resource().is_some_and(|entry| resources.is_some() || !entry.stays_found()));
+            if looks().next().is_none() {
+                return;
+            }
+            let of = |gives: bool| looks().filter(move |own| self.is_giving(&own.entry) == gives).filter_map(OwnEntry::resource);
             of(false).chain(of(true)).collect()
         };
         for entry in entries {
@@ -1437,7 +1448,7 @@ impl ValueStore {
                 next += 1;
                 if self.was_diverted(owner, &going, change.property, change.place) {
                     #[cfg(feature = "language-binding")]
-                    self.look_at_found(owner, &going, &edge, next, is_found);
+                    self.look_at_rest_found(owner, &going, &edge, next, is_found);
                     return;
                 }
             }
@@ -1516,7 +1527,7 @@ impl ValueStore {
             }
             if self.was_diverted(owner, &going, change.property, place) {
                 #[cfg(feature = "language-binding")]
-                self.look_at_found(owner, &going, &edge, next, is_found);
+                self.look_at_rest_found(owner, &going, &edge, next, is_found);
                 return;
             }
             // A handler may have begun to hear another one, or given it a value of the element itself.
@@ -2010,7 +2021,7 @@ impl ValueStore {
 
     /// Each value that follows a resource is told by itself, whatever a handler of another one does: the changes from `next` on, where the way was left.
     #[cfg(feature = "language-binding")]
-    fn look_at_found(&self, owner: &FerroObject, going: &Going, edge: &Edge, next: usize, is_found: bool) {
+    fn look_at_rest_found(&self, owner: &FerroObject, going: &Going, edge: &Edge, next: usize, is_found: bool) {
         if is_found {
             let met = going.met.borrow().clone();
             self.look_at_each(owner, edge.changes[next..].iter().map(|change| change.property), met.as_ref());
@@ -2225,9 +2236,10 @@ impl ValueStore {
     /// Whether an entry the element made for itself is what gives its property the value now, or the one under an animation. The value keeps the entry that was
     /// under one after it ended, also when another one gives the value by then.
     pub(crate) fn is_giving(&self, entry: &Rc<dyn IValueEntry>) -> bool {
-        let Some(value) = self.get_rare_effective_value(entry.property()) else { return false };
-        let is_it = |giver: Rc<dyn IValueEntry>| std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry));
-        value.value_entry().is_some_and(is_it) || value.priority() <= BindingPriority::Animation && value.base_value_entry().is_some_and(is_it)
+        let is_it = |value: &EffectiveValueRef| {
+            value.is_given_by(entry) || value.priority() <= BindingPriority::Animation && value.is_base_given_by(entry)
+        };
+        self.with_rare_effective_value(entry.property(), is_it) == Some(true)
     }
 
     /// Whether `entry` is of a rule that is off and goes on all the same, to have its value ready ([`OwnEntry::is_kept`]).

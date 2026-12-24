@@ -127,6 +127,12 @@ impl TemplateShape {
         self.items.borrow()[..count].iter().filter(|item| item.source.is_some()).count() as u32
     }
 
+    /// Whether one of the first `count` follows the property `source`.
+    #[inline]
+    pub fn is_followed(&self, count: usize, source: u32) -> bool {
+        self.sources.get() & bloom_bit(source) != 0 && self.items.borrow()[..count].iter().any(|item| item.follows(source))
+    }
+
     /// How many of the first `count` follow the property `source`.
     #[inline]
     pub fn times_followed(&self, count: usize, source: u32) -> usize {

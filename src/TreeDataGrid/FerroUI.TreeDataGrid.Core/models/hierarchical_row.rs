@@ -56,7 +56,7 @@ pub struct HierarchicalRow<M: TreeModel> {
     // indexes, not the depth): the indent is read without the path.
     depth: u32,
     // Greater than the one of the row shown before this one, while the row is shown
-    // (`HierarchicalRows::put_rows`).
+    // and has its number (`HierarchicalRows::number_rows`).
     order: Cell<u64>,
     model: Rc<M>,
 }

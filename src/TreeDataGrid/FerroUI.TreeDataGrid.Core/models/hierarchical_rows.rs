@@ -40,12 +40,18 @@ pub struct HierarchicalRows<M: TreeModel> {
     // The indent of each flattened row (a row keeps its indent), read by the scans of the
     // descendants of a row without reaching the rows.
     flattened_indents: RefCell<Vec<i32>>,
+    // The rows shown that have no number yet: the place of the first, and how many follow each other there. They get theirs when one of them is looked
+    // for, or when others come, so rows that are shown and hidden again cost no write to each.
+    unnumbered: Cell<(usize, usize)>,
     comparison: RefCell<Option<Comparison<M>>>,
     ignore_collection_changes: Cell<bool>,
     changed: RowsChangedEvent,
     /// The rows a search has looked at, for the tests.
     #[cfg(test)]
     pub(crate) rows_looked_at: Cell<usize>,
+    /// The rows that got a number, for the tests.
+    #[cfg(test)]
+    pub(crate) rows_numbered: Cell<usize>,
 }
 
 impl<M: TreeModel> HierarchicalRows<M> {
@@ -62,11 +68,14 @@ impl<M: TreeModel> HierarchicalRows<M> {
             expander_column,
             flattened_rows: RefCell::new(Rc::new(Vec::new())),
             flattened_indents: RefCell::new(Vec::new()),
+            unnumbered: Cell::default(),
             comparison: RefCell::new(comparison.clone()),
             ignore_collection_changes: Cell::new(false),
             changed: RowsChangedEvent::default(),
             #[cfg(test)]
             rows_looked_at: Cell::new(0),
+            #[cfg(test)]
+            rows_numbered: Cell::new(0),
         });
         let owner = Rc::downgrade(&this);
         let roots = RootRows::new(items, comparison, move |model_index, model| {
@@ -178,6 +187,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
         }
         self.ignore_collection_changes.set(false);
         self.rows_mut().clear();
+        self.unnumbered.take();
         self.flattened_indents.borrow_mut().clear();
         self.initialize_rows();
         self.raise_reset();
@@ -226,6 +236,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
         self.roots().set_items(items);
         self.ignore_collection_changes.set(false);
         self.rows_mut().clear();
+        self.unnumbered.take();
         self.flattened_indents.borrow_mut().clear();
         self.initialize_rows();
         self.raise_reset();
@@ -236,6 +247,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
         *self.comparison.borrow_mut() = comparison.clone();
         self.roots().sort(comparison.clone());
         self.rows_mut().clear();
+        self.unnumbered.take();
         self.flattened_indents.borrow_mut().clear();
         self.initialize_rows();
         self.raise_reset();
@@ -288,8 +300,28 @@ impl<M: TreeModel> HierarchicalRows<M> {
     /// The place of `row` among the rows shown, if it is one of them.
     fn index_of_row(&self, row: &HierarchicalRow<M>) -> Option<usize> {
         let rows = self.flattened_rows.borrow();
-        let index = rows.partition_point(|shown| self.look_at(shown).order() < row.order());
-        rows.get(index).filter(|shown| std::ptr::eq(Self::typed(shown), row)).map(|_| index)
+        let find = |places: Range<usize>| {
+            let index = places.start + rows[places.clone()].partition_point(|shown| self.look_at(shown).order() < row.order());
+            rows[..places.end].get(index).filter(|shown| std::ptr::eq(Self::typed(shown), row)).map(|_| index)
+        };
+        let (start, count) = self.unnumbered.get();
+        let end = start + count;
+        if count == 0 {
+            return find(0..rows.len());
+        }
+        // The number of the row says whether it is before the rows without a number, or after them.
+        let number = |place: usize| rows.get(place).map(|shown| self.look_at(shown).order());
+        let known = if start > 0 && number(start - 1) >= Some(row.order()) {
+            find(0..start)
+        } else if number(end).is_some_and(|first| first <= row.order()) {
+            find(end..rows.len())
+        } else {
+            None
+        };
+        known.or_else(|| {
+            self.number_rows();
+            find(start..end)
+        })
     }
 
     /// The row a search compares.
@@ -300,12 +332,12 @@ impl<M: TreeModel> HierarchicalRows<M> {
         Self::typed(row)
     }
 
-    /// The numbers of `count` rows that come at `index`: the one before the first of them, and how far apart they are, 0 where there are not enough between
+    /// The numbers of the `count` rows at `index`: the one before the first of them, and how far apart they are, 0 where there are not enough between
     /// the row before them and the row after them.
     fn numbers_at(&self, index: usize, count: usize) -> (u64, u64) {
         let rows = self.flattened_rows.borrow();
         let before = index.checked_sub(1).map(|place| Self::typed(&rows[place]).order());
-        let after = rows.get(index).map(|row| Self::typed(row).order());
+        let after = rows.get(index + count).map(|row| Self::typed(row).order());
         let parts = count as u64 + 1;
         let room = parts * ORDER_STEP;
         match (before, after) {
@@ -316,22 +348,28 @@ impl<M: TreeModel> HierarchicalRows<M> {
         }
     }
 
-    /// Inserts `rows` at `index` of the rows shown and gives them their numbers; all rows get new ones where there are not enough.
-    fn put_rows(&self, index: usize, rows: Vec<Rc<HierarchicalRow<M>>>) {
-        let (mut order, step) = self.numbers_at(index, rows.len());
-        // Each row is reached once.
-        let indents = rows.iter().map(|row| {
-            order += step;
-            row.set_order(order);
-            row.indent()
-        });
-        self.flattened_indents.borrow_mut().splice(index..index, indents);
-        self.rows_mut().splice(index..index, rows.into_iter().map(|row| row as RowRef));
-        if step == 0 {
-            for (place, row) in self.flattened_rows.borrow().iter().enumerate() {
-                Self::typed(row).set_order(u64::MAX / 2 + (place as u64 + 1) * ORDER_STEP);
-            }
+    /// Gives the rows without a number theirs; all rows get new ones where there are not enough.
+    fn number_rows(&self) {
+        let (index, count) = self.unnumbered.take();
+        if count == 0 {
+            return;
         }
+        let (before, step) = self.numbers_at(index, count);
+        let rows = self.flattened_rows.borrow();
+        let (rows, before, step) = if step == 0 { (&rows[..], u64::MAX / 2, ORDER_STEP) } else { (&rows[index..index + count], before, step) };
+        #[cfg(test)]
+        self.rows_numbered.set(self.rows_numbered.get() + rows.len());
+        for (place, row) in rows.iter().enumerate() {
+            Self::typed(row).set_order(before + (place as u64 + 1) * step);
+        }
+    }
+
+    /// Inserts `rows` at `index` of the rows shown.
+    fn put_rows(&self, index: usize, rows: Vec<Rc<HierarchicalRow<M>>>) {
+        self.number_rows();
+        self.unnumbered.set((index, rows.len()));
+        self.flattened_indents.borrow_mut().splice(index..index, rows.iter().map(|row| row.indent()));
+        self.rows_mut().splice(index..index, rows.into_iter().map(|row| row as RowRef));
     }
 
     fn initialize_rows(&self) {
@@ -418,6 +456,11 @@ impl<M: TreeModel> HierarchicalRows<M> {
         if count == 0 {
             return;
         }
+        // What is left of the rows without a number still follows each other.
+        let (start, unnumbered) = self.unnumbered.get();
+        let end = index + count;
+        let taken = end.min(start + unnumbered).saturating_sub(index.max(start));
+        self.unnumbered.set((start - (end.min(start) - index.min(start)), unnumbered - taken));
         self.flattened_indents.borrow_mut().drain(index..index + count);
         let old_items: Vec<RowRef> = self.rows_mut().drain(index..index + count).collect();
         if self.changed.has_handlers() {

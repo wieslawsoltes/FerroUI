@@ -31,42 +31,84 @@ fn render_transform(visual: &Visual) -> Option<Matrix> {
     })
 }
 
-/// The transform of a visual relative to its parent, excluding the
+/// Applies the transform of a visual relative to its parent after `result`, but for the
 /// translation to its position: the mirror transform (applied first) and
 /// the render transform.
 #[inline]
-fn local_render_transform(visual: &Visual) -> Matrix {
-    let mut result = Matrix::IDENTITY;
+fn append_local_render_transform(result: &mut Matrix, visual: &Visual) {
 
     // This should be calculated BEFORE the render transform.
     if visual.has_mirror_transform() {
         let mirror_matrix = Matrix::new(-1.0, 0.0, 0.0, 1.0, visual.bounds().width, 0.0);
-        result *= mirror_matrix;
+        *result *= mirror_matrix;
     }
 
     if let Some(render_transform) = render_transform(visual) {
-        result *= render_transform;
+        *result *= render_transform;
     }
 
     // Not upstream: the zoom of a scroll presenter (`Visual::manipulation_transform`).
     if let Some(manipulation) = visual.manipulation_transform() {
-        result *= manipulation;
+        *result *= manipulation;
     }
+}
 
-    result
+/// Applies the transform from the coordinate space of a visual to the coordinate space of its
+/// parent after `result`.
+#[inline]
+fn append_local_transform(result: &mut Matrix, visual: &Visual) {
+    append_local_render_transform(result, visual);
+    let top_left = visual.bounds().top_left();
+
+    if top_left != Point::default() {
+        if result.contains_perspective() {
+            *result *= Matrix::create_translation(top_left.x, top_left.y);
+        } else {
+            // The same product: most visuals are moved, and nothing else.
+            result.m31 += top_left.x;
+            result.m32 += top_left.y;
+        }
+    }
 }
 
 /// The transform from the coordinate space of a visual to the coordinate
 /// space of its parent.
 pub(crate) fn local_transform(visual: &Visual) -> Matrix {
-    let mut result = local_render_transform(visual);
-    let top_left = visual.bounds().top_left();
+    let mut result = Matrix::IDENTITY;
+    append_local_transform(&mut result, visual);
+    result
+}
 
-    if top_left != Point::default() {
-        result *= Matrix::create_translation(top_left.x, top_left.y);
+/// The transforms of visuals to one visual above them, for many that are asked for one after the
+/// other while nothing changes: those with one parent share the way from it.
+#[doc(hidden)]
+pub struct TransformsTo<'a> {
+    to: &'a Visual,
+    /// The parent of the last visual, and its own transform, if `to` is above it.
+    last: Option<(Ref<Visual>, Option<Matrix>)>,
+}
+
+impl<'a> TransformsTo<'a> {
+    pub fn new(to: &'a Visual) -> Self {
+        Self { to, last: None }
     }
 
-    result
+    /// What [`Visual::transform_to_visual`] gives.
+    pub fn of(&mut self, visual: &Visual) -> Option<Matrix> {
+        if std::ptr::eq(visual, self.to) {
+            return Some(Matrix::IDENTITY);
+        }
+        // SAFETY: the parent is compared, and a handle to it taken.
+        let parent = unsafe { visual.visual_parent_unheld() };
+        let above = parent.and_then(|parent| {
+            let last = self.last.take().filter(|(last, _)| std::ptr::eq(&**last, parent));
+            self.last.insert(last.unwrap_or_else(|| (parent.to_ref(), Visual::try_get_offset_from_ancestor(self.to, parent)))).1
+        });
+        match above {
+            Some(above) => Some(local_transform(visual) * above),
+            None => visual.transform_to_visual(self.to),
+        }
+    }
 }
 
 /// Iterates the visual ancestors of a visual, from its parent to the root.
@@ -303,7 +345,8 @@ impl Visual {
 
             // Calculate the transform for this control from its offset and
             // render transform.
-            let render_transform = local_render_transform(visual);
+            let mut render_transform = Matrix::IDENTITY;
+            append_local_render_transform(&mut render_transform, visual);
             let position = visual.bounds().position();
 
             *transform = render_transform * Matrix::create_translation(position.x, position.y) * *transform;
@@ -559,11 +602,14 @@ impl Visual {
     /// ancestors, else `None`.
     fn try_get_offset_from_ancestor(ancestor: &Visual, visual: &Visual) -> Option<Matrix> {
         let mut result = Matrix::IDENTITY;
-        let mut v = visual.to_ref();
+        let mut v = visual;
 
-        while !std::ptr::eq::<Visual>(&*v, ancestor) {
-            result *= local_transform(&v);
-            v = v.visual_parent()?;
+        while !std::ptr::eq::<Visual>(v, ancestor) {
+            // The value of a transform may be asked of an application.
+            let _held = v.has_render_transform().then(|| v.to_ref());
+            append_local_transform(&mut result, v);
+            // SAFETY: nothing runs until the next visual is held or left.
+            v = unsafe { v.visual_parent_unheld() }?;
         }
 
         Some(result)
@@ -575,7 +621,7 @@ impl Visual {
         let mut v = visual.to_ref();
 
         while !std::ptr::eq::<Visual>(&*v, ancestor) {
-            result *= local_transform(&v);
+            append_local_transform(&mut result, &v);
 
             v = match v.visual_parent() {
                 Some(parent) => parent,

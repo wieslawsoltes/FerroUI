@@ -20,9 +20,10 @@ use ferroui_base::media::FlowDirection;
 use ferroui_base::reactive::{CompositeDisposable, IDisposable, ObservableExt, Subscription};
 use ferroui_base::property_store::FollowRow;
 use ferroui_base::utilities::MathUtilities;
+use ferroui_base::visual_tree::TransformsTo;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, BoxedValue, DirectProperty, FerroObject,
-    FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Matrix,
+    FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Matrix, Point,
     Rect, Ref, Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, Thickness, Vector, Visual, VisualImpl,
     VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
@@ -1562,8 +1563,12 @@ impl ScrollContentPresenter {
             panic!("The scroll content presenter has anchor candidates but no child.");
         };
 
-        let mut best_candidate: Option<Ref<Control>> = None;
+        let mut best_candidate: Option<&Ref<Control>> = None;
         let mut best_candidate_distance = f64::MAX;
+        let this_bounds = Rect::from_size(self.bounds().size());
+        let offset = self.offset();
+        // Most candidates are children of one panel.
+        let mut transforms = TransformsTo::new(&child);
 
         // Find the anchor candidate that is scrolled closest to the top-left
         // of this ScrollContentPresenter.
@@ -1572,12 +1577,20 @@ impl ScrollContentPresenter {
                 continue;
             }
 
-            if let Some(bounds) = self.get_viewport_bounds(element, &child) {
-                let distance: Vector = bounds.position().into();
+            // We want the bounds relative to the new offset, regardless of
+            // whether the child control has actually been arranged to this
+            // offset yet, so translate first to the child control and then apply
+            // the offset rather than translating directly to this control.
+            let Some(transform) = transforms.of(element) else { continue };
+            let position = Point::default().transform(transform) - offset;
+
+            // The candidates that are in the viewport.
+            if Rect::from_position_size(position, element.bounds().size()).intersects(this_bounds) {
+                let distance: Vector = position.into();
                 let candidate_distance = distance.length().abs();
 
                 if candidate_distance < best_candidate_distance {
-                    best_candidate = Some(element.clone());
+                    best_candidate = Some(element);
                     best_candidate_distance = candidate_distance;
                 }
             }
@@ -1588,24 +1601,10 @@ impl ScrollContentPresenter {
             // child. Because these bounds aren't relative to the
             // ScrollContentPresenter itself, if they change then we know it
             // wasn't just due to scrolling.
-            let unscrolled_bounds = Self::translate_bounds(&best_candidate, &child);
-            *self.state.anchor_element.borrow_mut() = Some(best_candidate);
+            let unscrolled_bounds = Self::translate_bounds(best_candidate, &child);
+            *self.state.anchor_element.borrow_mut() = Some(best_candidate.clone());
             self.state.anchor_element_bounds.set(unscrolled_bounds);
         }
-    }
-
-    /// The bounds of `element` relative to the viewport, when they intersect
-    /// it.
-    fn get_viewport_bounds(&self, element: &Ref<Control>, child: &Ref<Control>) -> Option<Rect> {
-        let child_bounds = Self::try_translate_bounds(element, child)?;
-
-        // We want the bounds relative to the new offset, regardless of
-        // whether the child control has actually been arranged to this
-        // offset yet, so translate first to the child control and then apply
-        // the offset rather than translating directly to this control.
-        let this_bounds = Rect::from_size(self.bounds().size());
-        let bounds = Rect::from_position_size(child_bounds.position() - self.offset(), child_bounds.size());
-        bounds.intersects(this_bounds).then_some(bounds)
     }
 
     fn translate_bounds(control: &Ref<Control>, to: &Ref<Control>) -> Rect {

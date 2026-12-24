@@ -1525,6 +1525,39 @@ fn the_way_to_a_row_does_not_go_over_the_rows_before_it() {
     }
 }
 
+/// Not from the reference tests: rows that are shown and hidden again are not written to, and get their numbers when one of them is looked for.
+#[test]
+fn rows_get_their_numbers_when_one_of_them_is_looked_for() {
+    let roots: Vec<Rc<Node>> = (0..10).map(|_| Node::with_children("Root", (0..100).map(|_| Node::new("Child")).collect())).collect();
+    let source = HierarchicalTreeDataGridSource::new(array(roots));
+    add_node_expander(&source);
+    let rows = source.typed_rows();
+    assert_eq!(10, rows.count());
+    assert_eq!(9, rows.model_index_to_row_index(&IndexPath::new(9)));
+    let numbered = |step: &dyn Fn()| {
+        rows.rows_numbered.set(0);
+        step();
+        rows.rows_numbered.get()
+    };
+    let show_and_hide = || {
+        source.expand(&IndexPath::new(4));
+        assert_eq!(110, rows.count());
+        source.collapse(&IndexPath::new(4));
+    };
+    assert_eq!(0, numbered(&show_and_hide));
+    source.expand(&IndexPath::new(4));
+    // One beside them has its number.
+    assert_eq!(0, numbered(&|| assert_eq!(109, rows.model_index_to_row_index(&IndexPath::new(9)))));
+    assert_eq!(100, numbered(&|| assert_eq!(5 + 7, rows.model_index_to_row_index(&index_path![4, 7]))));
+    assert_eq!(0, numbered(&|| assert_eq!(5 + 99, rows.model_index_to_row_index(&index_path![4, 99]))));
+    // Others come between them and the rows before them.
+    source.expand(&IndexPath::new(2));
+    assert_eq!(100, numbered(&|| source.expand(&IndexPath::new(3))));
+    assert_eq!(310, rows.count());
+    assert_eq!(3 + 100 + 1 + 50, rows.model_index_to_row_index(&index_path![3, 50]));
+    assert_eq!(3 + 100 + 1 + 100 + 1 + 7, rows.model_index_to_row_index(&index_path![4, 7]));
+}
+
 /// Not from the reference tests: the rows shown are those of the levels after each of many changes,
 /// the changes tell of them, and a search finds what a look at all of them finds.
 #[test]

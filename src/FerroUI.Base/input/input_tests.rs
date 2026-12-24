@@ -2755,6 +2755,39 @@ fn translate_point_and_transform_to_visual() {
     assert_eq!(tree.decorator.point_to_client(PixelPoint::new(111, 22)), Point::new(1.0, 2.0));
 }
 
+/// The transforms of many visuals to one are those each has alone: visuals with one parent and with others, the visual itself, one above it, one
+/// beside it, and one out of the tree.
+#[test]
+fn transforms_to_one_visual_are_those_of_each() {
+    let root = TestControl::new("root");
+    root.set_bounds(Rect::new(0.0, 0.0, 400.0, 400.0));
+    let place = |parent: &Visual, name, x, y| {
+        let child = TestControl::new(name);
+        child.set_bounds(Rect::new(x, y, 64.0, 32.0));
+        parent.visual_children().add(child.clone().upcast());
+        child
+    };
+    let to = place(&root, "to", 8.0, 16.0);
+    let mirrored = place(&to, "mirrored", 24.0, 4.0);
+    mirrored.set_flow_direction(crate::media::FlowDirection::RightToLeft);
+    let turned = place(&to, "turned", 5.0, 6.0);
+    turned.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(Matrix::new(0.0, 2.0, -1.0, 0.0, 3.0, 4.0)))));
+    let beside = place(&root, "beside", 100.0, 200.0);
+    let alone = TestControl::new("alone");
+
+    let mut visuals = vec![to.clone(), root.clone(), beside.clone(), alone, mirrored.clone(), turned.clone()];
+    for parent in [&to, &mirrored, &mirrored, &turned, &beside, &mirrored] {
+        visuals.push(place(parent, "first", 1.0, 2.0));
+        visuals.push(place(parent, "second", 0.0, 0.0));
+    }
+    let mut transforms = crate::visual_tree::TransformsTo::new(&to);
+    for visual in visuals.iter().chain(visuals.iter().rev()) {
+        assert_eq!(visual.transform_to_visual(&to), transforms.of(visual), "{}", visual.label);
+    }
+    assert_eq!(None, transforms.of(&visuals[3]));
+    assert_ne!(None, transforms.of(&beside));
+}
+
 #[test]
 fn translate_point_respects_mirror_transform() {
     let tree = pointer_tree();

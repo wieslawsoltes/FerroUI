@@ -228,6 +228,11 @@ Most of those setters give a new element its first value: nobody else has one fo
 setter is asked and its value told in one step (`tell_first`). The place of the entry follows from the
 rule and the place of the setter in it, so no entry is searched for either (`StyleSet::own_entry`).
 
+Changes whose value comes from the state alone need nothing of the element, and are told one after the
+other in the order of the edge, together with the first values. The general order, with a place for each
+change, begins at the first one that needs more: a frame of the element, a binding that gives nothing yet,
+or a value that was there before.
+
 A source may give a value and end while it is asked. The value is told, and then the weaker one after it,
 as where the frame of the style loses its only entry. The entry is not found again when the rule turns.
 
@@ -277,14 +282,17 @@ current value either (a deviation: the original does, and a dragged slider jumps
 
 What an element keeps besides its state is its `StyleExtra`: the entries it made for its own setters,
 the activators of its open rules, a listener of its templated parent's classes, the triggers of
-animated rules, and the values it looked up by key.
+animated rules, and the values it looked up by key. A value that was found, and is the same for every
+theme variant where it was found, is not looked up again when the element is attached to a tree again.
 
 - **Activators of open rules** tell the element when their rule turns (`RuleTurned`); the element then
   computes its next state with the bits of all its activators.
 - **Classes above the element** (`above.rs`): one activator for each element and rule, which looks at
   the elements above that could match; each element above listens to its classes once for all the
   activators below it, and tells them in the order they began to listen. Stopping is constant time:
-  each activator keeps its place in the list, which is shortened when half is empty.
+  each activator keeps its place in the list, which is shortened when half is empty. Where many
+  elements below one share a rule, the element above is asked once for all of them, as long as its
+  classes stay what they were while they are told.
 - **Class tests** of activators compare bits (`ClassMatch`, shared by a selector): one mask test instead
   of comparing names, with the name comparison kept where a class is named twice. The match keeps what
   the engine compiles of its names (`ClassNumbers`), and a selector gives the engine its element name
