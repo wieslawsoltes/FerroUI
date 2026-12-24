@@ -1212,7 +1212,8 @@ fn small_changes_all_over_the_window_draw_only_what_changed() {
         let entries = log.entries();
         assert_eq!(0, log.count("PushClipRegion"), "{entries:?}");
         assert_eq!(64, log.count("DrawRectangle"), "frame {frame}: {entries:?}");
-        assert_eq!(64, log.count("PushClip "), "a rectangle for each, frame {frame}: {entries:?}");
+        assert_eq!(64 + 1, log.count("Clear"), "a rectangle for each, and the window they are shown in, frame {frame}: {entries:?}");
+        assert_eq!(128, log.count("PushClip "), "one that it is cleared under, and one that it is drawn under, frame {frame}: {entries:?}");
     }
 
     // All of them: one rectangle, and each is drawn once.

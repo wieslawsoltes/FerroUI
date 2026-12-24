@@ -11,6 +11,7 @@
 //! the clips around it leave of it: the bounds of an item are asked without a walk.
 
 use super::child_order::{find_moved, ChildOrder};
+use super::dirty_rects::InPlaces;
 use super::{IDirtyRectTracker, IServerRenderResource, IServerRenderResourceObserver, ServerCompositionVisual, ServerCompositor};
 use crate::platform::{IDrawingContextImpl, IDrawingFragment, LtrbRect};
 use crate::rendering::composition::drawing::ServerCompositionRenderData;
@@ -896,7 +897,7 @@ impl ServerDrawItems {
     }
 
     /// Draws the items of `range` onto `canvas`, whose transform is `transform`, that of the
-    /// holder: the ones that meet `clip` and the dirty region. Returns whether the transform of
+    /// holder: the ones that meet `clip` and the dirty region, once in each of the `places` they touch where there are any. Returns whether the transform of
     /// the canvas is another one now and how many items were replayed. `near` is a rectangle of the holder with no item outside of it that meets
     /// `clip`, where there is one.
     pub(super) fn render(
@@ -906,23 +907,27 @@ impl ServerDrawItems {
         transform: Matrix,
         (clip, near): (LtrbRect, Option<LtrbRect>),
         dirty_rects: Option<&dyn IDirtyRectTracker>,
+        places: Option<InPlaces<'_>>,
         mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
-    ) -> (bool, u32) {
+    ) -> (bool, u32, u32) {
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             if near.is_some_and(|near| !near.intersects(bounds)) {
                 return false;
             }
             let world = bounds.transform_to_aabb(transform);
-            clip.intersects(world) && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
+            clip.intersects(world)
+                && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
+                && places.is_none_or(|places| places.places.touches(world))
         };
         let use_batches = batch_accumulator.is_some()
+            && places.is_none()
             && canvas.prefers_primitive_batches()
             && canvas.as_drawing_context_impl_with_fragments().is_none();
         let mut moved = false;
         // The items whose clips are pushed now, from the outermost.
         let mut open: SmallVec<[u32; 8]> = SmallVec::new();
-        let mut drawn = 0u32;
+        let (mut drawn, mut repeated) = (0u32, 0u32);
         let mut next = range.start.min(range.end);
         // The items before this one are of a block that meets both.
         let mut met = next;
@@ -946,9 +951,7 @@ impl ServerDrawItems {
             }
             for index in part {
                 let item = &items[index];
-                if !item.bounds(&items).is_some_and(meets) {
-                    continue;
-                }
+                let Some(bounds) = item.bounds(&items).filter(|bounds| meets(*bounds)) else { continue };
                 let Some(data) = item.data.get() else { continue };
                 crate::perf_count!(RenderItemsDrawn);
                 drawn = drawn.saturating_add(1);
@@ -982,16 +985,26 @@ impl ServerDrawItems {
                     acc.flush_to(canvas);
                 }
 
-                canvas.set_transform(item_transform);
+                let draw = |canvas: &mut dyn IDrawingContextImpl| {
+                    canvas.set_transform(item_transform);
+                    let is_clipped = !clips_others && item.push_clip(canvas);
+                    super::unchanged_drawings::replay(
+                        item.changed.get(),
+                        || data.recorded_bytes(),
+                        || draw_with_fragment(&data, &item.fragment, canvas),
+                    );
+                    if is_clipped {
+                        canvas.pop_clip();
+                    }
+                };
                 moved = true;
-                let is_clipped = !clips_others && item.push_clip(canvas);
-                super::unchanged_drawings::replay(
-                    item.changed.get(),
-                    || data.recorded_bytes(),
-                    || draw_with_fragment(&data, &item.fragment, canvas),
-                );
-                if is_clipped {
-                    canvas.pop_clip();
+                match places {
+                    // Drawn in several of them, it is drawn that often.
+                    Some(places) => {
+                        let times = places.draw(canvas, bounds.transform_to_aabb(transform), draw);
+                        repeated = repeated.saturating_add(times.saturating_sub(1));
+                    }
+                    None => draw(canvas),
                 }
             }
         }
@@ -1004,7 +1017,7 @@ impl ServerDrawItems {
         for _ in open {
             canvas.pop_clip();
         }
-        (moved, drawn)
+        (moved, drawn, repeated)
     }
 
     /// Pops the clips of `open` that do not cut what is in the clip of the item `scope`, and

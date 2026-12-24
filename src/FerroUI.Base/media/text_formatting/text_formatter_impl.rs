@@ -480,6 +480,11 @@ impl TextFormatterImpl {
         text_run_cache: Option<&TextRunCache>,
     ) {
         let mut shaped_buffer = Self::shape_keeping(text, options, text_shaper, text_run_cache);
+        // The styles of a short text do not move it. In a long one the sums over all of it cost
+        // more with each edit than the line that changed.
+        if text_runs.len() > 1 && text.len() < shaping_edit::MIN_KEPT_LENGTH {
+            shaped_buffer.measure_as_one();
+        }
 
         let mut previous_length = 0;
 

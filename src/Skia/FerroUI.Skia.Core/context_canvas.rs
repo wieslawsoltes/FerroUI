@@ -3,7 +3,7 @@
 use crate::drawing_context_impl::{KeptPaint, RecordedLeases, SolidFillState};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, Saved, MOST_CANVASES};
-use crate::merged_text::{MergedText, TextToMerge};
+use crate::merged_text::{MergedText, TextToMerge, MOST_GLYPHS, MOST_GLYPHS_AT_ONCE};
 use crate::skia_sharp_extensions::to_sk_matrix44;
 use ferroui_base::media::{RenderOptions, TextOptions};
 use ferroui_base::{Matrix, Point, Rect, RoundedRect};
@@ -537,7 +537,11 @@ impl ContextCanvas {
             if let (true, TextPaint::Solid(fill, _), Some(pixels), Some((scale, offset))) =
                 (merges, &paint, reach.pixels, upright)
             {
-                if TextToMerge::is_mergeable(run, scale) && self.clips.needed(Some(&pixels), None) == 0 {
+                let most = match self.source {
+                    CanvasSource::Surface(_) => MOST_GLYPHS_AT_ONCE,
+                    _ => MOST_GLYPHS,
+                };
+                if TextToMerge::is_mergeable(run, scale, most) && self.clips.needed(Some(&pixels), None) == 0 {
                     let origin = sk::Point::new(origin.x as f32, origin.y as f32);
                     merged = Some(TextToMerge { run, options, fill: *fill, origin, scale, offset, pixels });
                 }
