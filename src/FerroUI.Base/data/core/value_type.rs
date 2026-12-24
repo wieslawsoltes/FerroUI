@@ -939,6 +939,8 @@ impl ValueTypes {
     /// now if the table is in use on the thread, and otherwise when it is
     /// first used. This is how classes register their handle types: a
     /// thread that never converts untyped values does not build the table.
+    // Not copied into the initialisation of each class, which calls it once for each thread (docs/binary-size.md, section 4.44).
+    #[inline(never)]
     pub fn register_deferred(register: fn()) {
         if REGISTRY.with(|r| r.borrow().is_some()) {
             register();
