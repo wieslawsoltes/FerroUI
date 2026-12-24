@@ -1222,8 +1222,12 @@ impl ServerCompositor {
         // presentation. Retire submitted reads even after the last view detaches.
         let pending_gpu_work = self.render_interface.poll_pending_gpu_work();
 
+        // What was drawn between the pixels of its kept surface while it moved is drawn exactly once it rests.
+        let now = self.server_now();
+        let is_sharpened = targets.iter().fold(false, |any, target| target.kept_surfaces().sharpen_what_rests(now) | any);
+
         // Request a tick if we have active animations or if there are recent batches
-        if pending_gpu_work || self.animations.need_next_tick() || self.ticks_since_last_commit.get() < COMMIT_GRACE_TICKS {
+        if pending_gpu_work || is_sharpened || self.animations.need_next_tick() || self.ticks_since_last_commit.get() < COMMIT_GRACE_TICKS {
             return true;
         }
 

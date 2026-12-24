@@ -10,6 +10,7 @@ use crate::rendering::composition::server::shown_from_behind;
 use crate::{Matrix, PixelSize, Rect, Vector};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 /// The bitmap cache of a visual: an offscreen layer the subtree of the
 /// visual is rendered into, redrawn only where it changed.
@@ -329,6 +330,8 @@ pub(crate) const KEPT_MAX_TOTAL_VRAM_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) const KEPT_IDLE_EVICT_FRAMES: u64 = 120;
 /// Maximum number of candidate visuals tracked simultaneously by a target.
 pub(crate) const KEPT_MAX_TRACKED_CANDIDATES: usize = 128;
+/// After this time at one place a visual rests, and is drawn from a surface of that place alone.
+pub(crate) const KEPT_MOVES_FOR: Duration = Duration::from_millis(100);
 
 /// What a subtree has to be for a kept surface.
 #[derive(Clone, Copy)]
@@ -378,6 +381,17 @@ struct KeptSurfaceEntry {
     layer_context: Option<Rc<dyn IPlatformRenderInterfaceContext>>,
     bounds: LtrbRect,
     scale: f64,
+    /// The place of the visual in the last frame, and how long it has been there.
+    place: Vector,
+    came_at: Duration,
+    /// Where the visual was when the surface was made, whose first pixel is at `origin` from there: together a whole pixel. The surface
+    /// shows the visual exactly at each place that is whole pixels from this one, and between the pixels anywhere else.
+    made_at: Vector,
+    origin: Vector,
+    /// The visual was drawn between the pixels in the last frame.
+    is_between_pixels: bool,
+    /// The visual rests where it is, and is drawn exactly.
+    rests: bool,
     render_options: RenderOptions,
     text_options: TextOptions,
     vram_bytes: usize,
@@ -402,6 +416,12 @@ impl KeptSurfaceEntry {
             layer_context: None,
             bounds,
             scale,
+            place: Vector::new(f64::NAN, f64::NAN),
+            came_at: Duration::ZERO,
+            made_at: Vector::default(),
+            origin: Vector::default(),
+            is_between_pixels: false,
+            rests: false,
             render_options: visual.render_options(),
             text_options: visual.text_options(),
             vram_bytes: 0,
@@ -420,6 +440,7 @@ impl KeptSurfaceEntry {
         }
         self.layer_context = None;
         self.is_paid = false;
+        self.is_between_pixels = false;
         std::mem::take(&mut self.vram_bytes)
     }
 
@@ -439,6 +460,18 @@ impl KeptSurfaceEntry {
     fn needed(&self) -> u32 {
         let times = worth().times + (1 << self.patience) - 1;
         self.draws.saturating_mul(times).max(worth().replayed)
+    }
+
+    /// The visual is drawn at `place`. Whether the surface shows it there: exactly, or between the pixels while it moves. Text and edges
+    /// are not sharp then, which nobody sees in something that is elsewhere in the next frame.
+    fn shows_at(&mut self, place: Vector, now: Duration) -> bool {
+        if self.place != place {
+            (self.place, self.came_at, self.rests) = (place, now, false);
+        }
+        let is_whole = |distance: f64| (distance - distance.round()).abs() <= 1e-3;
+        let is_exact = is_whole(place.x - self.made_at.x) && is_whole(place.y - self.made_at.y);
+        self.is_between_pixels = self.layer.is_some() && !is_exact && !self.rests;
+        is_exact || !self.rests
     }
 
     /// Whether the surface is of the visual as it is drawn now.
@@ -492,6 +525,8 @@ struct DividedVisual {
 
 struct KeptSurfaceState {
     frame_id: u64,
+    /// The time of the frame.
+    now: Duration,
     vram_bytes: usize,
     peak_vram_bytes: usize,
     promotions: u64,
@@ -521,12 +556,13 @@ impl KeptSurfaceState {
         true
     }
 
-    /// `layer` is the surface of `visual`.
+    /// `layer` is the surface of `visual`, with its first pixel at `origin` from the place of the visual.
     fn hold(
         &mut self,
         visual: &Rc<ServerCompositionVisual>,
         layer: &Rc<dyn IDrawingContextLayerImpl>,
         context: &Rc<dyn IPlatformRenderInterfaceContext>,
+        origin: Vector,
         scale: f64,
         bytes: usize,
     ) {
@@ -535,6 +571,7 @@ impl KeptSurfaceState {
         entry.layer_context = Some(context.clone());
         entry.bounds = visual.sub_tree_bounds.get().unwrap_or_default();
         entry.scale = scale;
+        (entry.made_at, entry.origin) = (entry.place, origin);
         entry.render_options = visual.render_options();
         entry.text_options = visual.text_options();
         entry.vram_bytes = bytes;
@@ -550,6 +587,8 @@ impl KeptSurfaceState {
 pub struct KeptSurfacePool {
     enabled: bool,
     print_stats: bool,
+    /// Something was drawn between the pixels, and is drawn exactly when it rests.
+    has_between_pixels: Cell<bool>,
     state: RefCell<KeptSurfaceState>,
 }
 
@@ -567,8 +606,10 @@ impl KeptSurfacePool {
         Self {
             enabled,
             print_stats: false,
+            has_between_pixels: Cell::new(false),
             state: RefCell::new(KeptSurfaceState {
                 frame_id: 0,
+                now: Duration::ZERO,
                 vram_bytes: 0,
                 peak_vram_bytes: 0,
                 promotions: 0,
@@ -588,11 +629,12 @@ impl KeptSurfacePool {
 
     /// Advances the frame counter once per drawn frame and evicts idle or dropped visuals.
     #[inline(never)]
-    pub(crate) fn begin_frame(&self) {
+    pub(crate) fn begin_frame(&self, now: Duration) {
         if !self.enabled {
             return;
         }
         let mut state = self.state.borrow_mut();
+        state.now = now;
         state.frame_id = state.frame_id.wrapping_add(1).max(1);
         let frame_id = state.frame_id;
         let mut freed = 0usize;
@@ -638,6 +680,31 @@ impl KeptSurfacePool {
             visual.set_kept_surface_divided(true);
             state.divided.push(DividedVisual { key, visual: visual.weak(), last_seen_frame });
         }
+    }
+
+    /// What was drawn between the pixels and moves no more is dirty for render, and is drawn exactly in the next tick. Whether a tick is
+    /// needed for it or for what may still move.
+    #[inline]
+    pub(crate) fn sharpen_what_rests(&self, now: Duration) -> bool {
+        self.has_between_pixels.get() && self.sharpen(now)
+    }
+
+    #[inline(never)]
+    fn sharpen(&self, now: Duration) -> bool {
+        let mut resting = Vec::new();
+        let mut is_needed = false;
+        for entry in self.state.borrow_mut().entries.iter_mut().filter(|entry| entry.is_between_pixels) {
+            is_needed = true;
+            if now.saturating_sub(entry.came_at) >= KEPT_MOVES_FOR {
+                (entry.is_between_pixels, entry.rests) = (false, true);
+                resting.extend(entry.visual.upgrade());
+            }
+        }
+        for visual in resting {
+            visual.trigger_composition_fields_dirty();
+        }
+        self.has_between_pixels.set(is_needed);
+        is_needed
     }
 
     /// Clears per-frame dirty flags on tracked visuals once all bands/passes of a frame finish.
@@ -779,8 +846,7 @@ impl KeptSurfacePool {
     }
 
     /// Computes integer device-pixel origin, physical pixel size, and RGBA8 byte footprint if
-    /// `bounds` fit the kept-surface caps. Snapping the surface origin to `floor(bounds * scale)`
-    /// preserves the exact subpixel phase of fractional local bounds without resampling blur.
+    /// `bounds` fit the kept-surface caps.
     pub(crate) fn surface_dimensions(
         bounds: LtrbRect,
         scale: f64,
@@ -838,16 +904,20 @@ impl KeptSurfacePool {
             return None;
         }
         let shown = shown_from_behind();
+        let place = Vector::new(world_transform.m31, world_transform.m32);
         let bounds = visual.sub_tree_bounds.get()?;
         let key = Rc::as_ptr(visual);
         let held = {
             let mut state = self.state.borrow_mut();
-            let frame_id = state.frame_id;
+            let (frame_id, now) = (state.frame_id, state.now);
             let entry = state.find_mut(key)?;
             entry.last_used_frame = frame_id;
-            if entry.is_valid(visual, scale, render_context) {
+            if entry.shows_at(place, now) && entry.is_valid(visual, scale, render_context) {
                 entry.is_paid = true;
-                let layer = entry.layer.clone();
+                if entry.is_between_pixels {
+                    self.has_between_pixels.set(true);
+                }
+                let layer = entry.layer.clone().map(|layer| (layer, entry.origin));
                 state.hits = state.hits.saturating_add(1);
                 layer
             } else {
@@ -862,10 +932,15 @@ impl KeptSurfacePool {
             }
         };
 
-        let (ox, oy, desired, bytes) = Self::surface_dimensions(bounds, scale, max_size)?;
-        let (layer, counts) = match held {
-            Some(layer) => (layer, (1, 1)),
+        let (layer, origin, counts) = match held {
+            Some((layer, origin)) => (layer, origin, (1, 1)),
             None => {
+                // The pixels of the surface are those of the window: the visual is between them as it is there.
+                let between = Vector::new(place.x - place.x.floor(), place.y - place.y.floor());
+                let (x, y) = (between.x / scale, between.y / scale);
+                let there = LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y);
+                let (ox, oy, desired, bytes) = Self::surface_dimensions(there, scale, max_size)?;
+                let origin = Vector::new(ox - between.x, oy - between.y);
                 // Rasterized outside any `state` borrow, as the tree is asked.
                 if !self.is_earned(visual) || !self.state.borrow_mut().make_room(key, bytes) {
                     return None;
@@ -873,12 +948,12 @@ impl KeptSurfacePool {
                 let layer = render_context.create_offscreen_render_target(desired, Vector::new(scale, scale), false);
                 let mut offscreen = layer.create_drawing_context();
                 offscreen.clear(Colors::TRANSPARENT);
-                offscreen.set_transform(Matrix::create_scale(scale, scale) * Matrix::create_translation(-ox, -oy));
+                offscreen.set_transform(Matrix::create_scale(scale, scale) * Matrix::create_translation(-origin.x, -origin.y));
                 let full = LtrbRect::new(0.0, 0.0, f64::from(desired.width), f64::from(desired.height));
                 let counts = visual.render(&mut *offscreen, full, None, true, false, true);
                 offscreen.dispose();
-                self.state.borrow_mut().hold(visual, &layer, render_context, scale, bytes);
-                (layer, counts)
+                self.state.borrow_mut().hold(visual, &layer, render_context, origin, scale, bytes);
+                (layer, origin, counts)
             }
         };
 
@@ -890,21 +965,15 @@ impl KeptSurfacePool {
         }
 
         crate::perf_count!(RenderCachedVisualsDrawn);
-        Self::blit_exact(&*layer, outer_canvas, ox, oy, scale);
+        Self::blit(&*layer, outer_canvas, origin, scale);
         Some(counts)
     }
 
     #[inline]
-    fn blit_exact(
-        layer: &dyn IDrawingContextLayerImpl,
-        outer_canvas: &mut dyn IDrawingContextImpl,
-        ox: f64,
-        oy: f64,
-        scale: f64,
-    ) {
+    fn blit(layer: &dyn IDrawingContextLayerImpl, outer_canvas: &mut dyn IDrawingContextImpl, origin: Vector, scale: f64) {
         let size = layer.pixel_size();
         let src = Rect::new(0.0, 0.0, size.width as f64, size.height as f64);
-        let dst = Rect::new(ox / scale, oy / scale, size.width as f64 / scale, size.height as f64 / scale);
+        let dst = Rect::new(origin.x / scale, origin.y / scale, size.width as f64 / scale, size.height as f64 / scale);
         outer_canvas.draw_bitmap(layer, 1.0, src, dst);
     }
 

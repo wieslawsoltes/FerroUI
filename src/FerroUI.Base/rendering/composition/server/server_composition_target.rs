@@ -632,7 +632,7 @@ impl ServerCompositionTarget {
     /// touch, and the frame is counted.
     fn begin_scene(&self, render_bounds: LtrbRect, pixel_size: PixelSize, layer: Option<&dyn IDrawingContextLayerImpl>) {
         use crate::diagnostics::perf_counters::{add, PerfCounter};
-        self.kept_surfaces.begin_frame();
+        self.kept_surfaces.begin_frame(self.compositor().map_or(std::time::Duration::ZERO, |compositor| compositor.server_now()));
         super::take_backdrop_regions();
         if self.moves.has_ready() {
             let moves = self.moves.take_ready();

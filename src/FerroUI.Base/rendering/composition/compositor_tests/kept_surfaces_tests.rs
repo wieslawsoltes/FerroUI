@@ -9,7 +9,7 @@ use crate::platform::{
     IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
     IRenderTarget,
 };
-use crate::rendering::composition::server::{KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES};
+use crate::rendering::composition::server::{KEPT_IDLE_EVICT_FRAMES, KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES};
 use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl, MockRenderTarget};
 use std::any::{Any, TypeId};
 
@@ -337,4 +337,32 @@ fn a_surface_that_is_in_use_does_not_go_for_another_one() {
     for _ in 0..5 {
         assert_eq!(2 * 40, glass.frame(1000.0), "the two there is no room for");
     }
+}
+
+/// Section 9.r8-frame-7: a surface has the pixels of the window at the place it was made for. A visual that moves is drawn from it between
+/// the pixels, and exactly as soon as it rests.
+#[test]
+fn what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests() {
+    let glass = Glass::new();
+    add_tiles(&glass.panel);
+    let place = |x: f64| glass.panel.set_bounds(Rect::new(x, 0.0, 600.0, 100.0));
+    place(0.5);
+    for _ in 0..KEPT_SETTLED_FRAMES + 3 {
+        glass.frame(600.0);
+    }
+    let log = glass.s.render_interface.log();
+    assert_eq!(0, glass.frame(600.0), "the panel is kept");
+    let from_half_a_pixel = "DrawBitmap 1 0, 0, 179, 84 -0.5, 0, 179, 84";
+    assert_eq!(1, log.count(from_half_a_pixel), "with half a pixel at its edge, as in the window: {:?}", log.entries());
+
+    place(1.0);
+    assert_eq!(0, glass.tiles_drawn(), "it moves");
+    assert_eq!(1, log.count(from_half_a_pixel), "{:?}", log.entries());
+
+    std::thread::sleep(KEPT_MOVES_FOR);
+    glass.tiles_drawn();
+    assert_eq!(40, glass.tiles_drawn(), "it rests");
+    assert_eq!(1, log.count("DrawBitmap 1 0, 0, 178, 84 0, 0, 178, 84"), "{:?}", log.entries());
+    glass.tiles_drawn();
+    assert!(log.entries().is_empty(), "and is drawn no more: {:?}", log.entries());
 }
