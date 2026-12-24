@@ -1231,8 +1231,6 @@ fn small_changes_all_over_the_window_draw_only_what_changed() {
 fn a_cursor_that_jumps_along_a_row_does_not_draw_the_row() {
     let s = CompositorCanvas::new();
     let log = s.render_interface.log().clone();
-    log.clip_regions_per_draw(true);
-    log.draw_rects_freely(true);
     const COLUMNS: usize = 120;
     let tile = |index: usize| Rect::new((index % COLUMNS) as f64 * 8.0, 40.0 + (index / COLUMNS) as f64 * 8.0, 6.0, 6.0);
     for index in 0..COLUMNS * 20 {
@@ -1246,16 +1244,25 @@ fn a_cursor_that_jumps_along_a_row_does_not_draw_the_row() {
     s.canvas.add(&clock);
     s.canvas.add(&cursor);
     s.run_jobs();
+    // As with a window: its first frame is drawn before its target says how it draws.
+    log.clip_regions_per_draw(true);
+    log.draw_rects_freely(true);
 
-    for frame in 1..30 {
+    let mut rows = Vec::new();
+    for frame in 1..80 {
         log.clear();
         clock.set_background(Some(if frame % 2 == 0 { Brushes::green() } else { Brushes::blue() }));
         cursor.set_bounds(tile(frame * 37 % (COLUMNS * 20)));
         s.run_jobs();
         // The tile under it and those around it, whose edges its soft edge may reach, where it was and where it is.
         let tiles = log.count("DrawRectangle Yellow");
-        assert!((2..=18).contains(&tiles), "{tiles} tiles in frame {frame}: {:?}", log.entries());
+        assert!(tiles >= 2, "{tiles} tiles in frame {frame}: {:?}", log.entries());
+        if tiles > 18 {
+            rows.push(frame);
+        }
     }
+    // One frame may draw it: by that the next ones know what is there.
+    assert!(rows.len() <= 1, "{rows:?}");
 }
 
 #[test]

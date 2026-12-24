@@ -10297,13 +10297,14 @@ when a backdrop is in the area.
 For the last kind the target counts what the last frame drew (`LastWalks`): how many drawings on how many pixels, how many layers were opened, and what the rectangles cut. A drawing
 in two rectangles is drawn once more, and each part needs the clip that is its rectangle: that counts as three drawings. One that reaches over the edge of a single
 rectangle needs a clip: one. A rectangle is reckoned as two drawings for its clip and its clear, what it cuts, and 20 for each layer. A clean pixel is reckoned as the drawings that were
-on a pixel of the last frame, or of the last one that drew nearly everything where that is more (`OfAll`), and as a 16,384th of a drawing for the pixel itself, which counts where next
-to nothing is drawn. From both follows how many clean pixels a rectangle is worth. These weights are estimates; no scene was fitted to them.
+on a pixel of the last frames (`dense_after`), and as a 16,384th of a drawing for the pixel itself, which counts where next to nothing is drawn. From both follows how many clean
+pixels a rectangle is worth. These weights are estimates; no scene was fitted to them.
 
-The last frame alone does not say what is between two changes. On a still wall a clock and a cursor change: the clock is two drawings on many pixels, so the last frame says that a
-pixel costs next to nothing, and the wall is 60,000 tiles. The old and the new place of the cursor became one rectangle, with all tiles between them drawn again, which doubled the work
-of the render thread. The higher of the two numbers is taken, as a mistake then costs a rectangle too many, and not all that is between two of them
-(`a_cursor_that_jumps_along_a_row_does_not_draw_the_row`).
+The last frame alone does not say what is between two changes. On a still wall a clock and a cursor change: the clock is a few drawings on many pixels, so a frame that draws only
+these says that a pixel costs next to nothing. The old and the new place of the cursor became one rectangle then, with all tiles between them. That frame knew better, so the next one was right, and
+the one after it wrong again: the render thread did twice the work of main, 1.9 instead of 0.9 million instructions. So the most drawings on a pixel in the last frames counts, and a 64th of it is forgotten with each
+frame, as with what rectangles cut. A mistake costs little that way: a rectangle too many, and not all that is between two of them. An area smaller than a cell of 32 pixels, such as a caret, says little. The
+first frame of a window counts as well, though its target has not said yet how it draws (`a_cursor_that_jumps_along_a_row_does_not_draw_the_row`).
 
 A frame that is one rectangle does not say what rectangles cut. What the frames before it said is kept then, and a 64th of it is forgotten with each frame, so that a scene that
 changes is tried again. Before it was kept, a frame drawn as one made rectangles look cheap, the next one was cut into them, and the one after that was one again: `text`, whose texts change in

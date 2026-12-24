@@ -48,17 +48,12 @@ struct LastWalks {
     in_places: bool,
     /// What a rectangle makes of the drawings it cuts, counted in drawings.
     cuts: f64,
-    /// The drawings on a pixel of all there is.
-    of_all: OfAll,
+    /// The most drawings on a pixel in the last frames, forgotten slowly.
+    dense: f64,
 }
 
-/// The drawings on a pixel in the last frame that drew at least half as many as any before it.
-#[derive(Clone, Copy, Debug, Default)]
-struct OfAll {
-    on_a_pixel: f64,
-    /// The most pixels a frame drew.
-    most: f64,
-}
+/// What is left after a frame of what was known before it.
+const KEPT: f64 = 1.0 - 1.0 / 64.0;
 
 impl LastWalks {
     fn add(&mut self, rect: LtrbRect, visited: i32) {
@@ -85,30 +80,28 @@ impl LastWalks {
     /// Another rectangle is worth what it costs where drawing what it leaves out costs more. A
     /// rectangle is counted in drawings: two for its clip and its clear, what it cuts, and as many
     /// as a layer costs for each one it opens. So is a pixel: there are as many drawings on it as on
-    /// those of the last frame, or of the target as a whole where that is more, and filling 16,384
-    /// of them is reckoned as one more, which counts where next to nothing is drawn. These weights
-    /// are estimates.
-    ///
-    /// What is between two changes is not what changed: a clock is one drawing on many pixels, and
-    /// the wall below it is full of them. Of the two numbers the higher one counts, as a mistake
-    /// costs little that way: a rectangle too many, and not all that is between two of them.
+    /// those of the last frames ([`dense_after`](Self::dense_after)), and filling 16,384 of them is
+    /// reckoned as one more, which counts where next to nothing is drawn. These weights are
+    /// estimates.
     fn limits(self) -> (usize, f64) {
         const FILLED: f64 = 128.0 * 128.0;
         let layers = f64::from(self.drawn.layers) / f64::from(self.rects.max(1));
         let rect = 2.0 + self.cuts + 20.0 * layers;
-        let pixel = self.on_a_pixel().max(self.of_all.on_a_pixel) + 1.0 / FILLED;
+        let pixel = self.dense + 1.0 / FILLED;
         (((512.0 / (1.0 + layers)) as usize).max(16), (rect / pixel).max(64.0))
     }
 
-    fn on_a_pixel(&self) -> f64 {
-        f64::from(self.drawn.drawings.max(1)) / self.pixels.max(1.0)
-    }
-
-    /// What is known of all there is after this frame, by it or by what was known `before`, on a
-    /// target of `size` pixels.
-    fn of_all_after(&self, before: OfAll, size: f64) -> OfAll {
-        let most = before.most.min(size).max(self.pixels);
-        OfAll { on_a_pixel: if self.pixels >= most / 2.0 { self.on_a_pixel() } else { before.on_a_pixel }, most }
+    /// The drawings on a pixel, by this frame and by `before`, what was known after the last one.
+    ///
+    /// What is between two changes is not what changed: a clock is one drawing on many pixels, and
+    /// the wall below it is full of them. A frame that drew what is between two changes knows it.
+    /// The next ones do not draw it, and would forget it at once, and every other frame would draw
+    /// it. So the most of the last frames counts. A mistake costs little that way: a rectangle too
+    /// many, and not all that is between two of them. What is less than a cell of 32 pixels says
+    /// little of the pixels around it.
+    fn dense_after(&self, before: f64) -> f64 {
+        const CELL: f64 = 32.0 * 32.0;
+        (f64::from(self.drawn.drawings.max(1)) / (self.pixels + CELL)).max(before * KEPT)
     }
 
     /// What a rectangle makes of the drawings it cuts, by this frame and by `before`, what was known
@@ -124,7 +117,7 @@ impl LastWalks {
         if self.in_places {
             f64::from(self.drawn.cuts) / rects
         } else if once {
-            before * (1.0 - 1.0 / 64.0)
+            before * KEPT
         } else {
             1.0 + self.visited / rects / 400.0
         }
@@ -707,11 +700,14 @@ impl ServerCompositionTarget {
         use crate::diagnostics::perf_counters::{add, PerfCounter};
         add(PerfCounter::RenderWalks, u64::from(walks.walks));
         add(PerfCounter::RenderWalkPixels, walks.pixels as u64);
+        self.keep_walks(compositor, walks, self.walks_once.get());
+    }
+
+    fn keep_walks(&self, compositor: &ServerCompositor, walks: LastWalks, once: bool) {
         let walks = LastWalks { drawn: compositor.pools().take_drawn(), ..walks };
-        let (before, size) = (self.last_walks.get(), self.pixel_size());
-        let cuts = walks.cuts_after(before.cuts, self.walks_once.get());
-        let of_all = walks.of_all_after(before.of_all, f64::from(size.width) * f64::from(size.height));
-        self.last_walks.set(LastWalks { cuts, of_all, ..walks });
+        let before = self.last_walks.get();
+        let (cuts, dense) = (walks.cuts_after(before.cuts, once), walks.dense_after(before.dense));
+        self.last_walks.set(LastWalks { cuts, dense, ..walks });
     }
 
     /// The end of a frame: nothing is dirty any more.
@@ -1351,6 +1347,11 @@ impl ServerCompositionTarget {
                 context.pop_layer();
             }
             self.dirty_rects.end_draw(context);
+            // The first frame of a window is drawn here, before its target says how it draws: it tells
+            // what there is on a pixel, and nothing of what rectangles cut.
+            let mut walks = LastWalks::default();
+            walks.add(self.dirty_rects.combined_rect().intersect_or_empty(bounds), counts.0);
+            self.keep_walks(compositor, walks, true);
             counts
         };
         self.visited_visuals.set(visited);
@@ -1722,10 +1723,10 @@ mod output_transform_tests {
 
 #[cfg(test)]
 mod walk_cost_tests {
-    use super::{Drawn, LastWalks, OfAll};
+    use super::{Drawn, LastWalks};
 
     fn next(frame: LastWalks, before: LastWalks) -> LastWalks {
-        LastWalks { cuts: frame.cuts_after(before.cuts, true), ..frame }
+        LastWalks { cuts: frame.cuts_after(before.cuts, true), dense: frame.dense_after(before.dense), ..frame }
     }
 
     /// A frame that is drawn as one rectangle says nothing of what rectangles cut. If it counted as one that cuts nothing, the next frame would
@@ -1761,22 +1762,23 @@ mod walk_cost_tests {
         assert!(later.limits().1 < 0.2 * clean, "{later:?}");
     }
 
-    /// What changes is not what is between the changes: next to a clock, one drawing on many pixels, the pixels of a full window are not cheap.
+    /// What changes is not what is between the changes: next to a clock, one drawing on many pixels, the pixels of a full window are not cheap,
+    /// and a frame that drew them is remembered by those that do not.
     #[test]
-    fn what_is_between_two_changes_is_known_of_the_last_whole_frame() {
-        let frame = |drawings: u32, pixels: f64, before: OfAll| {
-            let frame = LastWalks { walks: 1, rects: 1, pixels, drawn: Drawn { drawings, ..Drawn::default() }, ..LastWalks::default() };
-            LastWalks { of_all: frame.of_all_after(before, 1_000_000.0), ..frame }
+    fn what_is_between_two_changes_is_known_for_a_while() {
+        let drawn = |drawings: u32, pixels: f64, before: LastWalks| {
+            next(LastWalks { walks: 1, rects: 1, pixels, drawn: Drawn { drawings, ..Drawn::default() }, ..LastWalks::default() }, before)
         };
-        let whole = frame(4_000, 200_000.0, OfAll::default());
-        let clock = frame(2, 20_000.0, whole.of_all);
-        assert_eq!(0.02, clock.of_all.on_a_pixel);
-        // Two drawings are worth a hundred pixels, and not the twelve thousand they would be by the clock.
-        assert!((90.0..100.0).contains(&clock.limits().1), "{clock:?}");
-        // Where more changed than there is on average, that counts; and another whole frame says it anew.
-        let dense = frame(1_000, 10_000.0, clock.of_all);
-        assert!(dense.limits().1 < 64.5, "{dense:?}");
-        assert_eq!(0.0001, frame(10, 100_000.0, dense.of_all).of_all.on_a_pixel);
+        let clean = |walks: LastWalks| walks.limits().1;
+        let row = drawn(160, 8_192.0, LastWalks::default());
+        let clock = drawn(16, 5_888.0, row);
+        assert!((100.0..130.0).contains(&clean(row)) && clean(clock) < 1.02 * clean(row), "{row:?} {clock:?}");
+        assert!(clean(drawn(16, 5_888.0, LastWalks::default())) > 800.0);
+        // Not for ever: what was dense once is tried again.
+        let later = (0..160).fold(clock, |before, _| drawn(16, 5_888.0, before));
+        assert!(clean(later) > 800.0, "{later:?}");
+        // A caret is a few drawings on next to no pixels, and says nothing of the window.
+        assert!(clean(drawn(4, 160.0, LastWalks::default())) > 500.0);
     }
 
     /// Where next to nothing is drawn, the pixels that are filled count: small changes in two corners are not the window between them.
