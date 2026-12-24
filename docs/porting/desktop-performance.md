@@ -10386,3 +10386,21 @@ application.
 **What is not measured.** The instructions and the time of the frames of `rows` and `cards` with the copy. What a frame saves on the render thread and in the bands is what it no longer draws. What
 it costs is the look at the other visuals, two passes, and for a frame in the threads one more recording.
 
+### 9.153 A shadow is blurred the same way wherever it is
+
+Skia blurs the shadow of a rectangle with four equal round corners with a mask of nine parts that it keeps, one for each radius and blur, and draws in a single pass
+(`AnalyticBlurMask`). Any other shape it draws onto a texture of its own, which it blurs in more passes. It takes the four corners for equal when
+their radii are the same number once the transform is applied, and it reads these radii from the points of the outline then. Each is the difference of two coordinates, rounded by itself.
+So a card at 26.3 has equal corners and the same card at 60.3 has not: at 7 to 8 of 100 random places, worked out with the arithmetic of Skia, the shadow was
+drawn the long way.
+
+The shape is now given in pixels of the device, with no transform left to apply (`round_shadow_in_pixels` in `drawing_context_impl.rs`): the rectangle that Skia's own
+transform makes, four times the radius times the scale, and the blur times the scale. That is done where the transform scales both ways the same and moves. A shadow
+under a turned or uneven transform, or with corners that differ, is drawn as before. It holds for every backend of Skia, and nothing of the picture is
+made by other means than before.
+
+Tests: `a_round_shadow_has_equal_radii_at_every_place` compares the shape with the one of Skia's transform at 1,600 places, 182 of which had unequal radii.
+`the_shadow_of_a_card_is_the_same_at_every_place` draws one card at 144 places at the scales 1, 1.25 and 1.5, all whole pixels apart, on Metal: each frame has as many passes as the first,
+and its pixels are those of the first to within one step of a channel.
+
+**What is not measured.** The time of the frames of a list of cards. A shadow costs two changes of the matrix more than before where it had no offset or no scale.

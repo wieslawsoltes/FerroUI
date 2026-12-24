@@ -28,6 +28,7 @@ use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::{Matrix, Point};
 
 mod moved_pixels;
+mod shadows;
 
 const WIDTH: i32 = 320;
 const HEIGHT: i32 = 256;

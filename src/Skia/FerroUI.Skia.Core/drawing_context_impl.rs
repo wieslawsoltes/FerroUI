@@ -860,7 +860,15 @@ impl DrawingContextImpl {
     /// same Gaussian of the shape's coverage, without a layer per shadow, and
     /// Skia draws a blurred rounded rectangle from a cached nine-patch on the
     /// CPU and with an analytic shader on the GPU.
-    fn create_box_shadow_filter(mut paint: sk::Paint, shadow: &BoxShadow, opacity: f64) -> (sk::Paint, sk::ClipOp) {
+    ///
+    /// `scale` is what the blur is multiplied with: 1 for a shape in the space of the context, and the scale of
+    /// the transform for one in pixels of the device ([`round_shadow_in_pixels`]).
+    fn create_box_shadow_filter(
+        mut paint: sk::Paint,
+        shadow: &BoxShadow,
+        opacity: f64,
+        scale: f32,
+    ) -> (sk::Paint, sk::ClipOp) {
         ferroui_base::ferro_thread_local! {
             static BLUR_MASK_CACHE: RefCell<Vec<(u32, sk::MaskFilter)>> = const { RefCell::new(Vec::new()) };
         }
@@ -881,7 +889,7 @@ impl DrawingContextImpl {
         };
         let ac = shadow.color;
 
-        let sigma = Self::sk_blur_radius_to_sigma(shadow.blur);
+        let sigma = Self::sk_blur_radius_to_sigma(shadow.blur) * scale;
         let color = sk::Color::from_argb((ac.a as f64 * opacity) as u8, ac.r, ac.g, ac.b);
 
         paint.reset();
@@ -2148,10 +2156,6 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         for box_shadow in box_shadows.iter() {
             if box_shadow != BoxShadow::default() && !box_shadow.is_inset {
-                let paint = self.box_shadow_paint.take().unwrap_or_default();
-                let (shadow_paint, clip_operation) =
-                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity);
-
                 let mut spread = box_shadow.spread as f32;
                 if box_shadow.is_inset {
                     spread = -spread;
@@ -2161,10 +2165,6 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     (true, Some(sk_round_rect)) => Some(*sk_round_rect),
                     _ => None,
                 };
-                match &rounded_shadow {
-                    Some(sk_round_rect) => self.push_rounded_clip(sk_round_rect, clip_operation),
-                    None => self.push_clip_shape(ClipShape::Rect { rect: rc, op: clip_operation, anti_alias: false }),
-                }
                 let mut shadow_rrect = rounded_shadow;
                 let mut shadow_rect = rc;
                 if spread != 0.0 {
@@ -2174,29 +2174,53 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     shadow_rect = shadow_rect.with_outset((spread, spread));
                 }
                 let has_offset = box_shadow.offset_x != 0.0 || box_shadow.offset_y != 0.0;
-                let old_transform = (has_offset && !transform_is_translation_only).then(|| self.transform());
-                if let Some(old_transform) = old_transform {
-                    self.set_transform(shadow_offset_transform(
-                        old_transform,
-                        box_shadow.offset_x,
-                        box_shadow.offset_y,
-                    ));
-                } else if has_offset {
-                    let offset = (box_shadow.offset_x as f32, box_shadow.offset_y as f32);
+                let offset = (box_shadow.offset_x as f32, box_shadow.offset_y as f32);
+                // A transform that only moves leaves the offset to the shape, any other takes it.
+                let offset_transform = (has_offset && !transform_is_translation_only)
+                    .then(|| shadow_offset_transform(cur_xform, box_shadow.offset_x, box_shadow.offset_y));
+                if has_offset && offset_transform.is_none() {
                     if let Some(shadow_rrect) = &mut shadow_rrect {
                         shadow_rrect.offset(offset);
                     }
                     shadow_rect.offset(offset);
                 }
-                let reach = self.shadow_reach(&shadow_rect, box_shadow.blur);
-                self.canvas.draw(&reach, None, |c| {
-                    match &shadow_rrect {
-                        Some(shadow_rrect) => c.draw_rrect(shadow_rrect, &shadow_paint),
-                        None => c.draw_rect(shadow_rect, &shadow_paint),
-                    };
-                });
-                if let Some(old_transform) = old_transform {
-                    self.set_transform(old_transform);
+                let transform = offset_transform.unwrap_or(cur_xform);
+                let to_device = self.post_transform.map_or(transform, |post_transform| transform * post_transform);
+                let in_pixels = shadow_rrect.as_ref().and_then(|shadow| round_shadow_in_pixels(shadow, to_device));
+
+                let paint = self.box_shadow_paint.take().unwrap_or_default();
+                let scale = in_pixels.map_or(1.0, |(_, scale)| scale);
+                let (shadow_paint, clip_operation) =
+                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity, scale);
+                match &rounded_shadow {
+                    Some(sk_round_rect) => self.push_rounded_clip(sk_round_rect, clip_operation),
+                    None => self.push_clip_shape(ClipShape::Rect { rect: rc, op: clip_operation, anti_alias: false }),
+                }
+
+                if let Some((shadow, _)) = in_pixels {
+                    // The transform of the context has no offset here.
+                    let place = if offset_transform.is_some() { shadow_rect.with_offset(offset) } else { shadow_rect };
+                    let reach = self.shadow_reach(&place, box_shadow.blur);
+                    self.canvas.draw(&reach, None, |c| {
+                        let transform = c.local_to_device();
+                        c.reset_matrix();
+                        c.draw_rrect(shadow, &shadow_paint);
+                        c.set_matrix(&transform);
+                    });
+                } else {
+                    if let Some(offset_transform) = offset_transform {
+                        self.set_transform(offset_transform);
+                    }
+                    let reach = self.shadow_reach(&shadow_rect, box_shadow.blur);
+                    self.canvas.draw(&reach, None, |c| {
+                        match &shadow_rrect {
+                            Some(shadow_rrect) => c.draw_rrect(shadow_rrect, &shadow_paint),
+                            None => c.draw_rect(shadow_rect, &shadow_paint),
+                        };
+                    });
+                    if offset_transform.is_some() {
+                        self.set_transform(cur_xform);
+                    }
                 }
 
                 self.restore_canvas();
@@ -2230,7 +2254,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
                 let paint = self.box_shadow_paint.take().unwrap_or_default();
                 let (shadow_paint, clip_operation) =
-                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity);
+                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity, 1.0);
 
                 let spread = box_shadow.spread as f32;
                 let offset_x = box_shadow.offset_x as f32;
@@ -4029,10 +4053,83 @@ pub(crate) fn shadow_offset_transform(old_transform: Matrix, offset_x: f64, offs
     Matrix::create_translation(offset_x, offset_y) * old_transform
 }
 
+/// The shape of a box shadow with four equal round corners, in pixels of the device, and the scale of `to_device`,
+/// where that transform scales both ways the same and moves, and does no more.
+///
+/// Skia blurs such a shape with a mask it keeps, for as many shadows as have the same radius and the same blur. It takes the
+/// radii for equal when they are the same number once the transform is applied, and it reads them from the points of the
+/// outline then: each is rounded by itself, by where the shape is. So at some places the same shadow was blurred
+/// in passes of its own, or with the mask of the next larger radius. A shape that no transform is left for has the radii it is given.
+fn round_shadow_in_pixels(shadow: &sk::RRect, to_device: Matrix) -> Option<(sk::RRect, f32)> {
+    let scale = to_device.m11;
+    let is_even = scale > 0.0
+        && scale == to_device.m22
+        && to_device.m12 == 0.0
+        && to_device.m21 == 0.0
+        && !to_device.contains_perspective();
+    if !is_even || !shadow.is_simple() {
+        return None;
+    }
+    let (scale, radii) = (scale as f32, shadow.simple_radii());
+    if radii.x != radii.y {
+        return None;
+    }
+    let (rect, _) = to_sk_matrix(to_device).map_rect(shadow.rect());
+    Some((sk::RRect::new_rect_xy(rect, radii.x * scale, radii.y * scale), scale))
+}
+
 #[cfg(test)]
 mod shadow_offset_tests {
-    use super::shadow_offset_transform;
+    use super::{round_shadow_in_pixels, shadow_offset_transform, to_sk_matrix};
     use ferroui_base::Matrix;
+    use skia_safe as sk;
+
+    fn card() -> sk::RRect {
+        sk::RRect::new_rect_xy(sk::Rect::from_xywh(0.0, 0.0, 80.4, 50.3), 8.0, 8.0)
+    }
+
+    /// Wherever a shadow is, its radii are one number and its rectangle is the one Skia maps it to. Skia by itself finds other radii at some
+    /// of the places, which is what this is for.
+    #[test]
+    fn a_round_shadow_has_equal_radii_at_every_place() {
+        let mut unequal = 0;
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            for step in (0..400).map(f64::from) {
+                let to_device = Matrix::create_scale(scale, scale) * Matrix::create_translation(20.3 + 3.0 * step, 30.7 + step);
+                let (shape, by) = round_shadow_in_pixels(&card(), to_device).expect("the transform scales and moves");
+                let radius = 8.0 * scale as f32;
+                assert!(shape.is_simple());
+                assert_eq!((scale as f32, sk::Vector::new(radius, radius)), (by, shape.simple_radii()));
+                let mapped = card().transform(&to_sk_matrix(to_device)).expect("a shape that is moved is a shape");
+                assert_eq!(mapped.rect(), shape.rect());
+                unequal += usize::from(!mapped.is_simple());
+            }
+        }
+        assert!(unequal > 0, "Skia finds the radii equal at all places");
+    }
+
+    /// Where the corners are not round in the pixels, or not the same, the shadow is drawn as it was.
+    #[test]
+    fn a_shadow_that_is_not_round_in_pixels_is_left_to_the_transform() {
+        let even = Matrix::create_translation(10.5, 3.25);
+        for to_device in [
+            Matrix::create_scale(1.0, 2.0) * even,
+            Matrix::create_scale(-1.0, -1.0) * even,
+            Matrix::create_rotation(0.5) * even,
+        ] {
+            assert!(round_shadow_in_pixels(&card(), to_device).is_none(), "{to_device:?}");
+        }
+        let rect = *card().rect();
+        let radii = [(8.0, 8.0), (8.0, 8.0), (4.0, 4.0), (8.0, 8.0)].map(|(x, y)| sk::Vector::new(x, y));
+        for shadow in [
+            sk::RRect::new_rect(rect),
+            sk::RRect::new_oval(rect),
+            sk::RRect::new_rect_xy(rect, 8.0, 6.0),
+            sk::RRect::new_rect_radii(rect, &radii),
+        ] {
+            assert!(round_shadow_in_pixels(&shadow, even).is_none(), "{shadow:?}");
+        }
+    }
 
     #[test]
     fn shadow_offset_scales_with_dpi_transform() {
