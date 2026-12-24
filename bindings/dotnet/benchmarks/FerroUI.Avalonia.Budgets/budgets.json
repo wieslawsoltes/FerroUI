@@ -680,12 +680,12 @@
     "Bytes": 0
   },
   "select: the next item (100)": {
-    "Calls": 9,
+    "Calls": 8,
     "Callbacks": 2,
     "Bytes": 80
   },
   "select: the next item (1000)": {
-    "Calls": 9,
+    "Calls": 8,
     "Callbacks": 2,
     "Bytes": 80
   },
@@ -802,7 +802,7 @@
   "text: a line that is laid out (100)": {
     "Calls": 3,
     "Callbacks": 0,
-    "Bytes": 1880
+    "Bytes": 1768
   },
   "text: a line that is laid out (1000)": {
     "Calls": 3,
@@ -890,12 +890,12 @@
     "Bytes": 0
   },
   "use: a frame of an application (100)": {
-    "Calls": 57.8,
+    "Calls": 57.5,
     "Callbacks": 92.5,
     "Bytes": 13679.2
   },
   "use: a frame of an application (1000)": {
-    "Calls": 52.19,
+    "Calls": 51.94,
     "Callbacks": 87.13,
     "Bytes": 12740.9
   },
@@ -950,12 +950,12 @@
     "Bytes": 1072
   },
   "use: another tab (100)": {
-    "Calls": 14,
+    "Calls": 13,
     "Callbacks": 8,
     "Bytes": 440
   },
   "use: another tab (1000)": {
-    "Calls": 14,
+    "Calls": 13,
     "Callbacks": 8,
     "Bytes": 440
   },
