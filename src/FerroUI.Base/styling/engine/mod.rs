@@ -35,7 +35,7 @@ mod set;
 pub(crate) use names::{bit, class_number, epoch as names_epoch, Mask};
 use set::Key;
 use set::RuleEntry;
-pub(crate) use set::{is_on, set_on, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
+pub(crate) use set::{is_on, set_on, By, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
 
 use super::activators::{IStyleActivator, StyleClassActivator};
 use super::{
@@ -212,6 +212,8 @@ impl Asks {
 #[derive(Default)]
 struct Last {
     generation: (u32, u32),
+    /// The lists that something here is made from, in their order.
+    lists: Vec<u32>,
     places: Vec<Option<(Asks, Rc<RuleList>)>>,
     /// The same by the scope above an element ([`Like`]), with all lists of the scope: one that has nothing for elements like it may have something
     /// after a change.
@@ -227,6 +229,14 @@ impl Last {
     fn renew(&mut self) -> Option<Self> {
         let now = generation();
         (self.generation != now).then(|| std::mem::replace(self, Self { generation: now, ..Self::default() }))
+    }
+
+    fn note(&mut self, lists: impl Iterator<Item = u32>) {
+        for list in lists {
+            if let Err(at) = self.lists.binary_search(&list) {
+                self.lists.insert(at, list);
+            }
+        }
     }
 }
 
@@ -503,10 +513,11 @@ fn known_by_lists(element: &StyledElement, like: Like, hosts: SmallVec<[StyleHos
     let list = last_found(&Asks::of_lists(like.facts, like.theme, like.parent_theme, &lists)?)?;
     // Those that were not asked, as none of their styles can be for the element, tell their changes from now on.
     hosts.iter().for_each(|host| watch(&host.styles()));
-    let all = hosts.iter().map(|host| list_number(&host.styles())).collect();
+    let all: SmallVec<[u32; 6]> = hosts.iter().map(|host| list_number(&host.styles())).collect();
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
         let old = last.renew();
+        last.note(all.iter().copied().chain([like.theme, like.parent_theme]));
         if last.likes.is_empty() {
             last.likes.resize_with(Last::PLACES, || None);
         }
@@ -551,8 +562,8 @@ struct Engine {
     by_rules: FxHashMap<usize, SmallVec<[Weak<StyleSet>; 1]>>,
     /// The rules of a style beside the one it knows itself, by the address of the style.
     rules: FxHashMap<usize, SmallVec<[Weak<Rule>; 1]>>,
-    /// Sets that know others, which they were joined with or are a part of.
-    linked: Vec<Weak<StyleSet>>,
+    /// Sets that know others, which they were joined with or are a part of, by the lists their rules come from.
+    linked: FxHashMap<u32, Vec<Weak<StyleSet>>>,
     /// Styles that say nothing of their changes, with the children a set was made from.
     foreign: Vec<Foreign>,
 }
@@ -592,8 +603,8 @@ impl Counts {
 }
 
 #[inline]
-fn changes() -> u32 {
-    COUNTS.with(|counts| counts.changes.get())
+fn changes() -> (u32, u32) {
+    (COUNTS.with(|counts| counts.changes.get()), super::setter::setters_version())
 }
 
 crate::ferro_thread_local! {
@@ -617,8 +628,12 @@ crate::ferro_thread_local! {
 
 #[cfg(test)]
 crate::ferro_thread_local! {
-    /// No element gets the rules of another one in one step.
+    /// No element gets the rules of another one in one step, goes where another one went, or loses its rules in one step.
     pub(crate) static ONE_BY_ONE: Cell<bool> = const { Cell::new(false) };
+    /// How often a part of a template was told of a class of its control.
+    static PARTS_TOLD: Cell<u32> = const { Cell::new(0) };
+    /// How often the state of an element was looked for by its classes.
+    static STATES_ASKED: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Whether states are shared. Off, every style of an element has a frame: the engine of the original, which the tests
@@ -725,9 +740,11 @@ fn touched(number: u32, list: u32) {
                         rest.joined.extend(engine.joined.remove_entry(&key));
                     }
                     left.extend(engine.based_on.remove(&number).unwrap_or_default());
-                }
-                if !rest.parts.is_empty() || !rest.joined.is_empty() {
-                    rest.linked = std::mem::take(&mut engine.linked);
+                    // Those of a style that is in no list, or in several, go with any.
+                    for number in [number, 0] {
+                        let Some(sets) = engine.linked.remove(&number) else { continue };
+                        rest.linked.entry(number).or_default().extend(sets);
+                    }
                 }
                 gone.push(rest);
                 lists = Some(known);
@@ -754,6 +771,16 @@ fn forget_last_of(lists: &[u32]) {
     let gone = LAST.try_with(|last| {
         last.try_borrow_mut().map(|mut last| {
             let mut gone: SmallVec<[Rc<RuleList>; 4]> = SmallVec::new();
+            let mut is_here = false;
+            for list in lists {
+                if let Ok(at) = last.lists.binary_search(list) {
+                    last.lists.remove(at);
+                    is_here = true;
+                }
+            }
+            if !is_here {
+                return gone;
+            }
             for place in &mut last.places {
                 let is_in = place.as_ref().is_some_and(|(asks, _)| lists.iter().any(|list| asks.has(*list)));
                 gone.extend(place.take_if(|_| is_in).map(|(_, list)| list));
@@ -787,6 +814,7 @@ fn keep_last(asks: Asks, list: &Rc<RuleList>) {
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
         let old = last.renew();
+        last.note(asks.hosts[..asks.count as usize].iter().copied().chain([asks.theme, asks.parent_theme]));
         if last.places.is_empty() {
             last.places.resize_with(Last::PLACES, || None);
         }
@@ -802,7 +830,26 @@ fn generation() -> (u32, u32) {
 impl Engine {
     /// Cuts the links between sets.
     fn cut(&self) {
-        self.linked.iter().filter_map(Weak::upgrade).for_each(|set| set.forget());
+        self.linked.values().flatten().filter_map(Weak::upgrade).for_each(|set| set.forget());
+    }
+
+    /// Notes a set that knows others, all rules of which are in `all`: it lets go of them with the first change of a list that one of these is in.
+    fn link(&mut self, set: &Rc<StyleSet>, all: &StyleSet) {
+        let mut lists: SmallVec<[u32; 6]> = SmallVec::new();
+        for rule in all.rules.iter() {
+            let list = rule.style.upgrade().map_or(0, |style| style.known().list());
+            let list = if list == SEVERAL { 0 } else { list };
+            if !lists.contains(&list) {
+                lists.push(list);
+            }
+        }
+        for list in lists {
+            push_alive(self.linked.entry(list).or_default(), Rc::downgrade(set), |sets| {
+                sets.retain(|set| set.strong_count() > 0);
+                sets.sort_unstable_by_key(Weak::as_ptr);
+                sets.dedup_by(|a, b| a.ptr_eq(b));
+            });
+        }
     }
 
     /// The set with these rules; `None` without a rule.
@@ -828,6 +875,14 @@ impl Engine {
         }
         Some(set)
     }
+}
+
+/// Adds one to a list whose other ones may be of no use any more without having left it: `clear` takes these out, each time there are twice as many.
+fn push_alive<T>(all: &mut Vec<T>, one: T, clear: impl FnOnce(&mut Vec<T>)) {
+    if all.len() >= 64 && all.len().is_power_of_two() {
+        clear(all);
+    }
+    all.push(one);
 }
 
 /// Runs `work` with the sets that hold now.
@@ -911,10 +966,12 @@ fn find_joined(
                     engine.joined.clear();
                     engine.joined_of.clear();
                 }
+                let Engine { joined, joined_of, .. } = engine;
                 for number in key.1.numbers() {
-                    engine.joined_of.entry(number).or_default().push(key.clone());
+                    // One goes with the first of its lists, as the styles of a single control do with it, and stays with the others.
+                    push_alive(joined_of.entry(number).or_default(), key.clone(), |keys| keys.retain(|key| joined.contains_key(key)));
                 }
-                engine.joined.insert(key.clone(), found.clone());
+                joined.insert(key.clone(), found.clone());
             });
             found?
         }
@@ -1239,6 +1296,9 @@ impl Making<'_> {
             self.theme(&based_on, type_, visited)?;
         }
         let target = theme.target_type().ok_or(Open)?;
+        if !theme.has_setters_or_animations() {
+            theme.note_rules();
+        }
         if type_ == FrameType::Theme
             && theme.has_setters_or_animations()
             && target.is_assignable_from(self.element.style_key())
@@ -1288,6 +1348,7 @@ impl Making<'_> {
     /// `Style::try_attach_checked`.
     fn own_style(&mut self, style: &Style, host: Option<&StyleHostRef>, type_: FrameType) -> Result<(), Open> {
         if !style.has_setters_or_animations() {
+            style.note_rules();
             return Ok(());
         }
         let parent = style.parent();
@@ -1325,6 +1386,7 @@ impl Making<'_> {
 /// The rule of a style for the elements it matches like this, `None` when it gives nothing.
 fn rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<Option<Rc<Rule>>, Open> {
     style.load_setters();
+    style.note_rules();
     if !style.has_setters_or_animations() && !style.is::<ContainerQuery>() {
         return Ok(None);
     }
@@ -1354,15 +1416,14 @@ fn rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_sh
 }
 
 fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<Rule, Open> {
-    style.watch_setters();
     // The animations run at each element while the rule is on there (`property_store::style_part::RuleAnimations`).
     let animations = style.has_animations().then(|| style.animations().snapshot().iter().cloned().collect());
-    let mut entries: Vec<RuleEntry> = Vec::new();
     // What every element is given that the style always matches is what the first was given.
     let shared = if when.is_none() && can_share { style.shared_entries(type_) } else { None };
     let setters = style.setters().snapshot();
     let (shared, instance) = shared.map_or((None, None), |(entries, instance)| (Some(entries), Some(instance)));
     let count = shared.as_ref().map_or(setters.len(), |shared| shared.len());
+    let mut entries: Vec<RuleEntry> = Vec::with_capacity(count);
     for at in 0..count {
         let entry = match &shared {
             Some(shared) => Some(shared[at].clone()),
@@ -1420,12 +1481,10 @@ pub(crate) fn union(one: Option<Rc<StyleSet>>, other: Option<Rc<StyleSet>>) -> O
     }
     let rules = one.rules.iter().chain(other.rules.iter()).cloned().collect();
     let set = with_engine(|engine| {
-        if !is_single && !one.has_links() {
-            engine.linked.push(Rc::downgrade(one));
-        }
-        engine.set_of(rules, one.class)
-    })
-    .expect("there are rules");
+        let set = engine.set_of(rules, one.class).expect("there are rules");
+        engine.link(keeper, &set);
+        set
+    });
     set.is_single.set(is_single || set.is_single.get());
     keeper.remember_with(beside, set.clone());
     Some(set)
@@ -1462,7 +1521,7 @@ pub(crate) fn in_batches(set: &Rc<StyleSet>, before: &StyleSet, removed: u8) -> 
         batches |= (known.len() as u8) << (2 * type_ as u8);
     }
     if batches != set.batches && !set.has_links() {
-        with_engine(|engine| engine.linked.push(Rc::downgrade(set)));
+        with_engine(|engine| engine.link(set, set));
     }
     set.in_batches(batches)
 }
@@ -1474,10 +1533,17 @@ pub(crate) fn without(set: &Rc<StyleSet>, type_: FrameType) -> Option<Rc<StyleSe
     }
     let rules = set.rules.iter().filter(|rule| rule.type_ != type_).cloned().collect();
     let rest = with_engine(|engine| {
+        let rest = engine.set_of(rules, set.class);
         if !set.has_links() {
-            engine.linked.push(Rc::downgrade(set));
+            engine.link(set, set);
         }
-        engine.set_of(rules, set.class)
+        // An element that loses its styles has the rest only until its theme goes too. Where no other one keeps it, as below styles that a single control
+        // brings, the next element would have it made again.
+        if let Some(rest) = rest.as_ref().filter(|rest| !rest.has_links()) {
+            engine.link(rest, rest);
+            rest.stay();
+        }
+        rest
     });
     if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, set)) {
         set.remember_without(type_, rest.clone());
@@ -1500,19 +1566,28 @@ pub(crate) struct ParentClasses {
     element: WeakRef<FerroObject>,
     classes: Classes,
     token: Cell<u64>,
+    /// The classes the rules of the element ask for ([`StyleSet::asked_of_parent`]).
+    asked: Cell<Mask>,
     /// For an element that became a part of another control: the kinds of rules it had before, a bit for each, go on asking the control they came with.
     former: Option<Box<(u8, Rc<ParentClasses>)>>,
 }
 
 impl ParentClasses {
     fn new(element: WeakRef<FerroObject>, classes: Classes, former: Option<Box<(u8, Rc<ParentClasses>)>>) -> Rc<Self> {
-        let made = Rc::new(Self { element, classes, token: Cell::new(0), former });
+        let made = Rc::new(Self { element, classes, token: Cell::new(0), asked: Cell::new(Mask::MAX), former });
         made.token.set(made.classes.add_changed_listener(made.clone()));
         made
     }
 
     /// What listens for an element with the rules of `set`: `before`, where it is the same. `kept`: the kinds of rules that it had before, a bit for each.
     pub fn for_element(element: &StyledElement, set: &StyleSet, before: Option<Rc<Self>>, kept: u8) -> Option<Rc<Self>> {
+        let listens = Self::listening(element, set, before, kept)?;
+        // One that became a part of another control is told of every class: two controls have a say in its rules.
+        listens.asked.set(if listens.former.is_some() { Mask::MAX } else { set.asked_of_parent() });
+        Some(listens)
+    }
+
+    fn listening(element: &StyledElement, set: &StyleSet, before: Option<Rc<Self>>, kept: u8) -> Option<Rc<Self>> {
         let parent = element.templated_parent().and_then(|parent| parent.cast::<StyledElement>());
         let now = parent.as_ref().map(|parent| parent.classes());
         let Some(before) = before else { return Some(Self::new(element.to_weak(), now?, None)) };
@@ -1543,6 +1618,11 @@ impl ParentClasses {
         }
     }
 
+    /// The classes, where all rules of the element ask those of one control.
+    pub fn only(&self) -> Option<&Classes> {
+        self.former.is_none().then_some(&self.classes)
+    }
+
     fn stop_alone(&self) {
         self.classes.remove_listener(self.token.get());
     }
@@ -1556,7 +1636,16 @@ impl ParentClasses {
 }
 
 impl IClassesChangedListener for ParentClasses {
+    /// Only a class that a rule of the element asks for can change what it has. While somebody is on the way to another state each is told, as it may be this
+    /// element, which takes in what happens meanwhile.
     fn changed(&self, change: &ClassChange<'_>) {
+        let asked = self.asked.get();
+        let asks = |class: Option<u32>| class.is_some_and(|class| asked & bit(class) != 0) || crate::property_store::is_one_going();
+        if asked != Mask::MAX && change.class().is_some_and(|class| !asks(class)) {
+            return;
+        }
+        #[cfg(test)]
+        PARTS_TOLD.set(PARTS_TOLD.get() + 1);
         if let Some(element) = self.element.upgrade() {
             element.values().parent_classes_changed(&element, change);
         }
@@ -1566,6 +1655,8 @@ impl IClassesChangedListener for ParentClasses {
 /// The state of an element in a set, by its classes, those of the templated parent the set was applied with, and what
 /// its activators say, a bit for each open rule.
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
+    #[cfg(test)]
+    STATES_ASKED.set(STATES_ASKED.get() + 1);
     let own = owner.downcast_ref::<StyledElement>().filter(|_| set.asked() != 0).and_then(StyledElement::classes_if_created);
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };

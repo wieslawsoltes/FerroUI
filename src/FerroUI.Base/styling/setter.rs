@@ -50,8 +50,14 @@ pub struct Setter {
 }
 
 crate::ferro_thread_local! {
-    /// Moves when a setter changes that a style has looked at: what the style made of it is looked at again.
+    /// Moves when a setter changes that a style has looked at, or a list of setters or animations that a rule was made of: what was made of it is looked at
+    /// again.
     static VERSION: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cold]
+pub(crate) fn setters_changed() {
+    VERSION.with(|version| version.set(version.get().wrapping_add(1)));
 }
 
 /// The version of the setters styles have looked at.
@@ -135,7 +141,7 @@ impl Setter {
 
     fn changed(&self) {
         if self.is_known.replace(false) {
-            VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+            setters_changed();
         }
     }
 

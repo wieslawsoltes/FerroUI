@@ -52,12 +52,10 @@ pub use value_store::inherited_version;
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::inherited_value_changes;
 pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};
-pub(crate) use value_store::ValueStore;
+pub(crate) use value_store::{is_one_going, ValueStore};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use value_store::take_beginnings;
-#[cfg(all(feature = "language-binding", test))]
-pub(crate) use value_store::take_turns;
+pub(crate) use value_store::{take_beginnings, take_endings, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::states_going;

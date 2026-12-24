@@ -358,26 +358,17 @@ impl StyledElementImpl for StyledElement {
     }
 
     fn on_control_theme_changed(this: &Self) {
-        let values = this.values();
-        values.begin_styling();
-        values.remove_frames(this, FrameType::Theme);
-        values.end_styling(this);
+        this.take_styles_off(FrameType::Theme);
         this.theme_applied.set(false);
     }
 
     fn on_templated_parent_control_theme_changed(this: &Self) {
-        let values = this.values();
-        values.begin_styling();
-        values.remove_frames(this, FrameType::TemplatedParentTheme);
-        values.end_styling(this);
+        this.take_styles_off(FrameType::TemplatedParentTheme);
         this.templated_parent_theme_applied.set(false);
     }
 
     fn invalidate_styles(this: &Self, recurse: bool) {
-        let values = this.values();
-        values.begin_styling();
-        values.remove_frames(this, FrameType::Style);
-        values.end_styling(this);
+        this.take_styles_off(FrameType::Style);
         this.styles_applied.set(false);
 
         if recurse {
@@ -1640,6 +1631,16 @@ impl StyledElement {
     #[cfg(feature = "language-binding")]
     fn surrounding_theme(&self, above: &surroundings::Surroundings) -> Option<Ref<ControlTheme>> {
         above.theme(std::ptr::from_ref(self.style_key()) as usize, || self.find_implicit_theme())
+    }
+
+    /// Takes the styles of a kind off the element.
+    fn take_styles_off(&self, type_: FrameType) {
+        let values = self.values();
+        if !values.end_with(self, type_) {
+            values.begin_styling();
+            values.remove_frames(self, type_);
+            values.end_styling(self);
+        }
     }
 
     /// The rules of the element are applied, as far as it has any.

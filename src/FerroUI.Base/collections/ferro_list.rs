@@ -56,6 +56,8 @@ struct FerroListData<T> {
     property_changed: Event<str>,
     validator: RefCell<Option<ListValidator<T>>>,
     reset_behavior: Cell<ResetBehavior>,
+    /// Rules were made of these setters or animations: they are looked at again after a change ([`note_rules`](FerroList::note_rules)).
+    has_rules: Cell<bool>,
     /// About where the last `index_of_distinct` found its item. It lies between two fields that
     /// leave room for no more, so a long list counts in steps (`found_step` there).
     found_at: Cell<u16>,
@@ -163,6 +165,7 @@ impl<T: Clone> FerroList<T> {
             property_changed: Event::new(),
             validator: RefCell::new(None),
             reset_behavior: Cell::new(ResetBehavior::Reset),
+            has_rules: Cell::new(false),
             found_at: Cell::new(0),
             #[cfg(feature = "language-binding")]
             changes: Cell::new(0),
@@ -223,6 +226,11 @@ impl<T: Clone> FerroList<T> {
     #[inline]
     pub fn changes(&self) -> u32 {
         self.0.changes.get()
+    }
+
+    /// Every change from now on is one of the setters of the styles ([`crate::styling::setters_changed`]).
+    pub(crate) fn note_rules(&self) {
+        self.0.has_rules.set(true);
     }
 
     /// Whether anything is subscribed to changes, typed or untyped.
@@ -394,16 +402,14 @@ impl<T: Clone> FerroList<T> {
     /// Adds an item to the collection.
     pub fn add(&self, item: T) {
         crate::unless_refused!(self.validate_item(&item), return);
-        let index = self.count();
-        // Nobody hears of the item: the list has the only one.
-        #[cfg(feature = "language-binding")]
-        if !self.has_collection_changed_subscribers() {
-            self.modify(|items| items.push(item));
-            self.0.changes.set(self.0.changes.get().wrapping_add(1));
-            return self.notify_count_changed();
-        }
-        self.modify(|items| items.push(item.clone()));
-        self.notify_add(std::slice::from_ref(&item), index);
+        self.put(self.count(), item);
+    }
+
+    /// The list has the only one of the item, and who hears of it reads it there: a handler that changes the list meanwhile leaves this storage.
+    fn put(&self, index: usize, item: T) {
+        self.modify(|items| items.insert(index, item));
+        let items = self.snapshot();
+        self.notify_add(items.get(index).map_or(&[], std::slice::from_ref), index);
     }
 
     /// Adds multiple items to the collection.
@@ -414,8 +420,7 @@ impl<T: Clone> FerroList<T> {
     /// Inserts an item at the specified index.
     pub fn insert(&self, index: usize, item: T) {
         crate::unless_refused!(self.validate_item(&item), return);
-        self.modify(|items| items.insert(index, item.clone()));
-        self.notify_add(std::slice::from_ref(&item), index);
+        self.put(index, item);
     }
 
     /// Inserts multiple items at the specified index.
@@ -604,7 +609,7 @@ impl<T: Clone> FerroList<T> {
     /// Removes all items from the collection.
     pub fn clear(&self) {
         if self.count() > 0 {
-            let subscribed = self.has_collection_changed_subscribers();
+            let subscribed = self.has_collection_changed_subscribers() || self.0.has_rules.get();
             let removed = subscribed && self.0.reset_behavior.get() == ResetBehavior::Remove;
             // Upstream `_inner.Clear()`: the storage is cleared in place and keeps its capacity. While a
             // snapshot is alive the storage is left to it (upstream `OnMutating` of the list that can be
@@ -708,6 +713,9 @@ impl<T: Clone> FerroList<T> {
     fn notify(&self, e: NotifyCollectionChangedEventArgs<'_, T>) {
         #[cfg(feature = "language-binding")]
         self.0.changes.set(self.0.changes.get().wrapping_add(1));
+        if self.0.has_rules.get() {
+            crate::styling::setters_changed();
+        }
         raise_collection_changed(&self.0.collection_changed, &self.0.untyped_collection_changed, &e);
     }
 
@@ -892,6 +900,41 @@ mod tests {
     //! a base element type through array covariance, which Rust does not
     //! have), and the `*_With_Null_Should_Throw_Exception` tests (no null
     //! arguments in Rust).
+
+    /// The list has the only one of an item, and a handler that changes the list reads the item it was told of all the same.
+    #[test]
+    fn an_item_that_is_added_is_not_copied() {
+        use std::{cell::Cell, cell::RefCell, rc::Rc};
+
+        struct Item(i32, Rc<Cell<u32>>);
+
+        impl Clone for Item {
+            fn clone(&self) -> Self {
+                self.1.set(self.1.get() + 1);
+                Item(self.0, self.1.clone())
+            }
+        }
+
+        let copies = Rc::new(Cell::new(0));
+        let item = |number| Item(number, copies.clone());
+        let list = super::FerroList::new();
+        list.add(item(1));
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let (tell, changed) = (told.clone(), list.clone());
+        list.add_collection_changed(Rc::new(move |e: &super::NotifyCollectionChangedEventArgs<'_, Item>| {
+            if e.new_items.first().is_some_and(|item| item.0 == 4) {
+                changed.clear();
+            }
+            tell.borrow_mut().push((e.new_starting_index, e.new_items.first().map(|item| item.0)));
+        }));
+        list.add(item(2));
+        list.insert(0, item(3));
+        assert_eq!(copies.get(), 0);
+        assert_eq!(list.to_vec().iter().map(|item| item.0).collect::<Vec<_>>(), [3, 1, 2]);
+        list.add(item(4));
+        assert_eq!(*told.borrow(), [(1, Some(2)), (0, Some(3)), (-1, None), (3, Some(4))]);
+        assert!(list.is_empty());
+    }
 
     #[test]
     fn capacity_is_read_and_set() {

@@ -90,6 +90,7 @@ pub use selector_candidates::StyleCandidates;
 pub(crate) use selector::SelectorNode;
 pub use selector_match::{SelectorMatch, SelectorMatchResult};
 pub use selectors::Selectors;
+pub(crate) use setter::setters_changed;
 pub use setter::{Setter, SetterValue};
 pub use setter_base::{SetterBase, SetterInstance};
 pub use target_property_path::TargetPropertyPath;

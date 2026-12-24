@@ -39,12 +39,11 @@ mod side_cell;
 mod style_part;
 #[path = "template_part.rs"]
 mod template_part;
+pub(crate) use style_part::is_one_going;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use style_part::take_beginnings;
-#[cfg(all(feature = "language-binding", test))]
-pub(crate) use style_part::take_turns;
+pub(crate) use style_part::{take_beginnings, take_endings, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use style_part::states_going;
 
@@ -1568,11 +1567,12 @@ impl ValueStore {
         let effective = match effective {
             Some(effective) => effective,
             None => {
-                // The value of a style, else the inherited value, else the default value.
-                let old_value = if at_once && !prop.inherits() {
-                    property.get_default_value_for(owner)
-                } else {
+                // The value of a style, else the inherited value, else the default value. The store has neither a slot nor an effective value here.
+                let old_value = if prop.inherits() {
                     self.get_stored_value(owner, property)
+                } else {
+                    let given = if at_once { None } else { self.style_stored::<S>(id) };
+                    given.unwrap_or_else(|| property.get_default_value_for(owner))
                 };
                 let changed = !crate::ferro_property::value_equals(&old_value, &value);
                 let new_for_notify = changed.then(|| value.clone());

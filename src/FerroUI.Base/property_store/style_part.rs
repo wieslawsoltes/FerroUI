@@ -15,7 +15,7 @@ use crate::controls::Classes;
 use crate::property_store::resource_entry::ResourceEntry;
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::IStyleActivatorSink;
-use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
+use crate::styling::engine::{self, is_on, set_on, Activated, By, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
 use std::rc::Rc;
@@ -293,6 +293,12 @@ unsafe fn all_going<'a>() -> impl Iterator<Item = &'a Going> {
     std::iter::successors(next(GOING.with(Cell::get)), move |going| next(going.outer.get()))
 }
 
+/// Whether the changes of the state of some element are told now.
+#[inline]
+pub(crate) fn is_one_going() -> bool {
+    !GOING.with(Cell::get).is_null()
+}
+
 impl Going {
     fn new(owner: &ValueStore, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> Self {
         Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), tells: Cell::new(u32::MAX), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()), outer: Cell::new(std::ptr::null()) }
@@ -496,6 +502,11 @@ impl ValueStore {
     /// The value of a property as the store keeps values, from the template or the state.
     #[inline]
     pub(super) fn style_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
+        if !S::SHARED_STORAGE {
+            // SAFETY: a storage type that is that of one value type alone is the value type of the property (`StoredProperty` says so when it is made), of
+            // which what a template or a style gives it is.
+            return self.with_given(id, |value| unsafe { (*(value as *const S)).clone() });
+        }
         let mut out: Option<S> = None;
         self.write_style_stored(id, &mut out);
         out
@@ -688,7 +699,7 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let set = &engine::found::for_element(set.clone(), false);
         let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
-        let Some(own) = own.filter(|_| set.is_plain || set.goes_by_own) else { return false };
+        let Some(own) = own.filter(|_| set.is_plain || set.goes_by_classes && !set.asks_parent()) else { return false };
         let asked = set.asked();
         if asked != 0 {
             owner.classes().set_styled(owner, asked);
@@ -696,19 +707,77 @@ impl ValueStore {
             classes.set_styled(owner, asked);
         }
         is_applied();
-        let state = if set.open.is_empty() {
+        let state = if set.is_plain {
             let state = set.plain_state(own, owner);
             debug_assert!(state == engine::state(set, owner, None, SmallVec::new()), "the state its classes lead to");
             state
         } else {
-            let runs = self.runs_of(owner, set, &mut Runs::default(), 0, 0, std::mem::take(activated), &mut Vec::new());
-            *self.rare().style_extra.borrow_mut() = Some(StyleExtra { set: set.layout_rc(), entries: Vec::new(), runs: Some(Box::new(runs)) });
+            if !set.open.is_empty() {
+                let runs = self.runs_of(owner, set, &mut Runs::default(), 0, 0, std::mem::take(activated), &mut Vec::new());
+                *self.rare().style_extra.borrow_mut() = Some(StyleExtra { set: set.layout_rc(), entries: Vec::new(), runs: Some(Box::new(runs)) });
+            }
             engine::state(set, owner, None, self.open_rules(set))
         };
         crate::perf_count!(StylingPassesCompleted);
         #[cfg(any(test, feature = "testing"))]
         BEGINNINGS.with(|beginnings| beginnings.set(beginnings.get() + 1));
         self.go(owner, Some(state), false);
+        true
+    }
+
+    /// Takes the rules of a kind off an element that has nothing but its rules: what a styling pass does that brings nothing else, without the pass, as
+    /// [`begin_with`](Self::begin_with) gives them. Whether that was so, and nothing is done where it was not.
+    pub(crate) fn end_with(&self, owner: &StyledElement, type_: FrameType) -> bool {
+        if self.styling_count() > 0 || self.flag(FLAG_STYLE_NEXT | FLAG_STYLE_GOING | FLAG_REEVALUATION_PENDING) || self.has_frames() {
+            return false;
+        }
+        let Some(now) = self.style_now().filter(|state| state.set().has_kind(type_)) else { return true };
+        #[cfg(test)]
+        if engine::ONE_BY_ONE.with(Cell::get) {
+            return false;
+        }
+        let set = now.set();
+        let keeps = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
+        if keeps || set.is_stale() || self.has_current_values() {
+            return false;
+        }
+        #[cfg(feature = "language-binding")]
+        if !set.resources.is_empty() || set.has_found() {
+            return false;
+        }
+        let from = now.hold();
+        let removed = 1 << type_ as u8;
+        let state = match engine::without(&from.set_rc(), type_) {
+            None => None,
+            Some(rest) => {
+                let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
+                let Some(own) = own.filter(|_| rest.is_plain && !rest.is_stale()) else { return false };
+                Some(engine::in_batches(&rest, set, removed).plain_state(own, owner))
+            }
+        };
+        if self.has_template_part() && self.is_over_template(state.as_deref()) {
+            return false;
+        }
+        let (asked, naming) = state.as_ref().map_or((0, 0), |state| (state.set().asked(), state.set().naming));
+        if let Some(classes) = owner.classes_if_created() {
+            classes.set_styled(owner, asked);
+        } else if asked != 0 {
+            owner.classes().set_styled(owner, asked);
+        }
+        if set.naming != 0 && set.naming & !removed & naming == 0 {
+            owner.styles_begin_anew();
+        }
+        crate::perf_count!(StylingPassesCompleted);
+        #[cfg(any(test, feature = "testing"))]
+        {
+            testing_note([false; 3]);
+            ENDINGS.with(|endings| endings.set(endings.get() + 1));
+        }
+        let edge = Edge::between(Some(&from), state.as_deref(), false);
+        #[cfg(feature = "language-binding")]
+        self.change_state(owner, Some(from), state, edge, false, &Order::default(), true, false);
+        #[cfg(not(feature = "language-binding"))]
+        self.change_state(owner, Some(from), state, edge, false, &Order::default());
         true
     }
 
@@ -1188,13 +1257,26 @@ impl ValueStore {
 
     /// The classes of the element or of its templated parent changed.
     #[inline]
-    pub(crate) fn style_classes_changed(&self, owner: &FerroObject, classes: &Classes) {
+    pub(crate) fn style_classes_changed(&self, owner: &FerroObject, classes: &Classes, class: Option<u32>) {
+        // All bits say that the rules ask for a class without one, which may be another one than this.
+        if class.is_some_and(|class| self.style_now().is_some_and(|state| !state.set().asks_for(class, false))) {
+            return;
+        }
         self.style_changed(owner, Some(classes), None, None);
     }
 
-    /// The classes of the element that selectors name, unless one is there twice.
-    fn own_classes(owner: &FerroObject) -> Option<engine::Mask> {
-        owner.downcast_ref::<StyledElement>()?.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes))
+    /// What the classes of the element and of its templated parent and its activators, which say `open`, are to the rules of its set. `classes`: those of
+    /// the element, where who asks has them. `None` where that is not all that the rules ask.
+    fn by_classes(&self, owner: &FerroObject, classes: Option<&Classes>, set: &StyleSet, open: u64) -> Option<By> {
+        let own = classes.or_else(|| owner.downcast_ref::<StyledElement>()?.classes_if_created());
+        if !set.asks_parent() {
+            return set.by(own, None, open);
+        }
+        let extra = self.rare.get()?.style_extra.borrow();
+        match extra.as_ref()?.runs.as_ref()?.parent.as_ref() {
+            Some(parent) => set.by(own, Some(parent.only()?), open),
+            None => set.by(own, None, open),
+        }
     }
 
     /// The classes of a list that selectors name, unless one is there twice.
@@ -1203,7 +1285,7 @@ impl ValueStore {
         (!is_twice).then_some(own)
     }
 
-    /// Goes to the state another element went to from `from`, the one this is in, when it had these classes and its activators said `open`, where that is known.
+    /// Goes to the state another element went to from `from`, the one this is in, when the classes were these and its activators said `open`, where that is known.
     /// Whether that was so.
     ///
     /// It is what [`style_changed`](Self::style_changed) does then, without what is the same for every element: the look-up of the state and of the edge, and
@@ -1211,17 +1293,20 @@ impl ValueStore {
     fn turn(&self, owner: &FerroObject, classes: Option<&Classes>, from: &StyleState, open: u64) -> bool {
         let set = from.set();
         let is_busy = || self.styling_count() > 0 || self.flag(FLAG_STYLE_GOING);
-        if !set.goes_by_own || is_busy() || self.has_frames() || self.has_current_values() || set.is_stale() {
+        if !set.goes_by_classes || is_busy() || self.has_frames() || self.has_current_values() || set.is_stale() {
+            return false;
+        }
+        #[cfg(test)]
+        if engine::ONE_BY_ONE.with(Cell::get) {
             return false;
         }
         // How far a look goes depends on a value the element holds.
         if set.uncertain.iter().any(|id| self.held(*id).is_some()) {
             return false;
         }
-        let own = classes.map_or_else(|| Self::own_classes(owner), Self::own_of);
-        let Some((to, edge)) = own.and_then(|own| from.turn(own, open)) else { return false };
+        let Some((to, edge)) = self.by_classes(owner, classes, set, open).and_then(|by| from.turn(by)) else { return false };
         debug_assert!(
-            std::ptr::eq(&*engine::state(&from.set_rc(), owner, None, if set.open.is_empty() { SmallVec::new() } else { smallvec::smallvec![open] }), to.as_ptr()),
+            std::ptr::eq(&*engine::state(&from.set_rc(), owner, self.parent_classes().as_deref(), if set.open.is_empty() { SmallVec::new() } else { smallvec::smallvec![open] }), to.as_ptr()),
             "the state its classes lead to"
         );
         let Some(edge) = edge else { return true };
@@ -1257,7 +1342,10 @@ impl ValueStore {
                 return false;
             }
             #[cfg(any(test, feature = "testing"))]
-            testing_note([false; 3]);
+            {
+                testing_note([false; 3]);
+                TURNS.with(|turns| turns.set(turns.get() + 1));
+            }
             self.change_state(owner, Some(from.hold()), Some(next.hold()), edge, true, &Order::default());
         }
         true
@@ -1271,11 +1359,11 @@ impl ValueStore {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
         }
-        // A class of the templated parent whose bit the rules do not ask for, where none is open (an activator is read
+        // A class of the templated parent that the rules do not ask for, where none is open (an activator is read
         // anew with the state), leaves the state; on the way to another state it is taken in all the same.
-        if let Some(change) = parent {
+        if let Some(class) = parent.and_then(ClassChange::class) {
             let set = now.set();
-            if set.open.is_empty() && !self.flag(FLAG_STYLE_GOING) && change.bit().is_some_and(|bit| bit != 0 && set.parent & bit == 0) {
+            if set.open.is_empty() && !self.flag(FLAG_STYLE_GOING) && !class.is_some_and(|class| set.asks_for(class, true)) {
                 return;
             }
         }
@@ -1291,8 +1379,8 @@ impl ValueStore {
         }
         let said = open.first().copied().unwrap_or(0);
         let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_deref(), open);
-        if let Some(own) = Self::own_classes(owner).filter(|_| state.set().goes_by_own) {
-            state.remember_turn(own, said, &next);
+        if let Some(by) = state.set().goes_by_classes.then(|| self.by_classes(owner, classes, state.set(), said)).flatten() {
+            state.remember_turn(by, &next);
         }
         if self.flag(FLAG_STYLE_GOING) {
             self.go_on_the_way(owner, Some(next), true, only);
@@ -2896,14 +2984,11 @@ crate::ferro_thread_local! {
     static GOING_BY: [Cell<u32>; 5] = const { [const { Cell::new(0) }; 5] };
 }
 
-#[cfg(all(feature = "language-binding", any(test, feature = "testing")))]
-crate::ferro_thread_local! {
-    static TURNS: Cell<u32> = const { Cell::new(0) };
-}
-
 #[cfg(any(test, feature = "testing"))]
 crate::ferro_thread_local! {
+    static TURNS: Cell<u32> = const { Cell::new(0) };
     static BEGINNINGS: Cell<u32> = const { Cell::new(0) };
+    static ENDINGS: Cell<u32> = const { Cell::new(0) };
 }
 
 /// How often an element got the rules of a set another one had, in one step; the count begins anew.
@@ -2912,8 +2997,14 @@ pub(crate) fn take_beginnings() -> u32 {
     BEGINNINGS.with(|beginnings| beginnings.replace(0))
 }
 
+/// How often the rules of a kind were taken off an element in one step; the count begins anew.
+#[cfg(test)]
+pub(crate) fn take_endings() -> u32 {
+    ENDINGS.with(|endings| endings.replace(0))
+}
+
 /// How often an element took the way another one had found; the count begins anew.
-#[cfg(all(feature = "language-binding", test))]
+#[cfg(test)]
 pub(crate) fn take_turns() -> u32 {
     TURNS.with(|turns| turns.replace(0))
 }

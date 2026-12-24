@@ -2,9 +2,10 @@
   # FerroLean.Src.FerroUIBase.StyleWays
 
   The ways between the states of a set of rules (`StyleState::turn`, `StyleState::remember_turn`). Where the classes of the
-  element and what its activators say decide which rules are on, an element for which one of them changed notes the state it
-  went to, by the classes the rules ask for and by what the activators say. The next element in the same state goes there
-  without a look at the rules.
+  element and of its templated parent and what its activators say decide which rules are on, an element for which one of them
+  changed notes the state it went to, by the classes the rules ask for and by what the activators say (`By`). The next element
+  in the same state goes there without a look at the rules. The classes are one mask here: those of the element, those of the
+  parent, and those that have no bit in the code, which are bits by their place among the ones the rules ask for.
 
   Whatever was noted and forgotten before, a way that is known leads to the state the classes and the activators lead to.
 -/
@@ -17,7 +18,8 @@ structure Rules where
   asked : Nat
   next : Nat → Nat → Nat
 
-/-- The state of an element with the classes `own` whose activators say `said` (`engine::state`). -/
+/-- The state of an element with the classes `own`, of itself and of its templated parent, whose activators say `said`
+(`engine::state`). -/
 def Rules.state (r : Rules) (own said : Nat) : Nat := r.next (own &&& r.asked) said
 
 /-- A way from a state: the classes the rules ask for, what the activators say, and where they lead. -/

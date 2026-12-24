@@ -61495,19 +61495,19 @@
     {
       "id": "base.styles.ways_go_by_the_classes_alone",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "goes_by_own: \\(own != 0 \\|\\| !open\\.is_empty\\(\\)\\) && open\\.len\\(\\) <= 64 && parent == 0 && high\\.is_empty\\(\\) && !animated,",
+      "pattern": "goes_by_classes: \\(own != 0 \\|\\| parent != 0 \\|\\| !open\\.is_empty\\(\\) \\|\\| !high\\.is_empty\\(\\)\\) && open\\.len\\(\\) <= 64 && high\\.len\\(\\) <= 64 && !animated,",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
       "id": "base.styles.no_known_way_with_an_uncertain_value",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "set\\.uncertain\\.iter\\(\\)\\.any\\(\\|id\\| self\\.held\\(\\*id\\)\\.is_some\\(\\)\\) \\{\\s*return false;\\s*\\}\\s*let own = [^;]*;\\s*let Some\\(\\(to, edge\\)\\) = own\\.and_then",
+      "pattern": "set\\.uncertain\\.iter\\(\\)\\.any\\(\\|id\\| self\\.held\\(\\*id\\)\\.is_some\\(\\)\\) \\{\\s*return false;\\s*\\}\\s*let Some\\(\\(to, edge\\)\\) = self\\.by_classes\\(owner, classes, set, open\\)\\.and_then\\(\\|by\\| from\\.turn\\(by\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
       "id": "base.styles.a_way_is_noted_for_the_classes_asked_for",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(Turn \\{ by: \\(own & self\\.set\\(\\)\\.own, open\\), to: to\\.0, edge \\}\\);",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(Turn \\{ by, to: to\\.0, edge \\}\\);",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
@@ -63936,7 +63936,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_parent_class_not_asked",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "change\\.bit\\(\\)\\.is_some_and\\(\\|bit\\|\\ bit\\ !=\\ 0\\ \\&\\&\\ set\\.parent\\ \\&\\ bit\\ ==\\ 0\\)",
+      "pattern": "!class\\.is_some_and\\(\\|class\\|\\ set\\.asks_for\\(class,\\ true\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_class_the_rules_do_not_ask_leaves_the_key"
     },
     {
