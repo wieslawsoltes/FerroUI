@@ -1506,8 +1506,8 @@ makes.
   - `patchwork:17`: the 3 sliding `PatchCard` subtrees (`317×80` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **7,638 drawings = 36.59%** of the frame while translating via `TranslateTransform` for 192 consecutive frames with zero inner subtree mutation (exceeding the one-third threshold).
   - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
 - **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
-  - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 2 unused bits in `draw_item_flags: Cell<u8>`).
-  - Promotes subtrees after 8 consecutive unchanged frames (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction and 120-frame idle expiry.
+  - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 3 bits of `draw_item_flags: Cell<u8>` that were free).
+  - Promotes subtrees after 8 frames that replay them unchanged (section 9.155 says which frames count, and what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction and 120-frame idle expiry.
   - Snaps offscreen origins to `floor(bounds * scale)` to preserve subpixel phase, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
 - **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
 
@@ -9363,13 +9363,17 @@ section 9.116 the bounds of the items and the test of them against the clip and 
   it would not be drawn again either. Builds with debug assertions compare both on every question.
 - **Bounds under a transform that only scales and moves** (`LtrbRect::transform_to_aabb`): two corners
   instead of four, without the products with zero. The rest of the compositor asks the same function.
+  Under every other transform without a perspective each edge is one sum, of the smaller or the larger
+  of two products with x, that of two products with y, and the offset: rounding keeps the order of
+  numbers, so it is the smallest or the largest of the four corners to the last bit. It takes 1.9
+  instead of 4.1 ns (M3), and the four corners are only computed under a perspective.
 - **The transform of an item** is a translation before that of its holder, which changes the last row
   of the matrix alone: six products instead of 27.
 
 Each gives the number it gave before, bit for bit.
 
-Tests: `a_transform_that_scales_and_moves_gives_the_bounds_of_the_corners` (seven scales, six
-translations and six rectangles, with infinities and edges that are not numbers, against the four
+Tests: `the_edges_of_a_transformed_rectangle_are_those_of_its_corners` (scales, translations, turned
+and skewed transforms and six rectangles, with infinities and numbers that are none, against the four
 corners), `a_moved_transform_is_the_product_with_the_translation`, and the assertion in
 `ServerDrawItem::bounds` in every test of the compositor.
 
@@ -10501,3 +10505,76 @@ Tests: `a_round_shadow_has_equal_radii_at_every_place` compares the shape with t
 and its pixels are those of the first to within one step of a channel.
 
 **What is not measured.** The time of the frames of a list of cards. A shadow costs two changes of the matrix more than before where it had no offset or no scale.
+
+### 9.154 Every thread that draws a band has glyphs of its own
+
+Skia keeps the glyphs it has rasterized, and their metrics, in one cache for the process, behind one lock. A text that is drawn for the first time takes this lock
+twice: for the places of its glyphs and for their pictures in the atlas. It is held for a moment only, but a thread that finds it taken sleeps in the kernel until it is
+woken. The threads that draw the bands of a frame (section 9.92) ask at the same moment, thousands of times in a frame. Samples of the gauntlet with three bands
+showed each of them waiting for this lock for 34 to 37 % of its time, and working for 31 %.
+
+Skia has a switch with which every thread has a glyph cache of its own. It is turned on with the first pool of band threads (`glyph_caches.rs`), and stays on for the
+process. A program without bands draws its text on one thread, and nothing changes for it. The glyphs are the same.
+
+What comes with it:
+
+- **A glyph is rasterized once for each thread that draws it**, not once for the process. The bands are parts of one page, and most of their text is in one of them.
+- **Skia never frees the cache of a thread that ended.** The threads that draw text through this crate free their glyphs when they end, and when the memory of a layer
+  is trimmed. A thread of an application that draws text with Skia directly, beside a window with bands, has to call `SkGraphics::PurgeFontCache` before it ends.
+- **The limit of the cache, 2 MB and 2,048 fonts of a size, holds for each thread.** The counter of the glyph cache's bytes tells those of the thread that asks.
+
+**The bands move only when a frame waits for them.** A thread that gets other rows makes the glyphs in them anew, so a move has a price now. The bands were moved whenever
+one thread worked 15 % longer than the mean, also when all of them were done long before the next frame needed them. Then a move makes nothing faster. Now the time a frame
+waits for the threads of the one before is measured, and while it is below 5 % of the time between two frames the edges stay where they are.
+
+One program, with one cache and with one a thread in turns, three runs each, on an Apple M1 with three bands (Metal, 1280x820 at a scale of 2, 240 frames):
+
+| Scene | Number | One cache | One a thread | Factor |
+|---|---|---:|---:|---:|
+| `gauntlet:16` | time of a frame | 14.62 ms | 11.81 ms | 1.24x |
+| | 95 of 100 frames within | 21.5 ms | 16.0 ms | 1.35x |
+| | the slowest frame | | | 1.27x |
+| | time of the GPU | 8.67 ms | 7.84 ms | 1.11x |
+| | instructions of all threads | 242.5 M | 217.2 M | 1.12x |
+| | the frame waits for the bands | 4.5 to 4.9 % | 0.1 % | |
+| `wall:20` | time of a frame | | | 1.00x |
+
+The peak of the memory is the same. The time of the thread of the application rises by 5 % in `gauntlet:16`, at the same number of instructions.
+
+Tests: `each_thread_has_its_glyphs_and_takes_them_along`, `bands_that_are_in_time_stay_wherever_the_cost_is`.
+
+### 9.155 A visual that cannot be kept whole does not stand in the way of those below it
+
+A part of the page that is drawn unchanged for some frames is kept in a surface of its own, and drawn as one picture afterwards (section 8.6). Only the topmost unchanged
+visual is considered, so that a part and what is in it are not kept both. Two things kept a part from ever getting its surface.
+
+**The parent stood in the way.** Three cards slide in a panel, one after the other. The first two have surfaces. The panel counts as unchanged when the third one comes in, so the
+third is not considered: something above it is. But the panel itself cannot be kept, as what it shows is drawn from surfaces already. So the third card was drawn with its 212 commands
+in each strip of the frame, for as long as it moved. The same holds for a panel in which something has to be drawn anew in each frame. Since a frame is one walk over the page
+(section 9.150), and no longer one walk for each rectangle that changed, this was met more often.
+
+Now such a visual is noted as *divided* (`KeptSurfacePool::divide`): it is no candidate, and does not count as unchanged for what is below it. The note is a bit of the visual and an
+entry of a list with at most 128 places. It goes when nothing of the kind was drawn below the visual for 120 frames.
+
+**A frame that draws little began the count again.** A part gets its surface after 8 frames that replay it. A frame that moves its pixels (section 9.152) or changes something small beside
+it draws only a few of its commands, and that was taken for a change of the part. Now only another size or a change of the part begins the count again; a frame that draws little is not
+counted.
+
+In `patchwork:17` with an edge of the bands through one of the cards, a frame drew 4,763 commands where it draws 2,673 with the edge elsewhere. Which of the two it was depended on where
+the bands had come to lie.
+
+Tests: `kept_surfaces_tests.rs`: with either of the two rules left out, a card is drawn 40 times where none is expected.
+`visuals_kept_in_surfaces_in_any_history_show_what_a_drawing_of_all_shows` changes random trees in random ways while every visual is kept as soon as it is drawn unchanged a second time, and compares
+each picture with one that keeps nothing. It fails when a divided visual can still get a surface.
+
+### 9.156 The layer of a window goes onto it without a copy
+
+A frame is drawn onto a layer that keeps its pixels, and the layer is drawn onto the window. A layer that is drawn by one thread was given to the window as a *snapshot* of its surface. For the
+older GPU backend of Skia that costs nothing, as it copies a surface only when it is drawn on while a snapshot of it is held. Graphite copies the pixels at once: all of the window, in every frame.
+The layer that is drawn in bands did not do so.
+
+Now a drawing on a surface of the same context takes the texture of the layer itself (`ISkiaGrContext::image_of_surface`). A drawing that is recorded, to be played later, still takes a snapshot, as does
+a layer in memory.
+
+Test: `an_ordinary_layer_is_drawn_onto_the_window_without_a_copy_of_it` counts the passes and the copies the device is asked for: two passes and no copy, where one copy was made before. It draws on the layer
+again before the GPU has the frame, and the window shows what the layer had when it was drawn onto it.

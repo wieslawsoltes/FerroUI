@@ -171,7 +171,7 @@ private def textChunk3 : List FerroTextUnit := [
   ⟨"src/ProGPU/FerroUI.ProGPU.Rust/text", .backendProGpuRust, 12, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU/text", .backendProGpu, 13, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/Quartz/FerroUI.Quartz/fonts.rs", .backendQuartz, 1, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
-  ⟨"src/Skia/FerroUI.Skia.Core/text", .backendSkia, 41, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Core/text", .backendSkia, 42, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Vello/FerroUI.Vello/text", .backendVello, 34, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Windows/FerroUI.Direct2D/fonts.rs", .backendDirect2D, 1, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Windows/FerroUI.Win32/text_input", .platformIme, 8, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,

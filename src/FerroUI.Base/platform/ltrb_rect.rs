@@ -110,7 +110,24 @@ impl LtrbRect {
             }
             return LtrbRect::new(x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1));
         }
-        self.transform_corners_to_aabb(matrix)
+        if matrix.contains_perspective() {
+            return self.transform_corners_to_aabb(matrix);
+        }
+        // A corner is a sum of one of two products with x, one of two with y, and the offset. Rounding keeps the
+        // order of numbers, so the sum of the smaller ones is that of the smallest corner, to the last bit. A product
+        // that is not a number is the smaller or the larger one, and then an edge is none.
+        let in_order = |a: f64, b: f64| if a < b { (a, b) } else { (b, a) };
+        let edges = |mx: f64, my: f64, offset: f64| {
+            let (x0, x1) = in_order(self.left * mx, self.right * mx);
+            let (y0, y1) = in_order(self.top * my, self.bottom * my);
+            (x0 + y0 + offset, x1 + y1 + offset)
+        };
+        let (left, right) = edges(matrix.m11, matrix.m21, matrix.m31);
+        let (top, bottom) = edges(matrix.m12, matrix.m22, matrix.m32);
+        if !(left.is_finite() && right.is_finite() && top.is_finite() && bottom.is_finite()) {
+            return LtrbRect::new(f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+        }
+        LtrbRect::new(left, top, right, bottom)
     }
 
     /// The bounds of the four corners under any transform.
@@ -300,7 +317,7 @@ mod tests {
     }
 
     #[test]
-    fn a_transform_that_scales_and_moves_gives_the_bounds_of_the_corners() {
+    fn the_edges_of_a_transformed_rectangle_are_those_of_its_corners() {
         let scales = [1.0, 2.0, 1.25, 1.0 / 3.0, -1.5, 0.0, f64::INFINITY];
         let moves = [0.0, 0.1, -17.3, 1234.567, 1.0e300, f64::NAN];
         let rects = [
@@ -324,6 +341,19 @@ mod tests {
         }
         let turned = Matrix::new(0.0, 1.0, -1.0, 0.0, 3.0, 4.0);
         assert_eq!(LtrbRect::new(-17.0, 4.0, 3.0, 14.0), rects[0].transform_to_aabb(turned));
+        // Each of the numbers of a transform in turn with each of the others, and with those of the rectangles.
+        let turns = [0.0, 0.866_025, -0.5, 1.0e-9, -3.7, 1.0e200, f64::INFINITY, f64::NAN];
+        for (m11, m12) in turns.iter().flat_map(|x| turns.iter().map(move |y| (*x, *y))) {
+            for (m21, m22) in turns.iter().flat_map(|x| turns.iter().map(move |y| (*x, *y))) {
+                for (m31, m32) in [(0.0, -17.3), (1234.567, 0.1), (-1.0e300, 2.0), (f64::NAN, 1.0)] {
+                    let matrix = Matrix::new(m11, m12, m21, m22, m31, m32);
+                    for rect in rects {
+                        let corners = rect.transform_corners_to_aabb(matrix);
+                        assert_eq!(bits(corners), bits(rect.transform_to_aabb(matrix)), "{rect:?} under {matrix:?}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

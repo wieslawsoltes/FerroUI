@@ -170,6 +170,12 @@ const HOLD_OFF_FRAMES: u32 = 120;
 /// *light*, three tenths of the period or less, for a second and a half of
 /// frames: the distance between the two thresholds keeps a layer from
 /// switching back and forth.
+///
+/// Both compare with the interval of the display where the frames begin
+/// further apart than that ([`DisplayInterval`]). A frame that misses its
+/// refresh by little because of what is not drawing (the other thread, a
+/// processor that has just woken up) is followed by the next after two
+/// intervals, and would be called in time for all the time it did not have.
 pub(super) struct PipelinePolicy {
     mode: SkiaFramePipelining,
     pipelined: bool,
@@ -180,6 +186,40 @@ pub(super) struct PipelinePolicy {
     light: u32,
     /// Frames still to draw directly before late frames count again.
     hold_off: u32,
+    interval: DisplayInterval,
+}
+
+/// How far apart the refreshes of the display are, learnt from when frames
+/// begin.
+///
+/// It is the least of the periods, each the middle one of three so that a
+/// tick that comes early after a late one does not count. A pause does not
+/// end it: the display is the same after it. Where frames begin further
+/// apart for long (another display, or drawings that change less often) it
+/// goes there by a 256th of the way with each: slowly, for a stream that
+/// misses its refreshes looks the same.
+#[derive(Default)]
+struct DisplayInterval {
+    periods: [Duration; 2],
+    interval: Option<Duration>,
+}
+
+impl DisplayInterval {
+    /// A frame began `period` after the one before it. Returns the shorter
+    /// one of the period and the interval.
+    fn frame_began(&mut self, period: Duration) -> Duration {
+        let [first, second] = self.periods;
+        self.periods = [second, period];
+        // Two of the three are not known yet, and are zero.
+        let middle = first.max(second).min(first.min(second).max(period));
+        if !first.is_zero() {
+            self.interval = Some(match self.interval {
+                Some(interval) if interval < middle => interval + (middle - interval) / 256,
+                _ => middle,
+            });
+        }
+        self.interval.map_or(period, |interval| interval.min(period))
+    }
 }
 
 impl PipelinePolicy {
@@ -191,6 +231,7 @@ impl PipelinePolicy {
             late: 0,
             light: 0,
             hold_off: 0,
+            interval: DisplayInterval::default(),
         }
     }
 
@@ -221,6 +262,7 @@ impl PipelinePolicy {
             self.light = 0;
             return false;
         };
+        let period = self.interval.frame_began(period);
 
         if self.pipelined {
             let light = previous_cost.is_some_and(|cost| cost * 10 <= period * 3);
@@ -2967,6 +3009,39 @@ mod tests {
         // 27 ms of drawing every other tick of a 60 Hz display.
         let answers = run(&mut policy, &mut now, 5, FRAME * 2, Duration::from_millis(27));
         assert_eq!(vec![false, false, false, true, true], answers);
+    }
+
+    #[test]
+    fn a_frame_that_misses_its_refresh_by_little_is_late() {
+        let (mut policy, mut now) = adaptive();
+        assert!(run(&mut policy, &mut now, 60, FRAME, Duration::from_millis(7)).iter().all(|pipelined| !pipelined));
+        // The processor has been asleep: the frames take longer, and with the rest of what they need a little more than
+        // an interval, so each second refresh is missed.
+        now += STREAM_GAP * 6;
+        assert!(!policy.frame_begins(now, Some(Duration::from_millis(7))));
+        let answers = run(&mut policy, &mut now, 5, FRAME * 2, Duration::from_millis(12));
+        assert_eq!(vec![false, false, false, true, true], answers);
+        // They are light again by the interval of the display, not by the periods.
+        assert!(run(&mut policy, &mut now, 89, FRAME, Duration::from_millis(4)).iter().all(|pipelined| *pipelined));
+        assert!(!run(&mut policy, &mut now, 1, FRAME, Duration::from_millis(4))[0]);
+    }
+
+    #[test]
+    fn a_tick_that_comes_early_is_not_the_interval_of_the_display() {
+        let mut interval = DisplayInterval::default();
+        for period in [FRAME, FRAME, FRAME, FRAME * 2, FRAME / 2, FRAME, FRAME] {
+            assert_eq!(period.min(FRAME), interval.frame_began(period));
+        }
+        assert_eq!(Some(FRAME), interval.interval);
+    }
+
+    #[test]
+    fn drawings_that_change_less_often_than_the_display_are_not_late() {
+        let (mut policy, mut now) = adaptive();
+        run(&mut policy, &mut now, 10, FRAME, Duration::from_millis(3));
+        // 15 pictures a second, each of 12 ms: nothing is late, and after a while nothing is taken for late.
+        run(&mut policy, &mut now, 400, FRAME * 4, Duration::from_millis(12));
+        assert!(run(&mut policy, &mut now, 400, FRAME * 4, Duration::from_millis(12)).iter().all(|pipelined| !pipelined));
     }
 
     #[test]

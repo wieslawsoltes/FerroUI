@@ -121,8 +121,9 @@ impl Coverage {
                 if place == 0 {
                     continue;
                 }
-                let mask = Self::mask(&pixels, column);
-                if self.blocks[place as usize - 1][lines.clone()].iter().any(|line| line & mask != 0) {
+                // All lines of the block, and not up to the first that is met: most runs meet none.
+                let met = self.blocks[place as usize - 1][lines.clone()].iter().fold(0, |met, line| met | line);
+                if met & Self::mask(&pixels, column) != 0 {
                     return true;
                 }
             }
@@ -295,12 +296,14 @@ impl MergedText {
         // Skia prepends the origin to the transform: `scale * origin + offset`, rounded twice.
         let place_x = Placement::new(text.scale[0], text.scale[0] * text.origin.x + text.offset[0]);
         let place_y = Placement::new(text.scale[1], text.scale[1] * text.origin.y + text.offset[1]);
-        for position in text.run.glyph_positions() {
-            let (Some(x), Some(y)) = (place_x.place(position.x), place_y.place(position.y)) else {
-                blob.positions.truncate(before);
-                return false;
-            };
-            blob.positions.push(sk::Point::new(x, y));
+        let positions = text.run.glyph_positions();
+        let fits = match place_x.exact && place_y.exact {
+            true => place_all(positions, &mut blob.positions, |at| (place_x.place_exact(at.x), place_y.place_exact(at.y))),
+            false => place_all(positions, &mut blob.positions, |at| (place_x.place(at.x), place_y.place(at.y))),
+        };
+        if !fits {
+            blob.positions.truncate(before);
+            return false;
         }
         blob.glyphs.extend_from_slice(glyphs);
         use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
@@ -370,6 +373,22 @@ impl MergedText {
     }
 }
 
+/// Adds `positions` to `placed`, each axis by `place`. Whether all of them have a place.
+#[inline]
+fn place_all(
+    positions: &[sk::Point],
+    placed: &mut Vec<sk::Point>,
+    place: impl Fn(sk::Point) -> ((f32, bool), (f32, bool)),
+) -> bool {
+    let mut fits = true;
+    placed.extend(positions.iter().map(|position| {
+        let ((x, has_x), (y, has_y)) = place(*position);
+        fits &= has_x & has_y;
+        sk::Point::new(x, y)
+    }));
+    fits
+}
+
 /// How the positions of a run on one axis are taken to those of a merged blob.
 #[derive(Clone, Copy)]
 struct Placement {
@@ -377,6 +396,8 @@ struct Placement {
     offset: f32,
     /// The scale is a power of two, so a product with it is exact.
     exact: bool,
+    /// One divided by the scale.
+    inverse: f32,
 }
 
 /// What Skia adds to a position before it takes the whole pixel and the fraction: half of a fraction of a quarter
@@ -386,21 +407,33 @@ const ROUNDINGS: [f32; 2] = [0.125, 0.5];
 impl Placement {
     fn new(scale: f32, offset: f32) -> Self {
         const MANTISSA: u32 = (1 << (f32::MANTISSA_DIGITS - 1)) - 1;
-        Self { scale, offset, exact: scale.to_bits() & MANTISSA == 0 }
+        Self { scale, offset, exact: scale.to_bits() & MANTISSA == 0, inverse: 1.0 / scale }
     }
 
     /// The position that `scale` alone takes to the number of the device that `scale` and `offset` take `position`
-    /// to: both with what Skia adds for the rounding, and with a product that is rounded before the addition or
-    /// with it, as the compiler of Skia chose. `None` when there is no such position.
+    /// to, and whether there is one: both with what Skia adds for the rounding, and with a product that is rounded
+    /// before the addition or with it, as the compiler of Skia chose.
     #[inline]
-    fn place(&self, position: f32) -> Option<f32> {
+    fn place(&self, position: f32) -> (f32, bool) {
         let placed = (self.scale * position + self.offset) / self.scale;
         let same = ROUNDINGS.iter().all(|rounding| {
             let offset = self.offset + rounding;
             self.scale * placed + rounding == self.scale * position + offset
                 && (self.exact || self.scale.mul_add(placed, *rounding) == self.scale.mul_add(position, offset))
         });
-        same.then_some(placed)
+        (placed, same)
+    }
+
+    /// The same where the scale is a power of two, as it is on most displays. The products and the quotient are exact
+    /// then, so the number of the device is known before it is divided, and nothing here branches: a run is placed
+    /// several glyphs at a time.
+    #[inline]
+    fn place_exact(&self, position: f32) -> (f32, bool) {
+        let scaled = self.scale * position;
+        let at = scaled + self.offset;
+        let [part, half] = ROUNDINGS;
+        let same = (at + part == scaled + (self.offset + part)) & (at + half == scaled + (self.offset + half));
+        (at * self.inverse, same)
     }
 }
 
@@ -454,12 +487,20 @@ mod tests {
     #[test]
     fn a_placed_glyph_keeps_its_number_of_the_device() {
         let mut numbers = Numbers(0x2545_f491_4f6c_dd1d);
-        for scale in [1.0f32, 2.0, 3.0, 1.25, 1.5] {
+        for scale in [1.0f32, 2.0, 3.0, 1.25, 1.5, 0.5, 4.0] {
             let mut placed = 0;
             for _ in 0..10_000 {
                 let offset = numbers.below(2_000_000) as f32 / 1000.0 - 100.0;
                 let position = numbers.below(1_000_000) as f32 / 10_000.0;
-                let Some(at) = Placement::new(scale, offset).place(position) else { continue };
+                let place = Placement::new(scale, offset);
+                let (at, fits) = place.place(position);
+                if place.exact {
+                    let (exactly, fits_exactly) = place.place_exact(position);
+                    assert_eq!((exactly.to_bits(), fits_exactly), (at.to_bits(), fits));
+                }
+                if !fits {
+                    continue;
+                }
                 placed += 1;
                 for rounding in ROUNDINGS {
                     assert_eq!(scale * at + rounding, scale * position + (offset + rounding));
