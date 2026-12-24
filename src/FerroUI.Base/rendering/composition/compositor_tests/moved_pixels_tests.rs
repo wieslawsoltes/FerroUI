@@ -171,6 +171,30 @@ fn many_things_over_a_scrolled_list_are_in_the_way_only_where_they_are() {
     assert!((100..160).contains(&drawn), "{drawn} rectangles are drawn");
 }
 
+/// Hundreds of things that change beside a list, in the frame in which it is scrolled, do not have it drawn whole.
+#[test]
+fn many_things_that_change_beside_a_scrolled_list_do_not_have_it_drawn() {
+    let list = Page::new();
+    // On both sides of it, one after the other in the tree.
+    let beside: Vec<_> = (0..500)
+        .map(|index| {
+            let (side, place) = (index % 2, index / 2);
+            let (x, y) = (f64::from(side * 360 + place % 5 * 7), f64::from(place / 5 * 8));
+            let cell = TestBorder::filled(x, y, 5.0, 5.0);
+            cell.set_background(Some(Brushes::black()));
+            list.s.canvas.add(&cell);
+            cell
+        })
+        .collect();
+    list.frame();
+    beside.iter().for_each(|cell| cell.set_background(Some(Brushes::purple())));
+    list.scroll(0.0, -ROW);
+    let (moves, drawn) = list.frame();
+    assert_eq!(moves.len(), 1);
+    // They, what is behind them and what came into view.
+    assert!((500..540).contains(&drawn), "{drawn} rectangles are drawn");
+}
+
 /// A row that changes in the frame that scrolls is drawn with what came into view.
 #[test]
 fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {

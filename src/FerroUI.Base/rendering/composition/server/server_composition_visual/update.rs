@@ -386,6 +386,9 @@ impl ServerCompositionVisual {
     ) {
         let Some(compositor) = self.compositor() else { return };
         let pools = compositor.pools();
+        if let Some(moves) = moves {
+            moves.begin_pass(clip);
+        }
         let mut context = UpdateContext::new(pools, tracker, transform, clip, moves);
         walk(&mut context, self, pools);
         context.dispose(pools);
