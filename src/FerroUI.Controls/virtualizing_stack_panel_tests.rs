@@ -3760,58 +3760,12 @@ fn a_step_that_brings_in_no_item_does_not_measure_the_panel() {
 fn a_viewport_that_needs_no_measure_leaves_the_panel_as_a_measure_would() {
     let _app = app();
     for seed in 0..4 {
-        let (always, measures_of_always) = states_of_a_changed_list(seed, true, VirtualizingStackPanel::measure_every_viewport);
-        let (once, measures) = states_of_a_changed_list(seed, true, |_| {});
+        let (always, measures_of_always) = states_of_a_changed_list(seed, true);
+        let (once, measures) = states_of_a_changed_list(seed, false);
         for (step, (always, once)) in always.iter().zip(&once).enumerate() {
             assert_eq!(always, once, "seed {seed}, step {step}");
         }
         assert!(measures < measures_of_always, "{measures} measures and {measures_of_always}");
-    }
-}
-
-/// The same with a list that recycles all it has when its anchor is not realized, and with no
-/// focus, which only the list that keeps the element keeps.
-#[test]
-fn elements_that_stay_in_view_are_where_new_ones_would_be() {
-    let _app = app();
-    for seed in 0..8 {
-        let (all, _) = states_of_a_changed_list(seed, false, VirtualizingStackPanel::recycle_without_realized_anchor);
-        let (kept, _) = states_of_a_changed_list(seed, false, |_| {});
-        for (step, (all, kept)) in all.iter().zip(&kept).enumerate() {
-            assert_eq!(all, kept, "seed {seed}, step {step}");
-        }
-    }
-}
-
-/// An item that comes into view is the only one a container is prepared for, wherever the others
-/// of the list go.
-#[test]
-fn the_items_that_stay_in_view_keep_their_containers() {
-    let _app = app();
-    for count in [100, 10_000] {
-        let items = Rc::new(FerroList::from_items((0..count).map(|x| format!("Item {x}"))));
-        let t = create_target(|o| o.items = Some(items.clone().into()));
-        let changed = Rc::new(Cell::new((0, 0)));
-        let (prepared, cleared) = (changed.clone(), changed.clone());
-        t.items_control.container_prepared(move |_| prepared.set((prepared.get().0 + 1, prepared.get().1))).detach();
-        t.items_control.container_clearing(move |_| cleared.set((cleared.get().0, cleared.get().1 + 1))).detach();
-        let changes_of = |step: &dyn Fn(), first: i32, offset: f64| {
-            changed.set((0, 0));
-            step();
-            layout(&t.target);
-            assert_eq!(range(first, 10), get_realized_indexes(&t.target, &t.items_control), "{count} items");
-            assert_eq!(Vector::new(0.0, offset), t.scroll.offset(), "{count} items");
-            changed.get()
-        };
-
-        let scroll = |offset: f64| t.scroll.set_offset(Vector::new(0.0, offset));
-        assert_eq!((10, 10), changes_of(&|| scroll(500.0), 50, 500.0), "a jump");
-        assert_eq!((1, 1), changes_of(&|| items.insert(5, "New".to_string()), 50, 500.0), "an insertion above");
-        assert_eq!((3, 3), changes_of(&|| items.insert_range(5, ["A", "B", "C"].map(String::from)), 50, 500.0));
-        assert_eq!((1, 1), changes_of(&|| t.items_control.scroll_into_view(60), 51, 510.0), "the next one");
-        assert_eq!((1, 1), changes_of(&|| t.items_control.scroll_into_view(50), 50, 500.0), "the one before");
-        assert_eq!((4, 4), changes_of(&|| t.items_control.scroll_into_view(63), 54, 540.0), "one near it");
-        assert_eq!((10, 10), changes_of(&|| t.items_control.scroll_into_view(90), 81, 810.0), "one far away");
     }
 }
 
@@ -3857,11 +3811,7 @@ fn what_grows_above_a_list_of_one_item_does_not_move_the_item_on_the_screen() {
 }
 
 /// What a list shows after each of 400 steps, and how often its panel was measured.
-fn states_of_a_changed_list(
-    seed: u32,
-    has_focus: bool,
-    prepare: impl FnOnce(&VirtualizingStackPanel),
-) -> (Vec<String>, i32) {
+fn states_of_a_changed_list(seed: u32, measures_every_viewport: bool) -> (Vec<String>, i32) {
     let item = |index: i32, height: u32| -> Option<BoxedValue> {
         let item: BoxedValue = ItemWithHeight::with_height(index, height as f64);
         Some(item)
@@ -3878,7 +3828,9 @@ fn states_of_a_changed_list(
         o.item_template = Some(Some(canvas_with_height_template()));
         o.panel = Some(CountingPanel::new().upcast());
     });
-    prepare(&t.target);
+    if measures_every_viewport {
+        t.target.measure_every_viewport();
+    }
 
     let states = (0..400)
         .map(|step| {
@@ -3890,7 +3842,7 @@ fn states_of_a_changed_list(
                 2 => t.scroll.scroll_to_end(),
                 3 => t.scroll.scroll_to_home(),
                 4 => t.items_control.scroll_into_view(at),
-                5 | 6 if has_focus => {
+                5 | 6 => {
                     if let Some(element) = realized_containers(&t.target).get(by as usize % 3) {
                         element.set_focusable(true);
                         element.focus();

@@ -57,7 +57,7 @@ pub fn element_answers_version() -> *const u64 {
 }
 
 /// The number of the last change of resources: what elements at the same place find is the same while it is.
-#[cfg(feature = "language-binding")]
+#[inline]
 pub(crate) fn version() -> u64 {
     CHANGES.get()
 }

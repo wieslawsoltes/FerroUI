@@ -26,8 +26,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-mod clip_shapes;
-mod left_out;
+mod clip_shapes_tests;
+mod left_out_tests;
 #[path = "full_frame_render_tests.rs"]
 mod full_frame_render_tests;
 

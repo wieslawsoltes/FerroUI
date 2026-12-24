@@ -6,10 +6,11 @@
 //! `GCHandle` of its description, which .NET keeps, so nobody looks one up.
 
 use crate::managed::for_call;
+use crate::managed_assets::{document_at, documents_in};
 use crate::managed_media::slice;
 use crate::managed_resources::{value_of, ValueForm};
 use crate::markup_nodes::ManagedBackEnd;
-use crate::markup_types::{ferro_markup, net_name, Field, ManagedType, ManagedTypes, STRING};
+use crate::markup_types::{ferro_markup, net_name, Constructor, Field, ManagedType, ManagedTypes, STRING};
 use crate::net_metadata::Image;
 use crate::slots::ManagedDecimal;
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupInvokeError, MarkupValue};
@@ -21,14 +22,18 @@ use ferroui_markup_xaml::{RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, 
 use ferroui_markup_xaml_loader::runtime::foreign::{ForeignBackEnd, ForeignDocument, ForeignGroup, ForeignTypes};
 use ferroui_markup_xaml_loader::runtime::type_system::{RuntimeTypeSystem, RuntimeTypeValue};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use url::Url;
+use xamlx::ast::{XamlAstNodeExtensions, XamlAstObjectNode, XamlAstTextNode, XamlAstXmlDirective};
 use xamlx::exceptions::{XamlError, XamlResult};
-use xamlx::type_system::{IXamlField, IXamlType, IXamlTypeSystem, XamlPseudoType};
+use xamlx::parsers::XDocumentXamlParser;
+use xamlx::type_system::{IXamlConstructor, IXamlField, IXamlType, IXamlTypeSystem, XamlPseudoType};
+use xamlx::XamlNamespaces;
 
 // What a [`ValueForm`] is beside what it is for resources. `fourth` has the number of a type: that of the value, or of the items.
 /// A text, as for resources.
@@ -378,6 +383,12 @@ struct Markup {
     members: RefCell<HashMap<(&'static str, &'static str, usize), isize>>,
     /// The last exception of .NET.
     thrown: RefCell<MarkupValue>,
+    /// The documents of the classes objects asked for ([`documents_of`]), by the numbers of these.
+    documents: RefCell<HashMap<isize, Rc<[Rc<Document>]>>>,
+    /// The documents of the assemblies of these classes, by the numbers of the assemblies.
+    listed: RefCell<HashMap<isize, Rc<[Listed]>>>,
+    /// What an object of a class that is being made gets in place of the document of the class ([`of_class`]).
+    instead: RefCell<Option<(isize, Build)>>,
 }
 
 /// Types of the assemblies the markup compiler looks for its types in.
@@ -404,6 +415,9 @@ fn markup() -> &'static Markup {
                 back_end: Rc::new(ManagedBackEnd),
                 members: RefCell::default(),
                 thrown: RefCell::default(),
+                documents: RefCell::default(),
+                listed: RefCell::default(),
+                instead: RefCell::default(),
             }));
             slot.set(Some(made));
             // Their assemblies may be used by nothing yet.
@@ -417,16 +431,11 @@ fn markup() -> &'static Markup {
 
 const CONTENT: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupContent";
 
-/// Keeps the builder of content until .NET releases its handle, and gives .NET the object that has the handle.
-fn keep(build: Build) -> XamlResult<(FerroHandle, MarkupValue)> {
-    let kept = opaque::insert(Content(build));
-    Ok((kept, ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(kept as i64)])?))
-}
-
-/// Keeps the builder of content as [`keep`] does, and gives .NET a delegate of a type that calls it: the method `name` of the class for such
-/// content.
+/// Keeps the builder of content until .NET releases its handle, and gives .NET a delegate of a type that calls it: the method `name` of the object
+/// that has the handle.
 pub(crate) fn content(build: Build, type_: &dyn IXamlType, name: &'static str) -> XamlResult<(FerroHandle, MarkupValue)> {
-    let (kept, made) = keep(build)?;
+    let kept = opaque::insert(Content(build));
+    let made = ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(kept as i64)])?;
     Ok((kept, calling(type_, CONTENT, made, name, 1)?))
 }
 
@@ -540,8 +549,7 @@ fn diagnose(handler: &MarkupValue, diagnostic: &RuntimeXamlDiagnostic) -> XamlRe
 /// `texts` are the name of the assembly of names without one, and for each document itself, its name in diagnostics and its address, none of
 /// which has the U+001F between them. `given` are the delegate that is told what is found in the documents, whether bindings are compiled by
 /// default, the design mode, whether the objects have their places in their documents, and for each document the services around it and the
-/// object it sets up, or nothing for one that makes its own. For a type in the place of the object the document is kept: the result has the
-/// content that sets up the objects of the type.
+/// object it sets up, or nothing for one that makes its own.
 fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     let mut texts = texts.split('\u{1f}');
     let mut text = || texts.next().filter(|text| !text.is_empty()).map(String::from);
@@ -561,24 +569,17 @@ fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     let (mut documents, mut places) = (Vec::new(), Vec::new());
     while let Some(services) = given.next() {
         let root = given.next().flatten();
-        let class = root.as_ref().and_then(|root| root.downcast_ref::<RuntimeTypeValue>()).map(|class| class.type_().clone());
-        let root_type = class.or_else(|| root.as_ref().map(|root| Types(markup.types.clone()).type_of(root)));
+        let root_type = root.as_ref().map(|root| Types(markup.types.clone()).type_of(root));
         documents.push(ForeignDocument { xaml: ferro_markup(text().unwrap_or_default()), root_type, name: text(), base_uri: text() });
         places.push((services, root));
     }
     if texts.next().is_some() {
         return Err(XamlError::xml_exception("A document has the character U+001F, which no document can have.", 1, 1));
     }
-    markup.types.complete()?;
-    let types: Rc<dyn IXamlTypeSystem> = markup.types.clone();
-    let group = Rc::new(ForeignGroup::new(&types, &markup.values, markup.back_end.clone(), documents, &configuration, local.as_deref())?);
+    let group = group_of(documents, &configuration, local.as_deref())?;
     let mut built = Vec::new();
     for (index, (services, root)) in places.into_iter().enumerate() {
         built.push(match root {
-            Some(root) if root.downcast_ref::<RuntimeTypeValue>().is_some() => {
-                let group = group.clone();
-                keep(Rc::new(move |services, target| group.populate(index, services, &target).map(|()| None)))?.1
-            }
             Some(root) => {
                 let root = Some(root);
                 group.populate(index, provider(services), &root)?;
@@ -600,6 +601,14 @@ fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     same(objects(built))
 }
 
+/// Parses and resolves documents, where names without an assembly are of that of a name.
+fn group_of(documents: Vec<ForeignDocument>, configuration: &RuntimeXamlLoaderConfiguration, local: Option<&str>) -> XamlResult<Rc<ForeignGroup>> {
+    let markup = markup();
+    markup.types.complete()?;
+    let types: Rc<dyn IXamlTypeSystem> = markup.types.clone();
+    Ok(Rc::new(ForeignGroup::new(&types, &markup.values, markup.back_end.clone(), documents, configuration, local)?))
+}
+
 /// The field of a class with markup of its own that takes another document in place of it.
 fn own_markup(type_: &Rc<dyn IXamlType>) -> Option<Rc<dyn IXamlField>> {
     type_.fields().into_iter().find(|field| field.is_static() && field.name() == "!XamlIlPopulateOverride")
@@ -611,13 +620,28 @@ fn populating(group: &Rc<ForeignGroup>, index: usize, services: &MarkupValue) ->
     Rc::new(move |_, target| group.populate(index, provider(services.clone()), &target).map(|()| None))
 }
 
-/// Makes the object of a class that asks for the document of its name when it is made (`AvaloniaXamlLoader.Load(this)`), and takes another one
-/// in place of it. Nothing for a class without a document.
+/// Makes the object of a class that asks for the document of its name when it is made (`AvaloniaXamlLoader.Load(this)`), and gets another one
+/// in place of it then ([`set_up`]), or afterwards where it did not ask. Nothing for a class without a document.
 fn of_class(populate: Build, type_: &dyn IXamlType, services: MarkupValue) -> XamlResult<MarkupValue> {
-    let (kept, content) = keep(populate)?;
-    let made = ask("Avalonia.Markup.Xaml.OwnMarkup", "Make", &[""; 3], &[boxed(ManagedMember(ManagedType::number_of(type_))), content, services]);
-    drop(opaque::take::<Content>(kept));
-    made
+    let Some(class) = markup().types.numbered(ManagedType::number_of(type_)) else { return Ok(None) };
+    if documents_of(&class).len() == class.base().map_or(0, |base| documents_of(base).len()) {
+        return Ok(None);
+    }
+    let before = markup().instead.replace(Some((class.number(), populate.clone())));
+    let made = match type_.find_constructor(None) {
+        Some(constructor) => new_object(&*constructor, &[]),
+        None => new_object(&*type_.get_constructor(Some(&[markup().types.find_type("System.IServiceProvider").unwrap_or_else(XamlPseudoType::unknown)]))?, &[services]),
+    };
+    let is_left = markup().instead.replace(before).is_some();
+    let made = made?;
+    if is_left {
+        populate(None, made.clone())?;
+    }
+    Ok(made)
+}
+
+fn new_object(constructor: &dyn IXamlConstructor, arguments: &[MarkupValue]) -> XamlResult<MarkupValue> {
+    constructor.as_any().downcast_ref::<Constructor>().map_or(Ok(None), |constructor| constructor.invoke(arguments).map_err(thrown))
 }
 
 /// Makes the object of a class with markup of its own, compiled into it, which takes a document in place of that.
@@ -637,9 +661,145 @@ fn replaced(populate: Build, type_: &dyn IXamlType, field: &dyn IXamlField) -> X
     made
 }
 
-/// Builds content that was left for later, by its handle, or, with 0 for one, loads the documents `texts` has ([`load`]). For content, `given`
-/// are the services it is built with and the object it sets up, or nothing; the handles of all are this side's. The result is an object of .NET
-/// or a number, or the exception to throw when it fails. On the thread the handle is from.
+// ---- the documents of classes ---------------------------------------------------------------------------------------
+
+/// A document among the assets of an assembly, and the class it names, which is read when a class is looked for that no file before it is of.
+struct Listed {
+    address: Url,
+    class: OnceCell<XamlResult<Option<String>>>,
+}
+
+impl Listed {
+    /// Those of an assembly, which are listed once.
+    fn of(number: isize, assembly: &str) -> Rc<[Self]> {
+        let known = markup().listed.borrow().get(&number).cloned();
+        known.unwrap_or_else(|| {
+            let all: Rc<[Self]> = documents_in(assembly).into_iter().map(|address| Self { address, class: OnceCell::new() }).collect();
+            markup().listed.borrow_mut().insert(number, all.clone());
+            all
+        })
+    }
+
+    /// Whether its file has the name of a class.
+    fn is_named(&self, class: &str) -> bool {
+        let path = self.address.path();
+        let file = &path[path.rfind('/').map_or(0, |at| at + 1)..];
+        file.rsplit_once('.').is_some_and(|(name, _)| name == class.rsplit('.').next().unwrap_or_default())
+    }
+
+    /// Whether it is that of a class. One that cannot be read is where its file has the name of the class, and says so when it is loaded.
+    fn is_of(&self, class: &str) -> bool {
+        match self.class.get_or_init(|| class_in(&document_at(&self.address).unwrap_or_default())) {
+            Ok(named) => named.as_deref() == Some(class),
+            Err(_) => self.is_named(class),
+        }
+    }
+}
+
+/// The document of a class (`x:Class`). It is read when an object of the class asks for it first, and what is kept of it sets up every one.
+struct Document {
+    class: Rc<ManagedType>,
+    address: Url,
+    content: OnceCell<Build>,
+}
+
+impl Document {
+    /// That of a class, among the assets of its assembly.
+    fn of(class: &Rc<ManagedType>) -> Option<Self> {
+        let (number, assembly, name) = class.in_net()?;
+        let all = Listed::of(number, assembly);
+        // Most are in a file with the name of the class: the others are read only where none is.
+        let found = all.iter().filter(|one| one.is_named(&name)).chain(all.iter()).find(|one| one.is_of(&name))?;
+        Some(Self { class: class.clone(), address: found.address.clone(), content: OnceCell::new() })
+    }
+
+    /// What sets up an object of the class.
+    fn content(&self) -> XamlResult<Build> {
+        if let Some(known) = self.content.get() {
+            return Ok(known.clone());
+        }
+        const CONFIGURATION: &str = "Avalonia.Markup.Xaml.RuntimeXamlLoaderConfiguration";
+        let (number, assembly, _) = self.class.in_net().unwrap_or_default();
+        // The assembly says whether its objects have their places in their documents.
+        let of_net = ask(CONFIGURATION, ".ctor", &[], &[])?;
+        ask(CONFIGURATION, "set_LocalAssembly", &[""], &[of_net.clone(), boxed(ManagedMember(number))])?;
+        let has_places = ask(CONFIGURATION, "get_CreateSourceInfo", &[], &[of_net])?;
+        let mut configuration = RuntimeXamlLoaderConfiguration::new();
+        configuration.set_create_source_info(from_markup_value::<bool>(&has_places) == Some(true));
+        let xaml = ferro_markup(document_at(&self.address).unwrap_or_default());
+        let document = ForeignDocument { xaml, root_type: Some(self.class.clone()), name: None, base_uri: Some(self.address.to_string()) };
+        let group = group_of(vec![document], &configuration, Some(assembly))?;
+        let build: Build = Rc::new(move |services, target| group.populate(0, services, &target).map(|()| None));
+        Ok(self.content.get_or_init(|| build).clone())
+    }
+}
+
+/// The first tag of a document, as an element without content. `None` for a document with something before it that is neither a comment nor for a program.
+fn first_tag(text: &str) -> Option<String> {
+    let mut rest = text.trim_start();
+    while let Some(end) = [("<?", "?>"), ("<!--", "-->")].into_iter().find_map(|(begin, end)| rest.starts_with(begin).then_some(end)) {
+        rest = rest[rest.find(end)? + end.len()..].trim_start();
+    }
+    if rest.starts_with("<!") {
+        return None;
+    }
+    let mut quote = None;
+    let end = rest.find(|one: char| {
+        match quote {
+            Some(open) if open == one => quote = None,
+            None if matches!(one, '"' | '\'') => quote = Some(one),
+            _ => return quote.is_none() && one == '>',
+        }
+        false
+    })?;
+    Some(format!("{}/>", rest[..end].trim_end_matches('/')))
+}
+
+/// The class the root of a document names, for which nothing behind its tag is read.
+fn class_in(text: &str) -> XamlResult<Option<String>> {
+    let tag = first_tag(text);
+    let root = XDocumentXamlParser::parse(tag.as_deref().unwrap_or(text), None)?.root()?;
+    let Some(root) = root.cast::<XamlAstObjectNode>() else { return Ok(None) };
+    let children = root.children.borrow();
+    let is_class = |one: &Rc<XamlAstXmlDirective>| one.namespace.borrow().as_deref() == Some(XamlNamespaces::XAML2006) && *one.name.borrow() == "Class";
+    let Some(class) = children.iter().filter_map(|child| child.cast::<XamlAstXmlDirective>()).find(is_class) else { return Ok(None) };
+    let text = class.values.borrow().first().and_then(|value| value.cast::<XamlAstTextNode>());
+    Ok(text.map(|text| text.text().trim().to_owned()))
+}
+
+/// The documents of the classes a class derives from, and its own behind them.
+fn documents_of(class: &Rc<ManagedType>) -> Rc<[Rc<Document>]> {
+    let known = markup().documents.borrow().get(&class.number()).cloned();
+    known.unwrap_or_else(|| {
+        let above = class.base().map_or_else(Rc::default, documents_of);
+        let all = Document::of(class).map_or(above.clone(), |own| above.iter().cloned().chain([Rc::new(own)]).collect());
+        markup().documents.borrow_mut().insert(class.number(), all.clone());
+        all
+    })
+}
+
+/// Sets up an object from the document of its class, for which its constructor asks. Where a class it derives from has one as well, the constructor
+/// of that asked first. The result is whether there is one.
+fn set_up(services: MarkupValue, root: MarkupValue) -> XamlResult<MarkupValue> {
+    let markup = markup();
+    let number = root.as_ref().and_then(|root| root.downcast_ref::<MarkupObject>()).map_or(0, |root| root.1);
+    let all = markup.types.numbered(number).map_or_else(Rc::default, |class| documents_of(&class));
+    let Some(last) = all.len().checked_sub(1) else { return Ok(boxed(false)) };
+    let mut at = 0;
+    if last > 0 {
+        let asked = ask("Avalonia.Markup.Xaml.OwnMarkup", "Asked", &[""], std::slice::from_ref(&root))?;
+        at = from_markup_value::<i32>(&asked).map_or(0, |asked| last.min(asked as usize));
+    }
+    let instead = if at == last { markup.instead.borrow_mut().take_if(|(class, _)| *class == number) } else { None };
+    let populate = instead.map_or_else(|| all[at].content(), |(_, populate)| Ok(populate))?;
+    populate(provider(services), root)?;
+    Ok(boxed(true))
+}
+
+/// Builds content that was left for later, by its handle, or, with 0 for one, loads the documents `texts` has ([`load`]), or, without a text,
+/// sets up an object from the document of its class ([`set_up`]). For content and for a class, `given` are the services and the object that is
+/// set up, or nothing; the handles of all are this side's. The result is an object of .NET or a number, or the exception to throw when it fails.
+/// On the thread the handle is from.
 ///
 /// # Safety
 /// `texts` has `length` bytes, or is null; `given` has `count` values, and `result` takes one.
@@ -648,14 +808,18 @@ pub unsafe extern "C" fn ferro_avalonia_markup_build(
     content: FerroHandle, texts: *const c_char, length: i64, given: *const ValueForm, count: i32, result: *mut ValueForm,
 ) -> FerroStatus {
     // SAFETY: the caller's.
-    let (texts, given) = unsafe { (slice(texts.cast::<u8>(), length), slice(given, i64::from(count))) };
+    let (text, given) = unsafe { (slice(texts.cast::<u8>(), length), slice(given, i64::from(count))) };
     let mut given: Vec<MarkupValue> = given.iter().map(|form| value(*form)).collect();
-    let built = if content == 0 {
-        load(&String::from_utf8_lossy(texts), given)
+    let built = if content == 0 && !texts.is_null() {
+        load(&String::from_utf8_lossy(text), given)
     } else {
-        let Ok(build) = opaque::with::<Content, Build>(content, |content| Ok(content.0.clone())) else { return FERRO_NOT_FOUND };
-        let target = given.pop().flatten();
-        build(provider(given.pop().flatten()), target)
+        let (target, services) = (given.pop().flatten(), given.pop().flatten());
+        if content == 0 {
+            set_up(services, target)
+        } else {
+            let Ok(build) = opaque::with::<Content, Build>(content, |content| Ok(content.0.clone())) else { return FERRO_NOT_FOUND };
+            build(provider(services), target)
+        }
     };
     // SAFETY: the caller's.
     unsafe { give(built, result) }
@@ -678,5 +842,20 @@ mod tests {
             assert_eq!(ferro_name(net), ferro);
             assert_eq!(net_name(ferro), net);
         }
+    }
+
+    #[test]
+    fn a_document_names_its_class_in_its_first_tag() {
+        const NAMES: &str = "xmlns='https://github.com/avaloniaui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
+        for (before, tag, class) in [
+            ("", format!("<UserControl {NAMES} x:Class='Own.Card'>"), Some("Own.Card")),
+            ("<?xml version='1.0'?>\n<!-- <Card x:Class='No'> -->\n", format!("<UserControl {NAMES}\n  Tag='a > b' x:Class=\" Own.Card \" >"), Some("Own.Card")),
+            ("", format!("<UserControl {NAMES} Tag='x:Class'>"), None),
+        ] {
+            // What is behind the tag is not read, so nothing in it can be wrong.
+            assert_eq!(class_in(&format!("{before}{tag}<TextBlock x:Class='No'></UserControl>")).ok().flatten().as_deref(), class);
+        }
+        assert_eq!(class_in(&format!("<UserControl {NAMES} x:Class='Own.Card' />")).ok().flatten().as_deref(), Some("Own.Card"));
+        assert!(class_in("").is_err() && class_in("no document").is_err());
     }
 }

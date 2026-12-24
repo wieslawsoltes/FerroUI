@@ -103,7 +103,7 @@ namespace Avalonia.Controls.Selection
         private protected int Ask(FerroSelect what, int first = 0, int last = 0) => FerroElementBridge.AskSelection(At.NativeAddress, (int)what, first, last);
         private protected virtual void Do(FerroSelect what, int first = 0, int last = 0)
         {
-            if (At is SelectingItemsControl control) control.Do(what, first, last);
+            if (At is SelectingItemsControl control) control.Do(what, first, last, this);
             else FerroCalls.SelectionDo(At.FerroHandle, (int)what, first, last, (_next.Items ?? ItemsView)?.Count ?? 0);
         }
 
@@ -122,8 +122,6 @@ namespace Avalonia.Controls.Selection
                 finally { _next = default; }
             }
         }
-
-        private protected virtual void OnSourceChanging(ItemsSourceView<T>? items) { }
 
         /// <summary>Has FerroUI select among other items. Those from before are known until it says that it does.</summary>
         private protected virtual void PassSource() => Do(FerroSelect.SetSource, _next.Source is null ? 0 : 1);
@@ -168,12 +166,10 @@ namespace Avalonia.Controls.Selection
         }
 
         /// <summary>The items that leave with the change, by their places in it.</summary>
-        private protected List<T> Leaving(ReadOnlySpan<IndexRange> places)
+        private protected IReadOnlyList<T> Leaving(ReadOnlySpan<IndexRange> places)
         {
-            var (items, leaving) = (new List<T>(), Change?.OldItems);
-            foreach (ref readonly var range in places)
-                for (int place = range.Begin; place <= range.End; place++) items.Add(place < leaving?.Count ? (T)leaving[place]! : default!);
-            return items;
+            var leaving = Change?.OldItems;
+            return new SelectionList<T>(place => place < leaving?.Count ? (T)leaving[place]! : default, null, places.ToArray())!;
         }
     }
 
@@ -204,21 +200,9 @@ namespace Avalonia.Controls.Selection
 
         private protected override void Do(FerroSelect what, int first = 0, int last = 0)
         {
-            if (what is >= FerroSelect.Select and <= FerroSelect.Clear) _initSelectedItems = null;
+            if (what is FerroSelect.SetSelectedIndex or >= FerroSelect.Select and <= FerroSelect.Clear) _initSelectedItems = null;
             base.Do(what, first, last);
         }
-
-        public int SelectedIndex
-        {
-            get => Ask(FerroSelect.SelectedIndex);
-            set
-            {
-                _initSelectedItems = null;
-                SelectOne(value);
-            }
-        }
-
-        private protected virtual void SelectOne(int index) => Do(FerroSelect.SetSelectedIndex, index);
 
         internal T? GetItemAt(int index) => index >= 0 && index < ItemsView?.Count ? ItemsView[index] : default;
 
@@ -233,8 +217,6 @@ namespace Avalonia.Controls.Selection
         public event EventHandler<SelectionModelIndexesChangedEventArgs>? IndexesChanged { add => Watch(_indexesChanged += value); remove => Watch(_indexesChanged -= value); }
         public event PropertyChangedEventHandler? PropertyChanged { add => Watch(_propertyChanged += value); remove => Watch(_propertyChanged -= value); }
         private void Watch(Delegate? _) => Do(FerroSelect.Watch, HearsIndexes || _indexesChanged != null || _propertyChanged != null ? 1 : 0);
-
-        public BatchUpdateOperation BatchUpdate() => new(this);
 
         protected void RaisePropertyChanged(string propertyName) => Raise(new PropertyChangedEventArgs(propertyName));
         private protected virtual void Raise(PropertyChangedEventArgs e) => _propertyChanged?.Invoke(this, e);
@@ -283,8 +265,9 @@ namespace Avalonia.Controls.Selection
             T? At(int index) => index < items?.Count ? items[index] : default;
             var (now, before) = (new SelectionList<T>(At, null, selected), (flags & FerroChange.Unknown) != 0 ? new(static _ => default, null, deselected) : new SelectionList<T>(At, null, deselected));
             return (flags & FerroChange.Leaving) != 0 ? new(null, Indexes(selected), Leaving(left), now) : new(Indexes(deselected), Indexes(selected), before, now);
-            static SelectionList<int> Indexes(IndexRange[] ranges) => new(static index => index, null, ranges);
         }
+
+        private protected static SelectionList<int> Indexes(ReadOnlySpan<IndexRange> ranges) => new(static index => index, null, ranges.ToArray());
     }
 
     /// <summary>The model of a control, which FerroUI has with the control, and which list follows the other one: the selection the list of the selected items an application
@@ -312,7 +295,6 @@ namespace Avalonia.Controls.Selection
             control.Take([.. left.Concat(joined).Select(item => ItemsView?.IndexOf(item) ?? -1)], e.OldItems?.Count ?? 0, isAll);
         }
 
-        private protected override void SelectOne(int index) => control.Select(this, index);
         private protected override void PassSource()
         {
             control.TellSource();
@@ -350,7 +332,7 @@ namespace Avalonia.Controls.Selection
                     }
                     ResetLists();
                     bool isListed = _writableSelectedItems != null && (flags & FerroChange.Listed) != 0;
-                    if (_writableSelectedItems is null && Count > 1) MakeList(joined);
+                    if (_writableSelectedItems is null && Count > 1) MakeList(Indexes(joined));
                     // What came and went is described for those who want it.
                     bool isWanted = SelectingItemsControl.SelectionChangedEvent.ReachesAnybody;
                     var change = isListed || isWanted || IsHeard ? Describe(joined, left, flags) : null;
@@ -363,20 +345,10 @@ namespace Avalonia.Controls.Selection
         }
 
         /// <summary>The list as one that was there before the change has it: behind what was selected already stands what joined.</summary>
-        private void MakeList(ReadOnlySpan<IndexRange> joined)
+        private void MakeList(IReadOnlyList<int> joined)
         {
-            List<object?> now = [];
-            var list = new AvaloniaList<object?>();
-            foreach (int index in SelectedIndexes) (IsIn(joined, index) ? now : (IList<object?>)list).Add(GetItemAt(index));
-            list.AddRange(now);
-            _writableSelectedItems = list;
+            _writableSelectedItems = new AvaloniaList<object?>(SelectedIndexes.Except(joined).Concat(joined).Select(GetItemAt));
             SubscribeToSelectedItems();
-
-            static bool IsIn(ReadOnlySpan<IndexRange> ranges, int index)
-            {
-                foreach (ref readonly var range in ranges) if (index >= range.Begin && index <= range.End) return true;
-                return false;
-            }
         }
 
         /// <summary>All items are others: those that are still there are selected again. The ones that were, for who is told that they are gone.</summary>
@@ -425,10 +397,11 @@ namespace Avalonia.Controls.Primitives
         }
 
         /// <summary>Has FerroUI change its selection, which knows of the items first.</summary>
-        internal void Do(FerroSelect what, int first = 0, int last = 0)
+        internal void Do(FerroSelect what, int first = 0, int last = 0, object? model = null)
         {
             if (what < FerroSelect.TakeSource) TellItems();
-            FerroCalls.SelectionDo(FerroHandle, (int)what, first, last, -1);
+            if (what == FerroSelect.SetSelectedIndex) Select((InternalSelectionModel)model!, first);
+            else FerroCalls.SelectionDo(FerroHandle, (int)what, first, last, -1);
         }
 
         /// <summary>Has FerroUI select what the list of the application has: the first <paramref name="left"/> indexes leave, or all, and those behind them join.</summary>
@@ -443,9 +416,8 @@ namespace Avalonia.Controls.Primitives
             => FerroCalls.SelectionGive(FerroHandle, model is null ? null : (void*)((model as ISelectionOwner)?.At ?? this).NativeAddress);
 
         /// <summary>Has FerroUI select one item, or none. It calls nobody back where nobody here hears of it: what is selected then is its answer.</summary>
-        internal void Select(InternalSelectionModel model, int index)
+        private void Select(InternalSelectionModel model, int index)
         {
-            TellItems();
             var item = model.GetItemAt(index);
             bool isTold = model != _selection || model.IsFollowed || _updateState != null || _selectedItemsBeforeReset != null || SelectionChangedEvent.ReachesAnybody
                 || IsHeard(SelectedIndexProperty) || IsHeard(SelectedItemProperty) || IsHeardByOthers(SelectedValueProperty);

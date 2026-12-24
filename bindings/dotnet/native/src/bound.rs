@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1793] = [
+static TABLE: [Bound; 1792] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -67,7 +67,6 @@ static TABLE: [Bound; 1793] = [
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_exit as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_i_setup_application_lifetime_before_app_init as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_new as *const ()),
-    Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_set_args as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_shutdown_requested as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_start_core as *const ()),
@@ -3485,8 +3484,12 @@ mod absent {
     }
 }
 
-/// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 17557468115543283682;
+/// A number for the names of the functions in their order: a function at another place gives another one.
+const ORDER: u64 = 14696803063631190418;
+/// A number for what they take.
+const TAKES: u64 = 5335468038049428110;
+/// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, or what they take, do.
+pub const FINGERPRINT: u64 = ORDER ^ TAKES;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

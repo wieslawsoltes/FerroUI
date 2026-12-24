@@ -3,6 +3,7 @@ use std::num::NonZeroU64;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::media::text_formatting::shaping_edit::common_ends;
 use crate::media::text_formatting::{GlyphInfo, SplitResult};
 use crate::media::GlyphTypeface;
 use crate::utilities::{MathUtilities, ReadOnlyMemory};
@@ -38,7 +39,8 @@ struct ClusterCache {
 /// A buffer of shaped glyphs: the output of the text shaper for one run.
 ///
 /// Buffers produced by [`ShapedBuffer::split`] and
-/// [`ShapedBuffer::with_bidi_level`] share the glyph storage of their source.
+/// [`ShapedBuffer::with_bidi_level`] share the glyph storage of their source,
+/// the latter unless the direction is another one.
 pub struct ShapedBuffer {
     text: ReadOnlyMemory<u16>,
     /// The glyphs of the buffer are `length` glyphs of the storage from `start` on.
@@ -151,15 +153,7 @@ impl BreakTable {
         if self.end - self.start != old_length || new_length == 0 {
             return None;
         }
-        let common = old_length.min(new_length);
-        let prefix = old.iter().zip(new).take_while(|(x, y)| x == y).count();
-        let suffix = old[prefix..]
-            .iter()
-            .rev()
-            .zip(new[prefix..].iter().rev())
-            .take(common - prefix)
-            .take_while(|(x, y)| x == y)
-            .count();
+        let (prefix, suffix) = common_ends(old, new);
         let change_end = new_length - suffix;
         let shift = new_length as isize - old_length as isize;
 
@@ -761,35 +755,33 @@ impl ShapedBuffer {
         *self.cache.borrow_mut() = ClusterCache::default();
     }
 
-    /// An alias of this buffer with a different bidi level, sharing the glyph
-    /// storage and (when built) the cluster cache.
+    /// This buffer with a different bidi level. In the same direction it is an
+    /// alias, sharing the glyph storage and (when built) the cluster cache.
     // Internal upstream; public so the Skia unit tests reach it.
     pub fn with_bidi_level(self: &Rc<Self>, paragraph_embedding_level: i8) -> Rc<ShapedBuffer> {
         if self.bidi_level == paragraph_embedding_level {
             return self.clone();
         }
+        if (self.bidi_level ^ paragraph_embedding_level) & 1 == 0 {
+            return self.view(paragraph_embedding_level);
+        }
 
-        // The bidi level only affects how callers interpret the buffer, not
-        // the shaper's glyph order, so the logical-order prefix sums are shared.
-        let (start_idx, count) = {
-            let cache = self.cache.borrow();
-            (cache.start_idx, cache.count)
-        };
-
-        Self::from_source(
-            self,
-            self.text.clone(),
-            (self.start, self.length),
-            paragraph_embedding_level,
-            true,
-            start_idx,
-            count,
-        )
+        // Deviation (DEVIATIONS.md, Text formatting).
+        // The glyphs are in visual order, which is the other way around in the
+        // other direction: whoever looks a character up relies on it.
+        let glyphs = self.glyph_infos().iter().rev().copied().collect();
+        let (typeface, size) = (self.glyph_typeface.clone(), self.font_rendering_em_size);
+        Self::from_glyphs(self.text.clone(), glyphs, typeface, size, paragraph_embedding_level)
     }
 
     /// Another buffer over the same glyphs, with an owner of its own: disposing either leaves the
     /// other as it is. Nothing is copied.
     pub(crate) fn shared_view(self: &Rc<Self>) -> Rc<ShapedBuffer> {
+        self.view(self.bidi_level)
+    }
+
+    /// A buffer over the same glyphs, at a bidi level of the same direction.
+    fn view(&self, bidi_level: i8) -> Rc<ShapedBuffer> {
         let (start_idx, count) = {
             let cache = self.cache.borrow();
             (cache.start_idx, cache.count)
@@ -799,7 +791,7 @@ impl ShapedBuffer {
             self,
             self.text.clone(),
             (self.start, self.length),
-            self.bidi_level,
+            bidi_level,
             true,
             start_idx,
             count,

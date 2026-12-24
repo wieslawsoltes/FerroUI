@@ -351,10 +351,10 @@ internal static partial class Program
                 if (table.Except(known).ToArray() is { Length: > 0 } others) Console.WriteLine($"not bound: the library does not have {string.Join(", ", others)}");
                 else table = known;
             }
-            var fingerprint = binders[0].Binder.Fingerprint(table);
+            var (order, takes) = binders[0].Binder.Fingerprint(table);
             foreach (var (assembly, directory, binder) in binders)
-                WriteOrCheck(Path.Combine(directory, "FerroAbi.g.cs"), binder.EmitFunctions(ShimEmitter.AbiSpace(assembly), binder.Used, table, fingerprint), checkOnly, ref staleCount);
-            WriteOrCheck(Path.Combine(avaloniaRoot, "native", "src", "bound.rs"), binders[0].Binder.EmitTable(table, fingerprint), checkOnly, ref staleCount);
+                WriteOrCheck(Path.Combine(directory, "FerroAbi.g.cs"), binder.EmitFunctions(ShimEmitter.AbiSpace(assembly), binder.Used, table, order ^ takes), checkOnly, ref staleCount);
+            WriteOrCheck(Path.Combine(avaloniaRoot, "native", "src", "bound.rs"), binders[0].Binder.EmitTable(table, order, takes), checkOnly, ref staleCount);
             foreach (var line in binders.SelectMany(static b => b.Binder.Unbound)) Console.WriteLine($"not bound: {line}");
             Console.WriteLine($"{table.Length} functions of the C ABI are called.");
         }

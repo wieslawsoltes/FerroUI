@@ -1,0 +1,742 @@
+//! The shortest histories in which the engines once differed, each named after what holds in both. The engine with frames, the one that shares states and,
+//! with a language binding, the one that shares resources too run each case, and tell the same.
+
+use super::*;
+use crate::controls::ResourceDictionary;
+use crate::layout::Layoutable;
+use crate::reactive::{Disposable, IObserver, Observable};
+
+/// A control below a root, with a part of its template that says what it is told.
+struct Part {
+    root: Ref<TestRoot>,
+    control: Ref<Class2>,
+    part: Ref<Class1>,
+    told: Rc<RefCell<Vec<String>>>,
+}
+
+impl Part {
+    fn new() -> Self {
+        let (root, control, part) = (TestRoot::new(), Class2::new(), Class1::new());
+        let told: Rc<RefCell<Vec<String>>> = Rc::default();
+        let log = told.clone();
+        part.property_changed(move |change| {
+            if (0..4).any(|index| int_property(index).as_property().id() == change.property().id()) {
+                let (old, new) = (change.get_old_value::<i32>(), change.get_new_value::<i32>());
+                log.borrow_mut().push(format!("{} {} to {new} {:?}", change.property().name(), old.unwrap_or(-1), change.priority()));
+            }
+        })
+        .detach();
+        control.logical_children().add(part.clone().upcast::<StyledElement>());
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        Self { root, control, part, told }
+    }
+
+    /// A style for the part at the root: what it sets, and on which class.
+    fn style(&self, class: Option<&str>, setters: &[(&'static StyledProperty<i32>, i32)]) {
+        let of_type = Selectors::of_type::<Class1>();
+        let selector = match class {
+            Some(class) => of_type.class(class),
+            None => of_type,
+        };
+        self.root.styles().add(Style::with_setters(selector, setters.iter().map(|(property, value)| Setter::new(*property, *value))));
+    }
+
+    /// A style for the part at the root that gives a property a resource.
+    fn style_of(&self, class: Option<&str>, property: &'static StyledProperty<i32>, key: &'static str) {
+        let of_type = Selectors::of_type::<Class1>();
+        let selector = class.map_or_else(|| Selectors::of_type::<Class1>(), |class| of_type.class(class));
+        self.root.styles().add(Style::with_setters(selector, [Setter::new_binding_base(property.as_property(), Rc::new(ResourceBinding(key)))]));
+    }
+
+    fn follows(&self, property: &'static StyledProperty<i32>, key: &'static str) {
+        let _ = self.part.bind_binding(property.as_property(), &TemplateResource(key));
+    }
+
+    fn attach(&self) {
+        self.root.logical_children().add(self.control.clone().upcast::<StyledElement>());
+        self.part.apply_styling();
+    }
+
+    /// What the part was told since the last call, and what it has now.
+    fn is(&self, property: &'static StyledProperty<i32>, value: i32, priority: data::BindingPriority, told: &[&str]) {
+        let now = (self.part.get_value(property), self.part.values().get_priority(property.as_property()));
+        let told: Vec<String> = told.iter().map(ToString::to_string).collect();
+        assert_eq!((self.told.take(), now), (told, (value, priority)));
+    }
+}
+
+fn resource(of: &ResourceDictionary, key: &'static str, value: i32) {
+    of.set(key, Some(Rc::new(value)));
+}
+
+fn in_each_engine(case: impl Fn(&Part)) {
+    let ways: &[(bool, bool)] = if cfg!(feature = "language-binding") { &[(false, true), (true, true), (true, false)] } else { &[(false, true), (true, true)] };
+    for (shares, alone) in ways {
+        println!("shares states: {shares}, looks each resource up: {alone}");
+        testing::use_new_engine(*shares);
+        #[cfg(feature = "language-binding")]
+        engine::found::ALONE.with(|by| by.set(*alone));
+        case(&Part::new());
+    }
+}
+
+use data::BindingPriority::{Inherited, StyleTrigger, Template, Unset};
+
+/// The first look at every property gives a property that follows a missing resource its default, over the value of a style.
+#[test]
+fn a_missing_resource_of_a_template_gives_the_default_over_a_style() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10)]);
+        of.follows(plain(), "first");
+        of.is(plain(), 3, Unset, &[]);
+        of.attach();
+        of.is(plain(), 3, Template, &[]);
+        // The resource comes and goes.
+        resource(&of.root.resources(), "first", 1000);
+        of.is(plain(), 1000, Template, &["DiffPlain 3 to 1000 Template"]);
+        of.root.resources().remove(&"first".into());
+        of.is(plain(), 3, Template, &["DiffPlain 1000 to 3 Template"]);
+    });
+}
+
+/// With several of them each hides the rules of its own property alone, and is told before the rules of the others.
+#[test]
+fn missing_resources_of_a_template_come_before_the_rules_they_hide() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10), (other(), 11), (inherited(), 12)]);
+        of.control.set_value(inherited(), 9);
+        of.follows(plain(), "first");
+        of.follows(inherited(), "second");
+        of.is(inherited(), 9, Inherited, &["DiffInherited 1 to 9 Inherited"]);
+        of.attach();
+        of.is(inherited(), 1, Template, &["DiffInherited 9 to 1 Template", "DiffOther 4 to 11 Style"]);
+        of.is(plain(), 3, Template, &[]);
+        of.is(other(), 11, data::BindingPriority::Style, &[]);
+    });
+}
+
+/// The same for a value that the property would inherit, and the theme and the place of the element decide what the resource is.
+#[test]
+fn a_missing_resource_of_a_template_gives_the_default_over_an_inherited_value() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 10)]);
+        of.control.set_value(inherited(), 9);
+        of.follows(inherited(), "first");
+        of.is(inherited(), 9, Inherited, &["DiffInherited 1 to 9 Inherited"]);
+        of.attach();
+        of.is(inherited(), 1, Template, &["DiffInherited 9 to 1 Template", "DiffOther 4 to 10 Style"]);
+        let has_theme = |variant: ThemeVariant| of.root.set_value(ThemeVariant::actual_theme_variant_property(), Some(variant));
+        has_theme(ThemeVariant::light());
+        for (variant, value) in [(ThemeVariant::light(), 1001), (ThemeVariant::dark(), 1002)] {
+            let dictionary = ResourceDictionary::new();
+            resource(&dictionary, "first", value);
+            of.root.resources().set_theme_dictionary(variant, &dictionary);
+        }
+        of.is(inherited(), 1001, Template, &["DiffInherited 1 to 1001 Template"]);
+        has_theme(ThemeVariant::dark());
+        of.is(inherited(), 1002, Template, &["DiffInherited 1001 to 1002 Template"]);
+        // Below another control, with a resource of its own.
+        let near = Class2::new();
+        resource(&near.resources(), "first", 1003);
+        of.root.logical_children().add(near.clone().upcast::<StyledElement>());
+        of.control.logical_children().remove(&of.part.clone().upcast::<StyledElement>());
+        near.logical_children().add(of.part.clone().upcast::<StyledElement>());
+        of.part.apply_styling();
+        assert_eq!((of.part.get_value(inherited()), of.part.values().get_priority(inherited().as_property())), (1003, Template));
+    });
+}
+
+/// A style that has nothing to do with the property brings the look all the same; an element without one has none.
+#[test]
+fn a_missing_resource_waits_for_the_first_look_at_every_property() {
+    in_each_engine(|of| {
+        of.follows(plain(), "first");
+        of.attach();
+        of.is(plain(), 3, Unset, &[]);
+        of.style(None, &[(other(), 10)]);
+        of.part.apply_styling();
+        of.is(plain(), 3, Template, &["DiffOther 4 to 10 Style"]);
+    });
+}
+
+/// An element that is styled already gets the default when a rule with several setters turns, and not when one with another property alone does.
+#[test]
+fn a_resource_that_is_missing_after_the_styles_came_waits_for_the_next_look() {
+    in_each_engine(|of| {
+        of.style(None, &[(inherited(), 20)]);
+        of.style(Some("one"), &[(other(), 11)]);
+        of.style(Some("two"), &[(other(), 12), (coerced(), 13)]);
+        of.attach();
+        of.is(inherited(), 20, data::BindingPriority::Style, &["DiffInherited 1 to 20 Style"]);
+        of.follows(inherited(), "first");
+        of.part.classes().add("one");
+        of.is(inherited(), 20, data::BindingPriority::Style, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().add("two");
+        of.is(inherited(), 1, Template, &["DiffOther 11 to 12 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffInherited 20 to 1 Template"]);
+        of.is(other(), 12, StyleTrigger, &[]);
+    });
+}
+
+/// Under a stronger rule it waits, and has its turn when that rule goes off or its style goes: also where a weaker rule gives the same value.
+#[test]
+fn a_missing_resource_of_a_template_waits_under_a_stronger_rule() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10)]);
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.classes().add("one");
+        of.follows(plain(), "first");
+        of.attach();
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+        of.part.classes().add("one");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.root.styles().remove_at(1);
+        of.part.apply_styling();
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// The stronger rule comes in the same step in which the look comes to the resource: the property is told once, with the value of the rule.
+#[test]
+fn a_rule_that_comes_before_a_missing_resource_of_a_template_is_told_once() {
+    in_each_engine(|of| {
+        of.part.classes().add("one");
+        of.attach();
+        of.follows(plain(), "first");
+        of.is(plain(), 3, Unset, &[]);
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.apply_styling();
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// So does a binding that comes while the stronger rule gives the value: it begins when that rule goes off.
+#[test]
+fn a_binding_that_comes_under_a_rule_has_its_turn_when_the_rule_goes_off() {
+    in_each_engine(|of| {
+        resource(&of.root.resources(), "first", 1000);
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        of.follows(plain(), "first");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 1000, Template, &["DiffPlain 10 to 1000 Template"]);
+        of.part.classes().add("one");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 1000 to 10 StyleTrigger"]);
+    });
+}
+
+/// The same where the style goes that gave the property its value from the first look on.
+#[test]
+fn a_missing_resource_of_a_template_has_its_turn_when_the_only_style_goes() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 11)]);
+        of.style(Some("one"), &[(plain(), 3)]);
+        of.part.classes().add("one");
+        of.follows(plain(), "first");
+        of.attach();
+        of.is(plain(), 3, StyleTrigger, &["DiffOther 4 to 11 Style"]);
+        of.root.styles().remove_at(1);
+        of.part.apply_styling();
+        of.is(plain(), 3, Template, &[]);
+        resource(&of.root.resources(), "first", 1000);
+        of.is(plain(), 1000, Template, &["DiffPlain 3 to 1000 Template"]);
+    });
+}
+
+/// An element loses its last rules, and a handler of the first change writes a value: what is left of the look finds what its template gives.
+#[test]
+fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {
+    in_each_engine(|of| {
+        give(&of.part, other(), 30, false);
+        give(&of.part, coerced(), 40, false);
+        of.style(None, &[(coerced(), 13)]);
+        of.style(Some("one"), &[(other(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        let told = ["DiffOther 4 to 30 Template", "DiffCoerced 2 to 40 Template", "DiffOther 30 to 10 StyleTrigger"];
+        of.is(coerced(), 40, Template, &told);
+        let part = of.part.to_weak();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == other().as_property().id()) {
+                    part.set_value(plain(), 80);
+                }
+            })
+            .detach();
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.is(coerced(), 40, Template, &["DiffOther 10 to 30 Template", "DiffPlain 3 to 80 LocalValue"]);
+    });
+}
+
+/// A handler that writes a value while the value of a template is told leaves that one the strongest: a weaker one of the template has no turn behind it.
+#[test]
+fn a_handler_does_not_have_the_weaker_value_of_a_template_win() {
+    in_each_engine(|of| {
+        give(&of.part, plain(), 30, false);
+        give(&of.part, plain(), 40, false);
+        of.style(Some("one"), &[(plain(), 10), (other(), 11)]);
+        of.part.classes().add("one");
+        of.attach();
+        let told = ["DiffPlain 3 to 30 Template", "DiffPlain 30 to 40 Template", "DiffPlain 40 to 10 StyleTrigger", "DiffOther 4 to 11 StyleTrigger"];
+        of.is(plain(), 10, StyleTrigger, &told);
+        let part = of.part.to_weak();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == plain().as_property().id()) {
+                    part.set_value(coerced(), 20);
+                }
+            })
+            .detach();
+        of.part.classes().remove("one");
+        of.is(plain(), 40, Template, &["DiffPlain 10 to 40 Template", "DiffCoerced 2 to 20 LocalValue", "DiffOther 11 to 4 Unset"]);
+    });
+}
+
+/// The expression of a setter that follows a resource is one the element has: it is the same for each question, and who ends it has the property keep its
+/// value until a look at every property asks it, and from that one to the next.
+#[test]
+fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(None, plain(), "first");
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.style(Some("two"), &[(other(), 12), (coerced(), 14)]);
+        of.attach();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
+        let ask = || expression_of(&of.part, plain().as_property()).expect("the style gives the value");
+        let expression = ask();
+        assert!(Rc::ptr_eq(&expression, &ask()));
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, data::BindingPriority::Style, &["DiffPlain 1000 to 1001 Style"]);
+        expression.dispose();
+        resource(&resources, "first", 1002);
+        of.is(plain(), 1001, data::BindingPriority::Style, &[]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1001 to 1002 Style"];
+        of.is(plain(), 1002, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1003);
+        of.is(plain(), 1002, data::BindingPriority::Style, &[]);
+        of.part.classes().add("two");
+        let told = ["DiffOther 11 to 12 StyleTrigger", "DiffCoerced 13 to 14 StyleTrigger", "DiffPlain 1002 to 1003 Style"];
+        of.is(plain(), 1003, data::BindingPriority::Style, &told);
+    });
+}
+
+/// A value set over that of a rule stays when the resource of a rule changes that does not give the property its value.
+#[test]
+fn a_current_value_stays_when_the_resource_of_a_weaker_rule_changes() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, plain(), "first");
+        of.style_of(Some("one"), plain(), "second");
+        of.attach();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
+        of.part.classes().add("one");
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 1000 to 1001 StyleTrigger"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, StyleTrigger, &["DiffPlain 1001 to 60 StyleTrigger"]);
+        resource(&resources, "first", 1002);
+        of.is(plain(), 60, StyleTrigger, &[]);
+        resource(&resources, "second", 1003);
+        of.is(plain(), 1003, StyleTrigger, &["DiffPlain 60 to 1003 StyleTrigger"]);
+    });
+}
+
+/// A look over a value that was set over that of a rule gives the property the value of the next rule of the same priority, and that one is heard from then on.
+#[test]
+fn the_rule_that_follows_a_current_value_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, plain(), "first");
+        of.style_of(None, plain(), "second");
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.attach();
+        of.is(plain(), 1001, data::BindingPriority::Style, &["DiffPlain 3 to 1001 Style"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, data::BindingPriority::Style, &["DiffPlain 1001 to 60 Style"]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 60 to 1000 Style"];
+        of.is(plain(), 1000, data::BindingPriority::Style, &told);
+        resource(&resources, "second", 1002);
+        of.is(plain(), 1000, data::BindingPriority::Style, &[]);
+        resource(&resources, "first", 1003);
+        of.is(plain(), 1003, data::BindingPriority::Style, &["DiffPlain 1000 to 1003 Style"]);
+    });
+}
+
+/// The same where the stronger rule gives a plain value.
+#[test]
+fn a_weaker_rule_that_follows_a_current_value_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(None, plain(), "first");
+        of.style(None, &[(plain(), 10)]);
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.attach();
+        of.is(plain(), 10, data::BindingPriority::Style, &["DiffPlain 3 to 10 Style"]);
+        of.part.set_current_value(plain(), 60);
+        of.part.classes().add("one");
+        let told = ["DiffPlain 10 to 60 Style", "DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 60 to 1000 Style"];
+        of.is(plain(), 1000, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, data::BindingPriority::Style, &["DiffPlain 1000 to 1001 Style"]);
+    });
+}
+
+/// The same for a property that the elements below inherit: every value of it is one the element holds itself.
+#[test]
+fn the_rule_that_follows_a_current_value_of_an_inherited_property_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, inherited(), "first");
+        of.style_of(None, inherited(), "second");
+        of.style(Some("one"), &[(other(), 11), (plain(), 13)]);
+        of.attach();
+        of.is(inherited(), 1001, data::BindingPriority::Style, &["DiffInherited 1 to 1001 Style"]);
+        of.part.set_current_value(inherited(), 60);
+        of.is(inherited(), 60, data::BindingPriority::Style, &["DiffInherited 1001 to 60 Style"]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffPlain 3 to 13 StyleTrigger", "DiffInherited 60 to 1000 Style"];
+        of.is(inherited(), 1000, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1003);
+        of.is(inherited(), 1003, data::BindingPriority::Style, &["DiffInherited 1000 to 1003 Style"]);
+    });
+}
+
+/// The same where the weaker rule comes on after the value was set, and no resource was looked for until then.
+#[test]
+fn a_rule_that_comes_on_under_a_current_value_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("two"), plain(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.set_current_value(plain(), 60);
+        of.part.classes().add("two");
+        of.is(plain(), 1000, StyleTrigger, &["DiffPlain 10 to 60 StyleTrigger", "DiffPlain 60 to 1000 StyleTrigger"]);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 1000 to 1001 StyleTrigger"]);
+    });
+}
+
+/// A value set over that of a rule that is off by now is replaced by what the resource of that rule becomes: the property has no other giver.
+#[test]
+fn a_current_value_hears_the_resource_of_its_rule_that_is_off() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), plain(), "first");
+        of.attach();
+        of.part.classes().add("one");
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, StyleTrigger, &["DiffPlain 3 to 1000 StyleTrigger", "DiffPlain 1000 to 60 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 60, StyleTrigger, &[]);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 60 to 1001 StyleTrigger"]);
+    });
+}
+
+/// A value at a weaker priority waits for its turn: the rule that gives the value goes on following its resource.
+#[test]
+fn a_weaker_value_does_not_stop_the_resource_of_the_rule_over_it() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), plain(), "first");
+        of.part.classes().add("one");
+        of.attach();
+        of.is(plain(), 1000, StyleTrigger, &["DiffPlain 3 to 1000 StyleTrigger"]);
+        let weaker = of.part.set_value_with_priority(plain(), 200, Template).expect("a value that can end");
+        of.is(plain(), 1000, StyleTrigger, &[]);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 1000 to 1001 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 200, Template, &["DiffPlain 1001 to 200 Template"]);
+        weaker.dispose();
+        of.is(plain(), 3, Unset, &["DiffPlain 200 to 3 Unset"]);
+    });
+}
+
+/// The source of a rule that went off before it gave a value goes on: its first value is that of the property, and with the next one the property is looked
+/// at, for which the rule gives nothing. When the rule comes on again the property has what the source gave last.
+#[test]
+fn a_source_whose_rule_is_off_gives_the_property_one_value() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<BoxedValue>::new();
+        let selector = Selectors::of_type::<Class1>().class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new_binding(plain().as_property(), Rc::new(source.clone()))]));
+        of.part.classes().add("one");
+        of.attach();
+        of.part.classes().remove("one");
+        of.is(plain(), 3, Unset, &[]);
+        source.on_next(Rc::new(100));
+        of.is(plain(), 100, StyleTrigger, &["DiffPlain 3 to 100 StyleTrigger"]);
+        source.on_next(Rc::new(101));
+        of.is(plain(), 3, Unset, &["DiffPlain 100 to 3 Unset"]);
+        of.part.classes().add("one");
+        of.is(plain(), 101, StyleTrigger, &["DiffPlain 3 to 101 StyleTrigger"]);
+        source.on_next(Rc::new(102));
+        source.on_next(Rc::new(103));
+        of.is(plain(), 103, StyleTrigger, &["DiffPlain 101 to 102 StyleTrigger", "DiffPlain 102 to 103 StyleTrigger"]);
+    });
+}
+
+/// The trace of a value says of a rule under a local value whether it is on now, not whether it was when a look came to it last.
+#[test]
+fn the_trace_of_a_value_says_whether_a_rule_under_a_local_value_is_on() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.attach();
+        of.part.set_value(plain(), 90);
+        let state = || {
+            let trace = crate::diagnostics::PropertyValueTrace::read(&of.part, plain().as_property());
+            let of_style = trace.contributors.iter().find(|one| one.priority == StyleTrigger).expect("the style sets the property");
+            format!("{:?}", of_style.state)
+        };
+        assert_eq!(state(), "Inactive");
+        of.part.classes().add("one");
+        assert_eq!(state(), "Overridden");
+        of.part.classes().remove("one");
+        assert_eq!(state(), "Inactive");
+    });
+}
+
+/// A value of a weaker entry that took over from one set by code gives way at the next look, also where its resource changed since.
+#[test]
+fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.follows(plain(), "first");
+        give(&of.part, plain(), 300, false);
+        of.attach();
+        of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template"]);
+        of.part.set_current_value(plain(), 60);
+        resource(&resources, "first", 1001);
+        resource(&resources, "first", 1002);
+        of.is(plain(), 1002, Template, &["DiffPlain 300 to 60 Template", "DiffPlain 60 to 1001 Template", "DiffPlain 1001 to 1002 Template"]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1002 to 300 Template"];
+        of.is(plain(), 300, Template, &told);
+    });
+}
+
+/// The values of a template are told in their order, also the one over which a rule stands whose binding gives nothing.
+#[test]
+fn values_of_a_template_are_told_in_order_where_a_rule_gives_none() {
+    in_each_engine(|of| {
+        give(&of.part, other(), 40, false);
+        give(&of.part, plain(), 30, false);
+        let source = LightweightSubject::<BoxedValue>::new();
+        let selector = Selectors::of_type::<Class1>().class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new_binding(other().as_property(), Rc::new(source.clone()))]));
+        of.style(Some("one"), &[(plain(), 10), (other(), 11)]);
+        of.part.classes().add("one");
+        of.attach();
+        let told = ["DiffOther 4 to 40 Template", "DiffPlain 3 to 30 Template", "DiffPlain 30 to 10 StyleTrigger", "DiffOther 40 to 11 StyleTrigger"];
+        of.is(other(), 11, StyleTrigger, &told);
+        of.root.styles().remove_at(1);
+        of.is(other(), 40, Template, &["DiffOther 11 to 40 Template", "DiffPlain 10 to 30 Template"]);
+    });
+}
+
+/// A handler changes the source of a weaker value while the rule over it is about to be told: the property goes to the value of the rule at once.
+#[test]
+fn a_source_that_a_handler_changes_does_not_come_before_the_rule_that_is_told_next() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<i32>::new();
+        let _binding = of.part.bind(plain(), Rc::new(source.clone()), Template);
+        source.on_next(20);
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.attach();
+        let handler = source.clone();
+        of.part
+            .property_changed(move |change| {
+                if change.property().id() == other().as_property().id() {
+                    handler.on_next(30);
+                }
+            })
+            .detach();
+        of.is(plain(), 20, Template, &["DiffPlain 3 to 20 Template"]);
+        of.part.classes().add("one");
+        of.is(plain(), 10, StyleTrigger, &["DiffOther 4 to 11 StyleTrigger", "DiffPlain 20 to 10 StyleTrigger"]);
+    });
+}
+
+/// The expression of a template that a rule ended is not begun when a weaker rule goes: it would go on with what it found, also out of the tree.
+#[test]
+fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
+    in_each_engine(|of| {
+        resource(&of.root.resources(), "second", 1000);
+        of.style_of(None, plain(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.follows(plain(), "second");
+        of.attach();
+        of.is(plain(), 1000, Template, &["DiffPlain 3 to 1000 Template"]);
+        of.part.classes().add("one");
+        of.root.styles().remove_at(0);
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 1000 to 10 StyleTrigger"]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// A rule ends the expression of the weaker one, also where an animation was over the value of that one before: out of the tree it begins anew.
+#[test]
+fn an_animation_that_ended_does_not_keep_the_resource_of_a_weaker_rule() {
+    in_each_engine(|of| {
+        resource(&of.root.resources(), "first", 1000);
+        let theme = ControlTheme::for_type::<Class1>();
+        theme.add(Setter::new_binding_base(plain().as_property(), Rc::new(ResourceBinding("first"))));
+        of.part.set_theme(theme);
+        of.style_of(Some("one"), plain(), "second");
+        of.attach();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
+        of.part.set_value_with_priority(plain(), 200, data::BindingPriority::Animation).expect("a value that can end").dispose();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 1000 to 200 Animation", "DiffPlain 200 to 1000 Style"]);
+        of.part.classes().add("one");
+        of.is(plain(), 3, StyleTrigger, &["DiffPlain 1000 to 3 StyleTrigger"]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.is(plain(), 3, data::BindingPriority::Style, &[]);
+    });
+}
+
+/// A binding that waited under a rule begins when that rule goes off, and code of its source gives the element a value at a priority it had none of: the
+/// element gets a frame while it is on its way to its next state.
+#[test]
+fn a_binding_that_gives_the_element_another_value_as_it_begins() {
+    in_each_engine(|of| {
+        let part = of.part.downgrade();
+        let source = Observable::create(move |observer: Rc<dyn IObserver<i32>>| {
+            if let Some(part) = part.upgrade() {
+                let _ = part.set_value_with_priority(coerced(), 20, data::BindingPriority::Style);
+            }
+            observer.on_next(1000);
+            Disposable::empty()
+        });
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        let _binding = of.part.bind(plain(), source, Template);
+        of.is(plain(), 10, StyleTrigger, &["DiffOther 4 to 11 StyleTrigger", "DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.told.take();
+        of.is(plain(), 1000, Template, &[]);
+        of.is(coerced(), 20, data::BindingPriority::Style, &[]);
+        of.is(other(), 4, Unset, &[]);
+    });
+}
+
+/// The same where the code of the source gives the element a class: the style of that class is on when all is told, and not the state the element was going to.
+#[test]
+fn a_binding_that_gives_the_element_a_class_as_it_begins() {
+    in_each_engine(|of| {
+        let part = of.part.downgrade();
+        let source = Observable::create(move |observer: Rc<dyn IObserver<i32>>| {
+            part.upgrade().into_iter().for_each(|part| part.classes().add("two"));
+            observer.on_next(1000);
+            Disposable::empty()
+        });
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.style(Some("two"), &[(coerced(), 13)]);
+        of.part.classes().add("one");
+        of.attach();
+        let _binding = of.part.bind(plain(), source, Template);
+        of.part.classes().remove("one");
+        of.told.take();
+        of.is(plain(), 1000, Template, &[]);
+        of.is(coerced(), 13, StyleTrigger, &[]);
+        of.is(other(), 4, Unset, &[]);
+    });
+}
+
+/// A binding that has no value leaves the property to the weaker rule, and the value is told where the look comes to that rule.
+#[test]
+fn a_binding_without_a_value_leaves_the_property_to_the_place_of_the_weaker_rule() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 20), (plain(), 30)]);
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        let _binding = of.part.bind(plain(), Observable::create(|_: Rc<dyn IObserver<i32>>| Disposable::empty()), Template);
+        of.told.take();
+        of.part.classes().remove("one");
+        of.is(plain(), 30, data::BindingPriority::Style, &["DiffOther 11 to 20 Style", "DiffPlain 10 to 30 Style"]);
+    });
+}
+
+/// A handler that reads a value whose change is told after its own reads the one from before, and the layout does not keep that one.
+#[test]
+fn a_size_that_a_handler_read_before_its_change_was_told_is_the_new_one_after() {
+    in_each_engine(|of| {
+        let element = Layoutable::new();
+        let sizes = [Layoutable::min_width_property(), Layoutable::min_height_property(), Layoutable::max_width_property()];
+        let setters = sizes.into_iter().zip([40.0, 8.0, 90.0]).map(|(property, value)| Setter::new(property, value));
+        of.root.styles().add(Style::with_setters(Selectors::of_type::<Layoutable>().class("on"), setters));
+        let now = |element: &Layoutable| [element.min_width(), element.min_height(), element.max_width()];
+        let seen: Rc<RefCell<Vec<[f64; 3]>>> = Rc::default();
+        for property in sizes {
+            let (log, weak) = (seen.clone(), element.downgrade());
+            element.property_changed_for(property.as_property().id(), move |_| log.borrow_mut().push(now(&weak.upgrade().unwrap()))).detach();
+        }
+        of.root.logical_children().add(element.clone().upcast::<StyledElement>());
+        element.apply_styling();
+        element.classes().add("on");
+        assert_eq!(now(&element), [40.0, 8.0, 90.0]);
+        assert_eq!(seen.take(), [[40.0, 0.0, f64::INFINITY], [40.0, 8.0, f64::INFINITY], [40.0, 8.0, 90.0]]);
+        element.classes().remove("on");
+        assert_eq!(now(&element), [0.0, 0.0, f64::INFINITY]);
+        assert_eq!(seen.take().last(), Some(&[0.0, 0.0, f64::INFINITY]));
+    });
+}
+
+/// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
+/// that one until they go.
+#[test]
+fn a_part_of_another_control_asks_the_classes_of_that_one() {
+    in_each_engine(|of| {
+        let of_parent = |class: &str| Selectors::of_type::<Class2>().class(class).template().of_type::<Class1>();
+        of.root.styles().add(Style::with_setters(of_parent("c"), [Setter::new(other(), 10)]));
+        let theme = ControlTheme::for_type::<Class2>();
+        let of_theme = Selectors::nesting(None).class("a").template().of_type::<Class1>();
+        theme.children().add(Style::with_setters(of_theme, [Setter::new(plain(), 20)]));
+        of.control.set_theme(theme);
+        of.control.classes().add("a");
+        let next = Class2::new();
+        next.classes().add("c");
+        of.root.logical_children().add(next.clone().upcast::<StyledElement>());
+        of.attach();
+        of.is(plain(), 20, StyleTrigger, &["DiffPlain 3 to 20 StyleTrigger"]);
+        of.part.set_templated_parent(next.clone().upcast::<FerroObject>());
+        of.is(other(), 4, Unset, &[]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.attach();
+        of.is(other(), 10, StyleTrigger, &["DiffOther 4 to 10 StyleTrigger"]);
+        next.classes().remove("c");
+        of.is(other(), 4, Unset, &["DiffOther 10 to 4 Unset"]);
+        of.control.classes().add("c");
+        of.is(other(), 4, Unset, &[]);
+        of.control.classes().remove("a");
+        of.is(plain(), 3, Unset, &["DiffPlain 20 to 3 Unset"]);
+        next.classes().add("a");
+        of.is(plain(), 3, Unset, &[]);
+    });
+}

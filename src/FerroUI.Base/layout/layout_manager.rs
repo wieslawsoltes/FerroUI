@@ -68,7 +68,8 @@ pub struct LayoutManager {
     resting: Cell<bool>,
     /// The way to the root of the elements of a queue, as far as it is known that nothing is to be done on it: elements above one another, the root
     /// first, all of them visible, in the tree of this manager and valid as `way_flags` says. Each has `FLAG_ON_WAY`: there the way of the next
-    /// element ends, and with it an element that is to be laid out again is taken off, and those below it. Empty between passes.
+    /// element ends, and with it an element that is to be laid out again is taken off, and those below it. It goes down as far as the way of another
+    /// element can come to it. Empty between passes.
     way: RefCell<Vec<Ref<Layoutable>>>,
     /// `FLAG_MEASURE_VALID`, and `FLAG_ARRANGE_VALID` for an arrangement: what the elements of the way have. Zero before the first of a pass.
     way_flags: Cell<u8>,
@@ -378,11 +379,9 @@ impl LayoutManager {
     ///
     /// Not upstream, where each element goes to the root. Here the way ends at the first element that was on the way of the one before, as long as
     /// that one is as it was: all above it is, too. So the elements beside each other go to the root once, and so do an element and those above it
-    /// that are laid out again because its size is another one. `is_last`: no other element of the queue comes after this one, which leaves its way
-    /// behind only when it is not the first either.
+    /// that are laid out again because its size is another one. `is_last`: no other element of the queue comes after this one.
     fn lay_out(&self, control: &Ref<Layoutable>, flags: u8, is_last: bool) -> bool {
-        let is_first = self.way_flags.replace(flags) != flags;
-        if is_first {
+        if self.way_flags.replace(flags) != flags {
             self.cut_way(0);
         }
 
@@ -414,16 +413,21 @@ impl LayoutManager {
         let mut measure_first = false;
         if is_shown {
             self.ways_changed.set(false);
-            let mut leaves_way = way_up.len() > 1 && !(is_first && is_last) && self.has_in_tree(&way_up[1]);
-            if leaves_way {
-                self.cut_way(known);
-            }
-            while let Some(element) = way_up.pop() {
+            // The way of a later element comes to this one at an element with more than one child, so what is below the lowest of these is not left
+            // behind. The last element leaves no way, unless its new size makes the one above it invalid: then that one comes next, and those above
+            // it one after the other.
+            let end = if is_last {
+                1
+            } else {
+                (1..way_up.len()).find(|&place| way_up[place].visual_children_count() > 1).unwrap_or(way_up.len())
+            };
+            let leaves_way = end < way_up.len() && self.has_in_tree(&way_up[1]);
+            for element in way_up.iter().rev() {
                 if flags & FLAG_ARRANGE_VALID == 0 {
                     // If the control being measured has a valid measure here then its measure was handled by an ancestor and can be ignored. The
                     // measure may have also caused the control to be removed.
                     if !element.is_measure_valid() {
-                        if Self::is_root_visual(&element) {
+                        if Self::is_root_visual(element) {
                             element.measure(Size::INFINITY);
                         } else if let Some(previous) = element.previous_measure() {
                             element.measure(previous);
@@ -433,20 +437,23 @@ impl LayoutManager {
                     measure_first = true;
                     break;
                 } else if !element.is_arrange_valid() {
-                    if Self::is_root_visual(&element) {
+                    if Self::is_root_visual(element) {
                         element.arrange(Rect::from_size(element.desired_size()));
                     } else if let Some(previous) = element.previous_arrange() {
                         element.arrange(previous);
                     }
                 }
-
-                if leaves_way && !way_up.is_empty() {
-                    let mut way = self.way.borrow_mut();
-                    leaves_way = way.len() == known && !self.ways_changed.get() && element.is_laid_out(flags);
-                    if leaves_way {
+            }
+            if leaves_way && !(is_last && way_up[1].is_laid_out(flags)) {
+                self.cut_way(known);
+                // Not where an element of it was taken off since.
+                if self.way.borrow().len() == known && !self.ways_changed.get() {
+                    while way_up.len() > end {
+                        let Some(element) = way_up.pop().filter(|element| element.is_laid_out(flags)) else { break };
+                        #[cfg(test)]
+                        WAY_MARKS.set(WAY_MARKS.get() + 1);
                         element.set_is_on_way(true);
-                        way.push(element);
-                        known += 1;
+                        self.way.borrow_mut().push(element);
                     }
                 }
             }
@@ -808,6 +815,8 @@ crate::ferro_thread_local! {
     pub(super) static SHARED_WAYS: Cell<Option<u32>> = const { Cell::new(Some(0)) };
     /// How many elements were looked at on the ways of those of the queues, each of these one of them.
     pub(super) static WAY_STEPS: Cell<u32> = const { Cell::new(0) };
+    /// How many elements were left on the way for the next one of a queue.
+    pub(super) static WAY_MARKS: Cell<u32> = const { Cell::new(0) };
 }
 
 /// The place `place` finds, unless each element is to go to the root itself.

@@ -246,7 +246,8 @@ changes behavior upstream defines.
      and no embedding, override or isolate control, so every level is 0; such a paragraph is
      found by a scan of its code units and the algorithm is not run. A test compares the
      levels with those of the algorithm for random texts and checks the class of every
-     character below U+0590.
+     character below U+0590. No character of it is asked for a change of level either
+     (desktop-performance.md, section 9.148).
    - **Platform glyph runs of the lines.** The lines are made again (wrapping a shaped run is a
      search of its advance sums), and what a line costs is the glyph run of the renderer made
      for each of its runs: positions, bounds, and on the render thread a text blob the GPU text

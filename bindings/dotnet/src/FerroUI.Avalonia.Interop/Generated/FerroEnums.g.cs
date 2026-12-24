@@ -134,6 +134,7 @@ public static class FerroEnums
         "Avalonia.Input.TextInput.TextInputContentType",
         "Avalonia.Input.TextInput.TextInputReturnKeyType",
         "Avalonia.Input.WindowDecorationsElementRole",
+        "Avalonia.Input.XYFocusNavigationModes",
         "Avalonia.Input.XYFocusNavigationStrategy",
         "Avalonia.Interactivity.RoutingStrategies",
         "Avalonia.Layout.HorizontalAlignment",

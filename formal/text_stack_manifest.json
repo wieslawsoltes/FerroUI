@@ -31,7 +31,7 @@
     {
       "path": "src/FerroUI.Base/media/text_formatting",
       "implementation": "coreFormatting",
-      "fileCount": 74,
+      "fileCount": 76,
       "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"
     },
     {
@@ -205,7 +205,7 @@
     {
       "path": "src/HarfBuzz/FerroUI.HarfBuzz",
       "implementation": "backendHarfBuzz",
-      "fileCount": 10,
+      "fileCount": 11,
       "primaryLaw": "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"
     },
     {

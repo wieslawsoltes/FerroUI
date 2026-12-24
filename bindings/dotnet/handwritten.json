@@ -1,19 +1,19 @@
 {
   "total": {
-    "lines": 8057,
+    "lines": 7953,
     "imports": 0,
-    "unsafe": 82
+    "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4721,
+      "lines": 4712,
       "imports": 0,
       "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1387,
+      "lines": 1351,
       "imports": 0,
-      "unsafe": 11
+      "unsafe": 10
     },
     "Avalonia.DesignerSupport": {
       "lines": 19,
@@ -26,9 +26,9 @@
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 340,
+      "lines": 281,
       "imports": 0,
-      "unsafe": 3
+      "unsafe": 2
     },
     "Avalonia.Remote.Protocol": {
       "lines": 107,

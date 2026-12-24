@@ -193,6 +193,9 @@ struct ValueStoreRareExt {
     has_unasked: Cell<bool>,
     /// Somebody ended an expression that a setter of a style gave the element (`note_ended`).
     has_ended: Cell<bool>,
+    /// A value was set over the one of a style or a frame (`is_set_over`).
+    #[cfg(feature = "language-binding")]
+    has_set_over: Cell<bool>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
@@ -1185,7 +1188,12 @@ impl ValueStore {
                     Some(existing) => {
                         if priority <= existing.base_priority() {
                             if self.changes_in_place(&existing, property, entry, priority) {
+                                // One that the next look replaces is that still: this was none.
+                                let is_replaced = existing.changes_by_a_look();
                                 existing.set_and_raise(owner, entry, priority);
+                                if is_replaced {
+                                    existing.came_without_a_look();
+                                }
                             } else {
                                 self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
                             }
@@ -1385,9 +1393,14 @@ impl ValueStore {
     ) {
         frame.add_entry(entry.clone());
         let effective = self.get_or_add_effective_value(owner, property);
+        // Deviation (DEVIATIONS.md, Styling): a value weaker than the one there is waits in its frame. The entry that gives the value stays, and goes on
+        // following its source.
+        if priority > effective.base_priority() {
+            return;
+        }
         effective.set_and_raise(owner, &entry, priority);
         if effective.priority() != priority && self.has_style() {
-            // The entry is noted though a stronger one gives the value.
+            // The entry is noted under an animation, which gives the value.
             effective.came_without_a_look();
         }
     }
@@ -1404,7 +1417,7 @@ impl ValueStore {
         self.value_changes(owner);
         let effective = self.get_or_add_effective_value(owner, property);
         #[cfg(feature = "language-binding")]
-        self.is_set_over(owner, property);
+        self.is_set_over(owner, property, effective.base_priority());
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 
@@ -2185,7 +2198,8 @@ impl ValueStore {
     /// frame is looked at, as none of the others changed. An animation does this with every tick, but where a look finds more
     /// than its new value: another strongest entry, an explicit coercion, or the coercion of the base value, which is asked
     /// again. Below the animations the new value always counts: also over a value that was set over it, whether the style of
-    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over.
+    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over. Not where a look at
+    /// every property is on its way to this one.
     fn changes_in_place(
         &self,
         existing: &EffectiveValueRef,
@@ -2198,6 +2212,7 @@ impl ValueStore {
             && existing.priority() == priority
             && (is_base || priority == BindingPriority::Animation && !property.has_coercion() && !existing.changes_by_a_look())
             && existing.is_given_by(entry)
+            && !self.waits_to_be_told(property.id())
             && entry.has_value()
     }
 
@@ -2211,7 +2226,8 @@ impl ValueStore {
     }
 
     /// A value that a source gives, where the property has none. Nobody asks whether the frame is on: a source that
-    /// began while it was goes on until another value takes its place, and looks decide from then on.
+    /// began while it was goes on until another value takes its place, and looks decide from then on. The next value of
+    /// the source is not written in place therefore, where the frame may be off.
     fn add_value_of_source(
         &self,
         owner: &FerroObject,
@@ -2224,7 +2240,7 @@ impl ValueStore {
         }
         let effective = self.create_and_add_effective_value(owner, property);
         effective.set_and_raise(owner, entry, priority);
-        if self.has_style() && !self.is_given_by_a_look(property, entry) {
+        if (self.has_style() || self.has_style_frames()) && !self.is_given_by_a_look(property, entry) {
             effective.came_without_a_look();
         }
     }
