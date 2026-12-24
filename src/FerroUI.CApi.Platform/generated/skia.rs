@@ -144,6 +144,22 @@ pub unsafe extern "C" fn ferro_i_skia_surface_can_blit(this: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_skia::gpu::ISkiaSurface::move_pixels` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_surface_move_pixels(this: FerroHandle, moves: *const FerroHandle, moves_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let moves = unsafe { shim::slice(moves, moves_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::MovedPixels>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaSurface, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaSurface::move_pixels(receiver, &moves);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::gpu::ISkiaSurface::begin_recorded_frame` (generated; see `include/ferroui_skia.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_skia_surface_begin_recorded_frame(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

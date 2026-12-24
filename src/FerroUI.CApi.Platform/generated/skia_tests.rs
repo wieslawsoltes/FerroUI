@@ -21,6 +21,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_skia_gpu_try_get_gr_context(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_gpu_try_get_gr_context");
     assert!(ferro_i_skia_gpu_trim_memory(0, 0) < 0, "ferro_i_skia_gpu_trim_memory");
     assert!(unsafe { ferro_i_skia_surface_can_blit(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_surface_can_blit");
+    assert!(unsafe { ferro_i_skia_surface_move_pixels(0, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_i_skia_surface_move_pixels");
     assert!(unsafe { ferro_i_skia_surface_begin_recorded_frame(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_surface_begin_recorded_frame");
     assert!(ferro_i_skia_surface_end_drawn_frame(0) < 0, "ferro_i_skia_surface_end_drawn_frame");
     assert!(unsafe { ferro_i_skia_surface_has_pending_frame(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_surface_has_pending_frame");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(ferro_drawing_context_impl_set_render_options(0, 0) < 0, "ferro_drawing_context_impl_set_render_options");
     assert!(unsafe { ferro_drawing_context_impl_text_options(0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_text_options");
     assert!(ferro_drawing_context_impl_set_text_options(0, zeroed()) < 0, "ferro_drawing_context_impl_set_text_options");
-    assert!(unsafe { ferro_drawing_context_impl_try_push_custom_effect(0, false, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_try_push_custom_effect");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_drawing_context_impl_try_push_custom_effect(0, false, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_try_push_custom_effect");
     assert!(unsafe { ferro_ellipse_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_ellipse_geometry_impl_new");
     assert!(unsafe { ferro_font_manager_impl_new(std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_new");
     assert!(unsafe { ferro_framebuffer_render_target_new(0, false, std::ptr::null_mut()) } < 0, "ferro_framebuffer_render_target_new");

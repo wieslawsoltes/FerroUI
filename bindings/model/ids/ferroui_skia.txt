@@ -168,3 +168,4 @@
 167	method ferroui_skia::SkiaTypeface::platform_simulations
 168	method ferroui_skia::TextRenderingOverride::to_string
 169	struct ferroui_skia::RecordedLeases
+170	trait_method ferroui_skia::gpu::ISkiaSurface::move_pixels

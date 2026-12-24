@@ -702,7 +702,7 @@ pub unsafe extern "C" fn ferro_avalonia_select(control: *const FerroObject, sele
     status_of(|| {
         // SAFETY: the caller's; a property lives as long as the program.
         let value: Option<&'static FerroProperty> = unsafe { selecting.value.as_ref() };
-        let is_told = selecting.is_told != 0 || value.is_some_and(|value| ferroui_base::language_binding::is_watched(control.upcast(), value));
+        let is_told = selecting.is_told != 0 || value.is_some_and(|value| ferroui_base::language_binding::is_watched((*control).upcast(), value));
         selecting.is_told = i32::from(is_told);
         selecting.index = binding::select(&control, selecting.index, !is_told);
         let place = value.filter(|&value| !is_told && control.value_is_overridden(value)).and_then(FerroProperty::as_styled::<ManagedObject>);

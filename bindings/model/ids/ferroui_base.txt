@@ -12740,3 +12740,8 @@
 12739	trait_method ferroui_base::media::text_formatting::TextLine::move_by
 12740	trait_method ferroui_base::rendering::IRenderer::composition_visual_given_out
 12741	method ferroui_base::rendering::composition::server::ServerCompositionVisual::clip_shape_changed
+12742	struct ferroui_base::platform::MovedPixels
+12743	trait_method ferroui_base::platform::IDrawingContextLayerImpl::move_pixels
+12744	trait_method ferroui_base::platform::IRenderTarget::draws_rects_freely
+12745	trait_method ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects
+12746	method ferroui_base::platform::MovedPixels::kept

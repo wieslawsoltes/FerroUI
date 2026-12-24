@@ -20998,6 +20998,22 @@ pub unsafe extern "C" fn ferro_i_drawing_context_layer_impl_blit_replacing(this:
     })
 }
 
+/// Calls `ferroui_base::platform::IDrawingContextLayerImpl::move_pixels` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_drawing_context_layer_impl_move_pixels(this: FerroHandle, moves: *const FerroHandle, moves_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let moves = unsafe { shim::slice(moves, moves_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::platform::MovedPixels>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IDrawingContextLayerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IDrawingContextLayerImpl::move_pixels(receiver, &moves);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IDrawingContextLayerImpl::is_corrupted` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_drawing_context_layer_impl_is_corrupted(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -22471,6 +22487,21 @@ pub unsafe extern "C" fn ferro_i_render_target_clips_regions_per_draw(this: Ferr
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IRenderTarget::clips_regions_per_draw(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IRenderTarget::draws_rects_freely` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_render_target_draws_rects_freely(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IRenderTarget::draws_rects_freely(receiver);
             out.set(result);
             Ok(())
         })?;
@@ -38338,6 +38369,19 @@ pub unsafe extern "C" fn ferro_i_interaction_tracker_owner_values_changed(this: 
         let args = unsafe { shim::value(args) }?.into_rust()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::interactions::IInteractionTrackerOwner, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::interactions::IInteractionTrackerOwner::values_changed(receiver, &sender, &args);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_dirty_rect_tracker_limit_rects(this: FerroHandle, most: i64, clean: f64, free: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IDirtyRectTracker, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects(receiver, shim::index(most)?, clean, free);
             Ok(())
         })?;
         Ok(())
@@ -92731,6 +92775,21 @@ pub unsafe extern "C" fn ferro_credential_error_to_string(this: FerroHandle, buf
         crate::opaque::with::<::ferroui_base::platform::CredentialError, _>(this, |receiver| {
             let result = ::ferroui_base::platform::CredentialError::to_string(receiver);
             buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::MovedPixels::kept` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_moved_pixels_kept(this: FerroHandle, out: *mut crate::FerroBaseLtrbPixelRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        crate::opaque::with::<::ferroui_base::platform::MovedPixels, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::MovedPixels::kept(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseLtrbPixelRect::from_rust(&result)); } None => present.set(false), }
             Ok(())
         })?;
         Ok(())

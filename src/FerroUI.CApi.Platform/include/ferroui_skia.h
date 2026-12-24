@@ -55,6 +55,10 @@ FerroStatus ferro_i_skia_gpu_trim_memory(FerroHandle this, int32_t level);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_surface_can_blit(FerroHandle this, bool* out);
 
+// Calls `ferroui_skia::gpu::ISkiaSurface::move_pixels`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_surface_move_pixels(FerroHandle this, const FerroHandle* moves, int64_t moves_count, bool* out);
+
 // Calls `ferroui_skia::gpu::ISkiaSurface::begin_recorded_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_surface_begin_recorded_frame(FerroHandle this, FerroHandle* out);

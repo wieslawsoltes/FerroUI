@@ -7041,6 +7041,10 @@ FerroStatus ferro_i_drawing_context_layer_impl_can_blit(FerroHandle this, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_layer_impl_blit_replacing(FerroHandle this, FerroHandle context, bool* out);
 
+// Calls `ferroui_base::platform::IDrawingContextLayerImpl::move_pixels`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_drawing_context_layer_impl_move_pixels(FerroHandle this, const FerroHandle* moves, int64_t moves_count, bool* out);
+
 // Calls `ferroui_base::platform::IDrawingContextLayerImpl::is_corrupted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_layer_impl_is_corrupted(FerroHandle this, bool* out);
@@ -7432,6 +7436,10 @@ FerroStatus ferro_i_render_target_prepare_frame_ahead(FerroHandle this, FerroHan
 // Calls `ferroui_base::platform::IRenderTarget::clips_regions_per_draw`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_clips_regions_per_draw(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::draws_rects_freely`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_draws_rects_freely(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::IRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -12178,6 +12186,10 @@ FerroStatus ferro_i_interaction_tracker_owner_request_ignored(FerroHandle this, 
 // Calls `ferroui_base::rendering::composition::interactions::IInteractionTrackerOwner::values_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_interaction_tracker_owner_values_changed(FerroHandle this, FerroHandle sender, const FerroBaseInteractionTrackerValuesChangedArgs* args);
+
+// Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_dirty_rect_tracker_limit_rects(FerroHandle this, int64_t most, double clean, bool free);
 
 // Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::finalize_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -31151,6 +31163,10 @@ FerroStatus ferro_passkey_assertion_validate(FerroHandle this);
 // Calls `ferroui_base::platform::CredentialError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_credential_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::MovedPixels::kept`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_moved_pixels_kept(FerroHandle this, FerroBaseLtrbPixelRect* out, bool* present);
 
 // Calls `ferroui_base::platform::PlatformGraphicsContextLostError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

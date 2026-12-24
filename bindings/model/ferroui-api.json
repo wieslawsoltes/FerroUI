@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 4910167570973444677,
+ "model_fingerprint": 1273323432983732991,
  "generated_areas": [
   {
    "name": "base",
@@ -72530,6 +72530,7 @@
     "ferro_i_drawing_context_layer_impl_blit",
     "ferro_i_drawing_context_layer_impl_can_blit",
     "ferro_i_drawing_context_layer_impl_blit_replacing",
+    "ferro_i_drawing_context_layer_impl_move_pixels",
     "ferro_i_drawing_context_layer_impl_is_corrupted",
     "ferro_i_drawing_context_layer_impl_create_drawing_context",
     "ferro_i_drawing_context_layer_impl_has_pending_frame",
@@ -72628,6 +72629,7 @@
     "ferro_i_render_target_platform_render_target_state",
     "ferro_i_render_target_prepare_frame_ahead",
     "ferro_i_render_target_clips_regions_per_draw",
+    "ferro_i_render_target_draws_rects_freely",
     "ferro_i_render_target_dispose",
     "ferro_i_surface_orientation_orientation",
     "ferro_i_share_impl_is_supported",
@@ -73806,6 +73808,7 @@
     "ferro_i_interaction_tracker_owner_interacting_state_entered",
     "ferro_i_interaction_tracker_owner_request_ignored",
     "ferro_i_interaction_tracker_owner_values_changed",
+    "ferro_i_dirty_rect_tracker_limit_rects",
     "ferro_i_dirty_rect_tracker_finalize_frame",
     "ferro_i_dirty_rect_tracker_include",
     "ferro_i_dirty_rect_tracker_begin_draw",
@@ -78163,6 +78166,7 @@
     "ferro_passkey_registration_validate",
     "ferro_passkey_assertion_validate",
     "ferro_credential_error_to_string",
+    "ferro_moved_pixels_kept",
     "ferro_platform_graphics_context_lost_error_to_string",
     "ferro_render_target_error_to_string",
     "ferro_platform_render_target_state_ready",
@@ -105755,6 +105759,7 @@
     "ferro_i_skia_gpu_try_get_gr_context",
     "ferro_i_skia_gpu_trim_memory",
     "ferro_i_skia_surface_can_blit",
+    "ferro_i_skia_surface_move_pixels",
     "ferro_i_skia_surface_begin_recorded_frame",
     "ferro_i_skia_surface_end_drawn_frame",
     "ferro_i_skia_surface_has_pending_frame",
