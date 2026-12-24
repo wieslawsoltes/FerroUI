@@ -55,9 +55,9 @@ exercise_winui_style() {
     wtype -k h
     wait_for grep -sxq 'high-contrast compact' "$windows_style"
     capture winui-high-contrast HEADLESS-1 "$output/winui-dark-compact.png"
-    local black
-    black=$(convert "$output/winui-high-contrast.png" -gravity Northeast -crop 200x80+40+26 +repage -colorspace gray -format '%[fx:mean]' info:)
-    awk -v value="$black" 'BEGIN {exit !(value < .08)}' || fail "High-contrast desktop continued painting its colored wallpaper"
+    local mean colors
+    read -r mean colors < <(convert "$output/winui-high-contrast.png" -gravity Northeast -crop 200x80+40+26 +repage -colorspace gray -format '%[fx:mean] %k\n' info:)
+    awk -v value="$mean" -v colors="$colors" 'BEGIN {exit !((value < .08 || value > .92) && colors <= 2)}' || fail "High-contrast desktop continued painting its colored wallpaper (mean=$mean colors=$colors)"
 
     wtype -k l
     wait_for grep -sxq 'light compact' "$windows_style"

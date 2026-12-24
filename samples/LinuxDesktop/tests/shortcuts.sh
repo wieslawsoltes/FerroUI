@@ -135,6 +135,7 @@ done
 # Switch directly between two global sheets. One Escape should return to the client.
 xdotool key --clearmodifiers super+a
 await_focus "$shell"
+await_scene settings
 xdotool key --clearmodifiers super+n
 await_scene notifications
 xdotool key --clearmodifiers Escape
@@ -142,6 +143,7 @@ await_focus "$external"
 # Repeating the launcher binding also toggles back to the original application.
 xdotool key --clearmodifiers super+space
 await_focus "$shell"
+await_scene applications
 xdotool key --clearmodifiers super+space
 await_focus "$external"
 echo "Verified all four global surfaces and restored the maximized client on workspace 2."
