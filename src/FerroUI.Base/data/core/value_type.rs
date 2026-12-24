@@ -2027,16 +2027,23 @@ impl ValueTypes {
     /// a nullable, and the object itself for a model handle. Without the box of the cast, for one
     /// who takes the contents out of it at once.
     pub fn untyped_contents(value: &BoxedValue) -> Option<BoxedValue> {
+        Self::unwrapped(value.clone())
+    }
+
+    /// [`untyped_contents`](Self::untyped_contents) of a box that is of no use after that: each getter of a declaration boxes its value and ends with this, so
+    /// this is one function that drops the box, and they have the box alone (docs/binary-size.md, section 4.44).
+    #[inline(never)]
+    pub(crate) fn unwrapped(value: BoxedValue) -> Option<BoxedValue> {
         if let Some(contents) = value.downcast_ref::<Option<BoxedValue>>() {
             return contents.clone();
         }
         // A value that is none of these is its own untyped form, which one registry
         // access says (the boxing of every item of a source comes here).
-        let id = value_type_id(&**value);
+        let id = value_type_id(&*value);
         if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
-            Some(value.clone())
+            Some(value)
         } else {
-            Self::untyped_object_form(value)
+            Self::untyped_object_form(&value)
         }
     }
 

@@ -212,7 +212,7 @@ fn not_of_type(property: &FerroProperty, asked: &str) -> ! {
 /// The untyped form of a boxed property value: null or the contents of a
 /// nullable, the value itself otherwise.
 fn untyped(value: BoxedValue) -> Option<BoxedValue> {
-    ValueTypes::untyped_contents(&value)
+    ValueTypes::unwrapped(value)
 }
 
 /// A property change held by value

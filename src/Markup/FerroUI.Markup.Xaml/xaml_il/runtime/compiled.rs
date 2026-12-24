@@ -2054,6 +2054,8 @@ pub fn to_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 
 /// The untyped (canonical) form of a value held in a typed box: null or the
 /// contents of a nullable, the object itself for a reference type.
+// One body: `to_value` of each type has the box alone.
+#[inline(never)]
 pub fn to_untyped(value: BoxedValue) -> MarkupValue {
     ValueTypes::untyped_contents(&value).map(normalize_object)
 }
