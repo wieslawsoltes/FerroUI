@@ -546,6 +546,31 @@ fn the_numbers_of_a_list_of_tiles_are_drawn_together() {
     }
 }
 
+/// A long text that stays where it is costs less by itself, from half the length on where the frame is not recorded.
+#[test]
+fn only_short_texts_wait_for_each_other() {
+    let font = sk::Font::from_typeface(from_file(ROBOTO), 6.0);
+    let ink = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_20_40_60));
+    let waiting = |context: &mut DrawingContextImpl| {
+        // Each below the one before, so that none is drawn for another one.
+        [(24, 10.0), (25, 20.0), (48, 30.0), (49, 40.0)].map(|(letters, line)| {
+            let before = context.context_canvas_for_tests().waiting_texts();
+            let glyphs = glyphs_of(&font, &"i".repeat(letters));
+            let run = GlyphRunImpl::from_font(&font, 6.0, &glyphs, Point::new(4.0, line));
+            context.draw_glyph_run(Some(&ink), &run);
+            context.context_canvas_for_tests().waiting_texts() > before
+        })
+    };
+    let mut context = context(CreateInfo { surface: Some(surface()), ..CreateInfo::default() });
+    context.context_canvas_for_tests().hold_clips();
+    context.context_canvas_for_tests().merge_text();
+    assert_eq!(waiting(&mut context), [true, false, false, false]);
+    context.dispose();
+    let mut recorded = [false; 4];
+    record_with(3, true, |context| recorded = waiting(context));
+    assert_eq!(recorded, [true, true, true, false]);
+}
+
 /// The text of a frame waits on a surface that is read when the frame has ended, and not on the render target of an
 /// application, which can be read in between.
 #[test]

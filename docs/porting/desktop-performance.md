@@ -9223,6 +9223,17 @@ until a draw needs them. What it keeps back and why the pixels are the same is i
 `docs/dotnet-architecture.md`, "What the Renderer Is Not Told"; the laws are in
 `formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
 
+Texts that are drawn together are made anew in each frame, at a cost per letter; a text by itself is
+made once, and found again at a cost per text. So only short ones wait for each other: up to 48
+letters in a frame that is recorded, and up to 24 in one that is drawn on its surface at once. The
+second number is counted, on Metal with 0, 6, 10, 14, 20, 28 and 48 (million instructions of a
+frame, all threads):
+
+| Scene | None | 6 | 14 | 20 | 28 | 48 |
+|---|---:|---:|---:|---:|---:|---:|
+| `text`, 1,168 changing texts of about 5 letters | 56.0 | 52.8 | 52.8 | 52.7 | 52.8 | 52.8 |
+| `list`, 51 texts of about 20 letters that stay | 2.20 | 2.21 | 2.21 | 2.21 | 2.21 | 2.30 |
+
 ### 9.115 A clip around a few drawings is a drawing item
 
 An element that clips to its bounds and has something under it had a composition visual, and a
