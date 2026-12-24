@@ -92,4 +92,36 @@ theorem render_target_full_frame_and_try_blit_layer_defaults :
     compositionNeedsLayer false false true true false false = false := by
   decide
 
+/-- Model of `ServerCompositionDrawingSurface::set_bitmap` and `bitmap_ref`
+    (`src/FerroUI.Base/rendering/composition/server/server_composition_drawing_surface.rs`). -/
+structure DrawingSurfaceBitmapState where
+  disposed : Bool
+  bitmapId : Option Nat
+  contextId : Option Nat
+  deriving DecidableEq
+
+def drawingSurfaceSetBitmap (st : DrawingSurfaceBitmapState) (newBitmap : Nat)
+    (ctx : Option Nat) : DrawingSurfaceBitmapState :=
+  if st.disposed then st else { st with bitmapId := some newBitmap, contextId := ctx }
+
+def drawingSurfaceBitmapRef (st : DrawingSurfaceBitmapState) (currentCtx : Nat) : Option Nat :=
+  match st.contextId with
+  | some c => if c == currentCtx then st.bitmapId else none
+  | none => st.bitmapId
+
+/-- `src/FerroUI.Base/rendering/composition/server/server_composition_drawing_surface.rs`:
+    `set_bitmap` is a no-op once disposed, stores the snapshot when live, and `bitmap_ref`
+    returns context-free immutable bitmaps on any context while rejecting foreign GPU contexts. -/
+theorem server_drawing_surface_bitmap_snapshot_and_context_guard
+    (st : DrawingSurfaceBitmapState) (bmp curCtx foreignCtx : Nat) (hNe : foreignCtx ≠ curCtx) :
+    (st.disposed = true → drawingSurfaceSetBitmap st bmp none = st) ∧
+    (st.disposed = false → drawingSurfaceBitmapRef (drawingSurfaceSetBitmap st bmp none) curCtx = some bmp) ∧
+    (st.disposed = false → drawingSurfaceBitmapRef (drawingSurfaceSetBitmap st bmp (some curCtx)) curCtx = some bmp) ∧
+    (st.disposed = false → drawingSurfaceBitmapRef (drawingSurfaceSetBitmap st bmp (some foreignCtx)) curCtx = none) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hd; simp [drawingSurfaceSetBitmap, hd]
+  · intro hd; simp [drawingSurfaceSetBitmap, drawingSurfaceBitmapRef, hd]
+  · intro hd; simp [drawingSurfaceSetBitmap, drawingSurfaceBitmapRef, hd]
+  · intro hd; simp [drawingSurfaceSetBitmap, drawingSurfaceBitmapRef, hd, hNe]
+
 end FerroLean.Src.FerroUIBase.RenderingHostFrames
