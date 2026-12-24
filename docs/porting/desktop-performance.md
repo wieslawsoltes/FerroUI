@@ -10202,6 +10202,8 @@ added to the cells it touches, and one inside the largest one so far is not adde
 If 24 or fewer are left, they come in the order in which the first 24 changes touch them, and those that no such change touches after them from the top to the bottom. That is at most 576
 comparisons of two rectangles, in a frame with more than 24 changes, and nothing in any other. More than 24 come from the top to the bottom, without a sort. The tracker of
 before had no order of the changes there either: without a free place it joined the two that were nearest and put the new one in the place of one of them.
+The order changes nothing of the picture: each rectangle is clipped, cleared and drawn completely by itself. The histories below compare every frame with one painted anew, half
+transparent visuals among them.
 
 The order of the steps matters: with one step the part of a change in one cell is joined with the part of the next change in another cell, and the rectangle of both grows over
 everything near them.
