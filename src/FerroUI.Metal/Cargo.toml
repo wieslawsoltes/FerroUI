@@ -39,3 +39,9 @@ group = "rendering"
 objc2 = { version = "0.6.3", optional = true }
 objc2-metal = { version = "0.3.2", optional = true, default-features = false, features = ["std", "MTLAllocation", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLEvent", "MTLLibrary", "MTLRenderPipeline", "MTLRenderCommandEncoder", "MTLCommandEncoder", "MTLRenderPass", "MTLDepthStencil", "MTLBuffer", "MTLVertexDescriptor", "MTLBlitCommandEncoder", "MTLArgument", "MTLPipeline"] }
 objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = ["std", "NSString", "NSError"] }
+
+# The pipelines of `shader_archive_tests`.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2 = "0.6.3"
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLAllocation", "MTLDevice", "MTLLibrary", "MTLRenderPipeline", "MTLPixelFormat", "MTLBinaryArchive"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSString", "NSError", "NSURL"] }

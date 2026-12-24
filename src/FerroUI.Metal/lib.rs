@@ -32,6 +32,9 @@ pub use shader_libraries::{
     install_default_metal_libraries, install_metal_libraries, metal_library_counts, register_metal_libraries,
 };
 
+#[cfg(all(test, target_os = "macos"))]
+mod shader_archive_tests;
+
 #[cfg(all(target_os = "macos", feature = "offscreen"))]
 pub mod offscreen;
 
