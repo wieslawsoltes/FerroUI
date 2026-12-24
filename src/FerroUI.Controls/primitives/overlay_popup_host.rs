@@ -250,7 +250,13 @@ impl OverlayPopupHost {
             #[cfg(feature = "language-binding")]
             let top_level = top_level.filter(|_| !matches!(given, Some(None)));
             if let Some(top_level) = top_level {
-                let popup_impl = top_level.platform_impl().and_then(|platform_impl| platform_impl.create_popup());
+                let popup_impl = top_level.platform_impl().and_then(|platform_impl| {
+                    #[cfg(feature = "language-binding")]
+                    if given.is_some() {
+                        return platform_impl.create_popup_for_given();
+                    }
+                    platform_impl.create_popup()
+                });
                 if let Some(popup_impl) = popup_impl {
                     let root = PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver);
                     #[cfg(feature = "language-binding")]

@@ -473,6 +473,11 @@ impl ITopLevelImpl for HeadlessWindowImpl {
         }
     }
 
+    #[cfg(feature = "language-binding")]
+    fn create_popup_for_given(&self) -> Option<Rc<dyn IPopupImpl>> {
+        Some(HeadlessWindowImpl::new_popup(self.rc()))
+    }
+
     fn set_transparency_level_hint(&self, transparency_levels: &[WindowTransparencyLevel]) {
         for item in transparency_levels {
             if *item == WindowTransparencyLevel::transparent() {

@@ -250,7 +250,7 @@ internal static partial class Program
 
         popup.IsOpen = true;
         Settle();
-        Assert(known.Made.Count == 1 && TopLevel.GetTopLevel(child) is PopupRoot { PlatformImpl: { } first } && ReferenceEquals(first, known.Made[0]), $"The root has the popup the platform made, of {known.Made.Count}");
+        Assert(known.Made.Count == 1 && TopLevel.GetTopLevel(child) is PopupRoot { PlatformImpl: { } first } && ReferenceEquals(first, known.Made[0]), $"The root has the popup the platform made, got {TopLevel.GetTopLevel(child)} with {TopLevel.GetTopLevel(child)?.PlatformImpl}, {Of(known.Made[0]).Gone} gone, of {known.Made.Count}");
         var places = Of(known.Made[0]).Places;
         Assert(places.Count > 0 && places[^1] is { Size: { Width: 40, Height: 30 }, AnchorRectangle: { Width: 50, Height: 20 }, Anchor: PopupAnchor.Bottom, Gravity: PopupGravity.Bottom }, $"It hears where to be, got {places.LastOrDefault()}");
         Assert(TopLevel.GetTopLevel(child)!.ClientSize == new Size(40, 30), $"The size of the root stays, got {TopLevel.GetTopLevel(child)!.ClientSize}");
