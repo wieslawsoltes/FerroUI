@@ -140,15 +140,15 @@ impl EmitMarkup for RuntimeMarkup {
         self.0.handles.iter().map(|handle| TypeKey::Id(handle().id())).collect()
     }
     fn handle_is_shared(&self) -> bool {
-        self.0.handle().is_some_and(|handle| handle.name().starts_with("alloc::rc::Rc<"))
+        self.0.handle().is_some_and(|handle| handle.rc_argument().is_some())
     }
     fn value_is_shared(&self) -> bool {
-        self.0.value.is_some_and(|value| value().name().starts_with("alloc::rc::Rc<"))
+        self.0.value.is_some_and(|value| value().rc_argument().is_some())
     }
     fn handle_is_own_trait(&self) -> bool {
         if !self.0.rust_path_is_trait() { return false; }
         let (Some(handle), Some(owner)) = (self.0.handle(), self.0.owner_rust_name) else { return false };
-        handle.name() == format!("alloc::rc::Rc<{}>", owner())
+        handle.rc_argument() == Some(owner())
     }
     fn nullable(&self) -> Option<TypeKey<'_>> {
         self.0.nullable.map(|nullable| TypeKey::Id(nullable().id()))

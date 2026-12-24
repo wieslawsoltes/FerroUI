@@ -63,7 +63,7 @@ fn is_reference_type(type_: ValueType) -> bool {
         || type_.is_string()
         || ValueTypes::class_of(type_).is_some()
         || ValueTypes::is_reference(type_.id())
-        || type_.name().starts_with("alloc::rc::Rc<")
+        || type_.rc_argument().is_some()
 }
 
 /// The name [`TypeExtesnions::get_type_name`] gives the type with the dotted full name

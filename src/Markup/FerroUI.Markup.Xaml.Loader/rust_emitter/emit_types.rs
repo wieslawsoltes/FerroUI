@@ -496,5 +496,33 @@ pub(super) fn markup_value_rust_type(value: &str, owner: &str, public_path: &str
     }
     if !matched { return None; }
     result.push_str(&value[copied..]);
-    Some(format!("::{}", result.trim_start_matches("::").replace("alloc::", "std::")))
+    // `Rc` by its public path first: which module of the standard library it is declared in is not
+    // promised, and Rust 1.101 moved it to one that has no counterpart in `std`.
+    let rc = std::any::type_name::<std::rc::Rc<()>>().trim_end_matches("()>");
+    Some(format!("::{}", result.trim_start_matches("::").replace(rc, "std::rc::Rc<").replace("alloc::", "std::")))
+}
+
+#[cfg(all(test, any(feature = "emitter", feature = "loader")))]
+mod markup_value_rust_type_tests {
+    use super::markup_value_rust_type;
+    use std::{any::type_name, rc::Rc};
+
+    pub struct Model;
+
+    #[test]
+    fn a_shared_value_is_written_by_the_public_path_of_rc() {
+        assert_eq!(
+            Some("::std::rc::Rc<app::Model>".to_string()),
+            markup_value_rust_type(type_name::<Rc<Model>>(), type_name::<Model>(), "::app::Model")
+        );
+    }
+
+    #[test]
+    fn a_list_and_a_longer_name_are_told_apart() {
+        assert_eq!(
+            Some("::std::vec::Vec<app::Model>".to_string()),
+            markup_value_rust_type("alloc::vec::Vec<hidden::Model>", "hidden::Model", "::app::Model")
+        );
+        assert_eq!(None, markup_value_rust_type("alloc::vec::Vec<hidden::ModelView>", "hidden::Model", "::app::Model"));
+    }
 }

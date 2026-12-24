@@ -76,3 +76,18 @@ fn untyped_boxes_preserve_existing_nullable_scalar_and_unregistered_value_behavi
     let raw: BoxedValue = Rc::new(Token(3));
     assert!(Rc::ptr_eq(&ValueTypes::normalize(raw.clone()).unwrap(), &raw));
 }
+
+/// An `Rc` is known by the path this compiler has for it, whichever module of the standard library
+/// that names, and nothing else is taken for one.
+#[test]
+fn an_rc_is_known_by_the_path_of_this_compiler() {
+    use crate::data::core::{arc_path, rc_path};
+    use std::{any::type_name, sync::Arc};
+
+    assert_eq!(Some(type_name::<[String]>()), ValueType::of::<Rc<[String]>>().rc_argument());
+    assert_eq!(Some(type_name::<Option<Rc<f64>>>()), ValueType::of::<Rc<Option<Rc<f64>>>>().rc_argument());
+    assert_eq!(None, ValueType::of::<Option<Rc<f64>>>().rc_argument());
+    assert_eq!(None, ValueType::of::<Arc<f64>>().rc_argument());
+    assert_eq!(None, ValueType::of::<String>().rc_argument());
+    assert!(rc_path().ends_with("::Rc") && arc_path().ends_with("::Arc"), "{} {}", rc_path(), arc_path());
+}
