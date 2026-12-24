@@ -415,6 +415,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
                 : gives == null ? $"{{ Now(); return {Task}.CompletedTask; void Now() {does} }}" : $"{{ return {Task}.FromResult(Now()); {format(gives)} Now() {does} }}";
         }
         if (_isPromised && m.ReturnType.Name == "IAsyncEnumerable`1") snake = Awaited(snake);
+        // One that is only described has nothing to give back, and can be used on.
+        if (m.Name == "Dispose" && ps.Length == 0 && IsDescribed(owner) && Bind(owner, [snake], false, [], null, []) is { } ends) return $"{{ if (_ferro is null) return; {ends["{ ".Length..]}";
         if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return Refuses?.Invoke(m) == "ArgumentException" ? body.Replace("CheckFormat(", "CheckArgument(", StringComparison.Ordinal) : body;
         // A static method that takes the instance: the original has both forms of some.
         var why = Why;
@@ -677,12 +679,20 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         string? last = null;
         if (isConstructor)
         {
-            if (c.Count != 1) return No("constructor returns " + (c.Count == 0 ? "nothing" : c.Peek().Type));
+            if (c.Count == 0) return No("constructor returns nothing");
             var self = c.Dequeue();
             if (form == Form.Value && self.Type == type.Struct + "*") { w.Before.Add($"{format(owner)} __result;"); w.Arguments.Add("&__result"); last = "this = __result;"; }
             else if (form == Form.Inline && self.Type == type.Struct + "*") { w.Before.Add($"{LayoutOf(owner)} __result;"); w.Arguments.Add("&__result"); last = "_held = __result;"; }
             else if (form == Form.Owned && IsOwned(owner) && self.Type == "FerroHandle*") { w.Before.Add("ulong __result;"); w.Arguments.Add("&__result"); last = $"_ferro = {Owning(owner, "__result")};"; }
             else return No("constructor of " + form);
+            w.Results = 1;
+            // What it gives beside the object are values of that (`FactsOf`).
+            while (c.Count > 0)
+            {
+                if (form != Form.Owned || owner.GetProperties().FirstOrDefault(p => p is { SetMethod: null, PropertyType.IsValueType: true } && Fact + AbiModel.Snake(p.Name) == c.Peek().Name) is not { } fact) return No("constructor returns " + c.Peek().Type);
+                if (Out(w, c, fact.PropertyType, "present") is not { } value) return null;
+                last += $" {FieldName(AbiModel.Snake(fact.Name))} = {value};";
+            }
         }
         else if (results.Length > 0)
         {

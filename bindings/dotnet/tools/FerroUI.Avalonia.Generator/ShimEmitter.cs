@@ -959,8 +959,15 @@ internal sealed partial class ShimEmitter
         }
         if (IsBound(owner) && Binder!.Constructor(owner, c) is { } called)
         {
-            // The class above it owns the same object, which this one makes.
-            sb.AppendLine($"{indent}{vis} {name}({pars}){(called[0] == '{' && owner.BaseType is { } above && Binder.IsOwned(above) ? " : base(0ul)" : "")} {called}");
+            if (Binder.IsDescribed(owner))
+            {
+                sb.AppendLine($"{indent}{vis} {name}({pars}) {Binder.Describe(owner, c)}");
+                sb.AppendLine($"{indent}private void Make({pars}) {called}");
+                return;
+            }
+            // The class above it owns the same object. It gets no owner beside that this one makes: one with nothing to release is work for the finalizer.
+            string above = called[0] != '{' || owner.BaseType is not { } of || !Binder.IsOwned(of) ? "" : Binder.IsMadeBelow(of) && called.Contains("_ferro = ", StringComparison.Ordinal) ? $" : base({AbiBinder.NoOwner})" : " : base(0ul)";
+            sb.AppendLine($"{indent}{vis} {name}({pars}){above} {called}");
             return;
         }
         if (!isStruct && Binder?.Net(owner, c, "new") is { } own)
