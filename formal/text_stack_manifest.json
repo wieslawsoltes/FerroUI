@@ -31,7 +31,7 @@
     {
       "path": "src/FerroUI.Base/media/text_formatting",
       "implementation": "coreFormatting",
-      "fileCount": 76,
+      "fileCount": 77,
       "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"
     },
     {

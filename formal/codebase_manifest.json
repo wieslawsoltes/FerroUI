@@ -284,7 +284,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1910,
+      "fileCount": 1917,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -830,7 +830,7 @@
     {
       "path": "src/FerroUI.Metal",
       "domain": "graphicsAndGpu",
-      "fileCount": 9,
+      "fileCount": 10,
       "primaryLaw": "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds"
     },
     {
@@ -1208,7 +1208,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Core",
       "domain": "graphicsAndGpu",
-      "fileCount": 123,
+      "fileCount": 125,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1220,13 +1220,13 @@
     {
       "path": "src/Skia/FerroUI.Skia.Ganesh",
       "domain": "graphicsAndGpu",
-      "fileCount": 22,
+      "fileCount": 23,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"
     },
     {
       "path": "src/Skia/FerroUI.Skia.Graphite",
       "domain": "graphicsAndGpu",
-      "fileCount": 36,
+      "fileCount": 38,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"
     },
     {
