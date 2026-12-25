@@ -19,7 +19,7 @@ use crate::shown::{self, Sides};
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, default_value, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, Visual, WeakRef};
@@ -1131,6 +1131,13 @@ pub(crate) fn asks_inherited(hearer: u64, property: &'static FerroProperty) -> b
     })
 }
 
+/// Whether an object got its first value for a property, and that is the default: as a current value it is what lies below it too, which the store tells as a change of
+/// a value that is not shown. For .NET it is none, as nothing is there before but the default.
+fn is_first_default(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    let is_default = |new: &ManagedObject| (*default_value(change.property(), this.get_type())).as_any().downcast_ref::<ManagedObject>() == Some(new);
+    !change.is_effective_value_change() && change.old_value().is_none() && change.new_value().downcast_ref::<ManagedObject>().is_some_and(is_default)
+}
+
 /// Tells .NET a change of a property it knows: with a callback, or with the answer of the write that made it. The answer is for a change that nobody
 /// in FerroUI hears after .NET, so that nothing happens between the two (`formal/FerroLean/Bindings/DotNet/AnswerRecords.lean`).
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -1139,7 +1146,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return shown::own_changed(this, change);
     }
     let written = note_written(this, change.property(), change.is_effective_value_change());
-    if written.is_some_and(|written| written.hearing == Hearing::Later) {
+    if written.is_some_and(|written| written.hearing == Hearing::Later) || is_first_default(this, change) {
         return;
     }
     // FerroUI may have shown another value before, or shows one now.
