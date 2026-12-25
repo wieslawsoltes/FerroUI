@@ -15,7 +15,7 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 | `dotnet Ours/bin/Release/net11.0/Ours.dll compiled <folder>` | Which methods does .NET compile until the first window was shown? A file for each assembly, which `crossgen2 --partial --mibc` takes: machine code for these methods and no others. | Never. |
 | `dotnet Ours/bin/Release/net11.0/Ours.dll types` | Which types does .NET load until the first window was shown, and how long does that take? | Never. |
 
-- `--only <text>` takes the operations or histories with the text in their names. `budgets --detail` names the functions that were called.
+- `--only <text>` takes the operations or histories with the text in their names; an operation is the one of just that name where the text ends with `$`. `budgets --detail` names the functions that were called.
 - The counts are exact and the same in every run: `tools/counting` builds a library that has the same functions as that of FerroUI, adds one to a counter and jumps on.
   A normal library has no counter and pays nothing. Functions of .NET that FerroUI gets as an argument of a call (a job, a timer) are not counted yet.
 - Crossings and bytes are counted after warm rounds: what is done once for a class or for the process is no part of them.
