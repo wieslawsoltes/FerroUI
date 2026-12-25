@@ -1,10 +1,13 @@
 //! What a tick of the clock costs, and what asks for one: runs that end, begin or stand still while the clock tells the others.
 
 use super::*;
-use crate::animation::{Animation, Clock, Cue, FillMode, KeyFrame, PlaybackBehavior, TransitionInstance};
+use crate::animation::{
+    Animation, Clock, Cue, FillMode, IAnimationSetter, InterpolatingAnimator, IterationCount, KeyFrame, KeySpline, PlaybackBehavior, PlaybackDirection,
+    TransitionInstance,
+};
 use crate::media::MediaContext;
 use crate::reactive::ObservableError;
-use crate::styling::Setter;
+use crate::styling::{Setter, SetterValue};
 use crate::threading::{
     CancellationToken, Dispatcher, DispatcherImplEvent, IDispatcherImpl, IDispatcherSignal, UnitTestDispatcherScope,
 };
@@ -47,15 +50,15 @@ impl IDispatcherImpl for SetTime {
 }
 
 /// A media context whose clock is the global one, on a time the test sets.
-struct Frames {
-    context: Rc<MediaContext>,
+pub(super) struct Frames {
+    pub(super) context: Rc<MediaContext>,
     platform: Rc<SetTime>,
     locator: Rc<dyn IDisposable>,
     _dispatcher: UnitTestDispatcherScope,
 }
 
 impl Frames {
-    fn new() -> Frames {
+    pub(super) fn new() -> Frames {
         let dispatcher = Dispatcher::unit_test_scope();
         let locator = FerroLocator::enter_scope();
         let platform =
@@ -188,6 +191,46 @@ fn an_animation_that_ends_while_it_is_not_visible_leaves_the_frames_to_the_other
 }
 
 #[test]
+fn frames_are_asked_for_as_long_as_one_of_all_that_runs_needs_them() {
+    use crate::animation::{transitions::DoubleTransition, Transitions};
+    let frames = Frames::new();
+    let [hidden, other, moving] = [Border::new(), Border::new(), Border::new()];
+    let root = TestRoot::new();
+    for border in [&hidden, &other, &moving] {
+        root.set_child(border);
+    }
+    for border in [&hidden, &other] {
+        drop(growing().run_async(border, CancellationToken::none()));
+    }
+    hidden.set_is_visible(false);
+    assert!(frames.go_to(1000) >= 50, "for the other one");
+    other.set_is_visible(false);
+    let width = other.width();
+    frames.go_to(1100);
+    assert_eq!(frames.go_to(3000), 0, "both rest");
+
+    // What comes gets its frames, and leaves those that rest without any.
+    moving.set_transitions(Some(Transitions::from_items([DoubleTransition::with_property(Visual::opacity_property(), seconds(1.0)).into()])));
+    moving.set_opacity(0.0);
+    assert!(frames.go_to(3500) >= 25);
+    assert_close(moving.opacity(), 0.5, 0.05);
+    frames.go_to(4200);
+    assert_eq!(moving.opacity(), 0.0);
+    assert_eq!(frames.go_to(6000), 0);
+    root.remove_child(&hidden);
+    frames.go_to(6100);
+    assert_eq!(frames.go_to(7000), 0);
+
+    assert_eq!(other.width(), width);
+    other.set_is_visible(true);
+    assert!(frames.go_to(8000) >= 50);
+    assert_close(other.width(), width + 100.0, 2.0 * FRAME);
+    root.remove_child(&other);
+    frames.go_to(8100);
+    assert!(frames.is_at_rest());
+}
+
+#[test]
 fn a_paused_clock_asks_its_parent_for_no_frames() {
     let frames = Frames::new();
     let border = Border::new();
@@ -217,19 +260,22 @@ fn a_paused_clock_asks_its_parent_for_no_frames() {
 
 /// A clock that tells all its subscribers the time the test gives.
 #[derive(Default)]
-struct Ticks {
-    all: crate::reactive::LightweightSubject<SignedDuration>,
+pub(super) struct Ticks {
+    pub(super) all: crate::reactive::LightweightSubject<SignedDuration>,
+    /// How often somebody subscribed.
+    pub(super) subscribed: Cell<usize>,
     state: Cell<PlayState>,
 }
 
 impl Ticks {
-    fn at(&self, time: f64) {
+    pub(super) fn at(&self, time: f64) {
         self.all.on_next(seconds(time));
     }
 }
 
 impl IObservable<SignedDuration> for Ticks {
     fn subscribe(&self, observer: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
+        self.subscribed.set(self.subscribed.get() + 1);
         self.all.subscribe(observer)
     }
 }
@@ -481,4 +527,122 @@ fn transitions_that_end_begin_or_are_disposed_of_in_a_tick() {
     clock.at(24.0);
     assert!(!clock.all.has_observers());
     assert!(told.take().is_empty());
+}
+
+/// Goes to the other value at once.
+struct Jumps;
+
+impl InterpolatingAnimator for Jumps {
+    type Value = f64;
+
+    fn interpolate(&self, _progress: f64, _old_value: &f64, new_value: &f64) -> f64 {
+        *new_value
+    }
+}
+
+/// Its key frames are read once for all elements, and again when something of them is another: it does what a new one like it does.
+#[test]
+fn an_animation_that_has_changed_does_what_a_new_one_does() {
+    fn last(animation: &Animation) -> (Ref<KeyFrame>, Rc<dyn IAnimationSetter>) {
+        let frame = animation.children().get(animation.children().count() - 1);
+        let setter = frame.setters().get(0);
+        (frame, setter)
+    }
+    type Change = fn(&Animation);
+    let changes: [(&str, Change); 10] = [
+        ("nothing", |_| {}),
+        ("the duration", |animation| animation.set_duration(seconds(20.0))),
+        ("the fill mode", |animation| animation.set_fill_mode(FillMode::Both)),
+        ("a value", |animation| last(animation).1.set_value(Some(SetterValue::Value(Rc::new(500.0_f64))))),
+        ("a property", |animation| last(animation).1.set_property(Some(Layoutable::height_property()))),
+        ("a curve", |animation| last(animation).0.set_key_spline(Some(KeySpline::with_points(1.0, 0.0, 1.0, 0.0)))),
+        ("a setter more", |animation| last(animation).0.setters().add(Setter::new(Layoutable::height_property(), 80.0) as _)),
+        ("a frame less", |animation| animation.children().remove_at(1)),
+        ("a frame more", |animation| {
+            animation.children().add(KeyFrame::with_cue(Cue::new(0.5), [Setter::new(Layoutable::width_property(), 40.0) as _]));
+        }),
+        ("an animator", |animation| Animation::set_animator(&last(animation).1, Rc::new(Jumps))),
+    ];
+    let mut found = Vec::new();
+    for (name, change) in changes {
+        let clock = Rc::new(Ticks::default());
+        let [before, shared, after, alone] = [Border::new(), Border::new(), Border::new(), Border::new()];
+        for border in [&before, &shared, &after, &alone] {
+            border.set_width(10.0);
+            border.set_height(20.0);
+        }
+        let start = |animation: &Ref<Animation>, border: &Ref<Border>| {
+            drop(animation.run_async_with_clock(border, Some(clock.clone()), CancellationToken::none()));
+        };
+        let (animation, new) = (growing(), growing());
+        for border in [&before, &shared] {
+            start(&animation, border);
+        }
+        change(&animation);
+        change(&new);
+        start(&animation, &after);
+        start(&new, &alone);
+        clock.at(0.0);
+        for time in [2.0, 5.0, 7.0] {
+            clock.at(time);
+            assert_eq!((after.width(), after.height()), (alone.width(), alone.height()), "{name} at {time}");
+            assert_eq!(before.width(), shared.width(), "{name} at {time}");
+        }
+        found.push((after.width(), after.height()));
+        // One that runs has the values it started with.
+        if name != "the duration" {
+            assert_eq!(before.width(), 700.0, "{name}");
+        }
+    }
+    found.dedup();
+    assert!(found.len() >= 9, "the changes count: {found:?}");
+}
+
+/// A run reads the properties of its animation again when one has changed, and goes on with what that is now.
+#[test]
+fn a_run_goes_on_with_what_its_animation_is_now() {
+    use crate::animation::easings::{Easing, IEasing, LinearEasing, SharedEasing};
+    struct Half;
+    impl IEasing for Half {
+        fn ease(&self, _: f64) -> f64 {
+            0.5
+        }
+
+        fn to_shared(&self) -> std::sync::Arc<SharedEasing> {
+            LinearEasing::new().to_shared()
+        }
+    }
+    type Change = fn(&Animation);
+    // What changes after two seconds, and the width at a time after that. It grows by 100 in a second.
+    let changes: [(&str, Change, f64, f64); 9] = [
+        ("nothing", |_| {}, 4.0, 400.0),
+        ("the duration", |animation| animation.set_duration(seconds(20.0)), 4.0, 200.0),
+        ("the speed", |animation| animation.set_speed_ratio(2.0), 4.0, 600.0),
+        ("the direction", |animation| animation.set_playback_direction(PlaybackDirection::Reverse), 3.0, 100.0),
+        ("the delay", |animation| animation.set_delay(seconds(1.0)), 4.0, 300.0),
+        ("the curve", |animation| animation.set_easing(Easing::new(Half)), 4.0, 500.0),
+        ("the iterations", |animation| animation.set_iteration_count(IterationCount::new(2)), 12.0, 200.0),
+        ("the end", |animation| animation.set_fill_mode(FillMode::Forward), 12.0, 1000.0),
+        (
+            "the time between iterations",
+            |animation| {
+                animation.set_iteration_count(IterationCount::new(2));
+                animation.set_delay_between_iterations(seconds(1.0));
+            },
+            12.0,
+            100.0,
+        ),
+    ];
+    for (name, change, time, expected) in changes {
+        let clock = Rc::new(Ticks::default());
+        let (border, animation) = (Border::new(), growing());
+        drop(animation.run_async_with_clock(&border, Some(clock.clone()), CancellationToken::none()));
+        for at in [0.0, 1.0, 2.0] {
+            clock.at(at);
+        }
+        assert_eq!(border.width(), 200.0, "{name}");
+        change(&animation);
+        clock.at(time);
+        assert!((border.width() - expected).abs() < 1e-6, "{name}: {} at {time}, not {expected}", border.width());
+    }
 }

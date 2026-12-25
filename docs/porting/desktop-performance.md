@@ -10906,3 +10906,49 @@ one that is drawn in bands, since the copy has to come after the frame before an
 | Graphite, Vulkan: an ordinary layer, and one whose frames the threads draw | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-graphite`, feature `vulkan`) | any Vulkan device |
 
 Without a driver a test says why it does nothing and passes. `FERROUI_OPENGL_TEST_REQUIRE=1` and `FERROUI_VULKAN_TEST_REQUIRE=1` make it fail instead.
+
+### 9.r8-motion-1 What moves is a row of the table of its clock
+
+A transition that started made an observable of its progress, one of its values, a binding with its observer and a subscription to the clock, boxed the value it came from and the one it went to, and all of it
+was disposed of at the end. A run of key frames subscribed to the clock too.
+
+An object has one row for each of its transitions now (`TransitionRow`), made with the first change of the property. The row has the values in their own type and is itself the entry of the property in the store,
+with the priority of animations. A start gives it a time and two values. The rows of a clock are one table (`ClockRows`) with one subscription: a tick is one walk over them in the order they began, and one that
+ends leaves by its number. Runs of key frames are rows of the same table, and the clock is asked for no frames when all rows rest.
+
+A transition that is replaced while it runs stays in the store and goes on from the value shown. The value it went to before was told in between until now, and is not any more (DEVIATIONS.md).
+
+A class of transitions says how it goes from one value to another (`Transition::STEPS`). One that does not, as the springs of the Material theme, a class of an application or any other `ITransition`, is applied for
+each change as before.
+
+An animation read its key frames for every element it started on, and copied the list of all registered animators for each setter. It reads them once for all elements now, and again when a frame, a setter, a value
+or the list of animators has changed. Animators of an application and values from a binding are made for each start. A run asked its animation for all its properties in each tick, and does that when one of them has
+changed.
+
+From .NET a transition that starts asks what it is only when one of the transitions has changed since; a curve with numbers is asked for each start, as nobody says that they are others.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before | This | Factor | Blocks before | This |
+|---|---:|---:|---:|---:|---:|
+| A change without a transition | 427 | 425 | 1.00x | 0 | 0 |
+| A transition starts | 7,781 | 4,024 | 1.93x | 8 | 2 |
+| A transition is replaced | 11,336 | 2,299 | 4.93x | 10 | 1 |
+| A transition is replaced before a tick | 9,925 | 3,261 | 3.04x | 9 | 1 |
+| A tick of a transition | 1,240 | 1,192 | 1.04x | 0 | 0 |
+| A transition ends | 3,099 | 2,828 | 1.10x | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,847 | 1.10x | 0 | 0 |
+| A transition of a brush starts | 10,573 | 6,466 | 1.64x | 9 | 3 |
+| The first transition of an element | 8,641 | 6,229 | 1.39x | 14 | 8 |
+| An animation with key frames starts | 17,746 | 9,426 | 1.88x | 32 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,647 | 1.02x | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,225 | 1.24x | 0 | 0 |
+| Value: by a style with an animation | 21,561 | 13,222 | 1.63x | 36 | 25 |
+
+Both states in turns on one machine, a thousand elements in each case, twice, the lesser of the two. A tick that moves a number takes 54 ns where it took 67. From .NET a transition that starts takes 244 ns and
+242 ns with the official packages, one call where there were two, no managed memory and 928 bytes with the packages; an earlier run without the table had 684 ns and 286 ns. The 2 blocks of a start are the frame the
+property store makes for the animation.
+
+A transition of an element that is not visible runs to its end, as in the reference: it is short, and an application may wait for its last value. Key frames of styles rest there (section 9.132).
+
+Tests: `a_row_does_what_a_binding_of_the_values_does` runs 180 random courses of 120 steps with rows and with bindings and compares all that can be seen after each step;
+`all_runs_of_a_transition_are_one_row_and_all_that_start_in_a_frame_one_subscription`, `an_animation_that_has_changed_does_what_a_new_one_does`, `a_run_goes_on_with_what_its_animation_is_now`,
+`frames_are_asked_for_as_long_as_one_of_all_that_runs_needs_them`.

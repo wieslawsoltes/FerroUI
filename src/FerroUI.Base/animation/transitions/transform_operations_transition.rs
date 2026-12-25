@@ -1,9 +1,7 @@
-use crate::animation::animators::TransformOperationsAnimator;
-use crate::animation::{Transition, TransitionBase, TransitionObservableBase};
+use crate::animation::{TransitionBase, TransitionSteps};
 use crate::ferro_transition_class;
 use crate::media::transformation::TransformOperations;
 use crate::media::ITransform;
-use crate::reactive::IObservable;
 use std::rc::Rc;
 
 ferro_transition_class!(
@@ -15,19 +13,25 @@ ferro_transition_class!(
 
 type TransformValue = Option<Rc<dyn ITransform>>;
 
-impl Transition<TransformValue> for TransformOperationsTransition {
-    fn do_transition(
-        this: &Self,
-        progress: Rc<dyn IObservable<f64>>,
-        old_value: TransformValue,
-        new_value: TransformValue,
-    ) -> Rc<dyn IObservable<TransformValue>> {
-        let old_transform = TransformOperationsAnimator::ensure_operations(&old_value);
-        let new_transform = TransformOperationsAnimator::ensure_operations(&new_value);
+transition_by_steps!(TransformOperationsTransition: TransformValue, |_, from, to| {
+    TransitionSteps::by(operations_of(from), operations_of(to), between)
+});
 
-        TransitionObservableBase::new(progress, this.easing(), move |progress| {
-            let value: Rc<dyn ITransform> = TransformOperations::interpolate(&old_transform, &new_transform, progress);
-            Some(value)
-        })
+/// The transform when it is a list of operations, and the identity for any other.
+fn operations_of(value: TransformValue) -> TransformValue {
+    let is_list = value.as_ref().is_some_and(|transform| transform.as_any().is::<TransformOperations>());
+    if is_list { value } else { Some(TransformOperations::identity()) }
+}
+
+/// The list between two of [`operations_of`]; the other one from the middle on where their matrices cannot be interpolated.
+fn between(progress: f64, from: &TransformValue, to: &TransformValue) -> TransformValue {
+    fn list(value: &TransformValue) -> Option<&TransformOperations> {
+        value.as_ref()?.as_any().downcast_ref()
+    }
+    let (Some(old), Some(new)) = (list(from), list(to)) else { return to.clone() };
+    match TransformOperations::try_interpolate(old, new, progress) {
+        Some(value) => Some(value),
+        None if progress < 0.5 => from.clone(),
+        None => to.clone(),
     }
 }
