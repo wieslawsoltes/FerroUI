@@ -16,6 +16,10 @@ path = "lib.rs"
 
 [features]
 metal = ["dep:ferroui-metal"]
+# WPF-style 3D scenes (`Viewport3D`, #608, #2327): Metal GPU executor (`ferroui-metal/scene3d`)
+# when `metal` is enabled, with CPU reference fallback (`ferroui-render3d`) for CoreGraphics or
+# unsupported devices. Opt-in so size-first apps without 3D link none of it.
+media3d = ["dep:ferroui-render3d", "ferroui-metal?/scene3d"]
 # WGSL-to-MSL translation for user-defined shader effects; omitted by size-first apps.
 runtime-shaders = ["metal", "dep:naga"]
 # Explicit development fixture; absent from normal native builds.
@@ -25,6 +29,7 @@ media-test-fixtures = ["metal", "dep:ferroui-media-apple"]
 naga = { workspace = true, optional = true, features = ["wgsl-in", "msl-out"] }
 ferroui-media-apple = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 kurbo.workspace = true
