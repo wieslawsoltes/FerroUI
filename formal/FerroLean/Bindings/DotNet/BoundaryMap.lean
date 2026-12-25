@@ -134,7 +134,7 @@ def today : List Boundary := [
     form := "characters and runs, pinned while they are read", ways := [.call], reason := .engineWork,
     alive := .countedHandle },
   { area := .dispatcher, state := "Jobs", owners := [.net], writers := [.net],
-    form := "a turn in the queue of FerroUI for each job; turns that come one after the other are one item with a number, in an atomic word",
+    form := "a turn in the queue of FerroUI for each job; the turns of a priority between two jobs of FerroUI are one item with a number, in an atomic word for each priority",
     ways := [.writeInPlace, .call, .callBack], reason := .applicationCode, thread := .any, alive := .process },
   { area := .release, state := "Handles that .NET gives back", owners := [.net], writers := [.net],
     form := "a queue, 64 handles for a call", ways := [.call], reason := .batch, thread := .any, alive := .process },
