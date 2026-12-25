@@ -4,7 +4,7 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 
 | Command | Question | Fails when |
 | --- | --- | --- |
-| `run.sh <library> budgets` | How often does an operation cross between .NET and FerroUI, and how much memory of .NET does it take, for each thing it is done to? | It is more than `budgets.json` allows. Less is printed, and the budget is lowered with `--write`. |
+| `run.sh <library> budgets` | How often does an operation cross between .NET and FerroUI, and how much memory of .NET does it take, for each thing it is done to? Does each thing take more of the processor when there are four times as many? | It is more than `budgets.json` allows. Less is printed, and the budget is lowered with `--write`. Also when each of 4,000 things takes more than 1.3 times the instructions of each of 1,000. |
 | `run.sh <library> lives` | Is everything given back after the histories that went wrong once, and what does an element do that is used too late, by a finalizer or by another thread? | An object lives, or a count of what is alive is higher after one more round. |
 | `run.sh <library> aot` | The same lives in a program compiled ahead (Native AOT). | As `lives`. |
 | `run.sh <library> micro` | How long does an operation take? | Never: times are for judging. `--write` keeps them in `micro.json`, and the next run says for each line whether the difference is more than the noise. |

@@ -1,7 +1,8 @@
+//! Each of many elements below one with a value hears a change of it once and in their order, where the first of two changes waits for the second as a note.
 //! A current value .NET gives a property of FerroUI is over when who gives that one its value gives it another one.
 
 use super::*;
-use crate::managed::tests::{class, make};
+use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, PLACE_BITS};
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace};
@@ -13,7 +14,11 @@ use std::sync::atomic::Ordering;
 /// What .NET heard a property shows: an object of its own by its number, 0 for none, or a colour of FerroUI below 0.
 type Value = i64;
 
-ferroui_base::ferro_thread_local! { static HEARD: RefCell<Vec<(usize, [Value; 2])>> = const { RefCell::new(Vec::new()) }; }
+ferroui_base::ferro_thread_local! {
+    static HEARD: RefCell<Vec<(usize, [Value; 2])>> = const { RefCell::new(Vec::new()) };
+    /// What .NET does when it hears the next change.
+    static THEN: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
+}
 
 unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
     // SAFETY: FerroUI gives eight numbers.
@@ -29,6 +34,9 @@ unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values:
         -(form.value as u32 as Value)
     });
     HEARD.with(|heard| heard.borrow_mut().push((data as usize, sides)));
+    if let Some(then) = THEN.with(RefCell::take) {
+        then();
+    }
 }
 
 /// .NET heard one change of an object since the last look.
@@ -53,14 +61,80 @@ pub(crate) fn net_hears_what_a_property_shows() {
     };
     let own = TextElement::foreground_property();
 
-    let form_of = |number: Value| if number == 0 { none } else { [(number as u64) << PLACE_BITS | 1, number as u64, 0, 0] };
+    let all: Vec<Element> = (0..60).map(|_| make(class("Border", 0))).collect();
+    // The last ones are below another one that is below the first.
+    for (at, one) in all.iter().enumerate().skip(1) {
+        one.object.set_inheritance_parent(all[if at > 40 { 40 } else { 0 }].object.clone());
+    }
+    let above = &all[0];
+    let all_heard = |before: Value, after: Value| {
+        let heard = HEARD.with(RefCell::take);
+        assert_eq!(heard, all.iter().map(|one| (one.data, [before, after])).collect::<Vec<_>>());
+    };
+    let is_quiet = || HEARD.with(RefCell::take).is_empty();
+    let form_of = move |number: Value| if number == 0 { none } else { [(number as u64) << PLACE_BITS | 1, number as u64, 0, 0] };
+    let (address, kind) = (of.address, of.kind);
+    // SAFETY: the addresses are those of an object, its property and a form.
+    let give_to = move |at: *const FerroObject, number: Value| unsafe { assert_eq!(ferro_avalonia_slot_write(at, address, kind, form_of(number).as_ptr().cast(), 0, null_mut()), FERRO_OK) };
+    let give_net = |number: Value| give_to(above.at(), number);
+    // SAFETY: as above, and what the object is in FerroUI.
+    let give_both = |number: Value, color: u32| unsafe {
+        let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: color.into() };
+        assert_eq!(ferro_avalonia_slot_write_both(above.at(), of.address, form_of(number).as_ptr().cast(), &beside, false, null_mut()), FERRO_OK);
+    };
+    // SAFETY: as above.
+    let clear = |one: &Element| unsafe { assert_eq!(ferro_avalonia_slot_clear(one.at(), of.address, null_mut()), FERRO_OK) };
     let (green, red) = (0xff00_ff00, 0xffff_0000);
     let of_ferro = |color: u32| -Value::from(color);
-    let (one, other) = (1 << 31, 1 << 32);
-    let is_quiet = || HEARD.with(RefCell::take).is_empty();
+    let (one, other, both) = (1 << 31, 1 << 32, 1 << 33);
+    is_quiet();
+
+    give_net(one);
+    all_heard(0, one);
+    give_net(other);
+    all_heard(one, other);
+    give_net(0);
+    all_heard(other, 0);
+    clear(above);
+    assert!(is_quiet(), "none, as before");
+    let theme = above.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(green)), BindingPriority::Style);
+    all_heard(0, of_ferro(green));
+    give_both(both, red);
+    all_heard(of_ferro(green), both);
+    clear(above);
+    all_heard(both, of_ferro(green));
+
+    // A handler of the first change gives the same object, or one further down, another value: each one hears what it shows without a gap, and nothing waits after it.
+    for at in [0, 30] {
+        let changed = all[at].object.clone();
+        THEN.with(|then| *then.borrow_mut() = Some(Box::new(move || give_to(&*changed, other))));
+        give_both(both, red);
+        let heard = HEARD.with(RefCell::take);
+        for (number, element) in all.iter().enumerate() {
+            let mut shows = of_ferro(green);
+            for (_, [before, after]) in heard.iter().filter(|(data, _)| *data == element.data) {
+                assert_eq!(*before, shows, "{number} of {at}: {heard:?}");
+                shows = *after;
+            }
+            assert_eq!(shows, if at == 0 || at == number { other } else { both }, "{number} of {at}: {heard:?}");
+        }
+        assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
+        clear(&all[at]);
+        clear(above);
+        is_quiet();
+    }
+
+    give_net(one);
+    all_heard(of_ferro(green), one);
+    clear(above);
+    all_heard(one, of_ferro(green));
+    theme.unwrap().dispose();
+    all_heard(of_ferro(green), 0);
+    assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
+    notes_are_those_of_a_list(net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap(), own.as_property(), &form_of);
 
     // A current value of .NET is over when a theme gives FerroUI's property another one, and not before.
-    let last = make(class("Border", 0));
+    let last = all.last().unwrap();
     let data = last.data;
     let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
     let theme = last.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(green)), BindingPriority::Style);
@@ -76,7 +150,7 @@ pub(crate) fn net_hears_what_a_property_shows() {
     // Also where FerroUI's property got it. Taking it away shows what the theme gives.
     let give_current = |at_once: bool| {
         let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: 0xff00_00ff };
-        // SAFETY: the addresses are those of an object, its property and a form.
+        // SAFETY: as above.
         unsafe {
             if at_once {
                 // One call gives it to both, and .NET hears of it once.
@@ -136,7 +210,105 @@ pub(crate) fn net_hears_what_a_property_shows() {
     theme.unwrap().dispose();
     heard(data, of_ferro(green), 0);
 
-    last.release();
+    all.iter().for_each(Element::release);
     // SAFETY: the list of this thread, whose places nobody looks at any more, and a count that lives as long as the process.
     unsafe { (*ferro_avalonia_freed_count()).fetch_sub((*ferro_avalonia_freed()).count.replace(0), Ordering::Relaxed) };
+}
+
+/// The notes are those of a list that is looked through for each question, without looking through it. What waits is told in the order it was made in.
+fn notes_are_those_of_a_list(net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, form_of: &dyn Fn(Value) -> [u64; 4]) {
+    let object = |number: Value| Shown::OfNet(ManagedObject::new(crate::managed_object::Form { number: form_of(number)[0], serial: form_of(number)[1] }));
+    let looked = || LOOKED.with(|looked| looked.replace(0));
+    let mut elements: Vec<Element> = (0..12).map(|_| make(class("Border", 0))).collect();
+    // What was made last is last: the element, by its address and its number for .NET, the address of the one it waits for, the states under way, and what was shown.
+    let mut list: Vec<(usize, usize, usize, usize, Value)> = Vec::new();
+    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32, 0, 0);
+    looked();
+    for step in 0..6000 {
+        let mut any = |most: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed as usize % most
+        };
+        let (one, at) = (&elements[any(12)], &elements[any(12)]);
+        let (address, waits_for) = (address_of(&one.object), address_of(&at.object));
+        let known = list.iter().position(|note| note.0 == address);
+        assert_eq!(is_noted(&one.object, net), known.is_some(), "{step}");
+        let heard_of = |told: Vec<(usize, usize, usize, usize, Value)>, alive: &[Element]| {
+            let expected: Vec<_> = told.iter().filter(|note| alive.iter().any(|one| one.data == note.1)).map(|note| (note.1, [note.4, 0])).collect();
+            assert_eq!(HEARD.with(RefCell::take), expected, "{step}");
+        };
+        match any(16) {
+            0..8 => {
+                drop(take_note(&one.object, net));
+                known.map(|known| list.remove(known));
+                let shown = (1 << 31) + step as Value;
+                let note = Note { object: one.object.to_weak(), address, at: at.object.to_weak(), waits_for, net, own, before: object(shown), going };
+                let gone = NOTES.with(|notes| notes.borrow_mut().add(note));
+                assert!(gone.iter().all(|note| note.object.upgrade().is_none()), "{step}");
+                list.retain(|note| !gone.iter().any(|gone| gone.address == note.0));
+                list.push((address, one.data, waits_for, going, shown));
+                taken += 1 + gone.len();
+            }
+            8..11 => {
+                let shown = known.map(|known| object(list.remove(known).4));
+                let taken = take_note(&one.object, net);
+                assert!(taken.is_some() == shown.is_some() && taken.zip(shown).is_none_or(|(taken, shown)| taken.is_same(&shown)), "{step}");
+            }
+            11..13 => {
+                let told: Vec<_> = list.extract_if(.., |note| note.2 == waits_for).collect();
+                settle(&at.object, net.as_property());
+                heard_of(told, &elements);
+            }
+            13 => going += usize::from(going < 3),
+            14 if going > 0 => {
+                // The innermost change of state is over.
+                going -= 1;
+                let told: Vec<_> = list.extract_if(.., |note| note.3 > going).collect();
+                state_told(going);
+                heard_of(told, &elements);
+            }
+            _ => {
+                // One that is gone keeps its place as long as somebody waits for it or for what it showed.
+                let gone = any(12);
+                elements[gone].release();
+                elements[gone] = make(class("Border", 0));
+                let new = address_of(&elements[gone].object);
+                assert!(list.iter().all(|note| note.0 != new && note.2 != new), "{step}");
+            }
+        }
+        assert_eq!(NOTES.with(|notes| notes.borrow().all.len()), list.len(), "{step}");
+    }
+    // Each is looked at when it is taken, and those between two that wait for one object.
+    assert!(looked() < taken * 12, "{taken} notes");
+    going = 0;
+    state_told(going);
+    for one in &elements {
+        settle(&one.object, net.as_property());
+        drop(take_note(&one.object, net));
+    }
+    HEARD.with(RefCell::take);
+    NOTES.with(RefCell::take);
+
+    // Many below one, whose change is under way: a value for one of them, or a state of it, does not look at the notes of the others.
+    let many: Vec<Element> = (0..2000).map(|_| make(class("Border", 0))).collect();
+    let above = &elements[0];
+    many.iter().for_each(|one| note(&one.object, &above.object, net, own, || object(1 << 31)));
+    looked();
+    for one in &many {
+        settle(&one.object, net.as_property());
+        assert!(is_noted(&one.object, net));
+        state_told(0);
+    }
+    assert_eq!(looked(), many.len(), "the last one is asked whether it is of a state");
+    for one in many.iter().rev() {
+        assert!(take_note(&one.object, net).is_some());
+    }
+    assert_eq!(looked(), 0);
+    many.iter().for_each(|one| note(&one.object, &above.object, net, own, || object(1 << 31)));
+    settle(&above.object, net.as_property());
+    assert_eq!(looked(), many.len());
+    assert_eq!(HEARD.with(RefCell::take), many.iter().map(|one| (one.data, [1 << 31, 0])).collect::<Vec<_>>());
+    many.iter().chain(&elements).for_each(Element::release);
 }

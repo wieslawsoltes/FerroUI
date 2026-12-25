@@ -82,6 +82,37 @@ internal static partial class Operations
         }
     }
 
+    /// <summary>A cell as an application writes one, whose class hears all of its properties.</summary>
+    private sealed class Cell : Border
+    {
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == DataContextProperty) s_sink++;
+        }
+    }
+
+    /// <summary>What an application shows in a row.</summary>
+    private sealed record Named(string Name);
+
+    /// <summary>Rows of cells that get another model, each row its own. One that is used again has none in between.</summary>
+    private static Case Rows(int n, int cells, bool isUsedAgain, params object[] models)
+    {
+        var rows = Enumerable.Range(0, n / cells).Select(static _ => new StackPanel { Orientation = Orientation.Horizontal }).ToArray();
+        foreach (var row in rows)
+            for (int i = 0; i < cells; i++) row.Children.Add(new Cell { Width = 10, Height = 5 });
+        var (window, _) = Show(rows);
+        return new(() =>
+        {
+            s_value++;
+            foreach (var row in rows)
+            {
+                if (isUsedAgain) row.DataContext = null;
+                row.DataContext = models[s_value & 1];
+            }
+        }, window.Close);
+    }
+
     private static (Action, Action) InWindow(int n, Func<Window, StackPanel, Border[], Action> run)
     {
         var borders = Borders(n);
@@ -142,6 +173,9 @@ internal static partial class Operations
         new("read a value that is inherited", static n => InWindow(n, static (window, _, borders) => { window.FontSize = 15; return () => { foreach (var b in borders) s_sink += TextElement.GetFontSize(b); }; })),
         new("read the bounds", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Bounds.Width; })),
         new("inherit a value", static n => InWindow(n, static (window, _, _) => () => { s_value++; window.FontSize = 12 + s_value % 20; })),
+        new("use a row again, for each of its cells", static n => Rows(n, 10, true, new Named("one"), new Named("other"))),
+        new("another data context, for each who hears it", static n => Rows(n, n, false, new Named("one"), new Named("other"))),
+        new("a text as another data context, for each who hears it", static n => Rows(n, n, false, "one", "other")),
         new("a class that turns three values on or off", static n => InWindow(n, static (window, _, borders) =>
         {
             window.Styles.Add(new Style(static x => x.OfType<Border>().Class("big")) { Setters = { new Setter(Layoutable.MinWidthProperty, 20d), new Setter(Layoutable.MinHeightProperty, 20d), new Setter(Visual.OpacityProperty, .5) } });
