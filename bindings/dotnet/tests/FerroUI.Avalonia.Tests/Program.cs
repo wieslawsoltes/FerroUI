@@ -20,6 +20,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Logging;
 using Avalonia.Markup.Xaml;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
@@ -522,6 +523,20 @@ internal static partial class Program
 
         Assert(root.TryFindResource("AccentBrush", ThemeVariant.Light, out var lv) && ReferenceEquals(lv, Brushes.DodgerBlue), "Light theme dictionary");
         Assert(root.TryFindResource("AccentBrush", ThemeVariant.Dark, out var dv) && ReferenceEquals(dv, Brushes.DeepSkyBlue), "Dark theme dictionary");
+
+        // Variants with one key are equal, and each looks where it inherits from, whichever was there first.
+        foreach (var name in new[] { "First", "Second" })
+        {
+            ThemeVariant light = new(name, ThemeVariant.Light), dark = new(name, ThemeVariant.Dark);
+            foreach (var variant in name == "First" ? new[] { light, dark } : [dark, light])
+            {
+                var expected = variant.InheritVariant == ThemeVariant.Light ? Brushes.DodgerBlue : Brushes.DeepSkyBlue;
+                Assert(root.TryFindResource("AccentBrush", variant, out var found) && ReferenceEquals(found, expected), $"{name}, which inherits from {variant.InheritVariant}: {found}");
+                var below = new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("AccentBrush") };
+                root.Child = new ThemeVariantScope { RequestedThemeVariant = variant, Child = below };
+                Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"An element in a scope with {name}, which inherits from {variant.InheritVariant}: {below.Background}");
+            }
+        }
     }
 
     private static void TestControlsAndLayout()

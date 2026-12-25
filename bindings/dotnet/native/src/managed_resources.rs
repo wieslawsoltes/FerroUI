@@ -635,10 +635,20 @@ fn variant_at(number: i32) -> Option<ThemeVariant> {
     VARIANTS.with(|variants| variants.borrow().get(at).cloned())
 }
 
+/// Whether two variants are the same one. Those with one key are equal, and may still inherit from others: each has its own resources then.
+fn is_same_variant(one: &ThemeVariant, other: &ThemeVariant) -> bool {
+    one == other
+        && match (one.inherit_variant(), other.inherit_variant()) {
+            (Some(one), Some(other)) => is_same_variant(&one, &other),
+            (None, None) => true,
+            _ => false,
+        }
+}
+
 fn number_of(variant: Option<&ThemeVariant>) -> i32 {
     let Some(variant) = variant else { return 0 };
     VARIANTS.with(|variants| {
-        let known = variants.borrow().iter().position(|known| known == variant);
+        let known = variants.borrow().iter().position(|known| is_same_variant(known, variant));
         known.unwrap_or_else(|| {
             let mut variants = variants.borrow_mut();
             variants.push(variant.clone());
@@ -1593,6 +1603,25 @@ pub(crate) fn forget(address: usize) {
 pub(crate) mod tests {
     use super::*;
     use ferroui_controls::Border;
+
+    /// Checks that variants with one key keep what each inherits from, whichever came first: a resource that is in neither is looked for there.
+    #[test]
+    fn a_variant_keeps_what_it_inherits_from() {
+        let named = |parent: Option<ThemeVariant>| ThemeVariant::new("Contrast", parent);
+        let (light, dark) = (named(Some(ThemeVariant::light())), named(Some(ThemeVariant::dark())));
+        let all = [light.clone(), dark.clone(), named(None), named(Some(dark.clone())), named(Some(light.clone()))];
+        let numbers = all.each_ref().map(|variant| number_of(Some(variant)));
+        assert!((1..numbers.len()).all(|at| !numbers[..at].contains(&numbers[at])), "{numbers:?}");
+        let parent = |number: i32| {
+            let mut key = std::mem::MaybeUninit::uninit();
+            // SAFETY: there is a place for the key.
+            unsafe { ferro_avalonia_variant_key(number, key.as_mut_ptr()) }
+        };
+        assert_eq!(numbers.map(parent), [2, 3, 0, numbers[1], numbers[0]]);
+        // The same one again has the number it had, and those of FerroUI have theirs.
+        assert_eq!(number_of(Some(&named(Some(ThemeVariant::dark())))), numbers[1]);
+        assert_eq!([ThemeVariant::default(), ThemeVariant::light(), ThemeVariant::dark()].map(|variant| number_of(Some(&variant))), [1, 2, 3]);
+    }
 
     /// A list arrives whole: an empty one, one that has the room it is read into first, one that needs more, and one that has more each time it is read.
     #[test]
