@@ -1902,7 +1902,8 @@ impl Visual {
     /// The presentation source the visual is attached to.
     #[inline]
     pub fn presentation_source(&self) -> Option<Rc<dyn IPresentationSource>> {
-        self.presentation_source.get()
+        // SAFETY: to copy a counted handle runs no code of others, so nothing writes the cell while the handle is read.
+        unsafe { self.presentation_source.peek() }.cloned()
     }
 
     /// The layout scaling of the presentation source the visual is attached
@@ -3703,8 +3704,17 @@ impl Visual {
 
     /// Invalidates the visual and queues a repaint.
     pub fn invalidate_visual(&self) {
-        if let Some(source) = self.presentation_source() {
-            source.renderer().add_dirty(self);
+        self.tell_renderer(|renderer, visual| renderer.add_dirty(visual));
+    }
+
+    /// Tells the renderer of the tree the visual is in. The presentation source is held as long as that lasts, and the renderer with it: what is told may
+    /// run code of a program, which can take the visual out of its tree.
+    #[inline]
+    fn tell_renderer(&self, tell: impl Fn(&dyn IRenderer, &Visual)) {
+        let Some(source) = self.presentation_source() else { return };
+        match source.layout_and_renderer() {
+            Some((_, renderer)) => tell(renderer, self),
+            None => tell(&*source.renderer(), self),
         }
     }
 
@@ -3724,9 +3734,7 @@ impl Visual {
     /// again. A FerroUI addition (docs/porting/desktop-performance.md, section 9.5): upstream
     /// invalidates the visual, which records its drawing again.
     pub fn invalidate_composition_properties(&self) {
-        if let Some(source) = self.presentation_source() {
-            source.renderer().add_dirty_properties(self);
-        }
+        self.tell_renderer(|renderer, visual| renderer.add_dirty_properties(visual));
     }
 
     /// Indicates that a property change should cause `invalidate_visual` to
