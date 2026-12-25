@@ -129,14 +129,19 @@ impl Dispatcher {
     fn execute_turn(&self, item: &Arc<OperationCore>, asks_input: DispatcherPriority) {
         // The item may have its next use, with another priority, as soon as its last turn is taken.
         let priority = item.priority();
-        let (dead_local_operations, host) = {
+        let (dead_local_operations, host, due, waits_for_timers) = {
             let mut st = self.lock();
             if !st.queue.take_turn(item) {
                 return;
             }
-            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone())
+            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone(), st.due_time_found.then_some(st.due_time_in_ms), st.waits_for_timers)
         };
-        let goes_on = priority > asks_input && !self.has_shutdown_started() && !host.as_ref().is_some_and(|host| host.is_beside());
+        let goes_on = priority > asks_input
+            && !waits_for_timers
+            && !self.has_shutdown_started()
+            && !host.as_ref().is_some_and(|host| host.is_beside())
+            // A timer that is due already ticks after the first job: nobody has looked since.
+            && due.is_none_or(|due| due.wrapping_sub(self.now()) > 0);
         self.words.goes_on.store(u32::from(goes_on), Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
