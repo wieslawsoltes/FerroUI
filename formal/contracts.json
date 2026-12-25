@@ -61778,13 +61778,13 @@
       "id": "dotnet.dispatcher.in_one_of_two_words",
       "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
       "pattern": "self\\.words\\.waiting\\.store\\(self\\.non_empty_chains \\| arrived, Ordering::Release\\);\\s*self\\.words\\.arrived\\.fetch_and\\(!arrived, Ordering::AcqRel\\);",
-      "law": "FerroLean.Bindings.DotNet.TurnsSeen.found_in_one_of_two_words"
+      "law": "FerroLean.Src.FerroUIBase.WaitingWords.found_in_one_of_two_words"
     },
     {
       "id": "dotnet.dispatcher.the_highest_first",
       "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
       "pattern": "let mut chains = arrived & !self\\.joined_turns;\\s*while chains != 0 \\{\\s*let chain = 31 - chains\\.leading_zeros\\(\\) as usize;",
-      "law": "FerroLean.Bindings.DotNet.TurnsSeen.found_in_one_of_two_words"
+      "law": "FerroLean.Src.FerroUIBase.WaitingWords.found_in_one_of_two_words"
     },
     {
       "id": "dotnet.dispatcher.job_stays_in_net",
