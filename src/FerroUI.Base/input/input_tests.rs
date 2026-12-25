@@ -3240,6 +3240,54 @@ fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
     assert!(keys > 2_000, "only {keys} keys");
 }
 
+/// Where the focus goes from one element of a tree to any other, the elements that had it within and do not have it any more are
+/// told so once, from the innermost to the outermost, and then those that have it now.
+#[test]
+fn only_what_the_focus_leaves_and_enters_is_told_so() {
+    let _keyboard = real_focus();
+    let mut random = Dice(5);
+    let mut moves = 0;
+    for _ in 0..60 {
+        let all = random_tree(&mut random, false, &[KeyboardNavigationMode::Local]);
+        let root = TestRoot::with_child(&all[0]);
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let property = InputElement::is_keyboard_focus_within_property().as_property();
+        let _heard: Vec<_> = (0..all.len())
+            .map(|index| {
+                let told = told.clone();
+                all[index].property_changed_for(property.id(), move |e| told.borrow_mut().push((index, e.get_new_value::<bool>())))
+            })
+            .collect();
+        // From an element up to the outermost, by their places in the tree.
+        let way_up = |index: usize| {
+            let mut way = vec![index];
+            while let Some(parent) = all[way[way.len() - 1]].visual_parent() {
+                let Some(parent) = all.iter().position(|control| control.clone().upcast::<Visual>() == parent) else { break };
+                way.push(parent);
+            }
+            way
+        };
+
+        let mut before = Vec::new();
+        for _ in 0..60 {
+            let index = random.below(all.len());
+            if !root.focus_manager().focus(Some(&element(&all[index])), NavigationMethod::Unspecified, KeyModifiers::NONE) {
+                assert!(told.borrow().is_empty());
+                continue;
+            }
+            let now = way_up(index);
+            let left = before.iter().filter(|index| !now.contains(index)).map(|&index| (index, false));
+            let entered = now.iter().filter(|index| !before.contains(index)).map(|&index| (index, true));
+            assert_eq!(told.take(), left.chain(entered).collect::<Vec<_>>());
+            assert!((0..all.len()).all(|index| all[index].is_keyboard_focus_within() == now.contains(&index)));
+            before = now;
+            moves += 1;
+        }
+        root.focus_manager().focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
+    }
+    assert!(moves > 500, "only {moves} moves");
+}
+
 /// Each step of a walk that goes on is the step of a walk that begins there, which knows nothing of the way: over
 /// trees with groups, hidden and disabled elements, and scopes that remember the element that had their focus.
 #[test]
