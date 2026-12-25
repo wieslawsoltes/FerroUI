@@ -2156,3 +2156,205 @@ fn a_variable_typeface_makes_instances_of_its_variation_space() {
         }
     }
 }
+
+#[test]
+fn real_d3d11_nt_handle_is_imported_drawn_and_retired_on_direct2d_gpu() {
+    use ferroui_base::platform::{
+        IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
+        KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
+        PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    };
+    use ferroui_base::rendering::composition::frames::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+    use windows::core::{Interface, PCWSTR};
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
+    use windows::Win32::Graphics::Direct3D11::{
+        D3D11CreateDevice, ID3D11Texture2D, D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE,
+        D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_QUERY_DESC, D3D11_QUERY_EVENT,
+        D3D11_RESOURCE_MISC_SHARED, D3D11_RESOURCE_MISC_SHARED_NTHANDLE, D3D11_SDK_VERSION,
+        D3D11_SUBRESOURCE_DATA, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT,
+    };
+    use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
+    use windows::Win32::Graphics::Dxgi::{
+        CreateDXGIFactory1, IDXGIFactory1, IDXGIResource1, DXGI_SHARED_RESOURCE_READ,
+        DXGI_SHARED_RESOURCE_WRITE,
+    };
+
+    struct OwnedNtTexture {
+        _tex: ID3D11Texture2D,
+        handle: HANDLE,
+        drops: Arc<AtomicUsize>,
+    }
+    unsafe impl Send for OwnedNtTexture {}
+    unsafe impl Sync for OwnedNtTexture {}
+    impl Drop for OwnedNtTexture {
+        fn drop(&mut self) {
+            unsafe {
+                let _ = CloseHandle(self.handle);
+            }
+            self.drops.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    let ext = crate::external_objects::ExternalObjects { generation: 1 };
+    let luid = ext.device_luid().expect("Direct2D device LUID");
+    assert!(ext
+        .supported_image_handle_types()
+        .iter()
+        .any(|t| t == KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE));
+
+    let (w, h) = (16u32, 16u32);
+    let mut initial_bgra = vec![0u8; (w * h * 4) as usize];
+    for px in initial_bgra.chunks_exact_mut(4) {
+        px[0] = 200; // B
+        px[1] = 100; // G
+        px[2] = 50; // R
+        px[3] = 255; // A
+    }
+
+    let (tex, nt_handle) = unsafe {
+        let factory: IDXGIFactory1 = CreateDXGIFactory1().expect("DXGI factory");
+        let mut chosen = None;
+        let mut idx = 0;
+        while let Ok(adapter) = factory.EnumAdapters1(idx) {
+            if let Ok(desc) = adapter.GetDesc1() {
+                let mut bytes = desc.AdapterLuid.LowPart.to_le_bytes().to_vec();
+                bytes.extend_from_slice(&desc.AdapterLuid.HighPart.to_le_bytes());
+                if bytes == luid {
+                    chosen = Some(adapter);
+                    break;
+                }
+            }
+            idx += 1;
+        }
+        let adapter = chosen.expect("DXGI adapter matching Direct2D LUID");
+        let mut device = None;
+        let mut context = None;
+        D3D11CreateDevice(
+            &adapter,
+            D3D_DRIVER_TYPE_UNKNOWN,
+            Default::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            None,
+            D3D11_SDK_VERSION,
+            Some(&mut device),
+            None,
+            Some(&mut context),
+        )
+        .expect("D3D11CreateDevice");
+        let device = device.unwrap();
+        let context = context.unwrap();
+        let desc = D3D11_TEXTURE2D_DESC {
+            Width: w,
+            Height: h,
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Usage: D3D11_USAGE_DEFAULT,
+            BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+            CPUAccessFlags: 0,
+            MiscFlags: (D3D11_RESOURCE_MISC_SHARED.0 | D3D11_RESOURCE_MISC_SHARED_NTHANDLE.0) as u32,
+        };
+        let init = D3D11_SUBRESOURCE_DATA {
+            pSysMem: initial_bgra.as_ptr().cast(),
+            SysMemPitch: w * 4,
+            SysMemSlicePitch: 0,
+        };
+        let mut tex = None;
+        device.CreateTexture2D(&desc, Some(&init), Some(&mut tex)).expect("CreateTexture2D");
+        let tex = tex.unwrap();
+        let mut query = None;
+        device
+            .CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_EVENT, MiscFlags: 0 }, Some(&mut query))
+            .expect("CreateQuery");
+        let query = query.unwrap();
+        context.End(&query);
+        context.Flush();
+        let mut done = windows::core::BOOL(0);
+        while context
+            .GetData(&query, Some((&mut done as *mut windows::core::BOOL).cast()), size_of::<windows::core::BOOL>() as u32, 0)
+            .is_ok()
+            && !done.as_bool()
+        {
+            std::thread::yield_now();
+        }
+        let resource: IDXGIResource1 = tex.cast().expect("IDXGIResource1");
+        let handle = resource
+            .CreateSharedHandle(None, DXGI_SHARED_RESOURCE_READ.0 | DXGI_SHARED_RESOURCE_WRITE.0, PCWSTR::null())
+            .expect("CreateSharedHandle");
+        (tex, handle)
+    };
+
+    let drops = Arc::new(AtomicUsize::new(0));
+    let budget = FrameBudget::new(FrameBudgetLimits::default());
+    let bytes = u64::from(w * h * 4);
+    let meta = FrameMetadata {
+        identity: FrameIdentity { source: 0x4432_4431, generation: 1, sequence: 1 },
+        width: w,
+        height: h,
+        visible: FrameRegion { x: 0, y: 0, width: w, height: h },
+        format: FrameFormat::Bgra8,
+        color: FrameColor::Srgb,
+        alpha: FrameAlpha::Premultiplied,
+        rotation: FrameRotation::None,
+        mirrored: false,
+        top_left_origin: true,
+        timestamp: Duration::ZERO,
+        device: Some(DeviceIdentity::Luid(luid)),
+        device_generation: ext.shared_context_generation(),
+        planes: vec![FramePlane { offset: 0, stride: u64::from(w * 4), length: bytes }],
+        retained_bytes: bytes,
+    };
+    let lease = budget
+        .lease(meta, OwnedNtTexture { _tex: tex, handle: nt_handle, drops: drops.clone() })
+        .unwrap();
+    let counts = lease.counters();
+    let t0 = Instant::now();
+    let handle: Rc<dyn IPlatformHandle> = Rc::new(LeasedPlatformHandle::new(
+        nt_handle.0 as isize,
+        Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE),
+        lease.clone(),
+    ));
+    let imported = ext.import_image(
+        handle,
+        PlatformGraphicsExternalImageProperties {
+            width: w as i32,
+            height: h as i32,
+            format: PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            memory_size: bytes,
+            memory_offset: 0,
+            top_left_origin: true,
+            vulkan_properties: None,
+            dma_buf_properties: None,
+        },
+    );
+    let shared = imported.acquire_shared_bitmap(lease).expect("Direct2D acquire_shared_bitmap");
+    let target = Bitmap::new(PixelSize::new(w as i32, h as i32), Vector::new(96., 96.));
+    let mut draw = target.drawing(false, None);
+    draw.clear(Colors::WHITE);
+    draw.draw_bitmap(&*shared, 1.0, Rect::new(0., 0., w as f64, h as f64), Rect::new(0., 0., w as f64, h as f64));
+    draw.dispose();
+    let elapsed_us = t0.elapsed().as_micros();
+    eprintln!("direct2d real D3D11TextureNtHandle import+convert+draw: {elapsed_us} us");
+
+    let px = target.pixels();
+    assert_eq!(&px[0..4], &[200, 100, 50, 255], "Direct2D pixel readback mismatch: {:?}", &px[0..4]);
+    let snap = counts.snapshot();
+    assert_eq!(1, snap.gpu_imports);
+    assert_eq!(0, snap.preview.attempts);
+
+    shared.dispose();
+    drop(shared);
+    imported.dispose();
+    drop(imported);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while budget.gpu_reads() > 0 || drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
+        assert!(Instant::now() < deadline, "Direct2D D3D11 NT handle frame did not retire");
+        std::thread::yield_now();
+    }
+    assert_eq!(0, budget.usage().frames);
+}

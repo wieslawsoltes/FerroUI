@@ -211,6 +211,13 @@ FerroStatus ferro_markup_xaml_loader_ferro_list_converter_definition(char* buffe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_xaml_loader_ferro_dictionary_definition(char* buffer, int64_t capacity, int64_t* length);
 
+// The attribute of a collection property whose content can wait for the first reader of the property
+// (`ferroui_controls::templates::IContentOnDemand`). Any thread.
+//
+// Calls `ferroui_markup_xaml_loader::core_table::CONTENT_ON_DEMAND`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_markup_xaml_loader_content_on_demand(char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_markup_xaml_loader::core_table::attribute_type_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_loader_attribute_type_name(const char* name, int64_t name_length, char* buffer, int64_t capacity, int64_t* length);

@@ -198,11 +198,11 @@ namespace Avalonia.Threading
         internal long Number { get; init; } = Interlocked.Increment(ref s_last);
         internal bool IsKnown;
 
-        /// <summary>FerroUI has the timer as it is now, unless a job has its next tick already. The thread of the dispatcher does it for any other.</summary>
+        /// <summary>FerroUI has the timer as it is now, unless a job has its next tick already. The thread of the dispatcher starts it for any other.</summary>
         private void Arm(bool begins = false)
         {
             bool runs = _isEnabled && _operation is not { IsQueued: true } && !_dispatcher.HasShutdownFinished;
-            if (!_dispatcher.CheckAccess()) _dispatcher.Post(() => Arm(begins), DispatcherPriority.Send);
+            if (!_dispatcher.CheckAccess()) _dispatcher.Post(() => Arm(), DispatcherPriority.Send);
             else if (runs || IsKnown) _dispatcher._queue.Note(this, _priority, runs ? _interval.Ticks : -1, begins);
         }
 

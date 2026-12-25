@@ -2372,7 +2372,7 @@
     {
       "id": "src.ferro_ui_open_gl.a_failed_dma_buf_is_destroyed",
       "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
-      "pattern": "if let Err\\(error\\) = bound \\{\\s*self\\.gl\\.delete_texture\\(texture\\);\\s*dma_buf\\.destroy_image\\(image\\);",
+      "pattern": "if let Err\\(error\\) = bound \\{\\s*self\\.gl\\.delete_texture\\(texture\\);\\s*display\\.destroy_image\\(image\\);",
       "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing"
     },
     {
@@ -13197,6 +13197,24 @@
       "pattern": "pub\\ enum\\ FlyoutShowMode\\ \\{"
     },
     {
+      "id": "controls.templates.items_that_wait_are_added_once",
+      "file": "src/FerroUI.Controls/templates/content_on_demand.rs",
+      "pattern": "let Some\\(content\\) = owner\\.content_on_demand\\(\\)\\.waiting\\.borrow_mut\\(\\)\\.take\\(\\) else \\{ return \\};",
+      "law": "FerroLean.Src.FerroUIControls.ContentOnDemand.the_second_reader_adds_nothing"
+    },
+    {
+      "id": "controls.templates.documents_keep_their_order",
+      "file": "src/FerroUI.Controls/templates/content_on_demand.rs",
+      "pattern": "Self::add_to\\(owner\\);\\s*\\*owner\\.content_on_demand\\(\\)\\.waiting\\.borrow_mut\\(\\) = Some\\(content\\);",
+      "law": "FerroLean.Src.FerroUIControls.ContentOnDemand.documents_keep_their_order"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.on_demand_last_elements",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/on_demand.rs",
+      "pattern": "additions\\.iter\\(\\)\\.rev\\(\\)\\.fold\\(end,",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.OnDemand.the_last_elements_can_wait"
+    },
+    {
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
       "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
       "law": "FerroLean.Src.FerroUIControls.FlyoutsFiles.flyouts_menu_flyout_property_slot_precedence",
@@ -18139,7 +18157,7 @@
       "id": "src.ferro_ui_base.animation_animation_property_slot_precedence",
       "file": "src/FerroUI.Base/animation/animation.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart01.animation_animation_property_slot_precedence",
-      "pattern": "ferro_class,\\ ferro_impl_classes,\\ ferro_property,\\ instantiate,\\ BoxedValue,\\ DirectProperty,"
+      "pattern": "ferro_class,\\ ferro_property,\\ instantiate,\\ BoxedValue,\\ DirectProperty,"
     },
     {
       "id": "src.ferro_ui_base.animation_animation_animator_registry_registration_type_contract",
@@ -18745,37 +18763,37 @@
       "id": "src.ferro_ui_base.animation_transitions_bool_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/bool_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_bool_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(BoolTransition:\\ bool,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_box_shadows_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/box_shadows_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_box_shadows_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(BoxShadowsTransition:\\ BoxShadows,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_brush_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/brush_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_brush_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(BrushTransition:\\ Brush,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_color_transition_color_premul8_bounds",
       "file": "src/FerroUI.Base/animation/transitions/color_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_color_transition_color_premul8_bounds",
-      "pattern": "impl\\ Transition<Color>\\ for\\ ColorTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(ColorTransition:\\ Color,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_corner_radius_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/corner_radius_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_corner_radius_transition_rect_extents_nonneg",
-      "pattern": "impl\\ Transition<CornerRadius>\\ for\\ CornerRadiusTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(CornerRadiusTransition:\\ CornerRadius,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_double_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/double_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_double_transition_rect_extents_nonneg",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(DoubleTransition:\\ f64,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_effect_transition_color_premul8_bounds",
@@ -18787,13 +18805,13 @@
       "id": "src.ferro_ui_base.animation_transitions_float_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/float_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_float_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(FloatTransition:\\ f32,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_integer_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/integer_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_integer_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(IntegerTransition:\\ i32,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_mod_module_exports_contract",
@@ -18805,13 +18823,13 @@
       "id": "src.ferro_ui_base.animation_transitions_point_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/point_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_point_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(PointTransition:\\ Point,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_relative_point_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/relative_point_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_relative_point_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(RelativePointTransition:\\ RelativePoint,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_rotate_3d_transition_clamp_bounds_and_mono",
@@ -18823,7 +18841,7 @@
       "id": "src.ferro_ui_base.animation_transitions_size_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/size_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_size_transition_rect_extents_nonneg",
-      "pattern": "impl\\ Transition<Size>\\ for\\ SizeTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(SizeTransition:\\ Size,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_solid_color_brush_transition_color_premul8_bounds",
@@ -18835,19 +18853,19 @@
       "id": "src.ferro_ui_base.animation_transitions_thickness_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/thickness_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_thickness_transition_rect_extents_nonneg",
-      "pattern": "impl\\ Transition<Thickness>\\ for\\ ThicknessTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(ThicknessTransition:\\ Thickness,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_transform_operations_transition_module_exports_con",
       "file": "src/FerroUI.Base/animation/transitions/transform_operations_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_transform_operations_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(TransformOperationsTransition:\\ TransformValue,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_vector_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/vector_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_vector_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(VectorTransition:\\ Vector,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_collection_transitions_type_contract",
@@ -43857,7 +43875,7 @@
       "id": "src.ferro_ui_vello.gpu_gl_external_objects_lifecycle_close_fail_closed",
       "file": "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ fn\\ new\\(device:\\ Arc<VelloWgpuDevice>,\\ context_id:\\ u64,\\ generation:\\ u64\\)\\ \\->\\ Self\\ \\{"
+      "pattern": "pub\\(crate\\)\\ fn\\ new_with_external\\("
     },
     {
       "id": "src.ferro_ui_vello.gpu_i_vello_gpu_ivello_gpu_type_contract",
@@ -45330,9 +45348,15 @@
       "pattern": "pub\\ enum\\ ThemeRunImport\\ \\{"
     },
     {
-      "id": "src.ferro_ui_markup_xaml.xaml_il_runtime_theme_styles_selector_step_discriminants_valid",
+      "id": "src.ferro_ui_markup_xaml.xaml_il_runtime_theme_styles_setter_form_discriminants_valid",
       "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs",
-      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIlFiles.xaml_il_runtime_theme_styles_selector_step_discriminants_valid",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIlFiles.xaml_il_runtime_theme_styles_setter_form_discriminants_valid",
+      "pattern": "pub\\ enum\\ SetterForm\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.styling_style_table_selector_step_discriminants_valid",
+      "file": "src/FerroUI.Base/styling/style_table.rs",
+      "law": "FerroLean.Src.FerroUIBase.StylingFilesPart03.styling_style_table_selector_step_discriminants_valid",
       "pattern": "pub\\ enum\\ SelectorStep\\ \\{"
     },
     {
@@ -61268,12 +61292,12 @@
       "id": "dotnet.dispatcher.one_more_is_written",
       "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "turns\\.compare_exchange\\(seen, seen \\+ 1, Ordering::AcqRel, Ordering::Acquire\\)\\.is_ok\\(\\) \\{[\\s\\S]{0,300}?if \\(\\*places\\.calls\\)\\.load\\(Ordering::Acquire\\) & 1_u32 << at == 0 \\{",
-      "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_call_for_a_row"
+      "law": "FerroLean.Bindings.DotNet.TurnsSeen.one_call_for_a_row"
     },
     {
       "id": "dotnet.dispatcher.next_one_at_once",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "if seen & 0xbfff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
+      "pattern": "if seen & 0x9fff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61749,6 +61773,18 @@
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TextRuntime.cs",
       "pattern": "FerroImports\\.TextCreate\\(text, what, of, CollectionsMarshal\\.AsSpan\\(_characters\\)",
       "law": "FerroLean.Bindings.DotNet.LifetimeRules.lifetime_breaches_are_the_named_debts"
+    },
+    {
+      "id": "dotnet.dispatcher.in_one_of_two_words",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "self\\.words\\.waiting\\.store\\(self\\.non_empty_chains \\| arrived, Ordering::Release\\);\\s*self\\.words\\.arrived\\.fetch_and\\(!arrived, Ordering::AcqRel\\);",
+      "law": "FerroLean.Bindings.DotNet.TurnsSeen.found_in_one_of_two_words"
+    },
+    {
+      "id": "dotnet.dispatcher.the_highest_first",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "let mut chains = arrived & !self\\.joined_turns;\\s*while chains != 0 \\{\\s*let chain = 31 - chains\\.leading_zeros\\(\\) as usize;",
+      "law": "FerroLean.Bindings.DotNet.TurnsSeen.found_in_one_of_two_words"
     },
     {
       "id": "dotnet.dispatcher.job_stays_in_net",
@@ -63994,6 +64030,24 @@
       "law": "FerroLean.Src.FerroUIBase.StyleReads.what_is_not_read_is_the_same"
     },
     {
+      "id": "base.styles.steps_are_walked_from_their_end",
+      "file": "src/FerroUI.Base/styling/engine/table.rs",
+      "pattern": "steps\\.iter\\(\\)\\.rposition\\(is_combinator\\)[\\s\\S]*?compound\\(&steps\\[start\\.\\.\\], element, at_parent, above[\\s\\S]*?evaluate\\(&steps\\[\\.\\.combinator\\], &parent, true, above\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTables.steps_say_what_their_selector_says"
+    },
+    {
+      "id": "base.styles.a_nested_style_of_a_table_has_one_object",
+      "file": "src/FerroUI.Base/styling/style_table.rs",
+      "pattern": "if let Some\\(\\(known, _\\)\\) = self\\.known\\(row\\) \\{\\s*return known;\\s*\\}[\\s\\S]*?let mut nested = self\\.nested\\.borrow_mut\\(\\);[\\s\\S]*?nested\\.insert\\(place, \\(made\\.clone\\(\\), source\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTables.a_nested_style_has_one_object"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.theme_styles_selector_of_steps",
+      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs",
+      "pattern": "steps\\.iter\\(\\)\\.fold\\(None, selector_step\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTables.steps_say_what_their_selector_says"
+    },
+    {
       "id": "src.ferro_ui_base.style_turns_found_by_what_was_read",
       "file": "src/FerroUI.Base/styling/engine/mod.rs",
       "pattern": "parts\\.get\\(\\&\\(key\\.keeping\\(\\*keep\\),\\ \\*keep,\\ role\\)\\)",
@@ -64036,6 +64090,18 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_gives_what_the_items_have"
     },
     {
+      "id": "src.ferro_ui_base.style_kept_answer",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "let kept = if is_known \\{ activator\\.kept\\(\\) \\} else \\{ None \\};[\\s\\S]*?let is_on = kept\\.unwrap_or_else\\(\\|\\| \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleKept.the_kept_answer_is_that_of_the_value"
+    },
+    {
+      "id": "src.ferro_ui_base.style_kept_answer_while_told",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "let is_known = !crate::ferro_object::is_tested_property_told\\(\\)\\s*&& rare\\.style_extra\\.borrow\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleKept.it_is_not_while_a_change_is_told"
+    },
+    {
       "id": "src.ferro_ui_base.style_transition_at_rest",
       "file": "src/FerroUI.Base/property_store/transition_frame.rs",
       "pattern": "self\\.runs\\.get\\(\\) & bloom_bit\\(property\\.id\\(\\)\\) != 0 && self\\.base\\.contains\\(property\\)",
@@ -64060,10 +64126,40 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTransitions.under_another_it_is_silent"
     },
     {
+      "id": "src.ferro_ui_base.style_base_value_under_animation",
+      "file": "src/FerroUI.Base/property_store/effective_value.rs",
+      "pattern": "let goes_on = state\\.priority\\.get\\(\\) == BindingPriority::Animation[\\s\\S]*?if goes_on \\{\\s*state\\.base_priority\\.set\\(BindingPriority::Unset\\);\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.what_comes_under_it_is_the_base_value_alone"
+    },
+    {
       "id": "src.ferro_ui_base.style_transition_moves",
       "file": "src/FerroUI.Base/property_store/transitions.rs",
       "pattern": "if frame\\.has_say_in\\(entry\\.property\\(\\)\\) \\{\\s*return None;",
       "law": "FerroLean.Src.FerroUIBase.StyleTransitions.one_that_begins_under_another_has_to_move"
+    },
+    {
+      "id": "src.ferro_ui_base.clock_rows_once",
+      "file": "src/FerroUI.Base/animation/clock_rows.rs",
+      "pattern": "for \\(number, row\\) in self\\.rows\\.snapshot\\(\\)\\.iter\\(\\) \\{\\s*row\\.tick\\(&Tick \\{ time, number: \\*number, is_for_new_ones \\}\\);",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.each_has_the_tick_once_in_the_order_they_came"
+    },
+    {
+      "id": "src.ferro_ui_base.clock_rows_left",
+      "file": "src/FerroUI.Base/animation/clock_rows.rs",
+      "pattern": "if self\\.number\\.get\\(\\) != tick\\.number \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.one_that_left_has_no_tick"
+    },
+    {
+      "id": "src.ferro_ui_base.clock_rows_rest",
+      "file": "src/FerroUI.Base/animation/clock_rows.rs",
+      "pattern": "let rests = resting > 0 && resting == self\\.rows\\.len\\(\\);",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.the_clock_rests_when_all_rows_do"
+    },
+    {
+      "id": "src.ferro_ui_base.transition_row_begins_again",
+      "file": "src/FerroUI.Base/animation/transition_row.rs",
+      "pattern": "if is_over && self\\.place\\.number\\(\\) == number \\{\\s*self\\.end\\(\\);",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.one_that_begins_again_is_new"
     },
     {
       "id": "src.ferro_ui_base.style_template_list_covered",
@@ -64519,7 +64615,7 @@
       "id": "up122.font_variation_settings_transition_contract",
       "file": "src/FerroUI.Base/animation/transitions/font_variation_settings_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.Upstream122.font_variation_settings_transition_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(FontVariationSettingsTransition:\\ Option<FontVariationSettings>,"
     },
     {
       "id": "up122.platform_key_info_contract",
@@ -65522,6 +65618,228 @@
       "file": "src/FerroUI.Designer/property_editor_metadata.rs",
       "law": "FerroLean.Src.FerroUIDesigner.RootFilesPart07.property_editor_metadata_property_value_edit_discriminants_valid",
       "pattern": "\\|\\s*\"alloc::rcs::rc::Rc\""
+    },
+    {
+      "id": "src.ferro_ui_base.external_memory_handle_types_shared_d3d11_and_ahb",
+      "file": "src/FerroUI.Base/platform/platform_graphics_external_memory.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart03.platform_platform_graphics_external_memory_type_contract",
+      "pattern": "pub const SHARED_D3D11_TEXTURE: &'static str = \"SharedFrameD3D11Texture2D\";[\\s\\S]*?pub const ANDROID_HARDWARE_BUFFER: &'static str = \"AndroidHardwareBuffer\";",
+      "dotall": true
+    },
+    {
+      "id": "capi_base.header_shared_d3d11_and_ahb_exports",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout",
+      "pattern": "ferro_known_platform_graphics_external_image_handle_types_shared_d3_d11_texture\\([\\s\\S]*?ferro_known_platform_graphics_external_image_handle_types_android_hardware_buffer\\(",
+      "dotall": true
+    },
+    {
+      "id": "capi_controls_extra.header_webview_configure_interop_export",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_webview.h",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation",
+      "pattern": "FerroStatus ferro_i_web_view_frame_producer_configure_interop\\(FerroHandle this, FerroHandle interop\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls_webview.producer_configure_interop_and_wpe_target",
+      "file": "src/FerroUI.Controls.WebView/engines/linux_wpe.rs",
+      "law": "FerroLean.Src.FerroUIControlsWebView.WpeLinux.webview_linux_wpe_dmabuf_frame_host_invariants",
+      "pattern": "fn configure_interop\\(&self, interop: &dyn ICompositionGpuInterop\\)"
+    },
+    {
+      "id": "src.ferro_ui_dawn.android_hardware_buffer_const_reexport",
+      "file": "src/FerroUI.Dawn/i_dawn_context_external_objects_feature.rs",
+      "law": "FerroLean.Src.FerroUIDawn.RootFiles.i_dawn_context_external_objects_feature_type_contract",
+      "pattern": "pub const ANDROID_HARDWARE_BUFFER: &'static str =[\\s\\S]*?KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_opengl.egl_dmabuf_leased_frame_owner_retirement",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once",
+      "pattern": "impl Drop for ImportedFrameImage \\{[\\s\\S]{0,400}?retire_native\\([\\s\\S]{0,200}?gl\\.delete_texture\\(texture\\);[\\s\\S]{0,200}?display\\.destroy_image\\(image\\);\\s*drop\\(frame\\);[\\s\\S]*?fn dispose\\(&self\\) \\{\\s*if self\\.frame\\.take\\(\\)\\.is_some\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.dma_buf_premultiplied_ar24_ab24_fourccs",
+      "file": "src/FerroUI.Vulkan/dma_buf.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.dma_buf_lifecycle_close_fail_closed",
+      "pattern": "pub const DRM_AR24: u32 = 0x3432_5241;[\\s\\S]*?pub const DRM_AB24: u32 = 0x3432_4241;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.dma_buf_premultiplied_ar24_ab24_support",
+      "file": "src/ProGPU/FerroUI.ProGPU/dma_buf_external_objects.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.dma_buf_external_objects_lifecycle_close_fail_closed",
+      "pattern": "DRM_AR24[\\s\\S]*?DRM_AB24",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.dma_buf_premultiplied_ar24_ab24_support",
+      "file": "src/Vello/FerroUI.Vello/gpu/dma_buf_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_dma_buf_external_objects_lifecycle_close_fail_closed",
+      "pattern": "DRM_AR24[\\s\\S]*?DRM_AB24",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_direct2d.external_objects_leased_shared_handle_import",
+      "file": "src/Windows/FerroUI.Direct2D/external_objects.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.external_objects_lifecycle_close_fail_closed",
+      "pattern": "pub const SHARED_D3D11_TEXTURE: &str =[\\s\\S]*?KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_win32.angle_d3d11_leased_frame_owner_retirement",
+      "file": "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_d3d11_texture2_d.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OpenGlFiles.open_gl_angle_angle_external_d3d11_texture2_d_lifecycle_close_fail_closed",
+      "pattern": "struct AngleFrameOwner[\\s\\S]*?fn acquire_frame_lease\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.frame_completion_queue_and_d3d11_nt_import",
+      "file": "src/FerroUI.Vulkan/vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.vulkan_external_objects_feature_vulkan_external_objects_feature_type_contract",
+      "pattern": "pub struct VulkanFrameCompletionQueue[\\s\\S]*?pub struct VulkanLeasedImage[\\s\\S]*?import_d3d11_nt_handle",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.dma_buf_enabled_by_default",
+      "file": "src/FerroUI.Vulkan/dma_buf.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.dma_buf_lifecycle_close_fail_closed",
+      "pattern": "pub fn dma_buf_switched_on\\(\\) -> bool \\{\\s*!matches!\\([\\s\\S]{0,120}?Some\\(\"0\"",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_frame_completion_queue_installed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_gpu_lifecycle_close_fail_closed",
+      "pattern": "VulkanFrameCompletionQueue::new[\\s\\S]*?set_frame_completion_handler",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_d3d11_nt_handle_leased_import",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "D3D11_TEXTURE_NT_HANDLE[\\s\\S]*?LeasedWin32NtImage",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_graphite.vulkan_frame_completion_queue_installed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
+      "pattern": "VulkanFrameCompletionQueue::new[\\s\\S]*?set_frame_completion_handler",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_graphite.vulkan_d3d11_nt_handle_leased_import",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "D3D11_TEXTURE_NT_HANDLE[\\s\\S]*?GraphiteVulkanLeasedNtImage",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.d3d12_enabled_by_default",
+      "file": "src/Vello/FerroUI.Vello/gpu/d3d12_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_d3d12_external_objects_lifecycle_close_fail_closed",
+      "pattern": "FERROUI_VELLO_NT_HANDLE_IMPORT[\\s\\S]*?== Some\\(\"0\"\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.gl_external_objects_delegated_import",
+      "file": "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
+      "pattern": "new_with_external[\\s\\S]*?acquire_frame_lease",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.vulkan_frame_completion_queue_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/vulkan.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "ferro_vulkan_frame_completion_queue_new[\\s\\S]*?ferro_vulkan_frame_completion_queue_poll",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls_webview.linux_wpe_dmabuf_pacing_and_platform_shutdown",
+      "file": "src/FerroUI.Controls.WebView/engines/linux_wpe.rs",
+      "law": "FerroLean.Src.FerroUIControlsWebView.WpeLinux.webview_linux_wpe_dmabuf_frame_host_invariants",
+      "pattern": "wpe_view_buffer_rendered[\\s\\S]*?wpe_view_set_visible[\\s\\S]*?fn frame_presented\\(&self, sequence: u64\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.webview_frame_producer_frame_presented_shim",
+      "file": "src/FerroUI.CApi.Controls.Extra/generated/webview.rs",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation",
+      "pattern": "ferro_i_web_view_frame_producer_frame_presented[\\s\\S]*?IWebViewFrameProducer::frame_presented",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_opengl.egl_android_hardware_buffer_import",
+      "file": "src/FerroUI.OpenGL/egl/egl_external_objects_feature_drm.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_external_objects_feature_drm_lifecycle_close_fail_closed",
+      "pattern": "fn create_hardware_buffer_image\\([\\s\\S]*?EGL_NATIVE_BUFFER_ANDROID",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.android_hardware_buffer_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Vulkan/android_hardware_buffer.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.android_hardware_buffer_lifecycle_close_fail_closed",
+      "pattern": "pub struct VulkanAhbImporter[\\s\\S]*?VK_ANDROID_external_memory_android_hardware_buffer",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_ahb_frames_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/ahb_frames.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_ahb_frames_lifecycle_close_fail_closed",
+      "pattern": "struct AhbImage[\\s\\S]*?LeasedGpuBitmap::with_owner",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.ndk_hardware_buffer_lifecycle",
+      "file": "src/Android/FerroUI.Android/interop/ndk.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.InteropFiles.interop_ndk_lifecycle_close_fail_closed",
+      "pattern": "pub struct HardwareBuffer[\\s\\S]*?AHardwareBuffer_release",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_android.hardware_buffer_frames_java",
+      "file": "src/FerroUI.Media.Android/java/org/ferroui/media/HardwareBufferFrames.java",
+      "law": "FerroLean.Src.FerroUIMediaAndroid.RootPart01.bt1886_srgb_linear_segment_monotone",
+      "pattern": "public final class HardwareBufferFrames[\\s\\S]*?USAGE_GPU_SAMPLED_IMAGE",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_android.hardware_buffer_source_and_importer",
+      "file": "src/FerroUI.Media.Android/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaAndroid.RootPart02.android_rgba_axis_swap_involution_and_bytes",
+      "pattern": "pub struct AndroidHardwareBufferSource[\\s\\S]*?pub struct AndroidHardwareBufferImporter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls_web_view.webview_android_frames_ahb_dual_path",
+      "file": "src/FerroUI.Controls.WebView/engines/android_frames.rs",
+      "law": "FerroLean.Src.FerroUIControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants",
+      "pattern": "enum FramePath[\\s\\S]*?HardwareBuffer[\\s\\S]*?render_context_changed",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.android_hardware_buffer_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/media_android.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "ferro_android_hardware_buffer_frame_handle[\\s\\S]*?ferro_android_hardware_buffer_source_create",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_graphite.vulkan_ahb_import",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "ANDROID_HARDWARE_BUFFER[\\s\\S]*?GraphiteVulkanAhbImage",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.gl_external_objects_ahb_import",
+      "file": "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
+      "pattern": "DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
+      "dotall": true
     }
   ]
 }

@@ -67409,310 +67409,7 @@ fn build_controls_winuicontrols_xaml_deferred_155(
     // Controls/WinUIControls.xaml(169,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // Controls/WinUIControls.xaml(170,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(170,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/WinUIControls.xaml(170,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 170, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 170, 15)?);
-    }
-    // Controls/WinUIControls.xaml(171,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 171, 15)?;
-    // Controls/WinUIControls.xaml(172,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 172, 15)?;
-    // Controls/WinUIControls.xaml(173,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 173, 15)?;
-    // Controls/WinUIControls.xaml(174,15) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/WinUIControls.xaml(176,10) Icon
-    // Controls/WinUIControls.xaml(176,10) PathIcon
-    let path_icon_0 = ::ferroui_controls::PathIcon::new();
-    path_icon_0.begin_init();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
-    rt::push_parent(&context, &path_icon_0);
-    // Controls/WinUIControls.xaml(176,19) Data (setter chosen at run time)
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C6", 176, 19)?;
-    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 176, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_0, 176, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 170, 6)?;
-    // Controls/WinUIControls.xaml(179,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(179,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/WinUIControls.xaml(179,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 179, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 179, 15)?);
-    }
-    // Controls/WinUIControls.xaml(180,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 180, 15)?;
-    // Controls/WinUIControls.xaml(181,15) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 181, 15)?;
-    // Controls/WinUIControls.xaml(182,15) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 182, 15)?;
-    // Controls/WinUIControls.xaml(183,15) InputGesture
-    let value_4 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_4));
-    // Controls/WinUIControls.xaml(185,10) Icon
-    // Controls/WinUIControls.xaml(185,10) PathIcon
-    let path_icon_1 = ::ferroui_controls::PathIcon::new();
-    path_icon_1.begin_init();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_1)));
-    rt::push_parent(&context, &path_icon_1);
-    // Controls/WinUIControls.xaml(185,19) Data (setter chosen at run time)
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C8", 185, 19)?;
-    rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 185, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_1, 185, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 179, 6)?;
-    // Controls/WinUIControls.xaml(188,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(188,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // Controls/WinUIControls.xaml(188,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_6.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 188, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 188, 15)?);
-    }
-    // Controls/WinUIControls.xaml(189,15) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 189, 15)?;
-    // Controls/WinUIControls.xaml(190,15) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 190, 15)?;
-    // Controls/WinUIControls.xaml(191,15) IsVisible
-    let path_8 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 191, 15)?;
-    // Controls/WinUIControls.xaml(192,15) InputGesture
-    let value_7 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_7));
-    // Controls/WinUIControls.xaml(194,10) Icon
-    // Controls/WinUIControls.xaml(194,10) PathIcon
-    let path_icon_2 = ::ferroui_controls::PathIcon::new();
-    path_icon_2.begin_init();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_2)));
-    rt::push_parent(&context, &path_icon_2);
-    // Controls/WinUIControls.xaml(194,19) Data (setter chosen at run time)
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 194, 19)?;
-    rt::assign_resource_value(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_8, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 194, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_2, 194, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_2, 188, 6)?;
-    // Controls/WinUIControls.xaml(197,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(197,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // Controls/WinUIControls.xaml(197,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutUndoText"));
-    let provided_15 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_9: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_15);
-    if value_9.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_9.clone(), 197, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_9.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 197, 15)?);
-    }
-    // Controls/WinUIControls.xaml(198,15) Command
-    let path_9 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Undo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Undo_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 198, 15)?;
-    // Controls/WinUIControls.xaml(199,15) IsEnabled
-    let path_10 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_10.clone(), 199, 15)?;
-    // Controls/WinUIControls.xaml(200,15) IsVisible
-    let path_11 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_11.clone(), 200, 15)?;
-    // Controls/WinUIControls.xaml(202,10) Icon
-    // Controls/WinUIControls.xaml(202,10) PathIcon
-    let path_icon_3 = ::ferroui_controls::PathIcon::new();
-    path_icon_3.begin_init();
-    menu_item_3.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_3)));
-    rt::push_parent(&context, &path_icon_3);
-    // Controls/WinUIControls.xaml(202,19) Data (setter chosen at run time)
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A7", 202, 19)?;
-    rt::assign_resource_value(path_icon_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_10, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 202, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_3, 202, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_3, 197, 6)?;
-    // Controls/WinUIControls.xaml(205,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(205,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // Controls/WinUIControls.xaml(205,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutRedoText"));
-    let provided_20 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
-    if value_11.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_11.clone(), 205, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_11.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 205, 15)?);
-    }
-    // Controls/WinUIControls.xaml(206,15) Command
-    let path_12 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Redo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Redo_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_12.clone(), 206, 15)?;
-    // Controls/WinUIControls.xaml(207,15) IsEnabled
-    let path_13 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_13.clone(), 207, 15)?;
-    // Controls/WinUIControls.xaml(208,15) IsVisible
-    let path_14 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 208, 15)?;
-    // Controls/WinUIControls.xaml(210,10) Icon
-    // Controls/WinUIControls.xaml(210,10) PathIcon
-    let path_icon_4 = ::ferroui_controls::PathIcon::new();
-    path_icon_4.begin_init();
-    menu_item_4.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_4)));
-    rt::push_parent(&context, &path_icon_4);
-    // Controls/WinUIControls.xaml(210,19) Data (setter chosen at run time)
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A6", 210, 19)?;
-    rt::assign_resource_value(path_icon_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_12, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 210, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_4, 210, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_4, 205, 6)?;
-    // Controls/WinUIControls.xaml(213,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(213,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // Controls/WinUIControls.xaml(213,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_25 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_13: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_25);
-    if value_13.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_13.clone(), 213, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_13.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 213, 15)?);
-    }
-    // Controls/WinUIControls.xaml(214,15) Command
-    let path_15 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_15.clone(), 214, 15)?;
-    // Controls/WinUIControls.xaml(215,15) IsVisible
-    let path_16 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_16.clone());
-    // Controls/WinUIControls.xaml(215,15) Converter
-    let value_14 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 215, 15)?, rt::cast(::core::clone::Clone::clone(&value_14), 215, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_27 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_27, 215, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_5, 213, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["GlyphGeometryE8C6", "GlyphGeometryE8C8", "GlyphGeometryE77F", "GlyphGeometryE7A7", "GlyphGeometryE7A6"], build_controls_winuicontrols_xaml_content_0, 169, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -67725,100 +67422,7 @@ fn build_controls_winuicontrols_xaml_deferred_156(
     // Controls/WinUIControls.xaml(219,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // Controls/WinUIControls.xaml(220,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(220,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/WinUIControls.xaml(220,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 220, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 220, 15)?);
-    }
-    // Controls/WinUIControls.xaml(221,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 221, 15)?;
-    // Controls/WinUIControls.xaml(222,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 222, 15)?;
-    // Controls/WinUIControls.xaml(223,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 223, 15)?;
-    // Controls/WinUIControls.xaml(224,15) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/WinUIControls.xaml(226,10) Icon
-    // Controls/WinUIControls.xaml(226,10) PathIcon
-    let path_icon_0 = ::ferroui_controls::PathIcon::new();
-    path_icon_0.begin_init();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
-    rt::push_parent(&context, &path_icon_0);
-    // Controls/WinUIControls.xaml(226,19) Data (setter chosen at run time)
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 226, 19)?;
-    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 226, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_0, 226, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 220, 6)?;
-    // Controls/WinUIControls.xaml(229,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(229,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/WinUIControls.xaml(229,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 229, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 229, 15)?);
-    }
-    // Controls/WinUIControls.xaml(230,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 230, 15)?;
-    // Controls/WinUIControls.xaml(231,15) IsVisible
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
-    // Controls/WinUIControls.xaml(231,15) Converter
-    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 231, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 231, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_7, 231, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 229, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["GlyphGeometryE77F"], build_controls_winuicontrols_xaml_content_1, 219, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -67837,169 +67441,7 @@ fn build_controls_winuicontrols_xaml_deferred_157(
     // Controls/WinUIControls.xaml(239,15) ItemContainerTheme (setter chosen at run time)
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::MenuFlyout::item_container_theme_property(), "TouchMenuItem", 239, 15)?;
     rt::assign_resource_value(menu_flyout_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuFlyout::item_container_theme_property(), value_1, &rt::ResourceChoice { name: "ItemContainerTheme", member: "FerroUI.Controls.MenuFlyout.set_ItemContainerTheme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 239, position: 15 }, ::core::option::Option::None)?;
-    // Controls/WinUIControls.xaml(240,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(240,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/WinUIControls.xaml(240,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 240, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 240, 15)?);
-    }
-    // Controls/WinUIControls.xaml(241,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 241, 15)?;
-    // Controls/WinUIControls.xaml(242,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 242, 15)?;
-    // Controls/WinUIControls.xaml(243,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 243, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 240, 6)?;
-    // Controls/WinUIControls.xaml(244,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(244,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/WinUIControls.xaml(244,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 244, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 244, 15)?);
-    }
-    // Controls/WinUIControls.xaml(245,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 245, 15)?;
-    // Controls/WinUIControls.xaml(246,15) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 246, 15)?;
-    // Controls/WinUIControls.xaml(247,15) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 247, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 244, 6)?;
-    // Controls/WinUIControls.xaml(248,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(248,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // Controls/WinUIControls.xaml(248,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 248, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 248, 15)?);
-    }
-    // Controls/WinUIControls.xaml(249,15) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 249, 15)?;
-    // Controls/WinUIControls.xaml(250,15) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 250, 15)?;
-    // Controls/WinUIControls.xaml(251,15) IsVisible
-    let path_8 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 251, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_2, 248, 6)?;
-    // Controls/WinUIControls.xaml(252,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(252,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // Controls/WinUIControls.xaml(252,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_14 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
-    if value_5.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 252, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 252, 15)?);
-    }
-    // Controls/WinUIControls.xaml(253,15) Command
-    let path_9 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 253, 15)?;
-    // Controls/WinUIControls.xaml(254,15) IsVisible
-    let path_10 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
-    // Controls/WinUIControls.xaml(254,15) Converter
-    let value_6 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 254, 15)?, rt::cast(::core::clone::Clone::clone(&value_6), 254, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_16, 254, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_3, 252, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], build_controls_winuicontrols_xaml_content_2, 237, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -68018,87 +67460,7 @@ fn build_controls_winuicontrols_xaml_deferred_158(
     // Controls/WinUIControls.xaml(259,15) ItemContainerTheme (setter chosen at run time)
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::MenuFlyout::item_container_theme_property(), "TouchMenuItem", 259, 15)?;
     rt::assign_resource_value(menu_flyout_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuFlyout::item_container_theme_property(), value_1, &rt::ResourceChoice { name: "ItemContainerTheme", member: "FerroUI.Controls.MenuFlyout.set_ItemContainerTheme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 259, position: 15 }, ::core::option::Option::None)?;
-    // Controls/WinUIControls.xaml(260,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(260,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/WinUIControls.xaml(260,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 260, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 260, 15)?);
-    }
-    // Controls/WinUIControls.xaml(261,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 261, 15)?;
-    // Controls/WinUIControls.xaml(262,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 262, 15)?;
-    // Controls/WinUIControls.xaml(263,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 263, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 260, 6)?;
-    // Controls/WinUIControls.xaml(264,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/WinUIControls.xaml(264,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/WinUIControls.xaml(264,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 264, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 264, 15)?);
-    }
-    // Controls/WinUIControls.xaml(265,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 265, 15)?;
-    // Controls/WinUIControls.xaml(266,15) IsVisible
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
-    // Controls/WinUIControls.xaml(266,15) Converter
-    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 266, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 266, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_8, 266, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 264, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], build_controls_winuicontrols_xaml_content_3, 257, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -96480,6 +95842,853 @@ fn build_controls_winuicontrols_xaml_deferred_623(
     // Controls/WinUIControls.xaml(26,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], build_controls_winuicontrols_xaml_content_4, 26, 4)?;
+    context.pop_parent();
+    ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
+}
+
+/// Builds the deferred content at `Controls/WinUIControls.xaml(50,4)` (a template or a deferred resource).
+fn build_controls_winuicontrols_xaml_deferred_624(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    // Controls/WinUIControls.xaml(50,4) ControlTheme
+    rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_624_THEME)
+}
+
+/// Builds the deferred content at `Controls/WinUIControls.xaml(71,10)` (a template or a deferred resource).
+fn build_controls_winuicontrols_xaml_deferred_625(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    let name_scope = context.name_scope_field();
+    // Controls/WinUIControls.xaml(71,10) Grid
+    let grid_0 = ::ferroui_controls::Grid::new();
+    rt::set_intermediate_root(&context, &grid_0);
+    grid_0.begin_init();
+    rt::push_parent(&context, &grid_0);
+    // Controls/WinUIControls.xaml(71,10) RowDefinitions
+    let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 3_i32), 71, 15)?;
+    // Controls/WinUIControls.xaml(71,15) RowDefinition
+    let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
+    ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
+    // Controls/WinUIControls.xaml(71,15) RowDefinition
+    let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
+    ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
+    // Controls/WinUIControls.xaml(71,15) RowDefinition
+    let row_definition_2 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
+    ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_2));
+    ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
+    // Controls/WinUIControls.xaml(72,12) Children
+    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
+    // Controls/WinUIControls.xaml(72,12) ContentPresenter
+    let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
+    content_presenter_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &content_presenter_0);
+    // Controls/WinUIControls.xaml(72,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "HeaderContentPresenter", 72, 29)?;
+    // Controls/WinUIControls.xaml(72,12) Row
+    content_presenter_0.set_template_value(::ferroui_controls::Grid::row_property(), 0_i32);
+    // Controls/WinUIControls.xaml(74,29) Margin
+    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "RichEditBoxTopHeaderMargin", 74, 29)?;
+    // Controls/WinUIControls.xaml(75,29) Content (setter chosen at run time)
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_645)?;
+    // Controls/WinUIControls.xaml(77,29) Foreground
+    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "TextControlHeaderForeground", 77, 29)?;
+    // Controls/WinUIControls.xaml(72,12) FontWeight
+    let value_1 = rt::invoked(::ferroui_base::media::FontWeight::__markup_parse(::std::string::String::from("Normal")), 78, 29)?;
+    content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::font_weight_property(), ::core::clone::Clone::clone(&value_1));
+    // Controls/WinUIControls.xaml(72,12) TextWrapping
+    content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap);
+    // Controls/WinUIControls.xaml(72,12) VerticalAlignment
+    content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
+    rt::pop_parent_end_init(&context, &content_presenter_0, 72, 12)?;
+    // Controls/WinUIControls.xaml(81,12) Children
+    let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
+    // Controls/WinUIControls.xaml(81,12) Border
+    let border_0 = ::ferroui_controls::Border::new();
+    border_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &border_0);
+    // Controls/WinUIControls.xaml(81,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "BorderElement", 81, 19)?;
+    // Controls/WinUIControls.xaml(81,12) Row
+    border_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
+    // Controls/WinUIControls.xaml(83,19) Background
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_646)?;
+    // Controls/WinUIControls.xaml(87,19) MinWidth
+    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_649)?;
+    rt::pop_parent_end_init(&context, &border_0, 81, 12)?;
+    // Controls/WinUIControls.xaml(89,12) Children
+    let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
+    // Controls/WinUIControls.xaml(89,12) ScrollViewer
+    let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
+    scroll_viewer_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
+    // Controls/WinUIControls.xaml(89,25) Name
+    rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "ContentElement", 89, 25)?;
+    // Controls/WinUIControls.xaml(89,12) Row
+    scroll_viewer_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
+    // Controls/WinUIControls.xaml(91,25) Margin
+    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_647)?;
+    // Controls/WinUIControls.xaml(89,12) Focusable
+    scroll_viewer_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
+    // Controls/WinUIControls.xaml(89,12) AccessibilityView
+    scroll_viewer_0.set_template_value(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw);
+    // Controls/WinUIControls.xaml(101,16) Styles
+    let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(scroll_viewer_0.upcast_ref::<::ferroui_base::StyledElement>());
+    // Controls/WinUIControls.xaml(101,16) Style
+    let style_0 = ::ferroui_base::styling::Style::new();
+    // Controls/WinUIControls.xaml(101,16) Selector
+    let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::presenters::ScrollContentPresenter as ::ferroui_base::ObjectType>::IDENTITY);
+    let selector_1 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_0), "PART_ContentPresenter");
+    ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_1.clone()));
+    // Controls/WinUIControls.xaml(102,18) Content
+    let setter_0 = rt::new_setter(rt::property(::ferroui_base::input::InputElement::cursor_property()));
+    // Controls/WinUIControls.xaml(102,18) Value
+    let value_2 = rt::invoked(::ferroui_base::input::Cursor::__markup_parse(::std::string::String::from("IBeam")), 102, 43)?;
+    rt::add_setter_value(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, rt::to_object(::core::clone::Clone::clone(&value_2)));
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 101, 16)?), 101, 16)?;
+    rt::end_init(&scroll_viewer_0, 89, 12)?;
+    // Controls/WinUIControls.xaml(106,12) Children
+    let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
+    // Controls/WinUIControls.xaml(106,12) TextBlock
+    let text_block_0 = ::ferroui_controls::TextBlock::new();
+    text_block_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
+    // Controls/WinUIControls.xaml(106,22) Name
+    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "PlaceholderTextContentPresenter", 106, 22)?;
+    // Controls/WinUIControls.xaml(106,12) Row
+    text_block_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
+    // Controls/WinUIControls.xaml(108,22) Margin
+    rt::bind_template_bindings(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_648)?;
+    // Controls/WinUIControls.xaml(106,12) IsHitTestVisible
+    text_block_0.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
+    rt::end_init(&text_block_0, 106, 12)?;
+    // Controls/WinUIControls.xaml(115,12) Children
+    let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
+    // Controls/WinUIControls.xaml(115,12) ContentPresenter
+    let content_presenter_1 = ::ferroui_controls::presenters::ContentPresenter::new();
+    content_presenter_1.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&content_presenter_1).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &content_presenter_1);
+    // Controls/WinUIControls.xaml(115,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "DescriptionPresenter", 115, 29)?;
+    // Controls/WinUIControls.xaml(115,12) Row
+    content_presenter_1.set_template_value(::ferroui_controls::Grid::row_property(), 2_i32);
+    // Controls/WinUIControls.xaml(117,29) Content (setter chosen at run time)
+    rt::bind_template_binding(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::RichEditBox::description_property()), 117, 29)?;
+    // Controls/WinUIControls.xaml(118,29) Foreground
+    rt::bind_dynamic_resource(&context, content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "SystemControlDescriptionTextForegroundBrush", 118, 29)?;
+    // Controls/WinUIControls.xaml(115,12) TextWrapping
+    content_presenter_1.set_template_value(::ferroui_controls::presenters::ContentPresenter::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap);
+    // Controls/WinUIControls.xaml(115,12) AccessibilityView
+    content_presenter_1.set_template_value(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw);
+    rt::pop_parent_end_init(&context, &content_presenter_1, 115, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 71, 10)?;
+    ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
+}
+
+/// Builds the deferred content at `Controls/WinUIControls.xaml(159,4)` (a template or a deferred resource).
+fn build_controls_winuicontrols_xaml_deferred_626(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    // Controls/WinUIControls.xaml(159,4) ControlTheme
+    rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_626_THEME)
+}
+
+/// Adds the content of the object at `Controls/WinUIControls.xaml(169,4)` when somebody first reads it.
+fn build_controls_winuicontrols_xaml_content_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/WinUIControls.xaml(170,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(170,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/WinUIControls.xaml(170,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 170, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 170, 15)?);
+    }
+    // Controls/WinUIControls.xaml(171,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 171, 15)?;
+    // Controls/WinUIControls.xaml(172,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 172, 15)?;
+    // Controls/WinUIControls.xaml(173,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 173, 15)?;
+    // Controls/WinUIControls.xaml(174,15) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    // Controls/WinUIControls.xaml(176,10) Icon
+    // Controls/WinUIControls.xaml(176,10) PathIcon
+    let path_icon_0 = ::ferroui_controls::PathIcon::new();
+    path_icon_0.begin_init();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
+    rt::push_parent(&context, &path_icon_0);
+    // Controls/WinUIControls.xaml(176,19) Data (setter chosen at run time)
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C6", 176, 19)?;
+    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 176, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_0, 176, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 170, 6)?;
+    // Controls/WinUIControls.xaml(179,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(179,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/WinUIControls.xaml(179,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 179, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 179, 15)?);
+    }
+    // Controls/WinUIControls.xaml(180,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 180, 15)?;
+    // Controls/WinUIControls.xaml(181,15) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 181, 15)?;
+    // Controls/WinUIControls.xaml(182,15) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 182, 15)?;
+    // Controls/WinUIControls.xaml(183,15) InputGesture
+    let value_4 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_4));
+    // Controls/WinUIControls.xaml(185,10) Icon
+    // Controls/WinUIControls.xaml(185,10) PathIcon
+    let path_icon_1 = ::ferroui_controls::PathIcon::new();
+    path_icon_1.begin_init();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_1)));
+    rt::push_parent(&context, &path_icon_1);
+    // Controls/WinUIControls.xaml(185,19) Data (setter chosen at run time)
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C8", 185, 19)?;
+    rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 185, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_1, 185, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 179, 6)?;
+    // Controls/WinUIControls.xaml(188,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(188,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // Controls/WinUIControls.xaml(188,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
+    if value_6.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 188, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 188, 15)?);
+    }
+    // Controls/WinUIControls.xaml(189,15) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 189, 15)?;
+    // Controls/WinUIControls.xaml(190,15) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 190, 15)?;
+    // Controls/WinUIControls.xaml(191,15) IsVisible
+    let path_8 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 191, 15)?;
+    // Controls/WinUIControls.xaml(192,15) InputGesture
+    let value_7 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_7));
+    // Controls/WinUIControls.xaml(194,10) Icon
+    // Controls/WinUIControls.xaml(194,10) PathIcon
+    let path_icon_2 = ::ferroui_controls::PathIcon::new();
+    path_icon_2.begin_init();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_2)));
+    rt::push_parent(&context, &path_icon_2);
+    // Controls/WinUIControls.xaml(194,19) Data (setter chosen at run time)
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 194, 19)?;
+    rt::assign_resource_value(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_8, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 194, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_2, 194, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_2, 188, 6)?;
+    // Controls/WinUIControls.xaml(197,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(197,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // Controls/WinUIControls.xaml(197,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutUndoText"));
+    let provided_15 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_9: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_15);
+    if value_9.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_9.clone(), 197, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_9.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 197, 15)?);
+    }
+    // Controls/WinUIControls.xaml(198,15) Command
+    let path_9 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Undo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Undo_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 198, 15)?;
+    // Controls/WinUIControls.xaml(199,15) IsEnabled
+    let path_10 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_10.clone(), 199, 15)?;
+    // Controls/WinUIControls.xaml(200,15) IsVisible
+    let path_11 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_11.clone(), 200, 15)?;
+    // Controls/WinUIControls.xaml(202,10) Icon
+    // Controls/WinUIControls.xaml(202,10) PathIcon
+    let path_icon_3 = ::ferroui_controls::PathIcon::new();
+    path_icon_3.begin_init();
+    menu_item_3.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_3)));
+    rt::push_parent(&context, &path_icon_3);
+    // Controls/WinUIControls.xaml(202,19) Data (setter chosen at run time)
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A7", 202, 19)?;
+    rt::assign_resource_value(path_icon_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_10, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 202, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_3, 202, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_3, 197, 6)?;
+    // Controls/WinUIControls.xaml(205,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(205,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // Controls/WinUIControls.xaml(205,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutRedoText"));
+    let provided_20 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
+    if value_11.is_some() {
+        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_11.clone(), 205, 15)?;
+    } else {
+        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_11.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 205, 15)?);
+    }
+    // Controls/WinUIControls.xaml(206,15) Command
+    let path_12 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Redo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Redo_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_12.clone(), 206, 15)?;
+    // Controls/WinUIControls.xaml(207,15) IsEnabled
+    let path_13 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_13.clone(), 207, 15)?;
+    // Controls/WinUIControls.xaml(208,15) IsVisible
+    let path_14 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 208, 15)?;
+    // Controls/WinUIControls.xaml(210,10) Icon
+    // Controls/WinUIControls.xaml(210,10) PathIcon
+    let path_icon_4 = ::ferroui_controls::PathIcon::new();
+    path_icon_4.begin_init();
+    menu_item_4.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_4)));
+    rt::push_parent(&context, &path_icon_4);
+    // Controls/WinUIControls.xaml(210,19) Data (setter chosen at run time)
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A6", 210, 19)?;
+    rt::assign_resource_value(path_icon_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_12, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 210, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_4, 210, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_4, 205, 6)?;
+    // Controls/WinUIControls.xaml(213,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(213,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // Controls/WinUIControls.xaml(213,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_25 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_13: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_25);
+    if value_13.is_some() {
+        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_13.clone(), 213, 15)?;
+    } else {
+        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_13.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 213, 15)?);
+    }
+    // Controls/WinUIControls.xaml(214,15) Command
+    let path_15 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_15.clone(), 214, 15)?;
+    // Controls/WinUIControls.xaml(215,15) IsVisible
+    let path_16 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_16.clone());
+    // Controls/WinUIControls.xaml(215,15) Converter
+    let value_14 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 215, 15)?, rt::cast(::core::clone::Clone::clone(&value_14), 215, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_27 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_27, 215, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_5, 213, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/WinUIControls.xaml(219,4)` when somebody first reads it.
+fn build_controls_winuicontrols_xaml_content_1(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/WinUIControls.xaml(220,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(220,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/WinUIControls.xaml(220,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 220, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 220, 15)?);
+    }
+    // Controls/WinUIControls.xaml(221,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 221, 15)?;
+    // Controls/WinUIControls.xaml(222,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 222, 15)?;
+    // Controls/WinUIControls.xaml(223,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 223, 15)?;
+    // Controls/WinUIControls.xaml(224,15) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    // Controls/WinUIControls.xaml(226,10) Icon
+    // Controls/WinUIControls.xaml(226,10) PathIcon
+    let path_icon_0 = ::ferroui_controls::PathIcon::new();
+    path_icon_0.begin_init();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
+    rt::push_parent(&context, &path_icon_0);
+    // Controls/WinUIControls.xaml(226,19) Data (setter chosen at run time)
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 226, 19)?;
+    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 226, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_0, 226, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 220, 6)?;
+    // Controls/WinUIControls.xaml(229,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(229,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/WinUIControls.xaml(229,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 229, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 229, 15)?);
+    }
+    // Controls/WinUIControls.xaml(230,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 230, 15)?;
+    // Controls/WinUIControls.xaml(231,15) IsVisible
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    // Controls/WinUIControls.xaml(231,15) Converter
+    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 231, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 231, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_7, 231, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 229, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/WinUIControls.xaml(237,4)` when somebody first reads it.
+fn build_controls_winuicontrols_xaml_content_2(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/WinUIControls.xaml(240,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(240,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/WinUIControls.xaml(240,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
+    if value_2.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 240, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 240, 15)?);
+    }
+    // Controls/WinUIControls.xaml(241,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 241, 15)?;
+    // Controls/WinUIControls.xaml(242,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 242, 15)?;
+    // Controls/WinUIControls.xaml(243,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 243, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 240, 6)?;
+    // Controls/WinUIControls.xaml(244,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(244,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/WinUIControls.xaml(244,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 244, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 244, 15)?);
+    }
+    // Controls/WinUIControls.xaml(245,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 245, 15)?;
+    // Controls/WinUIControls.xaml(246,15) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 246, 15)?;
+    // Controls/WinUIControls.xaml(247,15) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 247, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 244, 6)?;
+    // Controls/WinUIControls.xaml(248,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(248,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // Controls/WinUIControls.xaml(248,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
+    if value_4.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 248, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 248, 15)?);
+    }
+    // Controls/WinUIControls.xaml(249,15) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 249, 15)?;
+    // Controls/WinUIControls.xaml(250,15) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 250, 15)?;
+    // Controls/WinUIControls.xaml(251,15) IsVisible
+    let path_8 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 251, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_2, 248, 6)?;
+    // Controls/WinUIControls.xaml(252,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(252,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // Controls/WinUIControls.xaml(252,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_14 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
+    if value_5.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 252, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 252, 15)?);
+    }
+    // Controls/WinUIControls.xaml(253,15) Command
+    let path_9 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 253, 15)?;
+    // Controls/WinUIControls.xaml(254,15) IsVisible
+    let path_10 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
+    // Controls/WinUIControls.xaml(254,15) Converter
+    let value_6 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 254, 15)?, rt::cast(::core::clone::Clone::clone(&value_6), 254, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_16, 254, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_3, 252, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/WinUIControls.xaml(257,4)` when somebody first reads it.
+fn build_controls_winuicontrols_xaml_content_3(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/WinUIControls.xaml(260,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(260,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/WinUIControls.xaml(260,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
+    if value_2.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 260, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 260, 15)?);
+    }
+    // Controls/WinUIControls.xaml(261,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 261, 15)?;
+    // Controls/WinUIControls.xaml(262,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 262, 15)?;
+    // Controls/WinUIControls.xaml(263,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 263, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 260, 6)?;
+    // Controls/WinUIControls.xaml(264,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/WinUIControls.xaml(264,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/WinUIControls.xaml(264,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 264, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 264, 15)?);
+    }
+    // Controls/WinUIControls.xaml(265,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 265, 15)?;
+    // Controls/WinUIControls.xaml(266,15) IsVisible
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    // Controls/WinUIControls.xaml(266,15) Converter
+    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 266, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 266, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_8, 266, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 264, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/WinUIControls.xaml(26,4)` when somebody first reads it.
+fn build_controls_winuicontrols_xaml_content_4(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
     // Controls/WinUIControls.xaml(27,6) Items
     let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
     // Controls/WinUIControls.xaml(27,6) MenuItem
@@ -96881,161 +97090,7 @@ fn build_controls_winuicontrols_xaml_deferred_623(
     context.set_target_property(::core::option::Option::None);
     rt::bind(menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_34, 47, 15)?;
     rt::pop_parent_end_init(&context, &menu_item_8, 43, 6)?;
-    context.pop_parent();
-    ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
-}
-
-/// Builds the deferred content at `Controls/WinUIControls.xaml(50,4)` (a template or a deferred resource).
-fn build_controls_winuicontrols_xaml_deferred_624(
-    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
-) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(50,4) ControlTheme
-    rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_624_THEME)
-}
-
-/// Builds the deferred content at `Controls/WinUIControls.xaml(71,10)` (a template or a deferred resource).
-fn build_controls_winuicontrols_xaml_deferred_625(
-    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
-) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(71,10) Grid
-    let grid_0 = ::ferroui_controls::Grid::new();
-    rt::set_intermediate_root(&context, &grid_0);
-    grid_0.begin_init();
-    rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(71,10) RowDefinitions
-    let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 3_i32), 71, 15)?;
-    // Controls/WinUIControls.xaml(71,15) RowDefinition
-    let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
-    ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/WinUIControls.xaml(71,15) RowDefinition
-    let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
-    ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
-    // Controls/WinUIControls.xaml(71,15) RowDefinition
-    let row_definition_2 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
-    ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_2));
-    ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/WinUIControls.xaml(72,12) Children
-    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(72,12) ContentPresenter
-    let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
-    content_presenter_0.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &content_presenter_0);
-    // Controls/WinUIControls.xaml(72,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "HeaderContentPresenter", 72, 29)?;
-    // Controls/WinUIControls.xaml(72,12) Row
-    content_presenter_0.set_template_value(::ferroui_controls::Grid::row_property(), 0_i32);
-    // Controls/WinUIControls.xaml(74,29) Margin
-    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "RichEditBoxTopHeaderMargin", 74, 29)?;
-    // Controls/WinUIControls.xaml(75,29) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_645)?;
-    // Controls/WinUIControls.xaml(77,29) Foreground
-    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "TextControlHeaderForeground", 77, 29)?;
-    // Controls/WinUIControls.xaml(72,12) FontWeight
-    let value_1 = rt::invoked(::ferroui_base::media::FontWeight::__markup_parse(::std::string::String::from("Normal")), 78, 29)?;
-    content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::font_weight_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/WinUIControls.xaml(72,12) TextWrapping
-    content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap);
-    // Controls/WinUIControls.xaml(72,12) VerticalAlignment
-    content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    rt::pop_parent_end_init(&context, &content_presenter_0, 72, 12)?;
-    // Controls/WinUIControls.xaml(81,12) Children
-    let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(81,12) Border
-    let border_0 = ::ferroui_controls::Border::new();
-    border_0.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(81,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "BorderElement", 81, 19)?;
-    // Controls/WinUIControls.xaml(81,12) Row
-    border_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/WinUIControls.xaml(83,19) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_646)?;
-    // Controls/WinUIControls.xaml(87,19) MinWidth
-    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_649)?;
-    rt::pop_parent_end_init(&context, &border_0, 81, 12)?;
-    // Controls/WinUIControls.xaml(89,12) Children
-    let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(89,12) ScrollViewer
-    let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
-    scroll_viewer_0.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(89,25) Name
-    rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "ContentElement", 89, 25)?;
-    // Controls/WinUIControls.xaml(89,12) Row
-    scroll_viewer_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/WinUIControls.xaml(91,25) Margin
-    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_647)?;
-    // Controls/WinUIControls.xaml(89,12) Focusable
-    scroll_viewer_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
-    // Controls/WinUIControls.xaml(89,12) AccessibilityView
-    scroll_viewer_0.set_template_value(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw);
-    // Controls/WinUIControls.xaml(101,16) Styles
-    let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(scroll_viewer_0.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/WinUIControls.xaml(101,16) Style
-    let style_0 = ::ferroui_base::styling::Style::new();
-    // Controls/WinUIControls.xaml(101,16) Selector
-    let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::presenters::ScrollContentPresenter as ::ferroui_base::ObjectType>::IDENTITY);
-    let selector_1 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_0), "PART_ContentPresenter");
-    ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_1.clone()));
-    // Controls/WinUIControls.xaml(102,18) Content
-    let setter_0 = rt::new_setter(rt::property(::ferroui_base::input::InputElement::cursor_property()));
-    // Controls/WinUIControls.xaml(102,18) Value
-    let value_2 = rt::invoked(::ferroui_base::input::Cursor::__markup_parse(::std::string::String::from("IBeam")), 102, 43)?;
-    rt::add_setter_value(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, rt::to_object(::core::clone::Clone::clone(&value_2)));
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 101, 16)?), 101, 16)?;
-    rt::end_init(&scroll_viewer_0, 89, 12)?;
-    // Controls/WinUIControls.xaml(106,12) Children
-    let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(106,12) TextBlock
-    let text_block_0 = ::ferroui_controls::TextBlock::new();
-    text_block_0.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(106,22) Name
-    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "PlaceholderTextContentPresenter", 106, 22)?;
-    // Controls/WinUIControls.xaml(106,12) Row
-    text_block_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/WinUIControls.xaml(108,22) Margin
-    rt::bind_template_bindings(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_648)?;
-    // Controls/WinUIControls.xaml(106,12) IsHitTestVisible
-    text_block_0.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    rt::end_init(&text_block_0, 106, 12)?;
-    // Controls/WinUIControls.xaml(115,12) Children
-    let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(115,12) ContentPresenter
-    let content_presenter_1 = ::ferroui_controls::presenters::ContentPresenter::new();
-    content_presenter_1.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&content_presenter_1).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &content_presenter_1);
-    // Controls/WinUIControls.xaml(115,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "DescriptionPresenter", 115, 29)?;
-    // Controls/WinUIControls.xaml(115,12) Row
-    content_presenter_1.set_template_value(::ferroui_controls::Grid::row_property(), 2_i32);
-    // Controls/WinUIControls.xaml(117,29) Content (setter chosen at run time)
-    rt::bind_template_binding(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::RichEditBox::description_property()), 117, 29)?;
-    // Controls/WinUIControls.xaml(118,29) Foreground
-    rt::bind_dynamic_resource(&context, content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "SystemControlDescriptionTextForegroundBrush", 118, 29)?;
-    // Controls/WinUIControls.xaml(115,12) TextWrapping
-    content_presenter_1.set_template_value(::ferroui_controls::presenters::ContentPresenter::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap);
-    // Controls/WinUIControls.xaml(115,12) AccessibilityView
-    content_presenter_1.set_template_value(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw);
-    rt::pop_parent_end_init(&context, &content_presenter_1, 115, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 71, 10)?;
-    ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
-}
-
-/// Builds the deferred content at `Controls/WinUIControls.xaml(159,4)` (a template or a deferred resource).
-fn build_controls_winuicontrols_xaml_deferred_626(
-    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
-) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(159,4) ControlTheme
-    rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_626_THEME)
+    ::core::result::Result::Ok(::core::option::Option::None)
 }
 
 /// The base URI and the XML namespaces of `DensityStyles/Compact.xaml`.

@@ -31657,6 +31657,13 @@ FerroStatus ferro_platform_graphics_drm_format_new(uint32_t format, uint64_t mod
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_image_handle_types_shared_gl_texture(char* buffer, int64_t capacity, int64_t* length);
 
+// A borrowed ID3D11Texture2D on the native Direct2D device, usable only with its owning
+// immutable frame lease and admitted device identity and generation. Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_image_handle_types_shared_d3_d11_texture(char* buffer, int64_t capacity, int64_t* length);
+
 // A browser media frame (a WebCodecs `VideoFrame`) transferred from the page's thread to the
 // render worker of a module with threads; the handle is the number of the transfer. The
 // compositor uploads it into a texture of its own context when it imports the image, and
@@ -31710,8 +31717,8 @@ FerroStatus ferro_known_platform_graphics_external_image_handle_types_io_surface
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_image_handle_types_dma_buf_file_descriptor(char* buffer, int64_t capacity, int64_t* length);
 
-// An Android `AHardwareBuffer*` handle imported via `VK_ANDROID_external_memory_android_hardware_buffer`
-// or `EGL_ANDROID_image_native_buffer` (#1759). Any thread.
+// An Android `AHardwareBuffer*`, imported via `VK_ANDROID_external_memory_android_hardware_buffer`,
+// `EGL_ANDROID_image_native_buffer`, or Dawn's `SharedTextureMemoryAHardwareBufferDescriptor`. Any thread.
 //
 // Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -45002,6 +45009,18 @@ FerroStatus ferro_style_query_to_string_with_owner(FerroHandle this, FerroHandle
 // Calls `ferroui_base::styling::StyleQuery::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_style_query_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::styling::StyleTable::nest`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_table_nest(FerroHandle this, FerroHandle row, uint32_t* out);
+
+// Calls `ferroui_base::styling::StyleTable::style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_table_style(FerroHandle this, FerroHandle theme, uint32_t number, FerroHandle* out);
+
+// Calls `ferroui_base::styling::StyleTable::add_setter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_table_add_setter(FerroHandle this, uint32_t number, FerroHandle setter);
 
 // Calls `ferroui_base::styling::Styles::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

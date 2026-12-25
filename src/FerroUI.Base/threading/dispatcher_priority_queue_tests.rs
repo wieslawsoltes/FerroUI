@@ -4,7 +4,7 @@ use std::sync::Arc;
 use super::dispatcher_operation::OperationCore;
 use super::dispatcher_priority_queue::DispatcherPriorityQueue;
 #[cfg(feature = "language-binding")]
-use super::dispatcher_priority_queue::{chain_index, IS_FIRST, IS_TAKEN, TURNS};
+use super::dispatcher_priority_queue::{chain_index, HAS_ITEM, IS_FIRST, IS_TAKEN, TURNS};
 use super::{Dispatcher, DispatcherPriority};
 
 fn operation(dispatcher: &Arc<Dispatcher>, priority: DispatcherPriority) -> Arc<OperationCore> {
@@ -152,9 +152,10 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
     let _scope = Dispatcher::unit_test_scope();
     let dispatcher = Dispatcher::current_dispatcher();
     let mut queue = DispatcherPriorityQueue::new();
+    queue.set_turns_of(Arc::downgrade(&dispatcher));
     let words = queue.words();
     let mut jobs: Vec<Job> = Vec::new();
-    let (mut joined, mut own, mut followed, mut stayed) = (0, 0, 0, 0);
+    let (mut joined, mut new, mut followed, mut stayed) = (0, 0, 0, 0);
     let mut chance = 11_u64;
     let mut next = |below: usize| {
         chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
@@ -168,16 +169,18 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
         let others: Vec<usize> = (0..jobs.len()).filter(|at| jobs[*at].1.is_some()).collect();
         match next(12) {
             0..=4 => {
-                // As the binding does it: one more where this priority has turns that others join.
-                let turns = &words.turns[chain_index(priority)];
-                let seen = turns.load(Ordering::Acquire);
-                if seen != 0 {
-                    turns.store(seen + 1, Ordering::Release);
+                // As the binding does it, or as FerroUI.
+                let seen = words.turns[chain_index(priority)].load(Ordering::Acquire);
+                if next(8) == 0 {
+                    queue.enqueue_turn(priority);
+                } else {
+                    assert!(words.add(chain_index(priority)));
+                }
+                if seen & HAS_ITEM != 0 {
                     joined += 1;
                     stayed += u32::from(seen & TURNS == 0);
                 } else {
-                    queue.enqueue_turn(priority, || OperationCore::new_turns(&dispatcher));
-                    own += 1;
+                    new += 1;
                 }
                 jobs.push((priority, None));
             }
@@ -222,8 +225,8 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
                             while next(8) != 0 {
                                 let turns = &words.turns[chain_index(priority)];
                                 let seen = turns.load(Ordering::Acquire);
-                                let highest = 31 - words.waiting.load(Ordering::Acquire).max(1).leading_zeros() as usize;
-                                if seen & !IS_TAKEN <= IS_FIRST || highest != chain_index(priority) {
+                                let highest = 31 - (words.arrived.load(Ordering::Acquire) | words.waiting.load(Ordering::Acquire)).max(1).leading_zeros() as usize;
+                                if seen & IS_FIRST == 0 || seen & TURNS == 0 || highest != chain_index(priority) {
                                     break;
                                 }
                                 turns.store((seen - 1) | IS_TAKEN, Ordering::Release);
@@ -243,44 +246,37 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
         }
         let highest = jobs.iter().map(|(priority, _)| *priority).max().unwrap_or(DispatcherPriority::INVALID);
         assert_eq!(queue.max_priority(), highest);
-        let waiting = words.waiting.load(Ordering::Acquire);
+        let waiting = words.arrived.load(Ordering::Acquire) | words.waiting.load(Ordering::Acquire);
         assert_eq!(waiting == 0, jobs.is_empty());
         assert_eq!(DispatcherPriority::INVALID.value() + 31 - waiting.max(1).leading_zeros() as i32, highest.value());
     }
-    let counts = format!("{joined} turns joined, {stayed} of them an item without any, {own} did not, {followed} followed at once");
-    assert!(joined > own && followed > 200 && stayed > 20, "{counts}");
+    let counts = format!("{joined} turns joined an item, {stayed} of them one without any, {new} had none to join, {followed} followed at once");
+    assert!(joined > 1000 && new > 1000 && followed > 200 && stayed > 20, "{counts}");
 }
 
 /// Turns of two priorities one after the other are two items, however many there are, and each priority is run through at once.
 #[cfg(feature = "language-binding")]
 #[test]
 fn turns_of_two_priorities_in_turns_are_an_item_for_each() {
-    use std::cell::Cell;
     use std::sync::atomic::Ordering;
     let _scope = Dispatcher::unit_test_scope();
     let dispatcher = Dispatcher::current_dispatcher();
     let mut queue = DispatcherPriorityQueue::new();
+    queue.set_turns_of(Arc::downgrade(&dispatcher));
     let words = queue.words();
-    let (made, calls) = (Cell::new(0), Cell::new(0));
+    let mut made: Vec<Arc<OperationCore>> = Vec::new();
     let seen = |priority: DispatcherPriority| words.turns[chain_index(priority)].load(Ordering::Acquire);
-    let post = |queue: &mut DispatcherPriorityQueue, priority: DispatcherPriority| {
-        if seen(priority) != 0 {
-            words.turns[chain_index(priority)].fetch_add(1, Ordering::AcqRel);
-            return;
-        }
-        calls.set(calls.get() + 1);
-        queue.enqueue_turn(priority, || {
-            made.set(made.get() + 1);
-            OperationCore::new_turns(&dispatcher)
-        });
-    };
+    let post = |priority: DispatcherPriority| assert!(words.add(chain_index(priority)));
     let [high, low] = [DispatcherPriority::NORMAL, DispatcherPriority::BACKGROUND];
     for _ in 0..3 {
         for _ in 0..50 {
-            post(&mut queue, high);
-            post(&mut queue, low);
+            post(high);
+            post(low);
         }
-        assert_eq!((queue.peek_all().len(), seen(high), seen(low)), (2, IS_FIRST | 50, IS_FIRST | 50));
+        assert_eq!((seen(high), seen(low), words.arrived.load(Ordering::Acquire).count_ones()), (50, 50, 2));
+        let items = queue.peek_all();
+        assert_eq!((items.len(), seen(high), seen(low)), (2, IS_FIRST | HAS_ITEM | 50, IS_FIRST | HAS_ITEM | 50));
+        made.extend(items);
         for priority in [high, low] {
             for left in (0..50).rev() {
                 let item = queue.peek().unwrap();
@@ -291,24 +287,26 @@ fn turns_of_two_priorities_in_turns_are_an_item_for_each() {
         }
         assert!(queue.peek().is_none());
     }
-    assert_eq!((made.get(), calls.get()), (2, 6), "the items have their next use");
+    made.sort_by_key(|item| Arc::as_ptr(item) as usize);
+    made.dedup_by_key(|item| Arc::as_ptr(item) as usize);
+    assert_eq!(made.len(), 2, "the items have their next use");
 
     // A job of FerroUI before the turns: they follow each other once it is done, for the item that has its turn is the first one.
     let own = operation(&dispatcher, high);
     queue.enqueue(high, own.clone());
-    post(&mut queue, high);
-    post(&mut queue, high);
-    assert_eq!(seen(high), 2);
+    post(high);
+    post(high);
+    assert_eq!((queue.peek_all().len(), seen(high)), (2, HAS_ITEM | 2));
     queue.remove_item(&own);
     let turns = queue.peek().unwrap();
     queue.take_turn(&turns);
-    assert_eq!(seen(high), IS_FIRST | IS_TAKEN | 1);
+    assert_eq!(seen(high), IS_FIRST | IS_TAKEN | HAS_ITEM | 1);
 
     // One after them: what comes later is behind it, at every priority.
-    post(&mut queue, low);
+    post(low);
     queue.enqueue(low, operation(&dispatcher, low));
     assert_eq!((seen(high), seen(low)), (0, 0));
-    post(&mut queue, low);
+    post(low);
     assert_eq!(seen(low), 1);
     assert_eq!(queue.peek_all().len(), 4);
 }

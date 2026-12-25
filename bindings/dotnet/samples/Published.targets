@@ -1,6 +1,17 @@
 <Project>
   <!-- As a package brings them. -->
   <Import Project="$(MSBuildThisFileDirectory)../packages/buildTransitive/FerroUI.DotNet.Deploy.targets" Condition="'$(Official)' != 'true'" />
+  <!-- The markup is compiled as where a package brings the build tasks of the official ones: a program compiled ahead of time can load no document. -->
+  <PropertyGroup Condition="'$(Official)' != 'true' and Exists('$(MSBuildProjectDirectory)/MainWindow.axaml')">
+    <BuildTasks>$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))avalonia/$(OfficialVersion)/</BuildTasks>
+    <AvaloniaBuildTasksLocation>$(BuildTasks)tools/netstandard2.0/Avalonia.Build.Tasks.dll</AvaloniaBuildTasksLocation>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BuildTasks)' != ''">
+    <PackageDownload Include="Avalonia" Version="[$(OfficialVersion)]" />
+  </ItemGroup>
+  <Import Project="$(BuildTasks)buildTransitive/AvaloniaBuildTasks.props" Condition="Exists('$(BuildTasks)buildTransitive/AvaloniaBuildTasks.props')" />
+  <Import Project="$(BuildTasks)buildTransitive/AvaloniaBuildTasks.targets" Condition="Exists('$(BuildTasks)buildTransitive/AvaloniaBuildTasks.targets')" />
   <!-- What is in a program compiled ahead of time, by function: -p:LinkMap=<file>. -->
   <ItemGroup Condition="'$(LinkMap)' != ''">
     <LinkerArg Include="-Wl,-map,$(LinkMap)" Condition="$(RuntimeIdentifier.StartsWith('osx')) or $(RuntimeIdentifier.StartsWith('ios'))" />

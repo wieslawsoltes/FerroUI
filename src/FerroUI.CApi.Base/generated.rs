@@ -93932,6 +93932,17 @@ pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_typ
     })
 }
 
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_types_shared_d3_d11_texture(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_types_browser_transferred_frame(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -139156,6 +139167,49 @@ pub unsafe extern "C" fn ferro_style_query_to_string(this: FerroHandle, buffer: 
         crate::opaque::with::<::ferroui_base::styling::StyleQuery, _>(this, |receiver| {
             let result = ::ferroui_base::styling::StyleQuery::to_string(receiver);
             buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::StyleTable::nest` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_style_table_nest(this: FerroHandle, row: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let row = crate::opaque::clone_value::<::ferroui_base::styling::StyleRow>(row)?;
+        crate::opaque::with::<::ferroui_base::styling::StyleTable, _>(this, |receiver| {
+            let result = ::ferroui_base::styling::StyleTable::nest(receiver, row);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::StyleTable::style` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_style_table_style(this: FerroHandle, theme: FerroHandle, number: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let theme = shim::object::<::ferroui_base::styling::ControlTheme>(theme)?;
+        crate::opaque::with::<::ferroui_base::styling::StyleTable, _>(this, |receiver| {
+            let result = ::ferroui_base::styling::StyleTable::style(receiver, &theme, number);
+            out.set(shim::handle(&result)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::StyleTable::add_setter` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_style_table_add_setter(this: FerroHandle, number: u32, setter: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let setter = crate::opaque::get_rc::<::ferroui_base::styling::Setter>(setter)?;
+        crate::opaque::with::<::ferroui_base::styling::StyleTable, _>(this, |receiver| {
+            ::ferroui_base::styling::StyleTable::add_setter(receiver, number, setter);
             Ok(())
         })?;
         Ok(())

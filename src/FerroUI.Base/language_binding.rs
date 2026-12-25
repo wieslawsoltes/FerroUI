@@ -408,6 +408,13 @@ pub fn set_hooks(hooks: &'static Hooks) {
     HOOKS.with(|slot| slot.set(Some(hooks)));
 }
 
+/// Whether another language has the classes of the program. The answer is for the calling thread: the hooks are those of the UI thread, and any other
+/// thread hears no.
+#[inline]
+pub(crate) fn is_there() -> bool {
+    HOOKS.with(Cell::get).is_some()
+}
+
 /// Whether an object is of a class of the binding.
 pub fn is_own(object: &FerroObject) -> bool {
     HOOKS.with(Cell::get).is_some_and(|hooks| (hooks.is_own)(object.get_type()))

@@ -148,7 +148,7 @@ namespace Avalonia
         /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
 
-        /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
+        /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index. With -1 - n removed, the n that follow are those that stay, and all others are not selected any more.</summary>
         internal virtual void ElementTreeSelectionChanged(FerroRoom<nint> owners, FerroRoom<int> places, int added, int removed) { }
 
         /// <summary>A pseudo class of an element whose classes are watched.</summary>
@@ -515,7 +515,7 @@ namespace Avalonia
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void OnTreeSelectionChanged(void* data, void* owners, int controls, int* places, int added, int removed)
         {
-            try { Of(data)?.ElementTreeSelectionChanged(new FerroRoom<nint>(owners, Math.Max(controls, 0)), new FerroRoom<int>(places, Math.Max((added + removed) * 2, 0)), added, removed); }
+            try { Of(data)?.ElementTreeSelectionChanged(new FerroRoom<nint>(owners, Math.Max(controls, 0)), new FerroRoom<int>(places, Math.Max((added + (removed < 0 ? -1 - removed : removed)) * 2, 0)), added, removed); }
             catch (Exception e) { Failed(e); }
         }
 

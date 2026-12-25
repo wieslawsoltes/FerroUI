@@ -308,3 +308,132 @@ pub(crate) fn log_write(priority: LogPriority, tag: &str, message: &str) {
     // SAFETY: both strings are terminated and live across the call.
     unsafe { __android_log_write(priority as c_int, tag.as_ptr(), message.as_ptr()) };
 }
+
+/// Opaque Android NDK `AHardwareBuffer` handle (API 26+).
+#[repr(C)]
+struct AHardwareBuffer {
+    _private: [u8; 0],
+}
+
+/// Layout-compatible subset of NDK `AHardwareBuffer_Desc` (`<android/hardware_buffer.h>`).
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct HardwareBufferDesc {
+    pub width: u32,
+    pub height: u32,
+    pub layers: u32,
+    pub format: u32,
+    pub usage: u64,
+    pub stride: u32,
+    pub rfu0: u32,
+    pub rfu1: u64,
+}
+
+struct HardwareBufferApi {
+    from_hardware_buffer: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut AHardwareBuffer,
+    acquire: unsafe extern "C" fn(*mut AHardwareBuffer),
+    release: unsafe extern "C" fn(*mut AHardwareBuffer),
+    describe: unsafe extern "C" fn(*const AHardwareBuffer, *mut HardwareBufferDesc),
+}
+
+fn hardware_buffer_api() -> Option<&'static HardwareBufferApi> {
+    static API: OnceLock<Option<HardwareBufferApi>> = OnceLock::new();
+    API.get_or_init(|| {
+        // SAFETY: `libandroid.so` is linked into this process; we dynamically resolve the
+        // `AHardwareBuffer_*` API 26+ entry points and check every symbol for non-null.
+        unsafe {
+            let library = libc::dlopen(c"libandroid.so".as_ptr(), libc::RTLD_NOW);
+            if library.is_null() {
+                return None;
+            }
+            let from_hw = libc::dlsym(library, c"AHardwareBuffer_fromHardwareBuffer".as_ptr());
+            let acquire = libc::dlsym(library, c"AHardwareBuffer_acquire".as_ptr());
+            let release = libc::dlsym(library, c"AHardwareBuffer_release".as_ptr());
+            let describe = libc::dlsym(library, c"AHardwareBuffer_describe".as_ptr());
+            if from_hw.is_null() || acquire.is_null() || release.is_null() || describe.is_null() {
+                return None;
+            }
+            Some(HardwareBufferApi {
+                from_hardware_buffer: std::mem::transmute::<
+                    *mut c_void,
+                    unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut AHardwareBuffer,
+                >(from_hw),
+                acquire: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut AHardwareBuffer)>(acquire),
+                release: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut AHardwareBuffer)>(release),
+                describe: std::mem::transmute::<
+                    *mut c_void,
+                    unsafe extern "C" fn(*const AHardwareBuffer, *mut HardwareBufferDesc),
+                >(describe),
+            })
+        }
+    })
+    .as_ref()
+}
+
+/// Reference-counted Android `AHardwareBuffer` acquired from a Java `android.hardware.HardwareBuffer`.
+///
+/// Retains an NDK reference (`AHardwareBuffer_acquire`) until dropped (`AHardwareBuffer_release`),
+/// so the underlying GPU allocation remains valid across thread boundaries and GPU read leases.
+pub struct HardwareBuffer {
+    ptr: NonNull<AHardwareBuffer>,
+    api: &'static HardwareBufferApi,
+}
+
+// SAFETY: `AHardwareBuffer` is internally reference-counted with atomic operations and is safe
+// to pass across threads (UI thread producer -> render thread EGL/Vulkan importer -> retirement).
+unsafe impl Send for HardwareBuffer {}
+// SAFETY: as above.
+unsafe impl Sync for HardwareBuffer {}
+
+impl HardwareBuffer {
+    /// Whether the NDK `AHardwareBuffer` API (API 26+) is present on this device.
+    pub fn is_supported() -> bool {
+        hardware_buffer_api().is_some()
+    }
+
+    /// Acquires an owned NDK `HardwareBuffer` from a Java `android.hardware.HardwareBuffer`.
+    /// The caller may safely close the Java `HardwareBuffer` after this call succeeds.
+    pub fn from_java(hardware_buffer: &JavaObject) -> Option<Self> {
+        let api = hardware_buffer_api()?;
+        // SAFETY: `raw_env()` is valid for the current attached thread and `hardware_buffer` is a
+        // live JNI reference. `AHardwareBuffer_fromHardwareBuffer` returns a borrowed pointer, so
+        // we immediately `AHardwareBuffer_acquire` our own reference.
+        let raw = unsafe { (api.from_hardware_buffer)(raw_env(), hardware_buffer.raw().cast()) };
+        let ptr = NonNull::new(raw)?;
+        unsafe { (api.acquire)(ptr.as_ptr()) };
+        Some(Self { ptr, api })
+    }
+
+    /// Raw `AHardwareBuffer*` pointer for `eglGetNativeClientBufferANDROID` or Vulkan import.
+    pub fn as_ptr(&self) -> *mut c_void {
+        self.ptr.as_ptr().cast()
+    }
+
+    /// Raw handle integer matching `KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER`.
+    pub fn handle(&self) -> isize {
+        self.ptr.as_ptr() as isize
+    }
+
+    /// Queries dimensions, pixel format, usage, and stride from `AHardwareBuffer_describe`.
+    pub fn describe(&self) -> HardwareBufferDesc {
+        let mut desc = HardwareBufferDesc::default();
+        // SAFETY: `self.ptr` holds a live NDK reference and `desc` is valid for writes.
+        unsafe { (self.api.describe)(self.ptr.as_ptr(), &mut desc) };
+        desc
+    }
+}
+
+impl Clone for HardwareBuffer {
+    fn clone(&self) -> Self {
+        // SAFETY: `self.ptr` holds a live reference; acquire another for the clone.
+        unsafe { (self.api.acquire)(self.ptr.as_ptr()) };
+        Self { ptr: self.ptr, api: self.api }
+    }
+}
+
+impl Drop for HardwareBuffer {
+    fn drop(&mut self) {
+        // SAFETY: releases the single reference owned by this `HardwareBuffer`.
+        unsafe { (self.api.release)(self.ptr.as_ptr()) };
+    }
+}

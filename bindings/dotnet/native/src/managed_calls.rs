@@ -167,7 +167,8 @@ pub struct ManagedCallbacks {
     /// Asks a model of .NET something, or changes it, by the numbers of `managed_selection`.
     pub selection_call: unsafe extern "C" fn(*mut c_void, what: i32, first: i32, last: i32) -> i32,
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
-    /// item, that of its control and its index.
+    /// item, that of its control and its index. With -1 - n removed, the n that follow are those that stay,
+    /// and all others are not selected any more.
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, controls: i32, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),

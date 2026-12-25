@@ -1,9 +1,10 @@
 //! Members of the controls of FerroUI the C ABI has no function for yet, by the rules of [`crate::members`]: the events that hand out their object,
 //! and what a menu bar of the system says to a menu.
 
+use ferroui_base::data::BindingValueType;
 use ferroui_base::reactive::{ObservableExt, Subscription};
 use ferroui_base::styling::{ISetterValue, Setter};
-use ferroui_base::{FerroObject, ObjectType, Ref, StyledElement, TypeInfo, Upcast};
+use ferroui_base::{FerroObject, FerroObjectImpl, ObjectType, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::shim::{self, FerroEventDataFn, FerroReleaseFn};
 use ferroui_capi::{property_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
 use crate::managed::address_of;
@@ -14,7 +15,7 @@ use ferroui_controls::presenters::ScrollContentPresenter;
 use ferroui_controls::primitives::ILogicalScrollable;
 use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
-    Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TabbedPage, TableViewColumn,
+    Application, Button, Carousel, Control, Design, MenuItem, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TabbedPage, TableViewColumn,
     TableViewColumnHeader, TrayIcon,
 };
 use std::ffi::{c_char, c_void};
@@ -362,6 +363,21 @@ pub extern "C" fn ferro_avalonia_control_initialize_setter(object: FerroHandle, 
         let (owner, setter): (&FerroObject, _) = ((*control).upcast(), Setter::default());
         setter.set_property(property_of(owner, property));
         control.initialize(&setter);
+        Ok(())
+    })
+}
+
+/// Tells a button or a menu item what its command is bound to, as `UpdateDataValidation` has it (a `BindingValueType`): with one that is not found
+/// the control cannot be used. .NET has the error itself, and shows it after this. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_control_command_bound(object: FerroHandle, state: i32) -> FerroStatus {
+    shim::run(|| {
+        let (control, state) = (shim::object::<Control>(object)?, BindingValueType::from_bits_retain(state));
+        if let Some(button) = control.downcast_ref::<Button>() {
+            Button::update_data_validation(button, Button::command_property().as_property(), state, None);
+        } else if let Some(item) = control.downcast_ref::<MenuItem>() {
+            MenuItem::update_data_validation(item, MenuItem::command_property().as_property(), state, None);
+        }
         Ok(())
     })
 }

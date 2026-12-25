@@ -80,9 +80,18 @@ impl DynamicResourceExtension {
         this
     }
 
+    /// The binding of a setter in a table of styles, whose key is known by its text alone.
+    pub(crate) fn binding_of(key: &'static str) -> Rc<dyn BindingBase> {
+        let this = Self::new();
+        *this.lookup_key.borrow_mut() = Some(ResourceKey::from(key));
+        this
+    }
+
     /// The key of the resource: text, a type or any other value.
     pub fn resource_key(&self) -> Option<BoxedValue> {
-        self.resource_key.borrow().clone()
+        let key = self.resource_key.borrow().clone();
+        // One that was made for a text to look up has no value of it yet.
+        key.or_else(|| Some(Rc::new(self.lookup_key.borrow().as_ref()?.as_str()?.to_string())))
     }
 
     pub fn set_resource_key(&self, value: Option<BoxedValue>) {
@@ -137,38 +146,46 @@ struct Place {
     /// that is an element, a resource provider or a resource host, if there
     /// is one. `None` for a target that is an element.
     anchor: Option<Option<HeldAnchor>>,
-    /// The theme variant of the theme dictionary the place is in.
+    /// The theme variant of the theme dictionary the place is in. `None` for a target that is an
+    /// element, which has one of its own.
     theme_variant: Option<ThemeVariant>,
 }
 
 impl Place {
     fn of(service_provider: &Rc<dyn IServiceProvider>) -> Self {
-        let provide_target = service_provider.get_service_of::<Rc<dyn IProvideValueTarget>>();
-        let target_object = provide_target.and_then(|t| t.target_object());
-        let target_is_element =
-            target_object.as_ref().is_some_and(|t| <Ref<StyledElement>>::from_xaml_object(t).is_some());
+        Self::read(service_provider, XamlIlContext::of(service_provider).as_ref())
+    }
+
+    /// The place `service_provider` describes, which is `context` where it is a compiled one.
+    fn read(service_provider: &Rc<dyn IServiceProvider>, context: Option<&Rc<XamlIlContext>>) -> Self {
+        let target_is_element = context.and_then(|context| context.target_is_element()).unwrap_or_else(|| {
+            let provide_target = service_provider.get_service_of::<Rc<dyn IProvideValueTarget>>();
+            let target_object = provide_target.and_then(|t| t.target_object());
+            target_object.as_ref().is_some_and(|t| <Ref<StyledElement>>::from_xaml_object(t).is_some())
+        });
+        let in_control_template = match context {
+            Some(context) => context.is_in_control_template(),
+            None => service_provider.is_in_control_template(),
+        };
+        if target_is_element {
+            return Self { in_control_template, anchor: None, theme_variant: None };
+        }
 
         // The rest depends on the parents and services of the place, not on the target. A
         // compiled context keeps each part for the stack up to the nearest parent that part can
         // take something from: the setters of a control theme and the elements of a template are
         // pushed and popped above it without changing it. Any other service provider is asked
         // each time.
-        let Some(context) = XamlIlContext::of(service_provider) else {
-            let variant = VariantPlace::of(service_provider);
-            let anchor = (!target_is_element).then(|| find_anchor(service_provider));
-            return Self::from_parts(&variant, anchor);
+        let (variant, anchor) = match context {
+            None => (Rc::new(VariantPlace::of(service_provider)), find_anchor(service_provider)),
+            Some(context) => (
+                context.for_stack(VARIANT, VariantPlace::looks_at, || VariantPlace::of(service_provider)),
+                context.for_stack(ANCHOR, AnchorPlace::looks_at, || AnchorPlace(find_anchor(service_provider))).0.clone(),
+            ),
         };
-        let variant = context.for_stack(VARIANT, VariantPlace::looks_at, || VariantPlace::of(service_provider));
-        let anchor = (!target_is_element).then(|| {
-            context.for_stack(ANCHOR, AnchorPlace::looks_at, || AnchorPlace(find_anchor(service_provider))).0.clone()
-        });
-        Self::from_parts(&variant, anchor)
-    }
-
-    fn from_parts(variant: &VariantPlace, anchor: Option<Option<HeldAnchor>>) -> Self {
         Self {
-            in_control_template: variant.in_control_template,
-            anchor,
+            in_control_template,
+            anchor: Some(anchor),
             // The key of a provider is read for each resource, as the walk read it.
             theme_variant: variant.theme_variant_providers.iter().find_map(|provider| provider.key()),
         }
@@ -179,10 +196,8 @@ impl Place {
 const VARIANT: usize = 0;
 const ANCHOR: usize = 1;
 
-/// What a dynamic resource takes from the services and the theme dictionaries
-/// of its place.
+/// What a dynamic resource takes from the theme dictionaries of its place.
 struct VariantPlace {
-    in_control_template: bool,
     /// The parents that are theme variant providers, the nearest first: the
     /// theme variant is the key of the first that has one.
     theme_variant_providers: Vec<Rc<dyn IThemeVariantProvider>>,
@@ -191,7 +206,6 @@ struct VariantPlace {
 impl VariantPlace {
     fn of(service_provider: &Rc<dyn IServiceProvider>) -> Self {
         Self {
-            in_control_template: service_provider.is_in_control_template(),
             theme_variant_providers: StaticResourceExtension::theme_variant_providers(
                 service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>().as_ref(),
             ),
@@ -246,7 +260,7 @@ fn find_anchor(service_provider: &Rc<dyn IServiceProvider>) -> Option<HeldAnchor
 }
 
 /// `{DynamicResource key}` with a text key, bound to `property` of `target`
-/// at the place `service_provider` describes: what creating the extension
+/// at the place `context` is at: what creating the extension
 /// with the key, [`provide_value`](DynamicResourceExtension::provide_value)
 /// and binding the provided extension do, without the extension. The
 /// extension of that sequence is reachable from nothing once its one
@@ -258,7 +272,7 @@ fn find_anchor(service_provider: &Rc<dyn IServiceProvider>) -> Option<HeldAnchor
 /// extension to move its anchor when the document is loaded again.
 #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
 pub(crate) fn bind_dynamic_resource_at(
-    service_provider: &Rc<dyn IServiceProvider>,
+    context: &Rc<XamlIlContext>,
     target: &Ref<FerroObject>,
     property: &'static FerroProperty,
     key: &str,
@@ -285,7 +299,8 @@ pub(crate) fn bind_dynamic_resource_at(
         }
     }
 
-    let _ = target.bind_binding(property, &AtPlace { key, place: Place::of(service_provider) });
+    let service_provider: Rc<dyn IServiceProvider> = context.clone();
+    let _ = target.bind_binding(property, &AtPlace { key, place: Place::read(&service_provider, Some(context)) });
 }
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]

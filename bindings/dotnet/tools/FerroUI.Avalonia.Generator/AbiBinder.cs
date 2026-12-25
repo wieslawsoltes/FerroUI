@@ -706,19 +706,23 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
                 while (c.Count > results.Length) c.Dequeue();
             }
             if (returns != null && !tries && first == null && (first = Out(w, c, returns, null)) == null) return null;
+            List<((string Name, Type Type, bool IsOut) Result, string Value)> given = [];
             foreach (var result in results)
             {
                 if (Out(w, c, result.Type.GetElementType()!, "present") is not { } value) return null;
-                last += $"{Escape(result.Name)} = {value}; ";
+                given.Add((result, value));
             }
             if (tries)
             {
+                // Where nothing is found FerroUI writes nothing: the result is the default of its type then.
+                if (c.Count > 0 && c.Peek().Name == "present") given = [.. given.Select(static one => one.Value.Contains("__present", StringComparison.Ordinal) ? one : (one.Result, $"__present != 0 ? {one.Value} : default{(one.Result.Type.GetElementType()!.IsValueType ? "" : "!")}"))];
                 // A text that is not there is none that can be read.
                 w.Before.RemoveAll(static s => s.Contains("ThrowIfNull", StringComparison.Ordinal));
                 foreach (var (p, _) in taken.Zip(item.Parameters).Where(static pair => pair.First.Type.FullName == "System.String" && !pair.Second.Shape.Contains("option<", StringComparison.Ordinal))) w.Before.Insert(0, $"if ({Escape(p.Name)} == null) {{ {string.Concat(results.Select(static o => $"{Escape(o.Name)} = default; "))}return false; }}");
                 if (c.Count > 0 && c.Peek().Name == "present") { c.Dequeue(); if (!w.Before.Contains("byte __present = 1;")) w.Before.Add("byte __present = 1;"); w.Arguments.Add("&__present"); first = "__present != 0"; }
                 else first ??= "__result != 0";
             }
+            last += string.Concat(given.Select(static one => $"{Escape(one.Result.Name)} = {one.Value}; "));
             if (first != null) last += $"return {first};";
         }
         else if (returns == null && IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "drawn", Type: "FerroSlice*" })

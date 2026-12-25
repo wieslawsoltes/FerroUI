@@ -172,6 +172,17 @@ public partial class DispatcherTimer
                 return;
             }
 
+            if (begins && !_dispatcher.CheckAccess())
+            {
+                _dispatcher.Post(() =>
+                {
+                    lock (_instanceLock)
+                        if (_isEnabled)
+                            Restart(true);
+                }, DispatcherPriority.Send);
+                return;
+            }
+
             _operation = new(_dispatcher, _priority, _fire ??= FireTick, false);
             if (_interval.TotalMilliseconds == 0 && _dispatcher.CheckAccess())
             {

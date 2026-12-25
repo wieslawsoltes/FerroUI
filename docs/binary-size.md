@@ -2834,7 +2834,7 @@ Where such a piece runs in a frame, it is as it was.
 | An object as an interface (`ferro_*` functions that take one) | 75 | One conversion, and one list of the views |
 | The shader of an effect of an application | 19 | One function that is given the two that depend on the type |
 | A property that gets another owner | 285 | `FerroPropertyRegistry::add_owner` |
-| The check of a value an application sets on a property | 969 | Once for each type of values, in the store (`ValueStore::set_local_checked_value`). The caller has the call alone, so nothing is done twice or more slowly |
+| The check of a value an application sets on a property | 969 | Once for each type of values, in the write of a local value (`ValueStore::set_local_stored_value`), which is there for each of them anyway. As a function of its own before the write it cost 9 instructions for each change of a property that refuses nothing (434, and 425 without it); the code of the style benchmarks is 564 bytes smaller without it |
 
 **The tables of Unicode** are two-stage tables whose first and second stage were one array of 32 bits. Their places fit into 16 bits, and the values, of which a
 table has a few hundred, stand once in a list of their own: 289,840 bytes are 149,520. A lookup has one load more and two checks of a place less, as
@@ -2842,7 +2842,7 @@ table has a few hundred, stand once in a list of their own: 289,840 bytes are 14
 the cache. `scripts/convert-unicode-tries.py` writes the tables and compares all 1,114,112 code points with the original.
 
 **Together**, `standard-macos` with `dist` for arm64: 33,676,344 bytes are 32,270,328, and 32,100,848 as the packages sign it. Of the 1,406,016 bytes, 1,082,020 are
-code and 140,280 constants. No operation of the .NET benchmarks needs more instructions (0.9996 in the middle of 120). The hello world of Rust without Skia went
+code and 140,080 constants. No operation of the .NET benchmarks needs more instructions (0.9996 in the middle of 120). The hello world of Rust without Skia went
 from 9,276,672 to 8,996,432 bytes with the same changes: most of them are in FerroUI and not in the binding.
 
 ## 5. What an executable is made of

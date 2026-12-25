@@ -129,6 +129,23 @@ impl<S: 'static> StoredProperty<S> {
             None => true,
         }
     }
+
+    /// Whether values are checked before they are set.
+    #[inline]
+    pub(crate) fn is_checked(&self) -> bool {
+        self.validate.is_some()
+    }
+
+    /// The value, unless the property refuses it. By value and in a call of its own: who sets it needs no place in memory for a check that most properties
+    /// do not have.
+    #[inline(never)]
+    pub(crate) fn accepted(&self, value: S) -> Option<S> {
+        if self.is_valid(&value) {
+            return Some(value);
+        }
+        self.base.value_not_valid();
+        None
+    }
 }
 
 impl<S: StyledValue> StoredProperty<S> {
@@ -338,7 +355,7 @@ impl<T: StyledValue> StyledProperty<T> {
     /// Whether values are checked before they are set.
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_validated(&self) -> bool {
-        self.stored.validate.is_some()
+        self.stored.is_checked()
     }
 
     /// Registers the property on another class.
@@ -658,7 +675,7 @@ impl<S: StyledValue> StyledCodec for StoredProperty<S> {
             given = if S::SHARED_STORAGE { self.stored_of(value.as_any()) } else { take_boxed_value::<S>(value) };
         }
         let Some(value) = given else { return false };
-        o.values().set_local_stored_value(o, self, value);
+        o.values().set_local_stored_value(o, self, value, false);
         true
     }
 

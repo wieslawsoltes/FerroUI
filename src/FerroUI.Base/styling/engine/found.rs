@@ -12,7 +12,7 @@
 //! listen from then on. Mostly that is the order of a look, and nothing is written down. An element whose classes turned since, or whose template or local
 //! value hid one of the setters, has the state of a set that knows the order ([`History`]), which it shares with those that came the same way.
 
-use super::set::{is_on, set_on, Edge, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
+use super::set::{is_on, set_on, Edge, EntryKind, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
 use crate::controls::resource_preview;
 use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
@@ -20,7 +20,8 @@ use crate::media::IBrush;
 use crate::property_store::IValueEntry;
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::any::Any;
-use std::cell::RefCell;
+use crate::styling::setter::ResourceReference;
+use std::cell::{OnceCell, RefCell};
 use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 
@@ -40,17 +41,24 @@ pub(crate) struct Resource {
     /// Its place in the rule.
     pub place: u32,
     pub property: &'static FerroProperty,
-    binding: Rc<dyn BindingBase>,
+    /// What the setter had when the rule was made: the binding, or the reference it is made of when the resource is looked up first.
+    binding: Result<Rc<dyn BindingBase>, (ResourceReference, OnceCell<Rc<dyn BindingBase>>)>,
 }
 
 impl Resource {
     pub(super) fn of(rule: u32, place: u32, entry: &RuleEntry) -> Option<Self> {
-        Some(Self { rule, place, property: entry.property, binding: entry.resource()? })
+        let EntryKind::Own(setter) = &entry.kind else { return None };
+        let binding = setter.resource()?.map_err(|reference| (reference, OnceCell::new()));
+        Some(Self { rule, place, property: entry.property, binding })
+    }
+
+    fn binding(&self) -> &Rc<dyn BindingBase> {
+        self.binding.as_ref().unwrap_or_else(|(reference, made)| made.get_or_init(|| reference.binding()))
     }
 
     /// What the setter gives an element: the resource it finds, converted for the property, or the default value where it finds none.
     fn look_up(&self, element: &StyledElement) -> BoxedValue {
-        let found = self.binding.resolve_resource(element, self.property, &mut ResourceFound::default()).flatten();
+        let found = self.binding().resolve_resource(element, self.property, &mut ResourceFound::default()).flatten();
         // Neither the unset value nor one that could not be converted.
         let found = found.filter(|value| value.value_type_id() == self.property.property_type());
         found.unwrap_or_else(|| self.property.routes().route_get_default_value(element.get_type()))

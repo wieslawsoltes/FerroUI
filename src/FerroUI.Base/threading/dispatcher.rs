@@ -54,6 +54,12 @@ pub(crate) struct DispatcherLocal {
     /// and O(log N) insertion/promotion. Stale entries are lazily skipped via `generation`.
     pub(crate) timer_heap: RefCell<BinaryHeap<Reverse<(i64, u64, usize)>>>,
     pub(crate) next_timer_gen: Cell<u64>,
+    /// What runs before the next look at the timers ([`Dispatcher::before_timers`]).
+    #[cfg(feature = "language-binding")]
+    pub(crate) before_timers: RefCell<Vec<Box<dyn FnOnce()>>>,
+    /// The job that ends now is one of those: no look follows it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) passes_timers: Cell<bool>,
     pub(crate) shutdown_started: HandlerList<dyn Fn(&Arc<Dispatcher>)>,
     pub(crate) shutdown_finished: HandlerList<dyn Fn(&Arc<Dispatcher>)>,
     pub(crate) unhandled_exception: HandlerList<DispatcherUnhandledExceptionEventHandler>,
@@ -82,6 +88,10 @@ impl DispatcherLocal {
             timers: RefCell::default(),
             timer_heap: RefCell::new(BinaryHeap::new()),
             next_timer_gen: Cell::new(1),
+            #[cfg(feature = "language-binding")]
+            before_timers: RefCell::default(),
+            #[cfg(feature = "language-binding")]
+            passes_timers: Cell::new(false),
             shutdown_started: HandlerList::new(),
             shutdown_finished: HandlerList::new(),
             unhandled_exception: HandlerList::new(),
@@ -118,6 +128,9 @@ pub(crate) struct DispatcherState {
     pub(crate) due_time_for_timers: Option<i64>,
     pub(crate) due_time_for_background_processing: Option<i64>,
     pub(crate) os_timer_set_to: Option<i64>,
+    /// Something waits for the next look at the timers ([`Dispatcher::before_timers`]).
+    #[cfg(feature = "language-binding")]
+    pub(crate) waits_for_timers: bool,
 
     // Main loop
     pub(crate) disabled_processing_count: i32,
@@ -260,6 +273,8 @@ impl Dispatcher {
                 due_time_for_timers: None,
                 due_time_for_background_processing: None,
                 os_timer_set_to: None,
+                #[cfg(feature = "language-binding")]
+                waits_for_timers: false,
                 disabled_processing_count: 0,
                 has_shutdown_finished: false,
                 starting_shutdown: false,

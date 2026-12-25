@@ -108,12 +108,14 @@ command_ok "output $head mode 1280x960 position -768 0 scale 1.25 transform 90"
 outputs > "$frames/rotated.json"
 jq -e --arg out "$head" 'any(.[]; .name==$out and .rect.x == -768 and .rect.width == 768 and .rect.height == 1024 and .scale == 1.25)' "$frames/rotated.json" >/dev/null
 wait_for reserved "$head"
+# The shell draws its sheet anew for the rotated monitor. Until that frame is there the compositor shows the wallpaper alone, which stands
+# still as well, so the picture that is compared is taken when the sheet has come.
+rotated_sheet() { grim -s 1 -o "$head" "$scratch/rotated.png" && matches_overlay "$scratch/rotated.png"; }
+SECONDS=0
+for ((i=0;i<80;i++)); do if rotated_sheet; then break; fi; sleep .05; done
 capture "$head" "$frames/rotated-settings.png"
-if ! matches_overlay "$frames/rotated-settings.png"; then
-    # Says whether the frame came late or is another one.
-    sleep 3; capture "$head" "$frames/rotated-settings-later.png"
-    fail "Rotated monitor did not show the same settings sheet: $(overlay_difference "$frames/rotated-settings.png") of $((230*125)) pixels differ, $(overlay_difference "$frames/rotated-settings-later.png") three seconds later"
-fi
+matches_overlay "$frames/rotated-settings.png" ||
+    fail "Rotated monitor did not show the same settings sheet after $SECONDS s: $(overlay_difference "$frames/rotated-settings.png") of $((230*125)) pixels differ"
 wtype -s 250 -k Escape; wait_for scene_is desktop
 capture "$head" "$frames/rotated-desktop.png"
 if matches_overlay "$frames/rotated-desktop.png"; then fail 'Settings sheet remained visible after dismissal'; fi

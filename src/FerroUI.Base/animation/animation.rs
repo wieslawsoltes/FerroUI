@@ -1,19 +1,23 @@
 use ferroui_system::collections::SharedSort;
+use crate::animation::animation_animator_registry::Registry;
 use crate::animation::easings::Easing;
 use crate::animation::i_page_transition::continuation_priority;
 use crate::animation::key_frame::KeyFrameTimingMode;
 use crate::animation::{
     Animatable, AnimationError, AnimationTask, AnimatorFactory, AnimatorKeyFrame, Cue, FillMode,
-    IAnimator, IClock, IterationCount, KeyFrames, PlaybackBehavior, PlaybackDirection, SignedDuration,
+    IAnimationSetter, IAnimator, IClock, IterationCount, KeyFrames, KeySpline, PlaybackBehavior, PlaybackDirection,
+    SignedDuration,
 };
 use crate::data::{BindingMode, BindingPriority};
 use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, Observable, SerialDisposable,
 };
+use crate::styling::SetterValue;
 use crate::threading::{CancellationToken, Dispatcher};
 use crate::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, DirectProperty,
-    DirectPropertyMetadata, FerroObject, FerroObjectImpl, FerroProperty, Ref, Visual, WeakRef,
+    ferro_class, ferro_property, instantiate, BoxedValue, DirectProperty,
+    DirectPropertyMetadata, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    FerroPropertyChangedEventArgs, Ref, Visual, WeakRef,
 };
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
@@ -45,7 +49,6 @@ fn validate_transform_tracks(
     Ok(())
 }
 
-/// The rejection of a property no animator is registered for.
 /// Rejects an animation: the steps applied before are removed with it.
 fn reject<T>(subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError) -> Result<T, AnimationError> {
     for subscription in subscriptions {
@@ -54,6 +57,7 @@ fn reject<T>(subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError) -> 
     Err(error)
 }
 
+/// The rejection of a property no animator is registered for.
 fn no_animator_message(property: &'static FerroProperty) -> String {
     format!(
         "No animator registered for the property {property}. Add an animator to the \
@@ -93,11 +97,63 @@ pub struct Animation {
     speed_ratio: Cell<f64>,
     children: KeyFrames,
     preview_values: RefCell<Option<Rc<CompositeDisposable>>>,
+    interpreted: RefCell<Option<Rc<Interpreted>>>,
+    /// How often a property of it changed, for the runs that have read them.
+    changes: Cell<u64>,
+}
+
+/// The animators of an animation with its key frames, and what they were made of. As long as that is the same they are those of every start: an
+/// animator of the framework keeps nothing of a run. An animator of an application is made for each, and so is a key frame whose value follows a source.
+struct Interpreted {
+    animators: Rc<[Rc<dyn IAnimator>]>,
+    animates_visibility: bool,
+    registry: Rc<Registry>,
+    duration: SignedDuration,
+    fill_mode: FillMode,
+    frames: Vec<FrameSource>,
+    setters: Vec<SetterSource>,
+}
+
+/// What a key frame was: its place, its curve and how many setters it had.
+type FrameSource = (KeyFrameTimingMode, Cue, SignedDuration, Option<Ref<KeySpline>>, usize);
+
+/// What a setter was.
+type SetterSource = (Rc<dyn IAnimationSetter>, &'static FerroProperty, BoxedValue);
+
+impl Interpreted {
+    fn is_of(&self, animation: &Animation) -> bool {
+        let frames = animation.children.snapshot();
+        let mut setters = self.setters.iter();
+        self.duration == animation.duration()
+            && self.fill_mode == animation.fill_mode()
+            && self.frames.len() == frames.len()
+            && Rc::ptr_eq(&self.registry, &Registry::now())
+            && self.frames.iter().zip(frames.iter()).all(|((mode, cue, key_time, key_spline, count), frame)| {
+                let now = frame.setters().snapshot();
+                *mode == frame.timing_mode()
+                    && *cue == frame.cue()
+                    && *key_time == frame.key_time()
+                    && *key_spline == frame.key_spline()
+                    && *count == now.len()
+                    && now.iter().all(|setter| {
+                        setters.next().is_some_and(|(before, property, value)| {
+                            before == setter
+                                && setter.property() == Some(*property)
+                                && matches!(setter.value(), Some(SetterValue::Value(now)) if Rc::ptr_eq(&now, value))
+                        })
+                    })
+            })
+    }
 }
 
 ferro_class!(Animation: FerroObject);
 crate::ferro_class_info!(Animation { new: Animation::new, interfaces: [Rc<dyn crate::animation::IAnimation>] });
-ferro_impl_classes!(Animation: FerroObjectImpl);
+crate::ferro_overrides! { impl FerroObjectImpl for Animation {
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        this.changes.set(this.changes.get() + 1);
+    }
+} }
 
 macro_rules! direct_cell_property {
     ($(#[$meta:meta])* $accessor:ident, $name:literal, $ty:ty, $getter:ident, $setter:ident, $field:ident, $unset:expr) => {
@@ -213,6 +269,8 @@ impl Animation {
             speed_ratio: Cell::new(1.0),
             children: KeyFrames::new(),
             preview_values: RefCell::new(None),
+            interpreted: RefCell::new(None),
+            changes: Cell::new(0),
         }
     }
 
@@ -233,6 +291,12 @@ impl Animation {
     /// The easing function to be used for this animation.
     pub fn easing(&self) -> Easing {
         self.easing.borrow().clone()
+    }
+
+    /// How often a property of the animation changed: as long as that is the same they are what they were.
+    #[inline]
+    pub(crate) fn changes(&self) -> u64 {
+        self.changes.get()
     }
 
     /// Makes `known` the easing function of the animation, where it is another one.
@@ -268,14 +332,23 @@ impl Animation {
         &self,
         control: &Animatable,
         only_property: Option<&'static FerroProperty>,
-    ) -> Result<(Vec<Rc<dyn IAnimator>>, Vec<Rc<dyn IDisposable>>, bool), AnimationError> {
+    ) -> Result<(Rc<[Rc<dyn IAnimator>]>, Vec<Rc<dyn IDisposable>>, bool), AnimationError> {
+        let mut is_shared = only_property.is_none() && !self.is_preview();
+        let known = self.interpreted.borrow().clone();
+        if let Some(known) = known.filter(|known| is_shared && known.is_of(self)) {
+            return Ok((known.animators.clone(), Vec::new(), known.animates_visibility));
+        }
+        let registry = Registry::now();
+        let (mut frames, mut setters): (Vec<FrameSource>, Vec<SetterSource>) = Default::default();
         let mut handler_list: Vec<((TypeId, &'static FerroProperty), AnimatorFactory)> = Vec::new();
         let mut animator_key_frames: Vec<Ref<AnimatorKeyFrame>> = Vec::new();
         let mut subscriptions: Vec<Rc<dyn IDisposable>> = Vec::new();
         let mut animates_visibility = false;
 
         for keyframe in self.children.snapshot().iter() {
-            for setter in keyframe.setters().snapshot().iter() {
+            let of_frame = keyframe.setters().snapshot();
+            frames.push((keyframe.timing_mode(), keyframe.cue(), keyframe.key_time(), keyframe.key_spline(), of_frame.len()));
+            for setter in of_frame.iter() {
                 let Some(property) = setter.property() else {
                     return reject(subscriptions, AnimationError(NO_SETTER_PROPERTY.to_string()));
                 };
@@ -287,12 +360,13 @@ impl Animation {
                     animates_visibility = true;
                 }
 
-                let handler = Animation::get_animator(setter)
-                    .or_else(|| Animation::get_animator_type(property));
-
-                let Some((type_, factory)) = handler else {
+                let Some((type_, factory, is_custom)) = registry.animator_of(setter, property) else {
                     return reject(subscriptions, AnimationError(no_animator_message(property)));
                 };
+                match setter.value() {
+                    Some(SetterValue::Value(value)) if !is_custom => setters.push((setter.clone(), property, value)),
+                    _ => is_shared = false,
+                }
 
                 if !handler_list
                     .iter()
@@ -358,7 +432,14 @@ impl Animation {
             }
         }
 
-        Ok((new_animator_instances, subscriptions, animates_visibility))
+        let animators: Rc<[Rc<dyn IAnimator>]> = new_animator_instances.into();
+        let known = is_shared.then(|| {
+            let (animators, duration) = (animators.clone(), self.duration());
+            Rc::new(Interpreted { animators, animates_visibility, registry, duration, fill_mode, frames, setters })
+        });
+        let before = self.interpreted.replace(known);
+        drop(before);
+        Ok((animators, subscriptions, animates_visibility))
     }
 
     /// Applies the animation to `control`: it runs while `match_` is true,
@@ -440,7 +521,7 @@ impl Animation {
                 })
             });
 
-            for animator in &animators {
+            for animator in animators.iter() {
                 let animator_on_complete: Option<Rc<dyn Fn()>> =
                     schedule_on_complete.as_ref().map(|schedule| {
                         let schedule = schedule.clone();
@@ -483,6 +564,9 @@ impl Animation {
             }
         }
 
+        if subscriptions.len() == 1 {
+            return Ok(subscriptions.remove(0));
+        }
         Ok(Rc::new(CompositeDisposable::from_disposables(subscriptions)))
     }
 
@@ -520,7 +604,7 @@ impl Animation {
         let (preview, bindings) = self.preview_snapshot();
         let samples = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let (animators, _, _) = preview.interpret_keyframes(control, Some(property)).ok()?;
-            let [animator] = animators.as_slice() else { return None; };
+            let [animator] = &*animators else { return None; };
             let easing = self.easing();
             let positions = positions.iter().map(|&position| easing.ease(position)).collect::<Vec<_>>();
             animator.sample_for_preview(control, &positions)

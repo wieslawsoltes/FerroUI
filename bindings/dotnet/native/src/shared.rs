@@ -446,20 +446,25 @@ pub mod answers {
 pub mod turns {
     use super::*;
 
-    /// The highest priority a job waits with.
+    /// The highest priority a job waits with. A turn FerroUI has not looked at yet is in the first of the two words until it is in the second.
     #[inline]
     pub unsafe fn highest(places: &JobPlaces) -> i32 {
-        places.first + 31 - (*places.waiting).load(Ordering::Acquire).max(1_u32).leading_zeros() as i32
+        let arrived: u32 = (*places.arrived).load(Ordering::Acquire);
+        places.first + 31 - (arrived | (*places.waiting).load(Ordering::Acquire)).max(1_u32).leading_zeros() as i32
     }
 
-    /// Gives a job its turn. Where the last thing FerroUI has to do at this priority is a turn, and nothing but turns came after it, it is one more of those,
-    /// and the platform is asked to call unless somebody has since it last did. Any thread.
+    /// Gives a job its turn, behind all that was queued with its priority before: it is one more in the number of them, and the platform is asked to call unless
+    /// somebody has since it last did. FerroUI has a place for the turns of a priority when it has looked at the queue, and is told of those without one. Any
+    /// thread.
     pub unsafe fn add(places: &JobPlaces, priority: i32) {
         let at: i32 = priority - places.first;
         let turns: &AtomicU32 = &*places.turns.add(at as usize);
         let mut seen = turns.load(Ordering::Acquire);
-        while seen != 0 && seen & 0x3fff_ffff != 0x3fff_ffff {
+        while seen & 0x1fff_ffff != 0x1fff_ffff {
             if turns.compare_exchange(seen, seen + 1, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                if seen & 0x2000_0000 == 0 {
+                    (*places.arrived).fetch_or(1_u32 << at, Ordering::AcqRel);
+                }
                 if (*places.calls).load(Ordering::Acquire) & 1_u32 << at == 0 {
                     check(ferro_avalonia_jobs_wake(places.jobs));
                 }
@@ -473,7 +478,7 @@ pub mod turns {
     /// The turns of this priority after the one that runs, where the next of them is the next thing FerroUI has to do, and else 0.
     pub unsafe fn following(places: &JobPlaces, priority: i32) -> u32 {
         let seen = (*places.turns.add((priority - places.first) as usize)).load(Ordering::Acquire);
-        if seen & 0xbfff_ffff > 0x8000_0000_u32 && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority { seen } else { 0 }
+        if seen & 0x9fff_ffff > 0x8000_0000_u32 && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority { seen } else { 0 }
     }
 
     /// Takes one of the turns `following` found, where they are the same yet.

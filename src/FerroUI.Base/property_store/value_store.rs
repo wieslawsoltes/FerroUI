@@ -40,13 +40,12 @@ mod style_part;
 #[path = "template_part.rs"]
 mod template_part;
 #[path = "transitions.rs"]
-#[allow(dead_code)]
 mod transitions;
 pub(crate) use style_part::is_one_going;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use style_part::{take_beginnings, take_endings, take_turns};
+pub(crate) use style_part::{take_activators_asked, take_beginnings, take_endings, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use style_part::states_going;
 
@@ -1407,7 +1406,7 @@ impl ValueStore {
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
         if priority == BindingPriority::LocalValue {
-            self.set_local_checked_value(owner, property, value);
+            self.set_local_stored_value(owner, property, value, true);
             return None;
         }
         if !property.is_valid(&value) {
@@ -1415,18 +1414,6 @@ impl ValueStore {
             return None;
         }
         self.set_frame_value(owner, property.as_property(), value, priority)
-    }
-
-    /// [`set_local_stored_value`](Self::set_local_stored_value) of a value the property may refuse. The check is here, once for each type of
-    /// storage, and not in each of the thousand functions that set a property (docs/binary-size.md, section 4.44).
-    #[inline(never)]
-    fn set_local_checked_value<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>, value: S) {
-        if !property.is_valid(&value) {
-            return property.as_property().value_not_valid();
-        }
-        #[cfg(all(debug_assertions, feature = "hot-reload"))]
-        self.record_local_write(property.as_property());
-        self.set_local_stored_value(owner, property, value);
     }
 
     /// The value of `property` with a priority other than the local value, as the store keeps
@@ -1523,7 +1510,7 @@ impl ValueStore {
     pub fn set_local_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(property.as_property());
-        self.set_local_stored_value(owner, property.stored(), value.into_storage());
+        self.set_local_stored_value(owner, property.stored(), value.into_storage(), false);
     }
 
     /// Fast local write path targeting [`InlinePropertySlot`] when eligible (zero heap blocks for
@@ -1536,14 +1523,26 @@ impl ValueStore {
     ///
     /// It counts no local write (`local_write_version`): the value may be that of the binding expression the
     /// property has ([`on_entry_changed`](Self::on_entry_changed)), which nobody assigned. Who writes counts it.
+    ///
+    /// The validation of the property is asked where the value `may_be_refused`: one that an application sets. A binding has asked before, and goes on with
+    /// another value. It is asked here, and neither in each of the thousand functions that set a property nor in one more call before this one.
     #[inline(never)]
     pub(crate) fn set_local_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
         property: &'static StoredProperty<S>,
-        value: S,
+        mut value: S,
+        may_be_refused: bool,
     ) {
         let prop = property.as_property();
+        if may_be_refused {
+            if property.is_checked() {
+                let Some(accepted) = property.accepted(value) else { return };
+                value = accepted;
+            }
+            #[cfg(all(debug_assertions, feature = "hot-reload"))]
+            self.record_local_write(prop);
+        }
         self.value_changes(owner);
 
         let id = prop.id();
@@ -2355,9 +2354,20 @@ impl ValueStore {
         }
         let effective = self.create_and_add_effective_value(owner, property);
         effective.set_and_raise(owner, entry, priority);
-        if (self.has_style() || self.has_style_frames()) && !self.is_given_by_a_look(property, entry) {
+        if (self.has_style() || self.has_style_frames()) && !self.is_first_animation(entry, priority) && !self.is_given_by_a_look(property, entry) {
             effective.came_without_a_look();
         }
+    }
+
+    /// Whether `entry` is of the strongest animation of its property that runs: a look meets it before all else that gives the property a value.
+    fn is_first_animation(&self, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) -> bool {
+        priority == BindingPriority::Animation
+            && self.rare.get().is_some_and(|rare| {
+                let frames = rare.frames.borrow();
+                let mut animations = frames.iter().rev().take_while(|frame| frame.base().priority() <= BindingPriority::Animation);
+                let first = animations.find(|frame| frame.is_active() && frame.has_say_in(entry.property()));
+                first.and_then(|frame| frame.base().find_entry(entry.property())).is_some_and(|first| entry_ptr_eq(&first, entry))
+            })
     }
 
     #[inline]

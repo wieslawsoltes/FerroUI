@@ -127,6 +127,74 @@ fn what_lies_over_a_scrolled_list_is_drawn_again() {
     assert!(drawn < 24, "{drawn} rectangles are drawn");
 }
 
+/// A panel of many small drawings, 10 beside each other, in a clip of `height`.
+fn cells(x: f64, y: f64, height: f64) -> Ref<TestBorder> {
+    let panel = TestBorder::layer(x, y, 100.0, height);
+    panel.set_clip_to_bounds(true);
+    for index in 0..100 {
+        let cell = TestBorder::filled(f64::from(index % 10) * 10.0, f64::from(index / 10) * 10.0, 7.5, 7.5);
+        cell.set_background(Some(Brushes::black()));
+        panel.add(&cell);
+    }
+    panel
+}
+
+/// What ends where the list begins is not in its way: a clip there cuts the edges of its drawings, and none is seen in the list.
+#[test]
+fn what_is_clipped_at_the_edge_of_a_scrolled_list_costs_nothing() {
+    let drawn = [false, true].map(|has_neighbour| {
+        let list = Page::new();
+        if has_neighbour {
+            // Its cells go through the edge, and one row of them ends there.
+            list.s.canvas.add(&cells(60.0, 5.0, 45.0));
+            list.s.canvas.add(&cells(180.0, 2.5, 47.5));
+        }
+        list.frame();
+        list.scroll(0.0, -ROW);
+        let (moves, drawn) = list.frame();
+        assert_eq!(moves.len(), 1, "with a neighbour: {has_neighbour}");
+        drawn
+    });
+    assert_eq!(drawn[0], drawn[1]);
+}
+
+/// Many things over a part of the list are drawn again, and the rest of the list is not.
+#[test]
+fn many_things_over_a_scrolled_list_are_in_the_way_only_where_they_are() {
+    let list = Page::new();
+    list.s.canvas.add(&cells(200.0, 200.0, 100.0));
+    list.frame();
+    list.scroll(0.0, -ROW);
+    let (moves, drawn) = list.frame();
+    assert_eq!(moves.len(), 1);
+    // The cells, the rows behind them and what came into view.
+    assert!((100..160).contains(&drawn), "{drawn} rectangles are drawn");
+}
+
+/// Hundreds of things that change beside a list, in the frame in which it is scrolled, do not have it drawn whole.
+#[test]
+fn many_things_that_change_beside_a_scrolled_list_do_not_have_it_drawn() {
+    let list = Page::new();
+    // On both sides of it, one after the other in the tree.
+    let beside: Vec<_> = (0..500)
+        .map(|index| {
+            let (side, place) = (index % 2, index / 2);
+            let (x, y) = (f64::from(side * 360 + place % 5 * 7), f64::from(place / 5 * 8));
+            let cell = TestBorder::filled(x, y, 5.0, 5.0);
+            cell.set_background(Some(Brushes::black()));
+            list.s.canvas.add(&cell);
+            cell
+        })
+        .collect();
+    list.frame();
+    beside.iter().for_each(|cell| cell.set_background(Some(Brushes::purple())));
+    list.scroll(0.0, -ROW);
+    let (moves, drawn) = list.frame();
+    assert_eq!(moves.len(), 1);
+    // They, what is behind them and what came into view.
+    assert!((500..540).contains(&drawn), "{drawn} rectangles are drawn");
+}
+
 /// A row that changes in the frame that scrolls is drawn with what came into view.
 #[test]
 fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {
@@ -141,7 +209,7 @@ fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {
 }
 
 /// Where in the window the drawing was made each time, as an application is told it.
-type Places = Arc<Mutex<Vec<(f64, f64)>>>;
+pub(super) type Places = Arc<Mutex<Vec<(f64, f64)>>>;
 
 fn note_place(places: &Places, context: &mut ImmediateDrawingContext<'_>) {
     // The transform of the context itself counts from the drawing.
@@ -177,7 +245,7 @@ impl ICustomDrawOperation for OwnOperation {
 
 /// A visual with such a drawing.
 #[repr(C)]
-struct OwnDrawing {
+pub(super) struct OwnDrawing {
     base: Visual,
     places: Places,
 }
@@ -193,14 +261,14 @@ impl VisualImpl for OwnDrawing {
     }
 }
 
-fn own_drawing(bounds: Rect) -> (Ref<OwnDrawing>, Places) {
+pub(super) fn own_drawing(bounds: Rect) -> (Ref<OwnDrawing>, Places) {
     let places = Places::default();
     let drawing = instantiate(OwnDrawing { base: Visual::construct(), places: places.clone() });
     drawing.set_bounds(bounds);
     (drawing, places)
 }
 
-fn taken(places: &Places) -> Vec<(f64, f64)> {
+pub(super) fn taken(places: &Places) -> Vec<(f64, f64)> {
     std::mem::take(&mut *places.lock().expect("nothing panics with it"))
 }
 

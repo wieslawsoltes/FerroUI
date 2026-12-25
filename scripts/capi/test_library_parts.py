@@ -20,14 +20,21 @@ SOURCE = """
 
 @unittest.skipUnless(sys.platform == "darwin" and subprocess.run(["uname", "-m"], capture_output=True, text=True).stdout.strip() == "arm64", "a library of macOS for arm64")
 class LibraryParts(unittest.TestCase):
+    NAMES = "legacy"  # the form rustc wrote before 1.99
+
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
         place = Path(cls.folder.name)
         (place / "l.rs").write_text(SOURCE, encoding="utf-8")
-        subprocess.run(["rustc", "--crate-type", "cdylib", "-O", "-C", "panic=abort", "-C", "codegen-units=1", "-C", "link-arg=-mmacosx-version-min=12.0",
+        subprocess.run(["rustc", "--crate-type", "cdylib", "-O", *cls.form(), "-C", "panic=abort", "-C", "codegen-units=1", "-C", "link-arg=-mmacosx-version-min=12.0",
                         "-C", f"link-arg=-Wl,-map,{place / 'l.map'}", "-o", str(place / "l.dylib"), str(place / "l.rs")], check=True, capture_output=True)
         cls.files = [str(place / "l.dylib"), str(place / "l.map")]
+
+    @classmethod
+    def form(cls):
+        """The option for this form of names; the older one is no option of the stable compiler, so it is asked for only where it is not the form anyway."""
+        return [] if cls.NAMES == "legacy" else ["-C", "symbol-mangling-version=v0"]
 
     @classmethod
     def tearDownClass(cls):
@@ -54,6 +61,10 @@ class LibraryParts(unittest.TestCase):
     def test_what_is_equal_and_what_is_idle(self):
         self.assertRegex(self.ask("equal"), r"in \d+ functions that another one could stand for")
         self.assertRegex(self.ask("idle"), r"of code and constants")
+
+
+class LibraryPartsWithNewerNames(LibraryParts):
+    NAMES = "v0"
 
 
 if __name__ == "__main__":

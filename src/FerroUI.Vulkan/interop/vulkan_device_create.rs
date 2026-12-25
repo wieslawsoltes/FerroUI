@@ -79,6 +79,10 @@ impl VulkanDevice {
         if crate::dma_buf::dma_buf_switched_on() {
             asked_extensions.extend(crate::dma_buf::DMA_BUF_DEVICE_EXTENSIONS.iter().map(|name| (*name).to_owned()));
         }
+        #[cfg(target_os = "android")]
+        asked_extensions.extend(
+            crate::android_hardware_buffer::AHB_DEVICE_EXTENSIONS.iter().map(|name| (*name).to_owned()),
+        );
         let enabled_extensions = device_extensions(
             &asked_extensions,
             VulkanExternalObjectsFeature::required_device_extensions(),

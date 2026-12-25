@@ -31131,216 +31131,7 @@ fn populate_fluenttheme_xaml_deferred_1614(
     // FluentTheme.xaml(21,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // FluentTheme.xaml(22,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(22,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(22,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 22, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 22, 15)?);
-    }
-    // FluentTheme.xaml(22,68) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 22, 68)?;
-    // FluentTheme.xaml(22,118) AutomationId
-    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
-    rt::pop_parent_end_init(&context, &menu_item_0, 22, 6)?;
-    // FluentTheme.xaml(23,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(23,6) Separator
-    let separator_0 = ::ferroui_controls::Separator::new();
-    separator_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
-    rt::end_init(&separator_0, 23, 6)?;
-    // FluentTheme.xaml(24,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(24,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(24,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarTop"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_1.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 24, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 24, 15)?);
-    }
-    // FluentTheme.xaml(24,61) Command
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 24, 61)?;
-    // FluentTheme.xaml(24,113) AutomationId
-    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Top")));
-    rt::pop_parent_end_init(&context, &menu_item_1, 24, 6)?;
-    // FluentTheme.xaml(25,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(25,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarBottom"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 25, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 25, 15)?);
-    }
-    // FluentTheme.xaml(25,64) Command
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 25, 64)?;
-    // FluentTheme.xaml(25,115) AutomationId
-    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Bottom")));
-    rt::pop_parent_end_init(&context, &menu_item_2, 25, 6)?;
-    // FluentTheme.xaml(26,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(26,6) Separator
-    let separator_1 = ::ferroui_controls::Separator::new();
-    separator_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
-    rt::end_init(&separator_1, 26, 6)?;
-    // FluentTheme.xaml(27,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(27,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageUp"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 27, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
-    }
-    // FluentTheme.xaml(27,64) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageUp_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 27, 64)?;
-    // FluentTheme.xaml(27,110) AutomationId
-    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageUp")));
-    rt::pop_parent_end_init(&context, &menu_item_3, 27, 6)?;
-    // FluentTheme.xaml(28,6) Items
-    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(28,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // FluentTheme.xaml(28,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageDown"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 28, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 28, 15)?);
-    }
-    // FluentTheme.xaml(28,66) Command
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageDown_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 28, 66)?;
-    // FluentTheme.xaml(28,114) AutomationId
-    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageDown")));
-    rt::pop_parent_end_init(&context, &menu_item_4, 28, 6)?;
-    // FluentTheme.xaml(29,6) Items
-    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(29,6) Separator
-    let separator_2 = ::ferroui_controls::Separator::new();
-    separator_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
-    rt::end_init(&separator_2, 29, 6)?;
-    // FluentTheme.xaml(30,6) Items
-    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(30,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollUp"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_5.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 30, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
-    }
-    // FluentTheme.xaml(30,66) Command
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineUp_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 30, 66)?;
-    // FluentTheme.xaml(30,112) AutomationId
-    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollUp")));
-    rt::pop_parent_end_init(&context, &menu_item_5, 30, 6)?;
-    // FluentTheme.xaml(31,6) Items
-    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(31,6) MenuItem
-    let menu_item_6 = ::ferroui_controls::MenuItem::new();
-    menu_item_6.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
-    rt::push_parent(&context, &menu_item_6);
-    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollDown"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 31, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
-    }
-    // FluentTheme.xaml(31,68) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineDown_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 31, 68)?;
-    // FluentTheme.xaml(31,116) AutomationId
-    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollDown")));
-    rt::pop_parent_end_init(&context, &menu_item_6, 31, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_0, 21, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -31353,216 +31144,7 @@ fn populate_fluenttheme_xaml_deferred_1615(
     // FluentTheme.xaml(34,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // FluentTheme.xaml(35,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(35,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(35,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 35, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 35, 15)?);
-    }
-    // FluentTheme.xaml(35,68) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 35, 68)?;
-    // FluentTheme.xaml(35,118) AutomationId
-    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
-    rt::pop_parent_end_init(&context, &menu_item_0, 35, 6)?;
-    // FluentTheme.xaml(36,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(36,6) Separator
-    let separator_0 = ::ferroui_controls::Separator::new();
-    separator_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
-    rt::end_init(&separator_0, 36, 6)?;
-    // FluentTheme.xaml(37,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(37,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(37,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarLeftEdge"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_1.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 37, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 37, 15)?);
-    }
-    // FluentTheme.xaml(37,66) Command
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 37, 66)?;
-    // FluentTheme.xaml(37,118) AutomationId
-    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("LeftEdge")));
-    rt::pop_parent_end_init(&context, &menu_item_1, 37, 6)?;
-    // FluentTheme.xaml(38,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(38,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(38,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarRightEdge"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 38, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 38, 15)?);
-    }
-    // FluentTheme.xaml(38,67) Command
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 38, 67)?;
-    // FluentTheme.xaml(38,118) AutomationId
-    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("RightEdge")));
-    rt::pop_parent_end_init(&context, &menu_item_2, 38, 6)?;
-    // FluentTheme.xaml(39,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(39,6) Separator
-    let separator_1 = ::ferroui_controls::Separator::new();
-    separator_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
-    rt::end_init(&separator_1, 39, 6)?;
-    // FluentTheme.xaml(40,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(40,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // FluentTheme.xaml(40,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageLeft"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 40, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
-    }
-    // FluentTheme.xaml(40,66) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageLeft_5(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 40, 66)?;
-    // FluentTheme.xaml(40,114) AutomationId
-    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageLeft")));
-    rt::pop_parent_end_init(&context, &menu_item_3, 40, 6)?;
-    // FluentTheme.xaml(41,6) Items
-    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(41,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // FluentTheme.xaml(41,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageRight"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 41, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 41, 15)?);
-    }
-    // FluentTheme.xaml(41,67) Command
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageRight_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 41, 67)?;
-    // FluentTheme.xaml(41,116) AutomationId
-    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageRight")));
-    rt::pop_parent_end_init(&context, &menu_item_4, 41, 6)?;
-    // FluentTheme.xaml(42,6) Items
-    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(42,6) Separator
-    let separator_2 = ::ferroui_controls::Separator::new();
-    separator_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
-    rt::end_init(&separator_2, 42, 6)?;
-    // FluentTheme.xaml(43,6) Items
-    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(43,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // FluentTheme.xaml(43,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollLeft"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_5.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 43, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 43, 15)?);
-    }
-    // FluentTheme.xaml(43,68) Command
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineLeft_9(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 43, 68)?;
-    // FluentTheme.xaml(43,116) AutomationId
-    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollLeft")));
-    rt::pop_parent_end_init(&context, &menu_item_5, 43, 6)?;
-    // FluentTheme.xaml(44,6) Items
-    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(44,6) MenuItem
-    let menu_item_6 = ::ferroui_controls::MenuItem::new();
-    menu_item_6.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
-    rt::push_parent(&context, &menu_item_6);
-    // FluentTheme.xaml(44,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollRight"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 44, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 44, 15)?);
-    }
-    // FluentTheme.xaml(44,69) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineRight_10(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 44, 69)?;
-    // FluentTheme.xaml(44,118) AutomationId
-    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollRight")));
-    rt::pop_parent_end_init(&context, &menu_item_6, 44, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_1, 34, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -33753,114 +33335,7 @@ fn populate_fluenttheme_xaml_deferred_1660(
     };
     context.set_target_property(::core::option::Option::None);
     menu_flyout_0.set_value(::ferroui_controls::primitives::PopupFlyoutBase::show_mode_property(), provided_0.clone());
-    // FluentTheme.xaml(25,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(25,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_1 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_1);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 25, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 25, 15)?);
-    }
-    // FluentTheme.xaml(25,66) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 25, 66)?;
-    // FluentTheme.xaml(25,107) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 25, 107)?;
-    // FluentTheme.xaml(25,153) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    rt::pop_parent_end_init(&context, &menu_item_0, 25, 6)?;
-    // FluentTheme.xaml(26,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(26,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(26,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 26, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 26, 15)?);
-    }
-    // FluentTheme.xaml(26,67) Command
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 26, 67)?;
-    // FluentTheme.xaml(26,109) IsEnabled
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_3.clone(), 26, 109)?;
-    // FluentTheme.xaml(26,156) InputGesture
-    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
-    rt::pop_parent_end_init(&context, &menu_item_1, 26, 6)?;
-    // FluentTheme.xaml(27,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(27,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 27, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
-    }
-    // FluentTheme.xaml(27,68) Command
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 27, 68)?;
-    // FluentTheme.xaml(27,111) IsEnabled
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_5.clone(), 27, 111)?;
-    // FluentTheme.xaml(27,159) InputGesture
-    let value_5 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_5));
-    rt::pop_parent_end_init(&context, &menu_item_2, 27, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_2, 24, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -33894,121 +33369,7 @@ fn populate_fluenttheme_xaml_deferred_1661(
     // FluentTheme.xaml(29,185) ItemContainerTheme (setter chosen at run time)
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::MenuFlyout::item_container_theme_property(), "HorizontalMenuItem", 29, 185)?;
     rt::assign_resource_value(menu_flyout_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuFlyout::item_container_theme_property(), value_1, &rt::ResourceChoice { name: "ItemContainerTheme", member: "FerroUI.Controls.MenuFlyout.set_ItemContainerTheme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 29, position: 185 }, ::core::option::Option::None)?;
-    // FluentTheme.xaml(30,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(30,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_3 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_3);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 30, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
-    }
-    // FluentTheme.xaml(30,66) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 30, 66)?;
-    // FluentTheme.xaml(30,107) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 30, 107)?;
-    // FluentTheme.xaml(30,153) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 30, 153)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 30, 6)?;
-    // FluentTheme.xaml(31,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(31,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 31, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
-    }
-    // FluentTheme.xaml(31,67) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 31, 67)?;
-    // FluentTheme.xaml(31,109) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 31, 109)?;
-    // FluentTheme.xaml(31,156) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 31, 156)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 31, 6)?;
-    // FluentTheme.xaml(32,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(32,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(32,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_11 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_11);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 32, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
-    }
-    // FluentTheme.xaml(32,68) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 32, 68)?;
-    // FluentTheme.xaml(32,111) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 32, 111)?;
-    rt::pop_parent_end_init(&context, &menu_item_2, 32, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_3, 29, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -40544,42 +39905,7 @@ fn populate_fluenttheme_xaml_deferred_1740(
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
     // FluentTheme.xaml(8,4) Placement
     menu_flyout_0.set_value(::ferroui_controls::primitives::PopupFlyoutBase::placement_property(), ::ferroui_controls::PlacementMode::Bottom);
-    // FluentTheme.xaml(9,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(9,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(9,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 9, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 9, 15)?);
-    }
-    // FluentTheme.xaml(9,67) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::SelectableTextBlock::__markup_Copy_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 9, 67)?;
-    // FluentTheme.xaml(10,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::SelectableTextBlock::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 10, 15)?;
-    // FluentTheme.xaml(10,74) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    rt::pop_parent_end_init(&context, &menu_item_0, 9, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_4, 8, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -40874,6 +40200,735 @@ fn populate_fluenttheme_xaml_deferred_1755(
     // FluentTheme.xaml(92,4) Filter
     ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(5_i64));
     ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(21,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(22,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(22,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(22,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 22, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 22, 15)?);
+    }
+    // FluentTheme.xaml(22,68) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 22, 68)?;
+    // FluentTheme.xaml(22,118) AutomationId
+    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
+    rt::pop_parent_end_init(&context, &menu_item_0, 22, 6)?;
+    // FluentTheme.xaml(23,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(23,6) Separator
+    let separator_0 = ::ferroui_controls::Separator::new();
+    separator_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
+    rt::end_init(&separator_0, 23, 6)?;
+    // FluentTheme.xaml(24,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(24,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(24,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarTop"));
+    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
+    if value_1.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 24, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 24, 15)?);
+    }
+    // FluentTheme.xaml(24,61) Command
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 24, 61)?;
+    // FluentTheme.xaml(24,113) AutomationId
+    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Top")));
+    rt::pop_parent_end_init(&context, &menu_item_1, 24, 6)?;
+    // FluentTheme.xaml(25,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(25,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarBottom"));
+    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
+    if value_2.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 25, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 25, 15)?);
+    }
+    // FluentTheme.xaml(25,64) Command
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 25, 64)?;
+    // FluentTheme.xaml(25,115) AutomationId
+    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Bottom")));
+    rt::pop_parent_end_init(&context, &menu_item_2, 25, 6)?;
+    // FluentTheme.xaml(26,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(26,6) Separator
+    let separator_1 = ::ferroui_controls::Separator::new();
+    separator_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
+    rt::end_init(&separator_1, 26, 6)?;
+    // FluentTheme.xaml(27,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(27,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageUp"));
+    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
+    if value_3.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 27, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
+    }
+    // FluentTheme.xaml(27,64) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageUp_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 27, 64)?;
+    // FluentTheme.xaml(27,110) AutomationId
+    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageUp")));
+    rt::pop_parent_end_init(&context, &menu_item_3, 27, 6)?;
+    // FluentTheme.xaml(28,6) Items
+    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(28,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // FluentTheme.xaml(28,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageDown"));
+    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
+    if value_4.is_some() {
+        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 28, 15)?;
+    } else {
+        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 28, 15)?);
+    }
+    // FluentTheme.xaml(28,66) Command
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageDown_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 28, 66)?;
+    // FluentTheme.xaml(28,114) AutomationId
+    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageDown")));
+    rt::pop_parent_end_init(&context, &menu_item_4, 28, 6)?;
+    // FluentTheme.xaml(29,6) Items
+    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(29,6) Separator
+    let separator_2 = ::ferroui_controls::Separator::new();
+    separator_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
+    rt::end_init(&separator_2, 29, 6)?;
+    // FluentTheme.xaml(30,6) Items
+    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(30,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollUp"));
+    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
+    if value_5.is_some() {
+        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 30, 15)?;
+    } else {
+        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
+    }
+    // FluentTheme.xaml(30,66) Command
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineUp_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 30, 66)?;
+    // FluentTheme.xaml(30,112) AutomationId
+    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollUp")));
+    rt::pop_parent_end_init(&context, &menu_item_5, 30, 6)?;
+    // FluentTheme.xaml(31,6) Items
+    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(31,6) MenuItem
+    let menu_item_6 = ::ferroui_controls::MenuItem::new();
+    menu_item_6.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
+    rt::push_parent(&context, &menu_item_6);
+    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollDown"));
+    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
+    if value_6.is_some() {
+        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 31, 15)?;
+    } else {
+        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
+    }
+    // FluentTheme.xaml(31,68) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineDown_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 31, 68)?;
+    // FluentTheme.xaml(31,116) AutomationId
+    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollDown")));
+    rt::pop_parent_end_init(&context, &menu_item_6, 31, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(34,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_1(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(35,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(35,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(35,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 35, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 35, 15)?);
+    }
+    // FluentTheme.xaml(35,68) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 35, 68)?;
+    // FluentTheme.xaml(35,118) AutomationId
+    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
+    rt::pop_parent_end_init(&context, &menu_item_0, 35, 6)?;
+    // FluentTheme.xaml(36,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(36,6) Separator
+    let separator_0 = ::ferroui_controls::Separator::new();
+    separator_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
+    rt::end_init(&separator_0, 36, 6)?;
+    // FluentTheme.xaml(37,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(37,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(37,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarLeftEdge"));
+    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
+    if value_1.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 37, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 37, 15)?);
+    }
+    // FluentTheme.xaml(37,66) Command
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 37, 66)?;
+    // FluentTheme.xaml(37,118) AutomationId
+    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("LeftEdge")));
+    rt::pop_parent_end_init(&context, &menu_item_1, 37, 6)?;
+    // FluentTheme.xaml(38,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(38,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(38,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarRightEdge"));
+    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
+    if value_2.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 38, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 38, 15)?);
+    }
+    // FluentTheme.xaml(38,67) Command
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 38, 67)?;
+    // FluentTheme.xaml(38,118) AutomationId
+    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("RightEdge")));
+    rt::pop_parent_end_init(&context, &menu_item_2, 38, 6)?;
+    // FluentTheme.xaml(39,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(39,6) Separator
+    let separator_1 = ::ferroui_controls::Separator::new();
+    separator_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
+    rt::end_init(&separator_1, 39, 6)?;
+    // FluentTheme.xaml(40,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(40,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // FluentTheme.xaml(40,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageLeft"));
+    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
+    if value_3.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 40, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
+    }
+    // FluentTheme.xaml(40,66) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageLeft_5(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 40, 66)?;
+    // FluentTheme.xaml(40,114) AutomationId
+    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageLeft")));
+    rt::pop_parent_end_init(&context, &menu_item_3, 40, 6)?;
+    // FluentTheme.xaml(41,6) Items
+    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(41,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // FluentTheme.xaml(41,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageRight"));
+    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
+    if value_4.is_some() {
+        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 41, 15)?;
+    } else {
+        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 41, 15)?);
+    }
+    // FluentTheme.xaml(41,67) Command
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageRight_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 41, 67)?;
+    // FluentTheme.xaml(41,116) AutomationId
+    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageRight")));
+    rt::pop_parent_end_init(&context, &menu_item_4, 41, 6)?;
+    // FluentTheme.xaml(42,6) Items
+    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(42,6) Separator
+    let separator_2 = ::ferroui_controls::Separator::new();
+    separator_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
+    rt::end_init(&separator_2, 42, 6)?;
+    // FluentTheme.xaml(43,6) Items
+    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(43,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // FluentTheme.xaml(43,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollLeft"));
+    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
+    if value_5.is_some() {
+        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 43, 15)?;
+    } else {
+        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 43, 15)?);
+    }
+    // FluentTheme.xaml(43,68) Command
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineLeft_9(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 43, 68)?;
+    // FluentTheme.xaml(43,116) AutomationId
+    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollLeft")));
+    rt::pop_parent_end_init(&context, &menu_item_5, 43, 6)?;
+    // FluentTheme.xaml(44,6) Items
+    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(44,6) MenuItem
+    let menu_item_6 = ::ferroui_controls::MenuItem::new();
+    menu_item_6.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
+    rt::push_parent(&context, &menu_item_6);
+    // FluentTheme.xaml(44,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollRight"));
+    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
+    if value_6.is_some() {
+        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 44, 15)?;
+    } else {
+        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 44, 15)?);
+    }
+    // FluentTheme.xaml(44,69) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineRight_10(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 44, 69)?;
+    // FluentTheme.xaml(44,118) AutomationId
+    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollRight")));
+    rt::pop_parent_end_init(&context, &menu_item_6, 44, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(24,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_2(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(25,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(25,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_1 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_1);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 25, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 25, 15)?);
+    }
+    // FluentTheme.xaml(25,66) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 25, 66)?;
+    // FluentTheme.xaml(25,107) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 25, 107)?;
+    // FluentTheme.xaml(25,153) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    rt::pop_parent_end_init(&context, &menu_item_0, 25, 6)?;
+    // FluentTheme.xaml(26,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(26,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(26,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
+    if value_2.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 26, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 26, 15)?);
+    }
+    // FluentTheme.xaml(26,67) Command
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 26, 67)?;
+    // FluentTheme.xaml(26,109) IsEnabled
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_3.clone(), 26, 109)?;
+    // FluentTheme.xaml(26,156) InputGesture
+    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
+    rt::pop_parent_end_init(&context, &menu_item_1, 26, 6)?;
+    // FluentTheme.xaml(27,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(27,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
+    if value_4.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 27, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
+    }
+    // FluentTheme.xaml(27,68) Command
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 27, 68)?;
+    // FluentTheme.xaml(27,111) IsEnabled
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_5.clone(), 27, 111)?;
+    // FluentTheme.xaml(27,159) InputGesture
+    let value_5 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_5));
+    rt::pop_parent_end_init(&context, &menu_item_2, 27, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(29,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_3(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(30,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(30,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_3 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_3);
+    if value_2.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 30, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
+    }
+    // FluentTheme.xaml(30,66) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 30, 66)?;
+    // FluentTheme.xaml(30,107) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 30, 107)?;
+    // FluentTheme.xaml(30,153) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 30, 153)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 30, 6)?;
+    // FluentTheme.xaml(31,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(31,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 31, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
+    }
+    // FluentTheme.xaml(31,67) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 31, 67)?;
+    // FluentTheme.xaml(31,109) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 31, 109)?;
+    // FluentTheme.xaml(31,156) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 31, 156)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 31, 6)?;
+    // FluentTheme.xaml(32,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(32,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(32,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_11 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_11);
+    if value_4.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 32, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
+    }
+    // FluentTheme.xaml(32,68) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 32, 68)?;
+    // FluentTheme.xaml(32,111) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 32, 111)?;
+    rt::pop_parent_end_init(&context, &menu_item_2, 32, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(8,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_4(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(9,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(9,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(9,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 9, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 9, 15)?);
+    }
+    // FluentTheme.xaml(9,67) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::SelectableTextBlock::__markup_Copy_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 9, 67)?;
+    // FluentTheme.xaml(10,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::SelectableTextBlock::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 10, 15)?;
+    // FluentTheme.xaml(10,74) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    rt::pop_parent_end_init(&context, &menu_item_0, 9, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
 }
 
 /// The base URI and the XML namespaces of `Accents/BaseColorsPalette.xaml`.

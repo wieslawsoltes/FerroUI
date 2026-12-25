@@ -35,10 +35,10 @@ public abstract unsafe partial class FerroJobs
     }
 
     /// <summary>Whether another job of the priority of this turn runs at once, which is a turn less for FerroUI: its turn is the next one there, and nothing
-    /// but the last job has happened since. FerroUI looks at its timers after a millisecond at most.</summary>
+    /// but the last job has happened since. Where it has timers it looks at them after a millisecond at most.</summary>
     private bool GoesOn(int priority)
     {
-        while (FerroTurns.Following(in _places, priority) is not 0 and var seen && Ask(FerroAsk.Now, 0) == _since)
+        while (FerroTurns.Following(in _places, priority) is not 0 and var seen && (_since < 0 || Ask(FerroAsk.Now, 0) == _since))
             if (FerroTurns.Take(in _places, priority, seen)) return true;
         return false;
     }
@@ -63,7 +63,7 @@ public abstract unsafe partial class FerroJobs
     private long Answer(FerroAsk what, long value)
     {
         if (what > FerroAsk.Tick) return Ask(what, value);
-        _since = Ask(FerroAsk.Now, 0);
+        _since = *_places.GoesOn == 1 ? Ask(FerroAsk.Now, 0) : -1;
         while (true)
         {
             Ask(what, value);

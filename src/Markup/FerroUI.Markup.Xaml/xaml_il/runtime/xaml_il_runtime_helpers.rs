@@ -10,7 +10,11 @@ use crate::{
     EagerParentStackEnumerator, IRootObjectProvider, IXamlTypeResolver, ServiceProviderExtensions, XamlLoadError,
     XamlResourceNode,
 };
-use ferroui_base::controls::{ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef};
+use crate::FromXamlObject;
+use ferroui_base::controls::{
+    ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, IThemeVariantProvider, NameScope, NameScopeRef,
+    ResourceDictionary, ResourceKey, ResourceValue,
+};
 use ferroui_base::data::core::expression_nodes::CastTarget;
 use ferroui_base::data::core::{ValueType, ValueTypes, WeakValue};
 use ferroui_base::data::{BindingBase, BindingPriority};
@@ -174,12 +178,34 @@ impl DeferredCapture {
         DeferredContent::new(self, builder, ValueType::object())
     }
 
+    /// The resource `key` as content declared here gets it with `{StaticResource key}` and nothing around it: from the
+    /// nearest of the captured nodes that has it, for the theme variant of the nearest dictionary among them that has one.
+    pub(crate) fn find_resource(&self, key: &ResourceKey) -> Option<ResourceValue> {
+        let held = self.parent_resource_nodes.hold();
+        let variant = held.iter().rev().find_map(|node| match node {
+            (Some(object), _) => object.downcast_ref::<ResourceDictionary>()?.key(),
+            (_, value) => <Rc<dyn IThemeVariantProvider>>::from_xaml_object(value.as_ref()?)?.key(),
+        });
+        held.iter().rev().find_map(|node| {
+            let node = match node {
+                (Some(object), _) => XamlResourceNode::of_object(object)?,
+                (_, value) => XamlResourceNode::from_xaml_object(value.as_ref()?)?,
+            };
+            node.try_get_resource(key, variant.as_ref())
+        })
+    }
+
+    /// The capture with the resources of `node` nearest to the content, in front of those of the captured nodes.
+    pub(crate) fn with_nearest(&self, node: Option<&BoxedValue>) -> Self {
+        let nodes = self.parent_resource_nodes.nodes.iter().cloned().chain(node.map(WeakValue::new)).collect();
+        Self { parent_resource_nodes: Rc::new(CapturedResourceNodes { nodes, alive: RefCell::new(Weak::new()) }), ..self.clone() }
+    }
+
     /// Builds content of a compiled resource row with this capture: what
-    /// [`DeferredContent::try_build_with`] does, without the content object.
+    /// [`DeferredContent::try_build_with`] does without other services, without the content object.
     #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn try_build(
         &self,
-        service_provider: Option<&Rc<dyn IServiceProvider>>,
         builder: impl FnOnce(&Rc<dyn IServiceProvider>) -> Result<Option<BoxedValue>, XamlLoadError>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
         let scope = match self.parent_name_scope.as_ref().and_then(Weak::upgrade) {
@@ -187,7 +213,7 @@ impl DeferredCapture {
             Some(parent) => NameScopeRef::new(ChildNameScope::new(NameScopeRef(parent))),
         };
         let provider: Rc<dyn IServiceProvider> = DeferredParentServiceProvider::new(
-            service_provider.cloned(), self.parent_resource_nodes.clone(),
+            None, self.parent_resource_nodes.clone(),
             self.root_object.as_ref().and_then(WeakValue::upgrade), scope.clone(),
         );
         let result = builder(&provider)?;
@@ -633,10 +659,21 @@ impl XamlIlRuntimeHelpers {
         builder: DeferredContentBuilder,
         context: &Rc<super::XamlIlContext>,
     ) -> Result<Rc<DeferredContent>, XamlLoadError> {
-        Ok(DeferredContent::new(context.deferred_capture()?, builder, result_type,
+        Ok(Self::deferred_content_of(result_type, builder, context.deferred_capture()?, context))
+    }
+
+    /// Deferred content declared in `context` that sees the resources of `capture`.
+    pub(crate) fn deferred_content_of(
+        result_type: ValueType,
+        builder: DeferredContentBuilder,
+        capture: DeferredCapture,
+        #[cfg_attr(not(all(feature = "hot-reload", debug_assertions)), allow(unused_variables))]
+        context: &Rc<super::XamlIlContext>,
+    ) -> Rc<DeferredContent> {
+        DeferredContent::new(capture, builder, result_type,
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             crate::reload_events::DeferredEventContext::capture(&**context),
-        ))
+        )
     }
 
     fn as_resource_nodes_stack(provider: &Rc<dyn IFerroXamlIlParentStackProvider>) -> Rc<CapturedResourceNodes> {

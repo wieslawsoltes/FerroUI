@@ -801,6 +801,12 @@ impl CompositingRenderer {
         self.item_placements.borrow().count()
     }
 
+    /// How often the renderer looked for the place of a visual among those above it.
+    #[cfg(test)]
+    pub(crate) fn item_placement_searches(&self) -> usize {
+        self.item_placements.borrow().searches
+    }
+
     /// What `visual`, which has no composition visual, drew in the update pass is an item of
     /// the composition visual of the nearest visual above it that has one (section 9.42):
     /// `item` is the one it has. Gives the drawing back when that composition visual shows no
@@ -1054,7 +1060,7 @@ impl CompositingRenderer {
                 break;
             }
         }
-        self.item_placements.borrow_mut().clear();
+        self.item_placements.borrow_mut().rest();
         if let Some(root) = self.root.upgrade() {
             self.composition_target.set_size(root.client_size());
             self.composition_target.set_scaling(root.render_scaling());

@@ -147,9 +147,10 @@ const STREAM_GAP: Duration = Duration::from_millis(100);
 pub(crate) const LONG_RECORDING: Duration = Duration::from_millis(4);
 
 /// Whether the bands that were inserted since the last flush are sent when a frame begins: `last` is how long the frame
-/// before took from its beginning to its flush, `None` when that is not known.
-fn sends_bands_first(last: Option<Duration>) -> bool {
-    last.is_none_or(|last| last >= LONG_RECORDING)
+/// before took from its beginning to its flush, `None` when that is not known. While the frames wait for the GPU, each moment
+/// that it begins later with the bands is one that the next frame waits longer.
+fn sends_bands_first(last: Option<Duration>, is_gpu_behind: impl FnOnce() -> bool) -> bool {
+    last.is_none_or(|last| last >= LONG_RECORDING) || is_gpu_behind()
 }
 
 /// A frame that cost less than this is never late, whatever the period.
@@ -2021,10 +2022,11 @@ impl PipelinedLayer {
     /// The beginning of a frame. Returns whether it is pipelined.
     fn begin_frame(&self, now: Instant) -> bool {
         // The bands of the frame before were inserted by the threads after the last flush. The flush of this frame
-        // sends them; when that is far, they go to the GPU now, which draws them while this frame is recorded.
+        // sends them; when that is far, or the frames wait for the GPU, they go to it now, and it draws them while this
+        // frame is recorded.
         let last_begun = self.last_begun.replace(Some(now));
         let until_flush = last_begun.and_then(|begun| self.context.last_flush_end()?.checked_duration_since(begun));
-        if sends_bands_first(until_flush) {
+        if sends_bands_first(until_flush, || self.context.is_gpu_behind()) {
             self.context.submit_inserted_bands();
         }
         let previous_cost = match self.last_frame.get() {
@@ -2793,10 +2795,12 @@ mod tests {
 
     #[test]
     fn bands_get_a_command_buffer_of_their_own_when_the_flush_that_would_take_them_is_far() {
-        assert!(sends_bands_first(None), "nothing is known of the frame before");
-        assert!(!sends_bands_first(Some(Duration::ZERO)));
-        assert!(!sends_bands_first(Some(LONG_RECORDING / 2)));
-        assert!(sends_bands_first(Some(LONG_RECORDING)));
+        let is_idle = || false;
+        assert!(sends_bands_first(None, is_idle), "nothing is known of the frame before");
+        assert!(!sends_bands_first(Some(Duration::ZERO), is_idle));
+        assert!(!sends_bands_first(Some(LONG_RECORDING / 2), is_idle));
+        assert!(sends_bands_first(Some(LONG_RECORDING), is_idle));
+        assert!(sends_bands_first(Some(Duration::ZERO), || true), "the frames wait for the GPU");
     }
 
     #[test]

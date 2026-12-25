@@ -163,7 +163,7 @@ pub use custom_draw::*;
 pub use managed::*;
 pub use ring::*;
 
-#[cfg(feature = "skia")]
+#[cfg(feature = "skiasharp")]
 pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
@@ -627,11 +627,11 @@ mod tests {
         assert_eq!(unsafe { (t.batch_release)(to_free.as_ptr(), std::ptr::null(), to_free.len() as i64) }, 3);
 
         // v3: Live Skia ICustomDrawOperation lease + FerroSkiaRing pixel verification (non-symmetric RED!)
-        #[cfg(feature = "skia")]
+        #[cfg(feature = "skiasharp")]
         verify_live_skia_custom_draw(t);
     }
 
-    #[cfg(feature = "skia")]
+    #[cfg(feature = "skiasharp")]
     fn verify_live_skia_custom_draw(t: &FerroAvaloniaApiTable) {
         use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -731,7 +731,7 @@ mod tests {
         assert_ne!(caps & FERRO_CAP_SHARED_SIGNALS, 0);
         assert_ne!(caps & FERRO_CAP_SHARED_RING, 0);
         assert_ne!(caps & FERRO_CAP_SHARED_FRAMES, 0);
-        #[cfg(feature = "skia")]
+        #[cfg(feature = "skiasharp")]
         {
             assert_ne!(caps & FERRO_CAP_SKIA_CAPI, 0);
             assert_ne!(caps & FERRO_CAP_SKIA_CUSTOM_DRAW, 0);

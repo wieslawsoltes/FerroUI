@@ -11,6 +11,8 @@
     <PublishAot Condition="'$(Aot)' == 'true'">true</PublishAot>
     <PublishTrimmed Condition="'$(Trim)' == 'true'">true</PublishTrimmed>
     <SelfContained Condition="'$(Trim)' == 'true'">true</SelfContained>
+    <!-- Each has its folder in obj, and by itself the SDK would compile what the other wrote there. -->
+    <DefaultItemExcludes>obj/**;bin/**</DefaultItemExcludes>
     <BaseIntermediateOutputPath Condition="'$(Official)' == 'true'">obj/official/</BaseIntermediateOutputPath>
     <BaseOutputPath Condition="'$(Official)' == 'true'">bin/official/</BaseOutputPath>
   </PropertyGroup>

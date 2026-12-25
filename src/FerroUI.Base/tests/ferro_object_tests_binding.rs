@@ -346,6 +346,33 @@ fn setting_style_value_overrides_binding_permanently() {
     assert_eq!("bar", target.get_value(Class1::foo_property()));
 }
 
+/// Not a port: a source that gives the same value again tells its target nothing, a value that is not a number (a `Width` that is not set) included. A value set
+/// over that of the binding stays therefore, until the source has another one.
+#[test]
+fn a_source_that_gives_its_value_again_tells_the_target_nothing() {
+    for value in [1.0, f64::NAN] {
+        let (target, source, boxed_source): (_, Subject<f64>, Subject<BoxedValue>) = (Class1::new(), Subject::new(), Subject::new());
+        target.bind(Class1::qux_property(), source.observable(), BindingPriority::Style);
+        target.bind_untyped(Class1::double_value_property(), boxed_source.observable(), BindingPriority::Style);
+        let give = |value: f64| {
+            source.on_next(value);
+            boxed_source.on_next(boxed(value));
+        };
+        give(value);
+        for property in [Class1::qux_property(), Class1::double_value_property()] {
+            target.set_current_value(property, 2.0);
+        }
+        give(value);
+        for property in [Class1::qux_property(), Class1::double_value_property()] {
+            assert_eq!(target.get_value(property), 2.0, "{} after {value} twice", property.name());
+        }
+        give(3.0);
+        for property in [Class1::qux_property(), Class1::double_value_property()] {
+            assert_eq!(target.get_value(property), 3.0, "{} after {value}", property.name());
+        }
+    }
+}
+
 #[test]
 fn second_local_value_binding_unsubscribes_first() {
     let property = Class1::foo_property();

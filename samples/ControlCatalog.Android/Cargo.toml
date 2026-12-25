@@ -28,6 +28,7 @@ control-catalog = { path = "../ControlCatalog" }
 # on Ganesh GLES the GL executor of `ferroui-opengl` draws them on the GPU (docs/porting/media3d.md,
 # section 3.20). Without it a scene draws nothing. The backend itself comes with `ferroui-android/skia`.
 ferroui-skia = { workspace = true, features = ["media3d", "printing"], optional = true }
+ferroui-vello = { workspace = true, features = ["hybrid", "gpu"], optional = true }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-automation = { workspace = true, optional = true, features = ["server"] }
@@ -35,6 +36,7 @@ ferroui-automation = { workspace = true, optional = true, features = ["server"] 
 [features]
 default = ["skia"]
 skia = ["ferroui-android/skia", "dep:ferroui-skia"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
 vulkan = ["skia", "ferroui-android/vulkan"]
 graphite-vulkan = ["vulkan", "ferroui-android/graphite-vulkan"]
 progpu = ["dep:ferroui-progpu"]
@@ -50,6 +52,7 @@ native-media = [
 ]
 
 [target.'cfg(target_os = "android")'.dependencies]
+ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-media = { workspace = true, optional = true }
 ferroui-media-android = { workspace = true, features = ["controls"], optional = true }
 ferroui-media-camera = { workspace = true, optional = true }

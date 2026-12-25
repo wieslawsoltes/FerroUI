@@ -16,7 +16,8 @@ struct Registration {
     custom: bool,
 }
 
-struct Registry {
+#[derive(Clone)]
+pub(crate) struct Registry {
     /// Animator selection, in order of precedence.
     animators: Vec<Registration>,
     /// The animators assigned to individual setters.
@@ -82,7 +83,31 @@ impl Registry {
 }
 
 crate::ferro_thread_local! {
-    static REGISTRY: RefCell<Registry> = RefCell::new(Registry::new());
+    /// What is registered now: another object as soon as that changes, for who holds this one.
+    static REGISTRY: RefCell<Rc<Registry>> = RefCell::new(Rc::new(Registry::new()));
+}
+
+impl Registry {
+    pub(crate) fn now() -> Rc<Registry> {
+        REGISTRY.with(|registry| registry.borrow().clone())
+    }
+
+    fn change(change: impl FnOnce(&mut Registry)) {
+        REGISTRY.with(|registry| change(Rc::make_mut(&mut registry.borrow_mut())));
+    }
+
+    /// The animator for `property` of a setter, and whether it is one of an application.
+    pub(crate) fn animator_of(&self, setter: &Rc<dyn IAnimationSetter>, property: &'static FerroProperty) -> Option<(TypeId, AnimatorFactory, bool)> {
+        if let Some((type_, factory)) = self.setter_animator(setter) {
+            return Some((type_, factory, true));
+        }
+        self.animators.iter().find(|entry| (entry.condition)(property)).map(|entry| (entry.type_, entry.factory.clone(), entry.custom))
+    }
+
+    fn setter_animator(&self, setter: &Rc<dyn IAnimationSetter>) -> Option<(TypeId, AnimatorFactory)> {
+        let of_setter = |(key, _, _): &&(Weak<dyn IAnimationSetter>, _, _)| key.upgrade().is_some_and(|key| same_setter(&key, setter));
+        self.setter_animators.iter().find(of_setter).map(|(_, type_, factory)| (*type_, factory.clone()))
+    }
 }
 
 impl Animation {
@@ -92,8 +117,7 @@ impl Animation {
     pub fn set_animator(setter: &Rc<dyn IAnimationSetter>, value: Rc<dyn ICustomAnimator>) {
         let type_ = value.wrapper_type();
         let factory: AnimatorFactory = Rc::new(move || value.clone().create_wrapper());
-        REGISTRY.with(|registry| {
-            let mut registry = registry.borrow_mut();
+        Registry::change(|registry| {
             registry.setter_animators.retain(|(key, _, _)| key.upgrade().is_some_and(|key| !same_setter(&key, setter)));
             registry.setter_animators.push((Rc::downgrade(setter), type_, factory));
         });
@@ -101,14 +125,7 @@ impl Animation {
 
     /// The animator assigned to `setter` with [`set_animator`](Self::set_animator).
     pub(crate) fn get_animator(setter: &Rc<dyn IAnimationSetter>) -> Option<(TypeId, AnimatorFactory)> {
-        REGISTRY.with(|registry| {
-            registry
-                .borrow()
-                .setter_animators
-                .iter()
-                .find(|(key, _, _)| key.upgrade().is_some_and(|key| same_setter(&key, setter)))
-                .map(|(_, type_, factory)| (*type_, factory.clone()))
-        })
+        Registry::now().setter_animator(setter)
     }
 
     /// Registers a user-provided animator for properties of its value type.
@@ -119,8 +136,8 @@ impl Animation {
             let animator: Rc<dyn ICustomAnimator> = Rc::new(TAnimator::default());
             animator.create_wrapper()
         });
-        REGISTRY.with(|registry| {
-            registry.borrow_mut().animators.insert(0, Registration {
+        Registry::change(|registry| {
+            registry.animators.insert(0, Registration {
                 condition: by_type::<TAnimator::Value>(), type_, factory, custom: true,
             });
         });
@@ -169,9 +186,8 @@ impl Animation {
 }
 
 fn registered_animator(property: &'static FerroProperty) -> Option<Registration> {
-    // Evaluate conditions outside the registry borrow.
-    let animators = REGISTRY.with(|registry| registry.borrow().animators.clone());
-    animators.into_iter().find(|entry| (entry.condition)(property))
+    // The conditions run with the registry free: one may register another animator.
+    Registry::now().animators.iter().find(|entry| (entry.condition)(property)).cloned()
 }
 
 fn same_setter(a: &Rc<dyn IAnimationSetter>, b: &Rc<dyn IAnimationSetter>) -> bool {

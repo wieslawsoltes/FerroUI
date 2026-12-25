@@ -709,10 +709,10 @@ public unsafe partial struct BindingCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, void*, int, FerroObjectForm*, void> Bind;
     /// <summary>Ends an expression.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void> End;
-    /// <summary>Has a converter of .NET convert a text or a number in its place, back when the second
-    /// argument says so, to a text when the last one does: whether it did. A text lives until the next
+    /// <summary>Has a converter of .NET convert a value in its place, back when the second argument says so,
+    /// to what the last one says (<c>CONVERTS_…</c>): whether it did. A text lives until the next
     /// call.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, byte, byte> Convert;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, int, byte> Convert;
 }
 
 /// <summary>What .NET has for a binding it was asked for: the form of the expression, which the object
@@ -793,6 +793,9 @@ public unsafe partial struct ResourceCalls
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
     /// <summary>Tells an owner that is no object of FerroUI that its resources changed.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> OwnerTold;
+    /// <summary>Gives each object of a list a place, with the holder of the list: how many there are, and
+    /// none of them where there is no room for all.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, int, int> Each;
 }
 
 /// <summary>What an element answered: it holds while <c>version</c> is that of <c>ResourceAnswers</c>. The
@@ -1109,11 +1112,12 @@ public unsafe partial struct JobPlaces
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
     /// <summary>A word for each priority from <c>first</c> on: the number of the turns of .NET another one
-    /// joins, with bit 31 where no other item of this priority is before them and bit 30 after one was
-    /// taken; 0 where the next turn needs a call.</summary>
+    /// joins, with bit 29 where they have their place in the queue, bit 31 where nothing else of this
+    /// priority is before it, and bit 30 after one was taken.</summary>
     public uint* Turns;
-    /// <summary>1 while a turn runs that another one of the same item may follow without a return to
-    /// FerroUI.</summary>
+    /// <summary>Not 0 while a turn runs that another one of the same item may follow without a return to
+    /// FerroUI: 1 as long as the clock shows the same time, for a timer may be due after that, and 2 where
+    /// none runs.</summary>
     public uint* GoesOn;
     public int First;
     /// <summary>The highest priority.</summary>
@@ -1123,6 +1127,9 @@ public unsafe partial struct JobPlaces
     /// <summary>A bit for each priority whose jobs the platform is asked to call for, the lowest for
     /// <c>first</c>.</summary>
     public uint* Calls;
+    /// <summary>A bit for each priority with turns that have no place in the queue yet, the lowest for
+    /// <c>first</c>: <c>waiting</c> has them when FerroUI has looked.</summary>
+    public uint* Arrived;
 }
 
 /// <summary>A timer that runs on the UI thread.</summary>
@@ -4263,13 +4270,15 @@ public static unsafe partial class FerroImports
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
     /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
-    /// was asked with. UI thread only.</summary>
+    /// was asked with, null for one that has changed since: FerroUI asks again then. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_start")]
     public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own);
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
     /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
-    /// was asked with. UI thread only.</summary>
+    /// was asked with, null for one that has changed since: FerroUI asks again then. UI thread
+    /// only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own)
     {
@@ -4605,7 +4614,7 @@ public static unsafe partial class FerroImports
     public static partial nint JobsFree(void* jobs);
 
     /// <summary>Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before
-    /// are done. Where the queue has turns another one joins, .NET adds it itself (<c>JobPlaces::turns</c>),
+    /// are done. .NET does it without this where the number of the turns has room (<c>JobPlaces::turns</c>),
     /// and has the platform called with <c>ferro_avalonia_jobs_wake</c> where nobody has. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_post")]
@@ -4627,9 +4636,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
-    /// <summary>Has FerroUI take what .NET noted of its timers (<c>TimerNotes</c>): before it runs another
-    /// job, and at once where there is no more room, or the platform is an object of .NET, which may look at
-    /// its clock before. The thread of the dispatcher only.</summary>
+    /// <summary>Has FerroUI take what .NET noted of its timers (<c>TimerNotes</c>): before it looks at them
+    /// again or runs another job, and at once where there is no more room, or the platform is an object of
+    /// .NET, which may look at its clock before. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timers")]
     public static partial int JobsTimers(void* jobs);
 

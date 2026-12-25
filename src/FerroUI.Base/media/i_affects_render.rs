@@ -112,7 +112,7 @@ pub fn affects_render_source(value: &dyn Any) -> Option<&dyn IAffectsRender> {
 pub(crate) fn invalidation_list_of_value(value: &dyn Any) -> Option<(&FerroObject, &HandlerList<dyn Fn()>)> {
     if let Some(value) = value.downcast_ref::<Option<Rc<dyn IBrush>>>() {
         let object = value.as_ref()?.as_object()?;
-        return Some((object, &object.downcast_ref::<Brush>()?.invalidated));
+        return Some((object, object.downcast_ref::<Brush>()?.visuals()));
     }
     if let Some(value) = value.downcast_ref::<Option<Rc<dyn IPen>>>() {
         let object = value.as_ref()?.as_object()?;
@@ -140,7 +140,7 @@ pub(crate) fn invalidation_list_of_value(value: &dyn Any) -> Option<(&FerroObjec
 /// The handler list of a media object that [`invalidation_list_of_value`] found.
 pub(crate) fn invalidation_list(object: &FerroObject) -> Option<&HandlerList<dyn Fn()>> {
     if let Some(brush) = object.downcast_ref::<Brush>() {
-        return Some(&brush.invalidated);
+        return Some(brush.visuals());
     }
     if let Some(pen) = object.downcast_ref::<Pen>() {
         return Some(&pen.invalidated);

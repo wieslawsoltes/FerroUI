@@ -233,12 +233,16 @@ pub(crate) fn place_of(item: &Option<BoxedValue>) -> i32 {
     }
 }
 
-/// The selection of a tree changed: each item has the number of its control among those .NET is told first.
+/// The selection of a tree changed: each item has the number of its control among those .NET is told first. Where all items of a control are others at
+/// once, the ones that were selected have no place any more: .NET is told those that still are instead, and their number as `-1 - n`.
 fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<BoxedValue>]) {
     let Some((data, calls)) = peer_data(tree.upcast()).zip(callbacks()) else { return };
     let mut owners: Vec<*mut c_void> = Vec::new();
     let mut places = Vec::new();
-    for item in added.iter().chain(removed) {
+    let stay = removed.iter().any(|item| place_of(item) == UNKNOWN).then(|| tree.selected_items().snapshot());
+    let stay = stay.as_ref().map(|all| all.iter().filter(|item| !added.contains(item)).cloned().collect::<Vec<_>>());
+    let others = stay.as_deref().unwrap_or(removed);
+    for item in added.iter().chain(others) {
         let owner = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map_or(std::ptr::null_mut(), ManagedItem::owner_data);
         let number = owners.iter().position(|known| *known == owner).unwrap_or_else(|| {
             owners.push(owner);
@@ -246,8 +250,9 @@ fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<Bo
         });
         places.extend([number as i32, place_of(item)]);
     }
+    let number = if stay.is_some() { -1 - others.len() as i32 } else { others.len() as i32 };
     // SAFETY: .NET gave the function and the data; the lists live through the call.
-    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, removed.len() as i32) };
+    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, number) };
 }
 
 /// Selects rows of a tree: one change, of which .NET is told once. The first `others` of them are selected no more; with -1, all that are

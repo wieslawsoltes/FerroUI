@@ -39,6 +39,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import symsize  # noqa: E402
+
 RECORDING = "library.profdata"
 # The crate that is linked, after which link-time optimization goes over the whole program.
 LINKED = "ferroui_avalonia"
@@ -231,6 +234,8 @@ def recorded(folder: Path) -> dict[str, bool]:
 
 def crate_of(name: str) -> str:
     """The crate a mangled name begins with; of an implementation (`<T as Trait>`) that of the type."""
+    if re.match(r"_?_R", name):
+        return symsize.crate_of_v0(name) or "other"
     found = re.match(r"_?_ZN(\d+)", name)
     if found is None:
         return "exported"
@@ -251,7 +256,8 @@ def crates(found: dict[str, bool]) -> list[tuple[str, int, int]]:
 
 def check(library: Path, found: dict[str, bool]) -> tuple[int, int]:
     """How many functions of the workspace in the library are in the recording, and how many there are."""
-    names = {line.split()[-1] for line in subprocess.check_output(["nm", str(library)], text=True).splitlines() if re.search(r" [tT] _?_ZN\d+_?(?:\$\w+?\$)*ferroui_", line)}
+    named = (line.split()[-1] for line in subprocess.check_output(["nm", str(library)], text=True).splitlines() if re.search(r" [tT] _?_(?:ZN|R)", line))
+    names = {name for name in named if crate_of(name).startswith("ferroui_")}
     known = {name.lstrip("_") for name in found}
     return sum(name.lstrip("_") in known for name in names), len(names)
 

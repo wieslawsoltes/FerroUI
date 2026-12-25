@@ -23,6 +23,22 @@ pub(crate) const WPE_MODIFIER_BUTTON_LEFT: u32 = 1 << 20;
 pub(crate) const WPE_MODIFIER_BUTTON_RIGHT: u32 = 1 << 21;
 pub(crate) const WPE_MODIFIER_BUTTON_MIDDLE: u32 = 1 << 22;
 
+/// `WPEModifiers` pointer button flags of WPE Platform 2.0 (`WPEEvent.h`).
+pub(crate) const WPE_PLATFORM_MODIFIER_BUTTON1: u32 = 1 << 8;
+pub(crate) const WPE_PLATFORM_MODIFIER_BUTTON2: u32 = 1 << 9;
+pub(crate) const WPE_PLATFORM_MODIFIER_BUTTON3: u32 = 1 << 10;
+
+/// `WPEEventType` values of WPE Platform 2.0 (`WPEEvent.h`).
+pub(crate) const WPE_PLATFORM_EVENT_POINTER_DOWN: i32 = 1;
+pub(crate) const WPE_PLATFORM_EVENT_POINTER_UP: i32 = 2;
+pub(crate) const WPE_PLATFORM_EVENT_POINTER_MOVE: i32 = 3;
+pub(crate) const WPE_PLATFORM_EVENT_KEYBOARD_KEY_DOWN: i32 = 7;
+pub(crate) const WPE_PLATFORM_EVENT_KEYBOARD_KEY_UP: i32 = 8;
+
+/// `WPEInputSource` values of WPE Platform 2.0 (`WPEEvent.h`).
+pub(crate) const WPE_PLATFORM_INPUT_SOURCE_MOUSE: i32 = 0;
+pub(crate) const WPE_PLATFORM_INPUT_SOURCE_KEYBOARD: i32 = 2;
+
 /// `wpe_input_pointer_event_type`.
 pub(crate) const WPE_POINTER_MOTION: u32 = 1;
 pub(crate) const WPE_POINTER_BUTTON: u32 = 2;
@@ -79,6 +95,33 @@ pub(crate) fn pointer_button(button: Option<MouseButton>) -> Option<u32> {
         MouseButton::Left => Some(1),
         MouseButton::Right => Some(2),
         MouseButton::Middle => Some(3),
+        _ => None,
+    }
+}
+
+/// The modifiers of a pointer event in WPE Platform 2.0 (`WPEModifiers`): keyboard bits `0..3`
+/// match libwpe, while pointer buttons 1/2/3 (left/middle/right) live at bits `8..10`.
+pub(crate) fn platform_pointer_modifiers(event: &WebViewPointerEvent) -> u32 {
+    let mut wpe = key_modifiers(event.modifiers);
+    if event.is_left_button_pressed {
+        wpe |= WPE_PLATFORM_MODIFIER_BUTTON1;
+    }
+    if event.is_middle_button_pressed {
+        wpe |= WPE_PLATFORM_MODIFIER_BUTTON2;
+    }
+    if event.is_right_button_pressed {
+        wpe |= WPE_PLATFORM_MODIFIER_BUTTON3;
+    }
+    wpe
+}
+
+/// The button number of WPE Platform 2.0 (`WPE_BUTTON_PRIMARY = 1`, `WPE_BUTTON_MIDDLE = 2`,
+/// `WPE_BUTTON_SECONDARY = 3`).
+pub(crate) fn platform_pointer_button(button: Option<MouseButton>) -> Option<u32> {
+    match button? {
+        MouseButton::Left => Some(1),
+        MouseButton::Middle => Some(2),
+        MouseButton::Right => Some(3),
         _ => None,
     }
 }
@@ -730,5 +773,32 @@ mod tests {
         let data: Vec<u8> = (0..200_000u32).map(|value| value as u8).collect();
         assert_eq!(inflate_stored(&zlib_stored(&data)), data);
         assert_eq!(inflate_stored(&zlib_stored(&[])), Vec::<u8>::new());
+    }
+
+    #[test]
+    fn platform_pointer_buttons_and_modifiers_follow_wpe_platform_2_0_abi() {
+        assert_eq!(platform_pointer_button(Some(MouseButton::Left)), Some(1));
+        assert_eq!(platform_pointer_button(Some(MouseButton::Middle)), Some(2));
+        assert_eq!(platform_pointer_button(Some(MouseButton::Right)), Some(3));
+        assert_eq!(platform_pointer_button(None), None);
+        let event = WebViewPointerEvent {
+            kind: WebViewPointerEventKind::Moved,
+            pointer_id: 1,
+            pointer_type: ferroui_base::input::PointerType::Mouse,
+            position: ferroui_base::Point::new(10.0, 20.0),
+            button: None,
+            wheel_delta: ferroui_base::Vector::ZERO,
+            modifiers: KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+            is_left_button_pressed: true,
+            is_right_button_pressed: true,
+            is_middle_button_pressed: false,
+            click_count: 0,
+            pressure: 0.0,
+        };
+        let mods = platform_pointer_modifiers(&event);
+        assert_eq!(
+            mods,
+            WPE_MODIFIER_CONTROL | WPE_MODIFIER_SHIFT | WPE_PLATFORM_MODIFIER_BUTTON1 | WPE_PLATFORM_MODIFIER_BUTTON3
+        );
     }
 }

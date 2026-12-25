@@ -15,6 +15,7 @@ import FerroLean.Bindings.DotNet.Givers
 import FerroLean.Bindings.DotNet.Islands
 import FerroLean.Bindings.DotNet.JobsByPriority
 import FerroLean.Bindings.DotNet.JoinedTurns
+import FerroLean.Bindings.DotNet.TurnsSeen
 import FerroLean.Bindings.DotNet.KnownObjects
 import FerroLean.Bindings.DotNet.KnownPlaces
 import FerroLean.Bindings.DotNet.ListsFollowed

@@ -76,6 +76,24 @@ impl ServerCompositionVisual {
         self.att_helper.ancestor_chain_transform_subscribers.borrow().len()
     }
 
+    /// Whether nobody sees that a property of the visual changes: it or one above it is hidden, or that one is transparent, and no visual
+    /// elsewhere follows it. `of_visibility`: the change is one of the visibility of the visual itself, which may show it.
+    pub(crate) fn is_unseen(&self, of_visibility: bool) -> bool {
+        self.ancestor_transform_subscriber_count() == 0 && (!of_visibility && !self.visible() || self.is_hidden_from_above())
+    }
+
+    /// Whether one above the visual is hidden or transparent, and the visual with it.
+    pub(super) fn is_hidden_from_above(&self) -> bool {
+        let mut above = self.parent();
+        while let Some(visual) = above {
+            if visual.shows_nothing() {
+                return true;
+            }
+            above = visual.parent();
+        }
+        false
+    }
+
     pub(super) fn att_helper_combined_transform_changed(&self) {
         if self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
             return;

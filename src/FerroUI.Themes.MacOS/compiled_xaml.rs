@@ -61238,169 +61238,7 @@ fn build_controls_macoscontrols_xaml_deferred_158(
     // Controls/MacOSControls.xaml(27,15) ItemContainerTheme (setter chosen at run time)
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::MenuFlyout::item_container_theme_property(), "TouchMenuItem", 27, 15)?;
     rt::assign_resource_value(menu_flyout_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuFlyout::item_container_theme_property(), value_1, &rt::ResourceChoice { name: "ItemContainerTheme", member: "FerroUI.Controls.MenuFlyout.set_ItemContainerTheme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 27, position: 15 }, ::core::option::Option::None)?;
-    // Controls/MacOSControls.xaml(28,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(28,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/MacOSControls.xaml(28,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 28, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 28, 15)?);
-    }
-    // Controls/MacOSControls.xaml(29,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 29, 15)?;
-    // Controls/MacOSControls.xaml(30,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 30, 15)?;
-    // Controls/MacOSControls.xaml(31,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 31, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 28, 6)?;
-    // Controls/MacOSControls.xaml(32,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(32,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/MacOSControls.xaml(32,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 32, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
-    }
-    // Controls/MacOSControls.xaml(33,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 33, 15)?;
-    // Controls/MacOSControls.xaml(34,15) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 34, 15)?;
-    // Controls/MacOSControls.xaml(35,15) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 35, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 32, 6)?;
-    // Controls/MacOSControls.xaml(36,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(36,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // Controls/MacOSControls.xaml(36,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 36, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 36, 15)?);
-    }
-    // Controls/MacOSControls.xaml(37,15) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 37, 15)?;
-    // Controls/MacOSControls.xaml(38,15) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 38, 15)?;
-    // Controls/MacOSControls.xaml(39,15) IsVisible
-    let path_8 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 39, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_2, 36, 6)?;
-    // Controls/MacOSControls.xaml(40,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(40,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // Controls/MacOSControls.xaml(40,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_14 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
-    if value_5.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 40, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
-    }
-    // Controls/MacOSControls.xaml(41,15) Command
-    let path_9 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 41, 15)?;
-    // Controls/MacOSControls.xaml(42,15) IsVisible
-    let path_10 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
-    // Controls/MacOSControls.xaml(42,15) Converter
-    let value_6 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 42, 15)?, rt::cast(::core::clone::Clone::clone(&value_6), 42, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_16, 42, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_3, 40, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], build_controls_macoscontrols_xaml_content_0, 25, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -61419,87 +61257,7 @@ fn build_controls_macoscontrols_xaml_deferred_159(
     // Controls/MacOSControls.xaml(47,15) ItemContainerTheme (setter chosen at run time)
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::MenuFlyout::item_container_theme_property(), "TouchMenuItem", 47, 15)?;
     rt::assign_resource_value(menu_flyout_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuFlyout::item_container_theme_property(), value_1, &rt::ResourceChoice { name: "ItemContainerTheme", member: "FerroUI.Controls.MenuFlyout.set_ItemContainerTheme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 47, position: 15 }, ::core::option::Option::None)?;
-    // Controls/MacOSControls.xaml(48,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(48,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/MacOSControls.xaml(48,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 48, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 48, 15)?);
-    }
-    // Controls/MacOSControls.xaml(49,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 49, 15)?;
-    // Controls/MacOSControls.xaml(50,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 50, 15)?;
-    // Controls/MacOSControls.xaml(51,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 51, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 48, 6)?;
-    // Controls/MacOSControls.xaml(52,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(52,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/MacOSControls.xaml(52,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 52, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 52, 15)?);
-    }
-    // Controls/MacOSControls.xaml(53,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 53, 15)?;
-    // Controls/MacOSControls.xaml(54,15) IsVisible
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
-    // Controls/MacOSControls.xaml(54,15) Converter
-    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 54, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 54, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_8, 54, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 52, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], build_controls_macoscontrols_xaml_content_1, 45, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -61629,310 +61387,7 @@ fn build_controls_macoscontrols_xaml_deferred_164(
     // Controls/MacOSControls.xaml(157,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // Controls/MacOSControls.xaml(158,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(158,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/MacOSControls.xaml(158,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 158, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 158, 15)?);
-    }
-    // Controls/MacOSControls.xaml(159,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 159, 15)?;
-    // Controls/MacOSControls.xaml(160,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 160, 15)?;
-    // Controls/MacOSControls.xaml(161,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 161, 15)?;
-    // Controls/MacOSControls.xaml(162,15) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/MacOSControls.xaml(164,10) Icon
-    // Controls/MacOSControls.xaml(164,10) PathIcon
-    let path_icon_0 = ::ferroui_controls::PathIcon::new();
-    path_icon_0.begin_init();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
-    rt::push_parent(&context, &path_icon_0);
-    // Controls/MacOSControls.xaml(164,19) Data (setter chosen at run time)
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C6", 164, 19)?;
-    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 164, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_0, 164, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 158, 6)?;
-    // Controls/MacOSControls.xaml(167,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(167,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/MacOSControls.xaml(167,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 167, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 167, 15)?);
-    }
-    // Controls/MacOSControls.xaml(168,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 168, 15)?;
-    // Controls/MacOSControls.xaml(169,15) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 169, 15)?;
-    // Controls/MacOSControls.xaml(170,15) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 170, 15)?;
-    // Controls/MacOSControls.xaml(171,15) InputGesture
-    let value_4 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_4));
-    // Controls/MacOSControls.xaml(173,10) Icon
-    // Controls/MacOSControls.xaml(173,10) PathIcon
-    let path_icon_1 = ::ferroui_controls::PathIcon::new();
-    path_icon_1.begin_init();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_1)));
-    rt::push_parent(&context, &path_icon_1);
-    // Controls/MacOSControls.xaml(173,19) Data (setter chosen at run time)
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C8", 173, 19)?;
-    rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 173, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_1, 173, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 167, 6)?;
-    // Controls/MacOSControls.xaml(176,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(176,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // Controls/MacOSControls.xaml(176,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_6.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 176, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 176, 15)?);
-    }
-    // Controls/MacOSControls.xaml(177,15) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 177, 15)?;
-    // Controls/MacOSControls.xaml(178,15) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 178, 15)?;
-    // Controls/MacOSControls.xaml(179,15) IsVisible
-    let path_8 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 179, 15)?;
-    // Controls/MacOSControls.xaml(180,15) InputGesture
-    let value_7 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_7));
-    // Controls/MacOSControls.xaml(182,10) Icon
-    // Controls/MacOSControls.xaml(182,10) PathIcon
-    let path_icon_2 = ::ferroui_controls::PathIcon::new();
-    path_icon_2.begin_init();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_2)));
-    rt::push_parent(&context, &path_icon_2);
-    // Controls/MacOSControls.xaml(182,19) Data (setter chosen at run time)
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 182, 19)?;
-    rt::assign_resource_value(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_8, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 182, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_2, 182, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_2, 176, 6)?;
-    // Controls/MacOSControls.xaml(185,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(185,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // Controls/MacOSControls.xaml(185,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutUndoText"));
-    let provided_15 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_9: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_15);
-    if value_9.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_9.clone(), 185, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_9.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 185, 15)?);
-    }
-    // Controls/MacOSControls.xaml(186,15) Command
-    let path_9 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Undo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Undo_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 186, 15)?;
-    // Controls/MacOSControls.xaml(187,15) IsEnabled
-    let path_10 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_10.clone(), 187, 15)?;
-    // Controls/MacOSControls.xaml(188,15) IsVisible
-    let path_11 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_11.clone(), 188, 15)?;
-    // Controls/MacOSControls.xaml(190,10) Icon
-    // Controls/MacOSControls.xaml(190,10) PathIcon
-    let path_icon_3 = ::ferroui_controls::PathIcon::new();
-    path_icon_3.begin_init();
-    menu_item_3.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_3)));
-    rt::push_parent(&context, &path_icon_3);
-    // Controls/MacOSControls.xaml(190,19) Data (setter chosen at run time)
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A7", 190, 19)?;
-    rt::assign_resource_value(path_icon_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_10, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 190, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_3, 190, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_3, 185, 6)?;
-    // Controls/MacOSControls.xaml(193,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(193,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // Controls/MacOSControls.xaml(193,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutRedoText"));
-    let provided_20 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
-    if value_11.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_11.clone(), 193, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_11.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 193, 15)?);
-    }
-    // Controls/MacOSControls.xaml(194,15) Command
-    let path_12 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Redo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Redo_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_12.clone(), 194, 15)?;
-    // Controls/MacOSControls.xaml(195,15) IsEnabled
-    let path_13 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_13.clone(), 195, 15)?;
-    // Controls/MacOSControls.xaml(196,15) IsVisible
-    let path_14 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 196, 15)?;
-    // Controls/MacOSControls.xaml(198,10) Icon
-    // Controls/MacOSControls.xaml(198,10) PathIcon
-    let path_icon_4 = ::ferroui_controls::PathIcon::new();
-    path_icon_4.begin_init();
-    menu_item_4.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_4)));
-    rt::push_parent(&context, &path_icon_4);
-    // Controls/MacOSControls.xaml(198,19) Data (setter chosen at run time)
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A6", 198, 19)?;
-    rt::assign_resource_value(path_icon_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_12, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 198, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_4, 198, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_4, 193, 6)?;
-    // Controls/MacOSControls.xaml(201,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(201,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // Controls/MacOSControls.xaml(201,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_25 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_13: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_25);
-    if value_13.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_13.clone(), 201, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_13.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 201, 15)?);
-    }
-    // Controls/MacOSControls.xaml(202,15) Command
-    let path_15 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_15.clone(), 202, 15)?;
-    // Controls/MacOSControls.xaml(203,15) IsVisible
-    let path_16 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_16.clone());
-    // Controls/MacOSControls.xaml(203,15) Converter
-    let value_14 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 203, 15)?, rt::cast(::core::clone::Clone::clone(&value_14), 203, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_27 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_27, 203, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_5, 201, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["GlyphGeometryE8C6", "GlyphGeometryE8C8", "GlyphGeometryE77F", "GlyphGeometryE7A7", "GlyphGeometryE7A6"], build_controls_macoscontrols_xaml_content_2, 157, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -61945,100 +61400,7 @@ fn build_controls_macoscontrols_xaml_deferred_165(
     // Controls/MacOSControls.xaml(207,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // Controls/MacOSControls.xaml(208,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(208,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/MacOSControls.xaml(208,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 208, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 208, 15)?);
-    }
-    // Controls/MacOSControls.xaml(209,15) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 209, 15)?;
-    // Controls/MacOSControls.xaml(210,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 210, 15)?;
-    // Controls/MacOSControls.xaml(211,15) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 211, 15)?;
-    // Controls/MacOSControls.xaml(212,15) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/MacOSControls.xaml(214,10) Icon
-    // Controls/MacOSControls.xaml(214,10) PathIcon
-    let path_icon_0 = ::ferroui_controls::PathIcon::new();
-    path_icon_0.begin_init();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
-    rt::push_parent(&context, &path_icon_0);
-    // Controls/MacOSControls.xaml(214,19) Data (setter chosen at run time)
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 214, 19)?;
-    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 214, position: 19 }, ::core::option::Option::None)?;
-    rt::pop_parent_end_init(&context, &path_icon_0, 214, 10)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 208, 6)?;
-    // Controls/MacOSControls.xaml(217,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(217,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/MacOSControls.xaml(217,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 217, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 217, 15)?);
-    }
-    // Controls/MacOSControls.xaml(218,15) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 218, 15)?;
-    // Controls/MacOSControls.xaml(219,15) IsVisible
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
-    // Controls/MacOSControls.xaml(219,15) Converter
-    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 219, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 219, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_7, 219, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 217, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["GlyphGeometryE77F"], build_controls_macoscontrols_xaml_content_3, 207, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -83602,407 +82964,7 @@ fn build_controls_macoscontrols_xaml_deferred_552(
     // Controls/MacOSControls.xaml(28,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // Controls/MacOSControls.xaml(29,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(29,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // Controls/MacOSControls.xaml(29,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 29, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 29, 15)?);
-    }
-    // Controls/MacOSControls.xaml(29,66) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 29, 66)?;
-    // Controls/MacOSControls.xaml(29,111) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 29, 111)?;
-    // Controls/MacOSControls.xaml(29,161) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 29, 161)?;
-    // Controls/MacOSControls.xaml(29,211) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    rt::pop_parent_end_init(&context, &menu_item_0, 29, 6)?;
-    // Controls/MacOSControls.xaml(30,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(30,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // Controls/MacOSControls.xaml(30,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 30, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
-    }
-    // Controls/MacOSControls.xaml(30,67) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Copy_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 30, 67)?;
-    // Controls/MacOSControls.xaml(30,113) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 30, 113)?;
-    // Controls/MacOSControls.xaml(30,164) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 30, 164)?;
-    // Controls/MacOSControls.xaml(30,215) InputGesture
-    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
-    rt::pop_parent_end_init(&context, &menu_item_1, 30, 6)?;
-    // Controls/MacOSControls.xaml(31,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(31,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // Controls/MacOSControls.xaml(31,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 31, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
-    }
-    // Controls/MacOSControls.xaml(31,68) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Paste_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 31, 68)?;
-    // Controls/MacOSControls.xaml(31,115) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 31, 115)?;
-    // Controls/MacOSControls.xaml(31,167) IsVisible
-    let path_8 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 31, 167)?;
-    // Controls/MacOSControls.xaml(31,219) InputGesture
-    let value_5 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_5));
-    rt::pop_parent_end_init(&context, &menu_item_2, 31, 6)?;
-    // Controls/MacOSControls.xaml(32,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(32,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // Controls/MacOSControls.xaml(32,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutUndoText"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 32, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
-    }
-    // Controls/MacOSControls.xaml(32,67) Command
-    let path_9 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Undo", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Undo_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 32, 67)?;
-    // Controls/MacOSControls.xaml(32,113) IsEnabled
-    let path_10 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_undo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_10.clone(), 32, 113)?;
-    // Controls/MacOSControls.xaml(32,164) IsVisible
-    let path_11 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_undo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_11.clone(), 32, 164)?;
-    rt::pop_parent_end_init(&context, &menu_item_3, 32, 6)?;
-    // Controls/MacOSControls.xaml(33,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(33,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // Controls/MacOSControls.xaml(33,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutRedoText"));
-    let provided_16 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_16);
-    if value_7.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_7.clone(), 33, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_7.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 33, 15)?);
-    }
-    // Controls/MacOSControls.xaml(33,67) Command
-    let path_12 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Redo", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Redo_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_12.clone(), 33, 67)?;
-    // Controls/MacOSControls.xaml(33,113) IsEnabled
-    let path_13 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_redo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_13.clone(), 33, 113)?;
-    // Controls/MacOSControls.xaml(33,164) IsVisible
-    let path_14 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_redo_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 33, 164)?;
-    rt::pop_parent_end_init(&context, &menu_item_4, 33, 6)?;
-    // Controls/MacOSControls.xaml(34,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(34,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // Controls/MacOSControls.xaml(34,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_20 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
-    if value_8.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_8.clone(), 34, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_8.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 34, 15)?);
-    }
-    // Controls/MacOSControls.xaml(34,72) Command
-    let path_15 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_SelectAll_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_15.clone(), 34, 72)?;
-    // Controls/MacOSControls.xaml(34,123) IsVisible
-    let path_16 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::text_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_16.clone());
-    // Controls/MacOSControls.xaml(34,123) Converter
-    let value_9 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 34, 123)?, rt::cast(::core::clone::Clone::clone(&value_9), 34, 123)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_22 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_22, 34, 123)?;
-    rt::pop_parent_end_init(&context, &menu_item_5, 34, 6)?;
-    // Controls/MacOSControls.xaml(35,6) Items
-    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(35,6) MenuItem
-    let menu_item_6 = ::ferroui_controls::MenuItem::new();
-    menu_item_6.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
-    rt::push_parent(&context, &menu_item_6);
-    // Controls/MacOSControls.xaml(35,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringRichEditBoldText"));
-    let provided_23 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_23);
-    if value_10.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_10.clone(), 35, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_10.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 35, 15)?);
-    }
-    // Controls/MacOSControls.xaml(36,15) Command
-    let path_17 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "ToggleBold", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_ToggleBold_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_17.clone(), 36, 15)?;
-    // Controls/MacOSControls.xaml(37,15) IsEnabled
-    let path_18 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_format_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_18.clone(), 37, 15)?;
-    // Controls/MacOSControls.xaml(35,6) ToggleType
-    menu_item_6.set_value(::ferroui_controls::MenuItem::toggle_type_property(), ::ferroui_controls::MenuItemToggleType::CheckBox);
-    // Controls/MacOSControls.xaml(39,15) IsChecked
-    let path_19 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::is_bold_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_19 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_19.clone());
-    // Controls/MacOSControls.xaml(39,15) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_19), 39, 15)?, ::ferroui_base::data::BindingMode::OneWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::MenuItem::is_checked_property()));
-    let provided_26 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_19, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_26, 39, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_6, 35, 6)?;
-    // Controls/MacOSControls.xaml(40,6) Items
-    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(40,6) MenuItem
-    let menu_item_7 = ::ferroui_controls::MenuItem::new();
-    menu_item_7.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&menu_item_7)));
-    rt::push_parent(&context, &menu_item_7);
-    // Controls/MacOSControls.xaml(40,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_7 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringRichEditItalicText"));
-    let provided_27 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_7, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_27);
-    if value_11.is_some() {
-        rt::bind(menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_11.clone(), 40, 15)?;
-    } else {
-        menu_item_7.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_11.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
-    }
-    // Controls/MacOSControls.xaml(41,15) Command
-    let path_20 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "ToggleItalic", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_ToggleItalic_5(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_20.clone(), 41, 15)?;
-    // Controls/MacOSControls.xaml(42,15) IsEnabled
-    let path_21 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_format_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_21.clone(), 42, 15)?;
-    // Controls/MacOSControls.xaml(40,6) ToggleType
-    menu_item_7.set_value(::ferroui_controls::MenuItem::toggle_type_property(), ::ferroui_controls::MenuItemToggleType::CheckBox);
-    // Controls/MacOSControls.xaml(44,15) IsChecked
-    let path_22 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::is_italic_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_22 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_22.clone());
-    // Controls/MacOSControls.xaml(44,15) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_22), 44, 15)?, ::ferroui_base::data::BindingMode::OneWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::MenuItem::is_checked_property()));
-    let provided_30 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_22, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_30, 44, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_7, 40, 6)?;
-    // Controls/MacOSControls.xaml(45,6) Items
-    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // Controls/MacOSControls.xaml(45,6) MenuItem
-    let menu_item_8 = ::ferroui_controls::MenuItem::new();
-    menu_item_8.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_8)));
-    rt::push_parent(&context, &menu_item_8);
-    // Controls/MacOSControls.xaml(45,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_8 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringRichEditUnderlineText"));
-    let provided_31 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_8, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_31);
-    if value_12.is_some() {
-        rt::bind(menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_12.clone(), 45, 15)?;
-    } else {
-        menu_item_8.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_12.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 45, 15)?);
-    }
-    // Controls/MacOSControls.xaml(46,15) Command
-    let path_23 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "ToggleUnderline", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_ToggleUnderline_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_23.clone(), 46, 15)?;
-    // Controls/MacOSControls.xaml(47,15) IsEnabled
-    let path_24 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_format_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_24.clone(), 47, 15)?;
-    // Controls/MacOSControls.xaml(45,6) ToggleType
-    menu_item_8.set_value(::ferroui_controls::MenuItem::toggle_type_property(), ::ferroui_controls::MenuItemToggleType::CheckBox);
-    // Controls/MacOSControls.xaml(49,15) IsChecked
-    let path_25 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::is_underlined_property()));
-        builder.build()
-    };
-    let compiled_binding_extension_25 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_25.clone());
-    // Controls/MacOSControls.xaml(49,15) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_25), 49, 15)?, ::ferroui_base::data::BindingMode::OneWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::MenuItem::is_checked_property()));
-    let provided_34 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_25, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    rt::bind(menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_34, 49, 15)?;
-    rt::pop_parent_end_init(&context, &menu_item_8, 45, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], build_controls_macoscontrols_xaml_content_4, 28, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -89733,6 +88695,1099 @@ fn build_controls_macoscontrols_xaml_deferred_639(
     rt::name_element(name_scope.as_ref(), &breadcrumb_bar_panel_0, &breadcrumb_bar_panel_0, "PART_ItemsRepeater", 315, 29)?;
     rt::end_init(&breadcrumb_bar_panel_0, 315, 10)?;
     ::core::result::Result::Ok(rt::to_value(breadcrumb_bar_panel_0.clone()))
+}
+
+/// Adds the content of the object at `Controls/MacOSControls.xaml(25,4)` when somebody first reads it.
+fn build_controls_macoscontrols_xaml_content_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/MacOSControls.xaml(28,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(28,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/MacOSControls.xaml(28,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
+    if value_2.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 28, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 28, 15)?);
+    }
+    // Controls/MacOSControls.xaml(29,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 29, 15)?;
+    // Controls/MacOSControls.xaml(30,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 30, 15)?;
+    // Controls/MacOSControls.xaml(31,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 31, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 28, 6)?;
+    // Controls/MacOSControls.xaml(32,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(32,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/MacOSControls.xaml(32,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 32, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
+    }
+    // Controls/MacOSControls.xaml(33,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 33, 15)?;
+    // Controls/MacOSControls.xaml(34,15) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 34, 15)?;
+    // Controls/MacOSControls.xaml(35,15) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 35, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 32, 6)?;
+    // Controls/MacOSControls.xaml(36,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(36,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // Controls/MacOSControls.xaml(36,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
+    if value_4.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 36, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 36, 15)?);
+    }
+    // Controls/MacOSControls.xaml(37,15) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 37, 15)?;
+    // Controls/MacOSControls.xaml(38,15) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 38, 15)?;
+    // Controls/MacOSControls.xaml(39,15) IsVisible
+    let path_8 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 39, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_2, 36, 6)?;
+    // Controls/MacOSControls.xaml(40,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(40,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // Controls/MacOSControls.xaml(40,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_14 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
+    if value_5.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 40, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
+    }
+    // Controls/MacOSControls.xaml(41,15) Command
+    let path_9 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 41, 15)?;
+    // Controls/MacOSControls.xaml(42,15) IsVisible
+    let path_10 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
+    // Controls/MacOSControls.xaml(42,15) Converter
+    let value_6 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 42, 15)?, rt::cast(::core::clone::Clone::clone(&value_6), 42, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_16, 42, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_3, 40, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/MacOSControls.xaml(45,4)` when somebody first reads it.
+fn build_controls_macoscontrols_xaml_content_1(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/MacOSControls.xaml(48,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(48,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/MacOSControls.xaml(48,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
+    if value_2.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 48, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 48, 15)?);
+    }
+    // Controls/MacOSControls.xaml(49,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 49, 15)?;
+    // Controls/MacOSControls.xaml(50,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 50, 15)?;
+    // Controls/MacOSControls.xaml(51,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 51, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 48, 6)?;
+    // Controls/MacOSControls.xaml(52,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(52,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/MacOSControls.xaml(52,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 52, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 52, 15)?);
+    }
+    // Controls/MacOSControls.xaml(53,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 53, 15)?;
+    // Controls/MacOSControls.xaml(54,15) IsVisible
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    // Controls/MacOSControls.xaml(54,15) Converter
+    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 54, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 54, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_8, 54, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 52, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/MacOSControls.xaml(157,4)` when somebody first reads it.
+fn build_controls_macoscontrols_xaml_content_2(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/MacOSControls.xaml(158,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(158,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/MacOSControls.xaml(158,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 158, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 158, 15)?);
+    }
+    // Controls/MacOSControls.xaml(159,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 159, 15)?;
+    // Controls/MacOSControls.xaml(160,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 160, 15)?;
+    // Controls/MacOSControls.xaml(161,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 161, 15)?;
+    // Controls/MacOSControls.xaml(162,15) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    // Controls/MacOSControls.xaml(164,10) Icon
+    // Controls/MacOSControls.xaml(164,10) PathIcon
+    let path_icon_0 = ::ferroui_controls::PathIcon::new();
+    path_icon_0.begin_init();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
+    rt::push_parent(&context, &path_icon_0);
+    // Controls/MacOSControls.xaml(164,19) Data (setter chosen at run time)
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C6", 164, 19)?;
+    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 164, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_0, 164, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 158, 6)?;
+    // Controls/MacOSControls.xaml(167,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(167,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/MacOSControls.xaml(167,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 167, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 167, 15)?);
+    }
+    // Controls/MacOSControls.xaml(168,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 168, 15)?;
+    // Controls/MacOSControls.xaml(169,15) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 169, 15)?;
+    // Controls/MacOSControls.xaml(170,15) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 170, 15)?;
+    // Controls/MacOSControls.xaml(171,15) InputGesture
+    let value_4 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_4));
+    // Controls/MacOSControls.xaml(173,10) Icon
+    // Controls/MacOSControls.xaml(173,10) PathIcon
+    let path_icon_1 = ::ferroui_controls::PathIcon::new();
+    path_icon_1.begin_init();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_1)));
+    rt::push_parent(&context, &path_icon_1);
+    // Controls/MacOSControls.xaml(173,19) Data (setter chosen at run time)
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C8", 173, 19)?;
+    rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 173, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_1, 173, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 167, 6)?;
+    // Controls/MacOSControls.xaml(176,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(176,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // Controls/MacOSControls.xaml(176,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
+    if value_6.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 176, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 176, 15)?);
+    }
+    // Controls/MacOSControls.xaml(177,15) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 177, 15)?;
+    // Controls/MacOSControls.xaml(178,15) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 178, 15)?;
+    // Controls/MacOSControls.xaml(179,15) IsVisible
+    let path_8 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 179, 15)?;
+    // Controls/MacOSControls.xaml(180,15) InputGesture
+    let value_7 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_7));
+    // Controls/MacOSControls.xaml(182,10) Icon
+    // Controls/MacOSControls.xaml(182,10) PathIcon
+    let path_icon_2 = ::ferroui_controls::PathIcon::new();
+    path_icon_2.begin_init();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_2)));
+    rt::push_parent(&context, &path_icon_2);
+    // Controls/MacOSControls.xaml(182,19) Data (setter chosen at run time)
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 182, 19)?;
+    rt::assign_resource_value(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_8, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 182, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_2, 182, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_2, 176, 6)?;
+    // Controls/MacOSControls.xaml(185,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(185,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // Controls/MacOSControls.xaml(185,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutUndoText"));
+    let provided_15 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_9: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_15);
+    if value_9.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_9.clone(), 185, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_9.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 185, 15)?);
+    }
+    // Controls/MacOSControls.xaml(186,15) Command
+    let path_9 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Undo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Undo_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 186, 15)?;
+    // Controls/MacOSControls.xaml(187,15) IsEnabled
+    let path_10 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_10.clone(), 187, 15)?;
+    // Controls/MacOSControls.xaml(188,15) IsVisible
+    let path_11 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_undo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_11.clone(), 188, 15)?;
+    // Controls/MacOSControls.xaml(190,10) Icon
+    // Controls/MacOSControls.xaml(190,10) PathIcon
+    let path_icon_3 = ::ferroui_controls::PathIcon::new();
+    path_icon_3.begin_init();
+    menu_item_3.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_3)));
+    rt::push_parent(&context, &path_icon_3);
+    // Controls/MacOSControls.xaml(190,19) Data (setter chosen at run time)
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A7", 190, 19)?;
+    rt::assign_resource_value(path_icon_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_10, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 190, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_3, 190, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_3, 185, 6)?;
+    // Controls/MacOSControls.xaml(193,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(193,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // Controls/MacOSControls.xaml(193,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutRedoText"));
+    let provided_20 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
+    if value_11.is_some() {
+        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_11.clone(), 193, 15)?;
+    } else {
+        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_11.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 193, 15)?);
+    }
+    // Controls/MacOSControls.xaml(194,15) Command
+    let path_12 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Redo", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Redo_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_12.clone(), 194, 15)?;
+    // Controls/MacOSControls.xaml(195,15) IsEnabled
+    let path_13 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_13.clone(), 195, 15)?;
+    // Controls/MacOSControls.xaml(196,15) IsVisible
+    let path_14 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_redo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 196, 15)?;
+    // Controls/MacOSControls.xaml(198,10) Icon
+    // Controls/MacOSControls.xaml(198,10) PathIcon
+    let path_icon_4 = ::ferroui_controls::PathIcon::new();
+    path_icon_4.begin_init();
+    menu_item_4.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_4)));
+    rt::push_parent(&context, &path_icon_4);
+    // Controls/MacOSControls.xaml(198,19) Data (setter chosen at run time)
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A6", 198, 19)?;
+    rt::assign_resource_value(path_icon_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_12, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 198, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_4, 198, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_4, 193, 6)?;
+    // Controls/MacOSControls.xaml(201,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(201,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // Controls/MacOSControls.xaml(201,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_25 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_13: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_25);
+    if value_13.is_some() {
+        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_13.clone(), 201, 15)?;
+    } else {
+        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_13.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 201, 15)?);
+    }
+    // Controls/MacOSControls.xaml(202,15) Command
+    let path_15 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_15.clone(), 202, 15)?;
+    // Controls/MacOSControls.xaml(203,15) IsVisible
+    let path_16 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_16.clone());
+    // Controls/MacOSControls.xaml(203,15) Converter
+    let value_14 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 203, 15)?, rt::cast(::core::clone::Clone::clone(&value_14), 203, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_27 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_27, 203, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_5, 201, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/MacOSControls.xaml(207,4)` when somebody first reads it.
+fn build_controls_macoscontrols_xaml_content_3(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/MacOSControls.xaml(208,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(208,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/MacOSControls.xaml(208,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 208, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 208, 15)?);
+    }
+    // Controls/MacOSControls.xaml(209,15) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 209, 15)?;
+    // Controls/MacOSControls.xaml(210,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 210, 15)?;
+    // Controls/MacOSControls.xaml(211,15) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 211, 15)?;
+    // Controls/MacOSControls.xaml(212,15) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    // Controls/MacOSControls.xaml(214,10) Icon
+    // Controls/MacOSControls.xaml(214,10) PathIcon
+    let path_icon_0 = ::ferroui_controls::PathIcon::new();
+    path_icon_0.begin_init();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
+    rt::push_parent(&context, &path_icon_0);
+    // Controls/MacOSControls.xaml(214,19) Data (setter chosen at run time)
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 214, 19)?;
+    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 214, position: 19 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &path_icon_0, 214, 10)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 208, 6)?;
+    // Controls/MacOSControls.xaml(217,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(217,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/MacOSControls.xaml(217,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_5 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_5);
+    if value_3.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 217, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 217, 15)?);
+    }
+    // Controls/MacOSControls.xaml(218,15) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_SelectAll_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 218, 15)?;
+    // Controls/MacOSControls.xaml(219,15) IsVisible
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    // Controls/MacOSControls.xaml(219,15) Converter
+    let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 219, 15)?, rt::cast(::core::clone::Clone::clone(&value_4), 219, 15)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_7, 219, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 217, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `Controls/MacOSControls.xaml(28,4)` when somebody first reads it.
+fn build_controls_macoscontrols_xaml_content_4(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // Controls/MacOSControls.xaml(29,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(29,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // Controls/MacOSControls.xaml(29,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
+    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    if value_0.is_some() {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 29, 15)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 29, 15)?);
+    }
+    // Controls/MacOSControls.xaml(29,66) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 29, 66)?;
+    // Controls/MacOSControls.xaml(29,111) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 29, 111)?;
+    // Controls/MacOSControls.xaml(29,161) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 29, 161)?;
+    // Controls/MacOSControls.xaml(29,211) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    rt::pop_parent_end_init(&context, &menu_item_0, 29, 6)?;
+    // Controls/MacOSControls.xaml(30,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(30,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // Controls/MacOSControls.xaml(30,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
+    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
+    if value_2.is_some() {
+        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 30, 15)?;
+    } else {
+        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
+    }
+    // Controls/MacOSControls.xaml(30,67) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Copy_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 30, 67)?;
+    // Controls/MacOSControls.xaml(30,113) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 30, 113)?;
+    // Controls/MacOSControls.xaml(30,164) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 30, 164)?;
+    // Controls/MacOSControls.xaml(30,215) InputGesture
+    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
+    rt::pop_parent_end_init(&context, &menu_item_1, 30, 6)?;
+    // Controls/MacOSControls.xaml(31,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(31,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // Controls/MacOSControls.xaml(31,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
+    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
+    if value_4.is_some() {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 31, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
+    }
+    // Controls/MacOSControls.xaml(31,68) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Paste_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 31, 68)?;
+    // Controls/MacOSControls.xaml(31,115) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 31, 115)?;
+    // Controls/MacOSControls.xaml(31,167) IsVisible
+    let path_8 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_8.clone(), 31, 167)?;
+    // Controls/MacOSControls.xaml(31,219) InputGesture
+    let value_5 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_5));
+    rt::pop_parent_end_init(&context, &menu_item_2, 31, 6)?;
+    // Controls/MacOSControls.xaml(32,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(32,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // Controls/MacOSControls.xaml(32,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutUndoText"));
+    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
+    if value_6.is_some() {
+        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 32, 15)?;
+    } else {
+        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
+    }
+    // Controls/MacOSControls.xaml(32,67) Command
+    let path_9 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Undo", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Undo_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_9.clone(), 32, 67)?;
+    // Controls/MacOSControls.xaml(32,113) IsEnabled
+    let path_10 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_undo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_10.clone(), 32, 113)?;
+    // Controls/MacOSControls.xaml(32,164) IsVisible
+    let path_11 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_undo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_11.clone(), 32, 164)?;
+    rt::pop_parent_end_init(&context, &menu_item_3, 32, 6)?;
+    // Controls/MacOSControls.xaml(33,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(33,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // Controls/MacOSControls.xaml(33,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutRedoText"));
+    let provided_16 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_16);
+    if value_7.is_some() {
+        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_7.clone(), 33, 15)?;
+    } else {
+        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_7.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 33, 15)?);
+    }
+    // Controls/MacOSControls.xaml(33,67) Command
+    let path_12 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "Redo", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_Redo_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_12.clone(), 33, 67)?;
+    // Controls/MacOSControls.xaml(33,113) IsEnabled
+    let path_13 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_redo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_13.clone(), 33, 113)?;
+    // Controls/MacOSControls.xaml(33,164) IsVisible
+    let path_14 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_redo_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 33, 164)?;
+    rt::pop_parent_end_init(&context, &menu_item_4, 33, 6)?;
+    // Controls/MacOSControls.xaml(34,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(34,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // Controls/MacOSControls.xaml(34,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
+    let provided_20 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
+    if value_8.is_some() {
+        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_8.clone(), 34, 15)?;
+    } else {
+        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_8.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 34, 15)?);
+    }
+    // Controls/MacOSControls.xaml(34,72) Command
+    let path_15 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "SelectAll", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_SelectAll_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_15.clone(), 34, 72)?;
+    // Controls/MacOSControls.xaml(34,123) IsVisible
+    let path_16 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::text_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_16.clone());
+    // Controls/MacOSControls.xaml(34,123) Converter
+    let value_9 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 34, 123)?, rt::cast(::core::clone::Clone::clone(&value_9), 34, 123)?);
+    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
+    let provided_22 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_22, 34, 123)?;
+    rt::pop_parent_end_init(&context, &menu_item_5, 34, 6)?;
+    // Controls/MacOSControls.xaml(35,6) Items
+    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(35,6) MenuItem
+    let menu_item_6 = ::ferroui_controls::MenuItem::new();
+    menu_item_6.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
+    rt::push_parent(&context, &menu_item_6);
+    // Controls/MacOSControls.xaml(35,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringRichEditBoldText"));
+    let provided_23 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_23);
+    if value_10.is_some() {
+        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_10.clone(), 35, 15)?;
+    } else {
+        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_10.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 35, 15)?);
+    }
+    // Controls/MacOSControls.xaml(36,15) Command
+    let path_17 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "ToggleBold", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_ToggleBold_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_17.clone(), 36, 15)?;
+    // Controls/MacOSControls.xaml(37,15) IsEnabled
+    let path_18 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_format_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_18.clone(), 37, 15)?;
+    // Controls/MacOSControls.xaml(35,6) ToggleType
+    menu_item_6.set_value(::ferroui_controls::MenuItem::toggle_type_property(), ::ferroui_controls::MenuItemToggleType::CheckBox);
+    // Controls/MacOSControls.xaml(39,15) IsChecked
+    let path_19 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::is_bold_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_19 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_19.clone());
+    // Controls/MacOSControls.xaml(39,15) Mode
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_19), 39, 15)?, ::ferroui_base::data::BindingMode::OneWay);
+    context.set_target_property(rt::property_value(::ferroui_controls::MenuItem::is_checked_property()));
+    let provided_26 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_19, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_26, 39, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_6, 35, 6)?;
+    // Controls/MacOSControls.xaml(40,6) Items
+    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(40,6) MenuItem
+    let menu_item_7 = ::ferroui_controls::MenuItem::new();
+    menu_item_7.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&menu_item_7)));
+    rt::push_parent(&context, &menu_item_7);
+    // Controls/MacOSControls.xaml(40,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_7 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringRichEditItalicText"));
+    let provided_27 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_7, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_27);
+    if value_11.is_some() {
+        rt::bind(menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_11.clone(), 40, 15)?;
+    } else {
+        menu_item_7.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_11.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
+    }
+    // Controls/MacOSControls.xaml(41,15) Command
+    let path_20 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "ToggleItalic", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_ToggleItalic_5(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_20.clone(), 41, 15)?;
+    // Controls/MacOSControls.xaml(42,15) IsEnabled
+    let path_21 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_format_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_21.clone(), 42, 15)?;
+    // Controls/MacOSControls.xaml(40,6) ToggleType
+    menu_item_7.set_value(::ferroui_controls::MenuItem::toggle_type_property(), ::ferroui_controls::MenuItemToggleType::CheckBox);
+    // Controls/MacOSControls.xaml(44,15) IsChecked
+    let path_22 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::is_italic_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_22 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_22.clone());
+    // Controls/MacOSControls.xaml(44,15) Mode
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_22), 44, 15)?, ::ferroui_base::data::BindingMode::OneWay);
+    context.set_target_property(rt::property_value(::ferroui_controls::MenuItem::is_checked_property()));
+    let provided_30 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_22, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_30, 44, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_7, 40, 6)?;
+    // Controls/MacOSControls.xaml(45,6) Items
+    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // Controls/MacOSControls.xaml(45,6) MenuItem
+    let menu_item_8 = ::ferroui_controls::MenuItem::new();
+    menu_item_8.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_8)));
+    rt::push_parent(&context, &menu_item_8);
+    // Controls/MacOSControls.xaml(45,15) Header (setter chosen at run time)
+    let dynamic_resource_extension_8 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringRichEditUnderlineText"));
+    let provided_31 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_8, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_31);
+    if value_12.is_some() {
+        rt::bind(menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_12.clone(), 45, 15)?;
+    } else {
+        menu_item_8.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_12.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 45, 15)?);
+    }
+    // Controls/MacOSControls.xaml(46,15) Command
+    let path_23 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), "ToggleUnderline", false, false, |this, _arguments| { ::ferroui_controls::RichEditBox::__markup_ToggleUnderline_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_23.clone(), 46, 15)?;
+    // Controls/MacOSControls.xaml(47,15) IsEnabled
+    let path_24 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::can_format_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_24.clone(), 47, 15)?;
+    // Controls/MacOSControls.xaml(45,6) ToggleType
+    menu_item_8.set_value(::ferroui_controls::MenuItem::toggle_type_property(), ::ferroui_controls::MenuItemToggleType::CheckBox);
+    // Controls/MacOSControls.xaml(49,15) IsChecked
+    let path_25 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RichEditBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::RichEditBox::is_underlined_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_25 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_25.clone());
+    // Controls/MacOSControls.xaml(49,15) Mode
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_25), 49, 15)?, ::ferroui_base::data::BindingMode::OneWay);
+    context.set_target_property(rt::property_value(::ferroui_controls::MenuItem::is_checked_property()));
+    let provided_34 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_25, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::is_checked_property(), provided_34, 49, 15)?;
+    rt::pop_parent_end_init(&context, &menu_item_8, 45, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
 }
 
 /// The base URI and the XML namespaces of `DensityStyles/Compact.xaml`.

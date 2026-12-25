@@ -123,9 +123,24 @@ mod application {
         let builder = AppBuilder::configure::<App>()
             .with(Rc::new(options))
             .use_android();
+        #[cfg(feature = "vello")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("vello" | "vello-hybrid" | "vello-gpu"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu", feature = "progpu-rust")))
+        {
+            use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+            use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+            let vello_options = match requested_renderer.as_deref() {
+                Some("vello-hybrid") => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),
+                Some("vello-gpu") => VelloOptions::with_rendering_mode(VelloRenderingMode::Gpu),
+                _ => VelloOptions::default(),
+            };
+            builder.use_harfbuzz().with(Rc::new(vello_options)).use_vello()
+        } else {
+            builder
+        };
         #[cfg(feature = "progpu-rust")]
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
-            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu")))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "vello", feature = "progpu")))
         {
             use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
             builder.use_progpu_rust()
@@ -134,7 +149,7 @@ mod application {
         };
         #[cfg(feature = "progpu")]
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
-            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu-rust")))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "vello", feature = "progpu-rust")))
         {
             use ferroui_progpu::ProGpuApplicationExtensions;
             builder.use_progpu()
@@ -250,6 +265,17 @@ mod application {
                     };
                     let Some(activity) = FerroActivity::current_main_activity() else { return true };
                     note("The main view is shown");
+
+                    let webview_airspace = activity.intent_string_extra("FERROUI_CATALOG_WEBVIEW_AIRSPACE");
+                    let webview_log = activity
+                        .intent_string_extra("FERROUI_CATALOG_WEBVIEW_LOG")
+                        .is_some_and(|v| v.trim() == "1");
+                    if webview_airspace.is_some() || webview_log {
+                        control_catalog::pages::set_webview_smoke_config(
+                            webview_airspace.as_deref(),
+                            webview_log,
+                        );
+                    }
 
                     #[cfg(feature = "native-media")]
                     if let Some(source) = activity.intent_string_extra("FERROUI_SMOKE_MEDIA_TRACKS") {

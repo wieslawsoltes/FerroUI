@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """What a published application of FerroUI.DotNet takes, beside the same application with the official packages.
 
-Two applications (bindings/dotnet/samples): HelloWorld, a window with a text and a button, and EveryControl, one of every control. Each is published in
-these forms, as an application is, and every file of the folder is stripped before it is counted:
+Three applications (bindings/dotnet/samples): HelloWorld, a window with a text and a button; Contacts, as most applications are, with a menu, a list, fields,
+pictures, a dialog and bindings; and EveryControl, one of every control. Each is published in these forms, as an application is, and every file of the
+folder is stripped before it is counted:
 
   portable   the application and its libraries; .NET is on the machine
   trimmed    with a .NET of its own that has what the application uses
@@ -12,7 +13,9 @@ these forms, as an application is, and every file of the folder is stripped befo
   python3 scripts/dotnet_published.py <folder> --library libferroui_avalonia.dylib --archive libferroui_avalonia.a --run
 
 prints a table in bytes and how many times as large as the official one each is. `--only ours|official` publishes one of the two; what the folder has of
-the other from before is in the table, too. `--check <table>` compares with a table that was kept, and fails where one of ours grew by more than 1 %.
+the other from before is in the table, too. `--starts 3` publishes nothing and times the first frame of what the folder has. It fails where an
+application was not published, and with `--run` where one drew no frame of its window or ended with an error, and `--check <table>` compares with a table that was kept and fails where one of ours
+grew by more than 1 %.
 """
 
 import argparse
@@ -21,11 +24,13 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "bindings/dotnet/samples"
 FORMS = {"portable": ["--no-self-contained"], "trimmed": ["-p:Trim=true"], "aot": ["-p:Aot=true"], "linked": ["-p:Aot=true"]}
+PROGRAMS = ("HelloWorld", "Contacts", "EveryControl")
 SYMBOLS = {".pdb", ".dbg", ".dwarf"}
 NATIVE = {".dylib", ".so", ".dll"}
 
@@ -49,10 +54,11 @@ def one_processor(path: Path) -> int:
     return size
 
 
-def publish(program: str, form: str, is_official: bool, args) -> None:
-    """Publishes one application into `<folder>/<program>-<form>-<ours or official>`, and counts its files."""
+def publish(program: str, form: str, is_official: bool, args) -> bool:
+    """Publishes one application into `<folder>/<program>-<form>-<ours or official>`, and counts its files; whether it was published."""
     to = args.folder / f"{program}-{form}-{'official' if is_official else 'ours'}"
     shutil.rmtree(to, ignore_errors=True)
+    to.with_suffix(".json").unlink(missing_ok=True)
     options = ["-p:Official=true"] if is_official else [f"-p:FerroUIStaticLibrary={args.archive.resolve()}"] if form == "linked" else []
     environment = dict(os.environ)
     if is_official and args.official_packages:
@@ -65,7 +71,7 @@ def publish(program: str, form: str, is_official: bool, args) -> None:
     if done.returncode != 0:
         errors = dict.fromkeys(line.split(" [")[0][-300:] for line in log.read_text().splitlines() if "error" in line)
         print(f"{to.name} was not published:", *list(errors)[:20], sep="\n  ", file=sys.stderr)
-        return
+        return False
     warnings = {line.split(" [")[0] for line in log.read_text().splitlines() if "warning IL" in line}
     if not is_official and form in ("portable", "trimmed", "aot") and args.library:
         shutil.copy(args.library, to / args.library.name)
@@ -80,25 +86,48 @@ def publish(program: str, form: str, is_official: bool, args) -> None:
                 # The system does not start a program whose signature is of another content.
                 subprocess.run(["codesign", "--force", "--sign", "-", str(path)], stderr=subprocess.DEVNULL, check=True)
         files[str(path.relative_to(to))] = [path.stat().st_size, one_processor(path), path.suffix in NATIVE and is_binary(path)]
-    shown = run(to / program) if args.run and form != "portable" else ""
-    to.with_suffix(".json").write_text(json.dumps({"files": files, "warnings": len(warnings), "shown": shown}, indent=1))
+    shown, drawn = run(to / program) if args.run and form != "portable" else ("", 0.0)
+    does_start = drawn is not None
+    shown += f", drawn after {drawn:.0f} ms" if drawn else ""
+    to.with_suffix(".json").write_text(json.dumps({"files": files, "warnings": len(warnings), "shown": shown, "starts": does_start}, indent=1))
+    return True
 
 
-def run(program: Path) -> str:
-    """Starts a published application, which closes its window by itself: what it says it showed."""
+def run(program: Path) -> tuple[str, float | None]:
+    """Starts a published application, which closes its window by itself: what it says it showed, and the milliseconds from the start of the process until a frame
+    of the open window was drawn."""
     said = program.with_name(f"{program.name}.shown")
     said.unlink(missing_ok=True)
+    started = time.time()
     try:
         done = subprocess.run([str(program)], env={**os.environ, "SAMPLE_SHOWN": str(said)}, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
-        return "did not end"
-    lines = (done.stdout + done.stderr).strip().splitlines()
-    try:
-        return said.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return f"status {done.returncode}: {' | '.join(lines[:3])[:300]}"
-    finally:
-        said.unlink(missing_ok=True)
+        return "did not end", None
+    if not said.exists():
+        lines = (done.stdout + done.stderr).strip().splitlines()
+        return "drew no frame in ten seconds" if done.returncode == 3 else f"status {done.returncode}: {' | '.join(lines[:3])[:300]}", None
+    shown, drawn = said.read_text(encoding="utf-8").rsplit("\n", 1)
+    said.unlink()
+    return shown, int(drawn) / 1000 - started * 1000
+
+
+def starts(folder: Path, programs: list, turns: int) -> tuple[list, bool]:
+    """The start of each published application that has a .NET of its own, one after the other in each turn, so that what else the machine does meets all.
+    A first turn that is not counted has the system check the files and read them from the disk. And whether each of them drew a frame every time."""
+    lines = ["| Application | Published | Middle, ms | Each turn, ms |", "|---|---|---:|---|"]
+    do_all = True
+    for program in programs:
+        those = {path.name.removeprefix(f"{program}-"): [] for path in sorted(folder.glob(f"{program}-*")) if (path / program).exists() and "-portable-" not in path.name}
+        for turn in range(turns + 1):
+            for name, took in those.items():
+                shown, drawn = run(folder / f"{program}-{name}" / program)
+                if drawn is None:
+                    do_all = False
+                    print(f"{program}-{name}: {shown}", file=sys.stderr)
+                elif turn > 0:
+                    took.append(drawn)
+        lines += [f"| {program} | {name} | {sorted(took)[len(took) // 2]:.0f} | {', '.join(f'{one:.0f}' for one in took)} |" for name, took in those.items() if took]
+    return lines, do_all
 
 
 def read(folder: Path, program: str, form: str, whose: str) -> dict | None:
@@ -114,7 +143,7 @@ def read(folder: Path, program: str, form: str, whose: str) -> dict | None:
 def table(folder: Path) -> list:
     lines = ["| Application | Published | FerroUI.DotNet | of it native libraries | Official packages | of it native libraries | for one processor | Factor | Factor, one processor |",
              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
-    for program in ("HelloWorld", "EveryControl"):
+    for program in PROGRAMS:
         for form in FORMS:
             ours, official = read(folder, program, form, "ours"), read(folder, program, "aot" if form == "linked" else form, "official")
             if ours is None and (official is None or form == "linked"):
@@ -132,33 +161,41 @@ def main() -> int:
     parser.add_argument("--archive", type=Path, help="the native library as an archive, for `linked`")
     parser.add_argument("--official-packages", type=Path, help="the folder of packages the official ones are taken from")
     parser.add_argument("--only", choices=("ours", "official"))
-    parser.add_argument("--program", action="append", choices=("HelloWorld", "EveryControl"))
+    parser.add_argument("--program", action="append", choices=PROGRAMS)
     parser.add_argument("--form", action="append", choices=tuple(FORMS))
     parser.add_argument("--option", action="append", default=[], help="an option for dotnet publish")
     parser.add_argument("--run", action="store_true", help="start each application that has a .NET of its own: it opens its window and closes it")
+    parser.add_argument("--starts", type=int, default=0, metavar="TURNS", help="publish nothing: time the first frame of what the folder has, so many starts of each")
     parser.add_argument("--check", type=Path, help="a table that was kept (JSON): fail where one of ours is more than 1 %% larger")
     args = parser.parse_args()
     args.folder = args.folder.resolve()
     args.folder.mkdir(parents=True, exist_ok=True)
-    for program in args.program or ("HelloWorld", "EveryControl"):
+    if args.starts:
+        lines, do_all = starts(args.folder, args.program or PROGRAMS, args.starts)
+        print("\n".join(lines))
+        return 0 if do_all else 1
+    wrong = []
+    for program in args.program or PROGRAMS:
         for form in args.form or FORMS:
             for whose in ("ours", "official"):
                 if args.only not in (None, whose) or form == "linked" and (whose == "official" or args.archive is None):
                     continue
-                publish(program, form, whose == "official", args)
+                if not publish(program, form, whose == "official", args):
+                    wrong.append(f"{program}-{form}-{whose} was not published")
     print("\n".join(table(args.folder)))
-    grew = []
     kept = json.loads(args.check.read_text()) if args.check else {}
     for path in sorted(args.folder.glob("*.json")):
         known = json.loads(path.read_text())
         largest = sorted(known["files"].items(), key=lambda file: -file[1][0])[:3]
         print(f"\n{path.stem}: {', '.join(f'{name} {size[0]:,}' for name, size in largest)}; {known['warnings']} warnings of the trimmer" + (f"; {known['shown']}" if known["shown"] else ""), end="")
         size = sum(one[0] for one in known["files"].values())
+        if not known.get("starts", True):
+            wrong.append(f"{path.stem} does not start: {known['shown']}")
         if size > kept.get(path.stem, size) * 1.01:
-            grew.append(f"{path.stem}: {size:,} bytes, {kept[path.stem]:,} were kept")
+            wrong.append(f"{path.stem}: {size:,} bytes, {kept[path.stem]:,} were kept")
     print()
-    print("\n".join(grew), file=sys.stderr)
-    return 1 if grew else 0
+    print("\n".join(wrong), file=sys.stderr)
+    return 1 if wrong else 0
 
 
 if __name__ == "__main__":

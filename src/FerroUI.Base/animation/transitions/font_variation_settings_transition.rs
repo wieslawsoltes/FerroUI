@@ -1,8 +1,6 @@
-use crate::animation::{Transition, TransitionBase, TransitionObservableBase};
+use crate::animation::{TransitionBase, TransitionSteps};
 use crate::ferro_transition_class;
 use crate::media::FontVariationSettings;
-use crate::reactive::IObservable;
-use std::rc::Rc;
 
 ferro_transition_class!(
     /// Transition class that handles `FontVariations` properties (upstream dfee7f224b): per-axis
@@ -11,15 +9,6 @@ ferro_transition_class!(
     FontVariationSettingsTransition: Option<FontVariationSettings>
 );
 
-impl Transition<Option<FontVariationSettings>> for FontVariationSettingsTransition {
-    fn do_transition(
-        this: &Self,
-        progress: Rc<dyn IObservable<f64>>,
-        old_value: Option<FontVariationSettings>,
-        new_value: Option<FontVariationSettings>,
-    ) -> Rc<dyn IObservable<Option<FontVariationSettings>>> {
-        TransitionObservableBase::new(progress, this.easing(), move |progress| {
-            FontVariationSettings::interpolate(old_value.as_ref(), new_value.as_ref(), progress)
-        })
-    }
-}
+transition_by_steps!(FontVariationSettingsTransition: Option<FontVariationSettings>, |_, from, to| {
+    TransitionSteps::by(from, to, |progress, from, to| FontVariationSettings::interpolate(from.as_ref(), to.as_ref(), progress))
+});

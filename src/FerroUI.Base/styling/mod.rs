@@ -46,6 +46,7 @@ mod style_instance;
 mod style_queries;
 mod style_query;
 mod style_query_comparison_operator;
+mod style_table;
 mod styles;
 #[cfg(feature = "language-binding")]
 pub(crate) mod surroundings;
@@ -104,6 +105,8 @@ pub use style_queries::StyleQueries;
 pub use style_query::StyleQuery;
 pub(crate) use style_query::StyleQueryNode;
 pub use style_query_comparison_operator::StyleQueryComparisonOperator;
+#[doc(hidden)]
+pub use style_table::{PropertyFn, SelectorStep, StyleData, StyleRow, StyleTable};
 pub use styles::{styles_as_style, Styles};
 pub(crate) use template_selector::TemplateSelector;
 pub use theme_variant::{ThemeVariant, ThemeVariantParseError};

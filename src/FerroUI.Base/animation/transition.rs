@@ -1,7 +1,9 @@
-use crate::animation::{Animatable, IClock, TransitionBase, TransitionBaseImpl, TransitionInstance};
+use crate::animation::transition_row::{StepsOf, TransitionRow};
+use crate::animation::{Animatable, IClock, TransitionBase, TransitionBaseImpl, TransitionInstance, TransitionObservableBase};
 use crate::data::BindingPriority;
 use crate::reactive::{IDisposable, IObservable};
 use crate::{AnyValue, BoxedValue, Upcast};
+use crate::animation::easings::{Easing, LinearEasing};
 use std::rc::Rc;
 
 /// Defines how a property of value type `T` should be animated using a
@@ -11,6 +13,11 @@ use std::rc::Rc;
 /// [`ferro_transition_class!`](crate::ferro_transition_class) and implements
 /// this trait.
 pub trait Transition<T: crate::StyledValue>: TransitionBaseImpl + Upcast<TransitionBase> {
+    /// How the transition goes from one value to another, where that follows from the values alone: it runs as a row of
+    /// the table of its clock then ([`TransitionRow`]). Without it `do_transition` is asked for every run.
+    #[doc(hidden)]
+    const STEPS: Option<StepsOf<T>> = None;
+
     /// Creates the observable of the values of the transition from
     /// `old_value` to `new_value`, driven by `progress` (from 0 to 1).
     fn do_transition(
@@ -19,6 +26,26 @@ pub trait Transition<T: crate::StyledValue>: TransitionBaseImpl + Upcast<Transit
         old_value: T,
         new_value: T,
     ) -> Rc<dyn IObservable<T>>;
+}
+
+/// The implementation of [`Transition::do_transition`] for a transition that says its [`STEPS`](Transition::STEPS).
+pub(crate) fn observe_steps<T: crate::StyledValue>(
+    transition: &TransitionBase,
+    steps: StepsOf<T>,
+    progress: Rc<dyn IObservable<f64>>,
+    old_value: T,
+    new_value: T,
+) -> Rc<dyn IObservable<T>> {
+    let steps = steps(transition.delay(), old_value, new_value);
+    let easing = if steps.is_eased { transition.easing() } else { Easing::new(LinearEasing::new()) };
+    TransitionObservableBase::new(progress, easing, move |progress| (steps.between)(progress, &steps.from, &steps.to))
+}
+
+/// The implementation of [`TransitionBaseImpl::new_row`] for a transition of value type `T`.
+#[doc(hidden)]
+pub fn transition_row<C: Transition<T>, T: crate::StyledValue>(this: &C) -> Option<Rc<TransitionRow>> {
+    let base: &TransitionBase = this.upcast();
+    Some(TransitionRow::new(base.property()?.as_styled::<T>()?, C::STEPS?))
 }
 
 /// The implementation of [`TransitionBaseImpl::apply`] for a transition of
@@ -60,6 +87,12 @@ pub fn apply_transition<C: Transition<T>, T: crate::StyledValue>(
     let (Some(old_value), Some(new_value)) = (typed(old_value), typed(new_value)) else {
         return crate::reactive::Disposable::empty();
     };
+    if let Some(steps) = C::STEPS {
+        let row = TransitionRow::between(styled, steps, old_value, new_value);
+        row.start(control, clock, base.time());
+        control.report_transition_row(&row);
+        return row;
+    }
     let instance = TransitionInstance::new(clock, base.delay(), base.duration());
     control.report_transition_instance(&instance);
     let progress: Rc<dyn IObservable<f64>> = instance;
@@ -103,6 +136,11 @@ macro_rules! ferro_transition_class {
                 new_value: &$crate::BoxedValue,
             ) -> ::std::rc::Rc<dyn $crate::reactive::IDisposable> {
                 $crate::animation::apply_transition::<$name, $value>(this, control, clock, old_value, new_value)
+            }
+
+            fn new_row(this: &Self) -> ::std::option::Option<::std::rc::Rc<$crate::animation::TransitionRow>> {
+                // A class that derives from this one may apply itself in another way.
+                if this.get_type() == <Self as $crate::StaticType>::TYPE { $crate::animation::transition_row::<$name, $value>(this) } else { None }
             }
 
             fn value_type(_this: &Self) -> (::std::any::TypeId, &'static str) {

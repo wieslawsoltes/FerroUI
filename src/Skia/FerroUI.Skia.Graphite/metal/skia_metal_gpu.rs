@@ -359,6 +359,7 @@ impl ISkiaGpuRenderSession for GraphiteMetalRenderSession {
 
         if let Some(session) = self.session.borrow_mut().take() {
             session.dispose();
+            self.context.note_frame_taken();
         }
 
         self.auto_release_pool.dispose();

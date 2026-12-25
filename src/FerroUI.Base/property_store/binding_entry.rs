@@ -1,5 +1,6 @@
 use super::{IValueEntry, ValueFrame};
 use crate::data::{BindingError, BindingValue, BindingValueType};
+use crate::ferro_property::value_equals;
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue};
 use std::any::Any;
@@ -240,7 +241,7 @@ impl<T: StyledValue> BindingEntry<T> {
         self.state.set_validation(value.value_type(), value.error());
 
         if value.has_value() {
-            let changed = self.value.borrow().as_ref() != Some(value.value());
+            let changed = !self.value.borrow().as_ref().is_some_and(|last| value_equals(last, value.value()));
             if changed {
                 // `replace` releases the borrow before the previous value is
                 // dropped: dropping a value may run code that reads the property.

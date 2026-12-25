@@ -119,7 +119,12 @@ pub struct ServerCompositionVisualCollection {
     /// The items as visuals: what the tree walks iterate.
     typed: RefCell<Rc<Vec<Rc<ServerCompositionVisual>>>>,
     table: RefCell<ChildrenTable>,
+    /// The pairs of child visuals that are painted in the other order than in the last frame.
+    passed: RefCell<Vec<PassedChildren>>,
 }
+
+/// Two child visuals of which one passed the other in the order they are painted in.
+pub(super) type PassedChildren = (Weak<ServerCompositionVisual>, Weak<ServerCompositionVisual>);
 
 impl ServerCompositionVisualCollection {
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionVisualCollection> {
@@ -130,8 +135,18 @@ impl ServerCompositionVisualCollection {
                 props: ServerCompositionVisualCollectionProps::new(),
                 typed: RefCell::new(Rc::new(Vec::new())),
                 table: RefCell::new(ChildrenTable::default()),
+                passed: RefCell::new(Vec::new()),
             }
         })
+    }
+
+    /// Notes children that passed each other, for the update pass.
+    pub(super) fn note_passed(&self, pairs: impl Iterator<Item = PassedChildren>) {
+        self.passed.borrow_mut().extend(pairs);
+    }
+
+    pub(super) fn take_passed(&self) -> Vec<PassedChildren> {
+        std::mem::take(&mut *self.passed.borrow_mut())
     }
 
     /// A snapshot of the items.

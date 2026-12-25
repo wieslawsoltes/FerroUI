@@ -10775,7 +10775,7 @@ Tests: `a_press_takes_the_element_its_event_was_tested_for`, `the_args_of_a_lost
 What is left of the hit is the walk along the advances of the glyphs, a chain of additions in which each needs the one before. The result has to be the sum in this order, to the last bit: a click on the edge of a
 character is compared with it.
 
-Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs).
+Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs), `a_hit_on_or_behind_an_object_next_to_a_run_from_right_to_left_finds_what_is_there`.
 
 ### 9.r8-controls-5 Texts that differ in their brush have different hashes
 
@@ -10803,5 +10803,292 @@ pixels. Instructions of a hundredth more or less are scatter.
 | A combo box opened and closed, in the window | 638,827 | 619,568 | 1.03x | 366 | 325 |
 | A combo box opened and closed, in a window of its own | 879,049 | 859,189 | 1.02x | 535 | 494 |
 
+Times, the median of eight runs of each program in turns: the focus to the next text box 20.7 us before and 5.5 after (3.77x), a press on it with the release 39.5 and 19.3 (2.05x), a press on a button 10.0 and 9.1
+(1.10x), the place of a character 372 ns and 195 (1.91x), the character at a point 129 and 99 (1.29x). The two combo boxes take the same time before and after: their runs differ by more than what was saved.
+
+Through the library for .NET, the least time: the place of a character takes 191 ns, where the official packages need 276, and the character at a point 81 ns, where they need 65.
+
 What is left of a focus change and of a press are the pseudo-classes, each set for itself, with the rules and transitions they turn: 55 of 100 samples of the focus, more than half of a press on a button. The layout of the
 content is half of a popup that opens.
+
+### 9.r8-pixels-1 A frame has one command buffer
+
+Skia adds what a recorder drew to the command buffer that is open, and only a submit sends that to the GPU. Two places submitted in the middle of a frame.
+
+**The bands of the frame before.** The threads of the bands (section 9.33) insert what they drew after the flush of their frame, and the next frame sent it when it began, so that the GPU draws while the frame is
+recorded. That is worth a command buffer when the recording takes long. A frame of `rows` reaches its flush after 0.7 ms on an Apple M1, and its own command buffer takes the bands along as soon. The sooner the
+threads are done, the more frames had the third command buffer: that the bands are drawn in fewer instructions than on `main` made it more. The bands are sent by themselves when the frame before took 4 ms or longer
+from its beginning to its flush, a quarter of a frame at 60 Hz (`sends_bands_first`, `pipelined_layer.rs`).
+
+**A surface that is drawn for a frame.** A render target that no window shows flushes its context when its drawing ends, so that the memory of the drawing is given back at once. Where a frame draws such a surface
+for itself, a visual that is kept as an image for example, that was a submit in the middle of the frame. The context counts the frames that are being drawn on it (`OpenFrame`, `i_skia_gr_context.rs`), and a surface that is drawn
+meanwhile leaves the flush to the end of the frame. The order stays: what the recorder of the context has is inserted before the bands that read it.
+
+The copy of the pixels a scroll moves (section 9.152) is a recording and no submit, and had no part in it.
+
+Apple M3 Pro, Metal, 240 frames, the mean of two rounds in turns. On the left each frame waits until the GPU has drawn it, as in the gate, and one of the command buffers is that of the harness. On the right the frames
+come at the pace of a display of 60 Hz and wait for nothing, as in a window.
+
+| Command buffers for a frame | main | Before | Now | At 60 Hz: main | Before | Now |
+|---|---:|---:|---:|---:|---:|---:|
+| `rows`, three band threads | 2.21 | 3.00 | 2.00 | 1.04 | 2.00 | 1.00 |
+| `cards`, three band threads | 1.86 | 2.58 | 2.05 | 0.96 | 2.00 | 1.13 |
+| `patchwork`, tier 17, three band threads | 2.42 | 3.16 | 2.09 | 1.89 | 2.17 | 1.10 |
+| `gauntlet`, tier 16, three band threads | 2.81 | 2.89 | 2.54 | 1.89 | 2.00 | 1.64 |
+| `patchwork`, tier 17 | 2.02 | 2.17 | 2.00 | | | |
+
+`cards` has fewer on `main` since 17 of its 240 frames do not reach the screen there; those that do have 2.00 for each. Here all 240 do, and 12 of them send the bands of the frame before by themselves, as it took 4 ms or
+longer to record.
+
+| At 60 Hz, three band threads | The GPU is busy, before | Now | Factor | Refreshes missed in two rounds, main | Before | Now |
+|---|---:|---:|---:|---:|---:|---:|
+| `rows` | 3.78 ms | 1.97 ms | 1.92x | 505 | 0 | 0 |
+| `cards` | 4.89 ms | 3.26 ms | 1.50x | 384 | 5 | 0 |
+| `patchwork`, tier 17 | 4.13 ms | 2.81 ms | 1.47x | 1 | 2 | 1 |
+| `gauntlet`, tier 16 | 10.43 ms | 8.28 ms | 1.26x | 10 | 4 | 3 |
+
+Memory: about 37 lines of the patchwork get an image of their own in one frame, some 150 frames after the start. Each flushed the context, so 37 command buffers were under way at once, and the program took 22 to 26
+MB more in that frame. With three band threads the second half of the 240 frames adds 8 MB now, before 24 and on `main` 15 (the mean of four rounds), and at 60 Hz all frames together add 26 MB in place of 70. All 240 frames of
+the gate add 17 MB in place of 27; on `main` nothing is left of that, since `main` gives back some 30 MB of its start in the first frames. It ends at 857 MB, and this at 688.
+
+**What it costs in the gate.** The harness waits for the GPU at the end of each frame, and a frame whose bands are sent later has less of the GPU's work behind it when it begins to wait. The frames of the gate with three
+band threads take 0.3 to 2.4 ms longer than before for that. They stay below `main` in all four scenes:
+
+| Time of a frame of the gate, which waits for the GPU, three band threads | main | Before | Now | More than before | Against main |
+|---|---:|---:|---:|---:|---:|
+| `rows` | 38.6 ms | 2.7 ms | 3.0 ms | 0.3 ms | 12.9x faster |
+| `cards` | 28.9 ms | 4.6 ms | 7.0 ms | 2.4 ms | 4.1x faster |
+| `patchwork`, tier 17 | 13.0 ms | 3.3 ms | 4.3 ms | 1.0 ms | 3.0x faster |
+| `gauntlet`, tier 16 | 14.6 ms | 10.5 ms | 12.3 ms | 1.8 ms | 1.2x faster |
+
+No window waits for the GPU. What a window gets is in the second table of this section: at 60 Hz the GPU is busy for 1.26x to 1.92x less time, and no more refreshes are missed. The bands and the frame would be one command buffer that
+the GPU gets at once if the window was composed before its layer is recorded; the order of the two is the compositor's.
+
+**What leaves the context before the frame ends.** Whoever hands out a texture or its pixels sends the commands first, so nothing depends on the flush that a surface did at its end:
+
+| What leaves | Who sends the commands |
+|---|---|
+| Pixels read back, a bitmap that is saved, the snapshot for another thread, a frame that is captured, a page that is rasterized | `ISkiaGrContext::snapshot_to_raster`: Graphite flushes and then reads, Ganesh flushes while it reads |
+| The API of the device, leased by a program | `ISkiaApiLease::try_lease_platform_graphics_api`, before it gives the API away |
+| An image from another device or queue (video, embedded views, a drawing surface) | nothing of the frame goes over, the image comes in. The import flushes before it signals its semaphore, and a frame of a video goes back when the command buffer that read it is done |
+| A scene in 3D | its own commands read the frames of a video and pixels in memory only. What they write is not written again before the flush of the frame that shows it (`flush_count`) |
+| Another context of the same device | nothing goes over: an image of a context is drawn on that context only (`frame_context_id`) |
+
+Test, on Metal for Ganesh and Graphite: `pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave`.
+
+Tests: `the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long`, `a_surface_drawn_within_a_frame_is_sent_with_the_frame`; both count the command buffers of a Metal device.
+
+### 9.r8-pixels-2 The threads of the bands destroy the pictures of the frame before
+
+The render thread kept the pictures of a frame until the threads had played them, and destroyed them when it received their answers, while the next frame waited for it. The pictures go with the bands of the next frame to
+the threads now (`Band::spent`, `pipelined_layer.rs`), one to each, which destroy them after they have inserted what they drew and have answered. All that a picture holds counts its holders with atomics, and a texture of
+Graphite goes back to its cache through a queue, from whichever thread. A band that failed is still drawn by the render thread, which has the pictures until the answers are there, and where no frame follows it destroys them
+as before.
+
+| Millions of instructions a frame, Apple M3 Pro, Metal, three band threads | Render thread, main | Before | Now | Factor | Band threads, before | Now | All threads, before | Now |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gauntlet`, tier 16 | 61.8 | 62.1 | 60.2 | 1.03x | 113.5 | 115.9 | 228.8 | 229.3 |
+| `patchwork`, tier 17 | 71.4 | 14.9 | 14.6 | 1.02x | 23.3 | 23.5 | 57.2 | 57.1 |
+| `cards` | 44.4 | 40.7 | 40.3 | 1.01x | 51.0 | 52.0 | 100.0 | 100.5 |
+| `rows` | 250.5 | 6.92 | 6.83 | 1.01x | 6.29 | 6.36 | 42.1 | 42.1 |
+| `moves` | | 31.7 | 31.1 | 1.02x | 35.3 | 36.0 | 69.7 | 69.8 |
+| `items` | | 17.4 | 17.0 | 1.02x | 20.6 | 21.0 | 47.1 | 46.9 |
+
+In none of 22 scenes the render thread does more, and the sum differs by less than it does from one run of the same program to the next. Test: `the_bands_destroy_the_pictures_of_the_frame_before`.
+
+### 9.r8-pixels-3 Where the copy of a scroll is tested
+
+`check_moved_pixels` (`unit_tests/moved_scenes.rs`) gives every pixel of a layer another color, moves rectangles and compares each byte. It checks a move by itself, before a frame that draws over it, and before
+one that is drawn in bands, since the copy has to come after the frame before and in front of the next one.
+
+| Layer | Test | Runs on |
+| --- | --- | --- |
+| In memory | `moved_pixels_of_a_layer_in_memory_...` (`ferroui-skia-core`) | everywhere |
+| Ganesh, Metal | `moved_pixels_of_a_layer_on_the_gpu_...` (`ferroui-skia-ganesh`, feature `metal`) | macOS |
+| Ganesh, OpenGL 3.3 and OpenGL ES 3.0: the surface Skia makes, and a frame buffer both ways up | `moved_pixels_of_a_layer_on_open_gl_...` (`ferroui-skia-ganesh`) | where EGL has the platform without surfaces (Mesa) |
+| Ganesh, Vulkan | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-ganesh`, feature `vulkan`, `--test vulkan_frames`) | any Vulkan device |
+| Graphite, Metal | `moved_pixels.rs` (`ferroui-skia-graphite`, feature `metal`) | macOS |
+| Graphite, Vulkan: an ordinary layer, and one whose frames the threads draw | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-graphite`, feature `vulkan`) | any Vulkan device |
+
+Without a driver a test says why it does nothing and passes. `FERROUI_OPENGL_TEST_REQUIRE=1` and `FERROUI_VULKAN_TEST_REQUIRE=1` make it fail instead.
+
+### 9.r8-motion-1 What moves is a row of the table of its clock
+
+A transition that started made an observable of its progress, one of its values, a binding with its observer and a subscription to the clock, boxed the value it came from and the one it went to, and all of it
+was disposed of at the end. A run of key frames subscribed to the clock too.
+
+An object has one row for each of its transitions now (`TransitionRow`), made with the first change of the property. The row has the values in their own type and is itself the entry of the property in the store,
+with the priority of animations. A start gives it a time and two values. The rows of a clock are one table (`ClockRows`) with one subscription: a tick is one walk over them in the order they began, and one that
+ends leaves by its number. Runs of key frames are rows of the same table, and the clock is asked for no frames when all rows rest.
+
+A transition that is replaced while it runs stays in the store and goes on from the value shown. The value it went to before was told in between until now, and is not any more (DEVIATIONS.md).
+
+A class of transitions says how it goes from one value to another (`Transition::STEPS`). One that does not, as the springs of the Material theme, a class of an application or any other `ITransition`, is applied for
+each change as before.
+
+An animation read its key frames for every element it started on, and copied the list of all registered animators for each setter. It reads them once for all elements now, and again when a frame, a setter, a value
+or the list of animators has changed. Animators of an application and values from a binding are made for each start. A run asked its animation for all its properties in each tick, and does that when one of them has
+changed.
+
+From .NET a transition that starts asks what it is only when one of the transitions has changed since; a curve with numbers is asked for each start, as nobody says that they are others.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before | This | Factor | Blocks before | This |
+|---|---:|---:|---:|---:|---:|
+| A change without a transition | 427 | 425 | 1.00x | 0 | 0 |
+| A transition starts | 7,781 | 4,024 | 1.93x | 8 | 2 |
+| A transition is replaced | 11,336 | 2,299 | 4.93x | 10 | 1 |
+| A transition is replaced before a tick | 9,925 | 3,261 | 3.04x | 9 | 1 |
+| A tick of a transition | 1,240 | 1,192 | 1.04x | 0 | 0 |
+| A transition ends | 3,099 | 2,828 | 1.10x | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,847 | 1.10x | 0 | 0 |
+| A transition of a brush starts | 10,573 | 6,466 | 1.64x | 9 | 3 |
+| The first transition of an element | 8,641 | 6,229 | 1.39x | 14 | 8 |
+| An animation with key frames starts | 17,746 | 9,426 | 1.88x | 32 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,647 | 1.02x | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,225 | 1.24x | 0 | 0 |
+| Value: by a style with an animation | 21,561 | 13,222 | 1.63x | 36 | 25 |
+
+Both states in turns on one machine, a thousand elements in each case, twice, the lesser of the two. A tick that moves a number takes 54 ns where it took 67. From .NET a transition that starts takes 244 ns and
+242 ns with the official packages, one call where there were two, no managed memory and 928 bytes with the packages; an earlier run without the table had 684 ns and 286 ns. The 2 blocks of a start are the frame the
+property store makes for the animation.
+
+A transition of an element that is not visible runs to its end, as in the reference: it is short, and an application may wait for its last value. Key frames of styles rest there (section 9.132).
+
+Tests: `a_row_does_what_a_binding_of_the_values_does` runs 180 random courses of 120 steps with rows and with bindings and compares all that can be seen after each step;
+`all_runs_of_a_transition_are_one_row_and_all_that_start_in_a_frame_one_subscription`, `an_animation_that_has_changed_does_what_a_new_one_does`, `a_run_goes_on_with_what_its_animation_is_now`,
+`frames_are_asked_for_as_long_as_one_of_all_that_runs_needs_them`.
+
+### 9.r8-pixels-4 The memory of the still wall, and which number says it
+
+Apple M3 Pro, Metal, `wall/20`, 240 frames after the warm-up, five rounds in turns, each process read with `vmmap -summary` while it was held after its last frame. "This state" is `743f11c7e7`, the common state `9ad5fe42ee`.
+
+| MB, the mean of five rounds | Footprint, main | Common state | This state | Factor | Resident, main | Common state | This state | Factor |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Without band threads | 2,060 | 1,506 | 1,505 | 1.37x less | 1,870 | 1,333 | 1,333 | 1.40x less |
+| Three band threads asked for | 1,957 | 1,596 | 1,595 | 1.23x less | 1,786 | 1,410 | 1,411 | 1.27x less |
+
+There is no frame with a maximum: the 240 frames add 0.4 to 1.3 MB in 29 of the 30 runs, with the most in the last 60 frames, and in one run of `main` they gave back 6. The largest footprint since the start is 2.0 against 1.5 GB, with band threads 2.1 against 1.6. By kind, without band threads,
+the heap has 966 MB in use against 1,434 on `main`, and the textures 203 against 212. The 90 MB more with band threads are nearly all heap, 39 of them large blocks that were given back and that the allocator keeps; the common
+state has them, too.
+
+**What is resident cannot be compared between two runs.** The system compresses what a program does not touch when memory is short, and compressed memory is not resident. The same program of `main` had 1,870 MB resident here and
+963 when four scenes were counted at once, with a footprint of 2,060 and 2,065. In one of the five rounds 133 MB of `main` were compressed: 126 less were resident, and the footprint was the same. The footprint counts what is
+compressed and is the number to compare; what is resident says something only where nothing is compressed.
+
+### 9.r8-motion-2 A transition keeps its entry in the property store
+
+A transition that started gave its element a frame for the priority of animations with one entry, looked at all that gives the property a value, and did the same when it ended. The store has one frame for all
+transitions of an element now, in which each has its entry from its first run on (`property_store/transitions.rs`). A run that begins puts its value over the base value, and one that ends takes it away; the
+other sources of the property are looked at only where one of them may have changed since. What runs on a clock belongs to it and goes with it: the table of a clock that never ticked again was kept until the
+thread ended.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before the table | With the table | This | Factor, before / this | Blocks before | Table | This |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A transition starts | 7,781 | 3,687 | 3,168 | 2.46x | 8 | 2 | 1 |
+| A transition is replaced | 11,336 | 2,326 | 2,322 | 4.88x | 10 | 1 | 1 |
+| A transition is replaced before a tick | 9,924 | 3,275 | 3,276 | 3.03x | 9 | 1 | 1 |
+| A tick of a transition | 1,240 | 1,179 | 1,183 | 1.05x | 0 | 0 | 0 |
+| A transition ends | 3,100 | 2,711 | 2,495 | 1.24x | 0 | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,730 | 2,514 | 1.24x | 0 | 0 | 0 |
+| A transition of a brush starts | 10,565 | 6,130 | 5,609 | 1.88x | 9 | 3 | 2 |
+| The first transition of an element | 8,649 | 5,859 | 5,733 | 1.51x | 14 | 8 | 8 |
+| An animation with key frames starts | 17,892 | 9,455 | 9,443 | 1.89x | 32 | 21 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,633 | 1,635 | 1.03x | 0 | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,257 | 8,291 | 1.23x | 0 | 0 | 0 |
+| Value: by a style with an animation | 21,688 | 13,244 | 13,194 | 1.64x | 36 | 25 | 25 |
+| A change without a transition | 427 | 437 | 428 | 1.00x | 0 | 0 | 0 |
+
+The three programs in turns on one machine, a thousand elements in each case, twice, the lesser of the two. "With the table" is section 9.r8-motion-1 with the store of the same day, which is why it is lower than there.
+"This" has the change of section 9.r8-motion-3, by which a transition that starts costs 36 less.
+
+An end of key frames costs 34 more than with the table: what ends an animation in the store (`ValueStore::animation_ended`) has two callers now and is a call, where it was a part of its one caller. As a part of both it
+would be there twice, with 1 KB each. A tick of a transition asks whether its run has begun, which is 4.
+
+From .NET a transition that starts takes 234 ns, and 240 ns with the official packages in the same run: one call, and no managed memory where the packages have 928 bytes.
+
+What is left of a start is spread: in a profile of starts and the ends between them the largest function has 5.6 % of the time. The store has 38 %, the transition and its row 33 %, telling the
+change 17 %, the handler list of the clock 7 % and the allocator 5 %. A start is three changes of the property, each of which is told: the base value, the value shown over it, and the first value of the run. The
+block that is left holds the base value while another one is shown over it. Three times fewer instructions than before, 2,594, would need one of these parts to go, and each is something that an application can
+hear or ask for.
+
+Tests: `a_clock_that_never_ticks_again_goes_with_what_ran_on_it`, `what_runs_on_a_clock_that_ends_stands_still`, `who_subscribes_to_the_clock_itself_comes_before_the_rows_when_others_began_since`; the random courses
+of section 9.r8-motion-1 compare the runs that keep their entry with bindings. The laws of the table are in `ClockRows.lean`.
+
+### 9.r8-themes-1 The styles of a control theme are data until an element needs them
+
+The first window of Fluent made 682 nested styles, each with a selector, setters and bindings, for the control themes of the controls it shows, and a rule for each of those that may match. The markup compiler
+had written them as a table already (`theme_styles.rs`), and the table was turned into objects when the theme was built.
+
+The control theme keeps the table now (`styling/style_table.rs`), and the engine reads the steps of a selector itself (`styling/engine/table.rs`). What depends on the place a theme is built at is still made there: the
+theme it is based on, templates and static resources, so an error has its line, position and moment as before, and a static resource is the one from when the theme was built. A nested style becomes an object when its
+selector matches or may match in another state, or when somebody reads it. For a control that is shown that is nearly every one (657 of 682), so the gain is not in the styles but in what they had: no selector is built,
+and a `{DynamicResource}` of a setter is its key until the resource is looked up.
+
+Tests: `every_control_theme_has_the_rules_of_its_document` runs over all control themes of the three themes and compares the rules of the table with those of the objects (selector, order, priority, frame, property,
+kind and value); `a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read`, `a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next`,
+`a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round`, `a_static_resource_is_the_one_from_when_the_theme_was_built`. Section 2.6 of [xaml-themes.md](../xaml-themes.md) describes the form.
+
+### 9.r8-themes-2 A resource that names another one is looked up without a context
+
+`<StaticResource x:Key="A" ResourceKey="B"/>` and a brush whose colour is a static resource are rows of a table. Building one made what a page needs for its statements: a service provider for the captured parents, a
+context with a name scope and its services, and the extension itself, for a value that is there already: 1,224 blocks in the first window of Fluent, as one names the next. The parents a row captured say where to
+look, so they are asked directly (`theme_resources::Place`). The order, the theme variant and the error with its line and position are those of the extension.
+
+Test: `a_row_that_names_a_resource_is_built_without_a_context` counts the contexts.
+
+### 9.r8-themes-3 A dynamic resource of an element does not ask for its place
+
+`{DynamicResource}` in a template asked its place for the anchor and the theme variant of a dictionary, by a service provider with a target property that was set and cleared around it. An element is its own anchor and
+has a theme variant, so nothing of it was used. The compiled context answers directly whether the target is an element, and whether the place is in a control template.
+
+Test: `the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once`.
+
+### 9.r8-themes-4 What sections 9.r8-themes-1 to 9.r8-themes-3 gave
+
+Million instructions for the first and the second window of one control of every kind, Apple M3 Pro, profile `dist`, each state measured in the same job. The column on the left is the engine of the original in the same
+build: it gets faster by the second and the third section as well, so the last factor is smaller than the gain.
+
+| Window | Original, before | Before | With 1 | With 1 and 2 | With all | Blocks, before | Blocks, after | Factor to before | Original, after | Factor to the original |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| First, Fluent | 18.12 | 18.74 | 15.53 | 14.61 | 14.26 | 21,212 | 15,897 | 1.31x | 15.55 | 1.09x |
+| First, Simple | 10.87 | 11.06 | 9.89 | 9.71 | 9.55 | 12,519 | 10,691 | 1.16x | 10.07 | 1.05x |
+| First, WinUI | 23.31 | 24.32 | 19.72 | 18.70 | 18.39 | 26,392 | 19,299 | 1.32x | 20.85 | 1.13x |
+| Second, Fluent | 8.80 | 7.08 | 7.02 | 7.02 | 6.71 | 6,452 | 6,078 | 1.05x | 8.50 | 1.27x |
+| Second, Simple | 6.49 | 5.39 | 5.32 | 5.33 | 5.20 | 4,915 | 4,750 | 1.04x | 6.34 | 1.22x |
+| Second, WinUI | 11.83 | 9.22 | 9.10 | 9.16 | 8.80 | 8,137 | 7,782 | 1.05x | 11.56 | 1.31x |
+
+What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
+the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.
+
+### 9.r8-motion-3 A value is validated in its write, and what rests on a clock is counted where it comes and goes
+
+**The validation.** The check of a value that an application sets was a function between the setter and the write, once for each type of values. For a property that refuses nothing it ran 17 instructions, nearly all of them its
+frame, before each write. The write itself (`ValueStore::set_local_stored_value`) asks the validation now, where there is one: it is made once for each type of values as well, and has a frame anyway. A binding has asked before,
+and says so.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A change of a number (`Opacity`) | 508 | 434 | 425 | 1.20x |
+| A change of a number that may be refused (`MinWidth`) | 467 | 405 | 405 | 1.15x |
+| A binding of a number with the priority of a local value | 538 | 488 | 493 | 1.09x |
+| A binding of a number, below it | 1,119 | 970 | 970 | 1.15x |
+| The same, which tells `NaN` again | 770 | 146 | 146 | 5.27x |
+| A binding of a flag, below it | 959 | 834 | 834 | 1.15x |
+| A direct property that is set, with nobody who listens | 74 | 117 | 117 | 0.63x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. None of the cases allocates. One in which an
+observable tells the change is left out: it moved between 1,058 and 1,139 from state to state, also where its code was the same. The code of the program is 852 bytes smaller than before, that of the
+style benchmarks 564.
+
+- A binding with the priority of a local value has 5 instructions more: it says that it has asked.
+- That a binding tells `NaN` once adds 2 to one that tells another number, and saves 485 where it tells `NaN` again.
+- A direct property costs more than on main, and is not repaired here. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
+  (`FerroObject::tell_listeners`) are calls now, which save their registers before they find that nobody is there: about 30 instructions, read from the machine code, for each change of any property. The rest is the setter, which on
+  main was a part of the loop of the program.
+
+**What rests.** `ClockRows::count_rest` had become a call: two for a transition that is replaced, one for each that ends. The part that always runs is in its callers again, and telling the clock, which is rare, is the call.
+A transition that is replaced costs 2,322 instructions, where it had 2,370.
+
+The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
+
+Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.

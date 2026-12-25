@@ -20,3 +20,5 @@ pub use popup_flyout_base::{
 
 #[cfg(test)]
 mod flyout_tests;
+#[cfg(test)]
+mod menu_flyout_content_tests;
