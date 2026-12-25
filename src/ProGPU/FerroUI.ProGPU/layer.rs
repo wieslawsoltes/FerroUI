@@ -174,6 +174,7 @@ impl ProGpuLayer {
         let wgpu_format = match format {
             TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
             TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => format.texture_format(),
         };
         let texture = gpu
             .as_ref()
