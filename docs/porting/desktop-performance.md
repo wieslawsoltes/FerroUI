@@ -10982,24 +10982,29 @@ transitions of an element now, in which each has its entry from its first run on
 other sources of the property are looked at only where one of them may have changed since. What runs on a clock belongs to it and goes with it: the table of a clock that never ticked again was kept until the
 thread ended.
 
-| Instructions for one element, `dist`, Apple M3 Pro | Before the table | With the table | This | Factor | Blocks before | Table | This |
+| Instructions for one element, `dist`, Apple M3 Pro | Before the table | With the table | This | Factor, before / this | Blocks before | Table | This |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| A transition starts | 7,781 | 3,687 | 3,203 | 2.43x | 8 | 2 | 1 |
-| A transition is replaced | 11,335 | 2,326 | 2,370 | 4.78x | 10 | 1 | 1 |
-| A transition is replaced before a tick | 9,924 | 3,275 | 3,323 | 2.99x | 9 | 1 | 1 |
+| A transition starts | 7,781 | 3,687 | 3,168 | 2.46x | 8 | 2 | 1 |
+| A transition is replaced | 11,336 | 2,326 | 2,322 | 4.88x | 10 | 1 | 1 |
+| A transition is replaced before a tick | 9,924 | 3,275 | 3,276 | 3.03x | 9 | 1 | 1 |
 | A tick of a transition | 1,240 | 1,179 | 1,183 | 1.05x | 0 | 0 | 0 |
-| A transition ends | 3,099 | 2,710 | 2,509 | 1.24x | 0 | 0 | 0 |
-| A transition ends, with 8,000 that do | 3,118 | 2,730 | 2,528 | 1.23x | 0 | 0 | 0 |
-| A transition of a brush starts | 10,572 | 6,132 | 5,639 | 1.87x | 9 | 3 | 2 |
-| The first transition of an element | 8,633 | 5,849 | 5,766 | 1.50x | 14 | 8 | 8 |
-| An animation with key frames starts | 17,761 | 9,459 | 9,493 | 1.87x | 32 | 21 | 21 |
+| A transition ends | 3,100 | 2,711 | 2,495 | 1.24x | 0 | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,730 | 2,514 | 1.24x | 0 | 0 | 0 |
+| A transition of a brush starts | 10,565 | 6,130 | 5,609 | 1.88x | 9 | 3 | 2 |
+| The first transition of an element | 8,649 | 5,859 | 5,733 | 1.51x | 14 | 8 | 8 |
+| An animation with key frames starts | 17,892 | 9,455 | 9,443 | 1.89x | 32 | 21 | 21 |
 | A tick of an animation with key frames | 1,679 | 1,633 | 1,635 | 1.03x | 0 | 0 | 0 |
-| An animation with key frames ends | 10,238 | 8,257 | 8,306 | 1.23x | 0 | 0 | 0 |
-| Value: by a style with an animation | 21,538 | 13,216 | 13,228 | 1.63x | 36 | 25 | 25 |
-| A change without a transition | 427 | 437 | 437 | 0.98x | 0 | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,257 | 8,291 | 1.23x | 0 | 0 | 0 |
+| Value: by a style with an animation | 21,688 | 13,244 | 13,194 | 1.64x | 36 | 25 | 25 |
+| A change without a transition | 427 | 437 | 428 | 1.00x | 0 | 0 | 0 |
 
 The three programs in turns on one machine, a thousand elements in each case, twice, the lesser of the two. "With the table" is section 9.r8-motion-1 with the store of the same day, which is why it is lower than there.
-The 10 instructions more of a change without a transition are in both states with that store, and are none of the entry of a transition.
+"This" has the change of section 9.r8-motion-3, by which a transition that starts costs 36 less.
+
+An end of key frames costs 34 more than with the table: what ends an animation in the store (`ValueStore::animation_ended`) has two callers now and is a call, where it was a part of its one caller. As a part of both it
+would be there twice, with 1 KB each. A tick of a transition asks whether its run has begun, which is 4.
+
+From .NET a transition that starts takes 234 ns, and 240 ns with the official packages in the same run: one call, and no managed memory where the packages have 928 bytes.
 
 What is left of a start is spread: in a profile of starts and the ends between them the largest function has 5.6 % of the time. The store has 38 %, the transition and its row 33 %, telling the
 change 17 %, the handler list of the clock 7 % and the allocator 5 %. A start is three changes of the property, each of which is told: the base value, the value shown over it, and the first value of the run. The
@@ -11054,3 +11059,33 @@ build: it gets faster by the second and the third section as well, so the last f
 
 What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
 the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.
+
+### 9.r8-motion-3 A value is validated in its write
+
+**The validation.** The check of a value that an application sets was a function between the setter and the write, once for each type of values. For a property that refuses nothing it ran 17 instructions, nearly all of them its
+frame, before each write. The write itself (`ValueStore::set_local_stored_value`) asks the validation now, where there is one: it is made once for each type of values as well, and has a frame anyway. A binding has asked before,
+and says so.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A change of a number (`Opacity`) | 508 | 434 | 425 | 1.20x |
+| A change of a number that may be refused (`MinWidth`) | 467 | 405 | 405 | 1.15x |
+| A binding of a number with the priority of a local value | 538 | 488 | 493 | 1.09x |
+| A binding of a number, below it | 1,119 | 970 | 970 | 1.15x |
+| The same, which tells `NaN` again | 770 | 146 | 146 | 5.27x |
+| A binding of a flag, below it | 959 | 834 | 834 | 1.15x |
+| A direct property that is set, with nobody who listens | 74 | 117 | 117 | 0.63x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. None of the cases allocates. One in which an
+observable tells the change is left out: it moved between 1,058 and 1,139 from state to state, also where its code was the same. The code of the program is 852 bytes smaller than before, that of the
+style benchmarks 564.
+
+- A binding with the priority of a local value has 5 instructions more: it says that it has asked.
+- That a binding tells `NaN` once adds 2 to one that tells another number, and saves 485 where it tells `NaN` again.
+- A direct property costs more than on main, and is not repaired here. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
+  (`FerroObject::tell_listeners`) are calls now, which save their registers before they find that nobody is there: about 30 instructions, read from the machine code, for each change of any property. The rest is the setter, which on
+  main was a part of the loop of the program.
+
+The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
+
+Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.

@@ -2834,7 +2834,7 @@ Where such a piece runs in a frame, it is as it was.
 | An object as an interface (`ferro_*` functions that take one) | 75 | One conversion, and one list of the views |
 | The shader of an effect of an application | 19 | One function that is given the two that depend on the type |
 | A property that gets another owner | 285 | `FerroPropertyRegistry::add_owner` |
-| The check of a value an application sets on a property | 969 | Once for each type of values, in the store (`ValueStore::set_local_checked_value`). The caller has the call alone, so nothing is done twice or more slowly |
+| The check of a value an application sets on a property | 969 | Once for each type of values, in the write of a local value (`ValueStore::set_local_stored_value`), which is there for each of them anyway. As a function of its own before the write it cost 9 instructions for each change of a property that refuses nothing (434, and 425 without it); the code of the style benchmarks is 564 bytes smaller without it |
 
 **The tables of Unicode** are two-stage tables whose first and second stage were one array of 32 bits. Their places fit into 16 bits, and the values, of which a
 table has a few hundred, stand once in a list of their own: 289,840 bytes are 149,520. A lookup has one load more and two checks of a place less, as
