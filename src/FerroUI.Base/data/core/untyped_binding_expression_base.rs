@@ -2,7 +2,8 @@ use super::{ExpressionError, IBindingExpressionSink, SinkRef, ValueType, ValueTy
 use crate::data::converters::IValueConverter;
 use crate::data::core::plugins::property_value_type;
 use crate::data::{
-    BindingError, BindingErrorType, BindingExpressionBase, BindingNotification, BindingPriority, BindingValueType,
+    BindingChainError, BindingError, BindingErrorType, BindingExpressionBase, BindingNotification, BindingPriority,
+    BindingValueType,
 };
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::property_store::ImmediateValueFrame;
@@ -10,6 +11,7 @@ use crate::reactive::{Disposable, IDisposable, IObservable, IObserver};
 use crate::utilities::{CultureInfo, OptionCell};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, UnsetValueType, WeakRef};
 use std::any::Any;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -18,6 +20,26 @@ pub enum Publish {
     /// Leave the current value untouched (only the error state changes).
     Unchanged,
     Value(Option<BoxedValue>),
+}
+
+/// An error, as the state of an expression holds it.
+pub(crate) enum HeldError {
+    Made(ExpressionError),
+    /// The value of the node with this index of a binding path could not be read; -1 is the source of the path.
+    ///
+    /// A template that is built before its elements have a parent breaks the path of most of its bindings, and nobody asks
+    /// for the error of one that is repaired a moment later. So the state keeps what happened, and
+    /// [`error`](UntypedBindingExpressionBase::error) writes the texts of it.
+    OfNode { message: Cow<'static, str>, node_index: isize },
+}
+
+impl HeldError {
+    fn error_type(&self) -> BindingErrorType {
+        match self {
+            HeldError::Made(error) => error.error_type,
+            HeldError::OfNode { .. } => BindingErrorType::Error,
+        }
+    }
 }
 
 /// The state shared by untyped binding expressions.
@@ -49,7 +71,7 @@ pub struct UntypedBindingExpressionBase {
 #[derive(Default)]
 struct RareState {
     default_value: Option<Option<BoxedValue>>,
-    error: Option<ExpressionError>,
+    error: Option<HeldError>,
     observable: Weak<ObservableSink>,
 }
 
@@ -141,7 +163,7 @@ impl UntypedBindingExpressionBase {
         self.read_rare(|rare| rare.is_some_and(|rare| rare.error.is_some()))
     }
 
-    fn set_error(&self, error: Option<ExpressionError>) {
+    fn set_error(&self, error: Option<HeldError>) {
         if error.is_none() && !self.has_error() {
             return;
         }
@@ -166,14 +188,28 @@ impl UntypedBindingExpressionBase {
 
     /// The current error state of the binding expression.
     pub fn error_type(&self) -> BindingErrorType {
-        self.read_rare(|rare| rare.and_then(|rare| rare.error.as_ref()).map(|error| error.error_type))
+        self.read_rare(|rare| rare.and_then(|rare| rare.error.as_ref()).map(HeldError::error_type))
             .unwrap_or(BindingErrorType::None)
     }
 
     /// The error the expression has now, if any.
     #[doc(hidden)]
     pub fn error(&self) -> Option<ExpressionError> {
-        self.read_rare(|rare| rare.and_then(|rare| rare.error.clone()))
+        let held = self.read_rare(|rare| match rare?.error.as_ref()? {
+            HeldError::Made(error) => Some(Ok(error.clone())),
+            HeldError::OfNode { message, node_index } => Some(Err((message.clone(), *node_index))),
+        })?;
+        let (message, node_index) = match held {
+            Ok(error) => return Some(error),
+            Err(of_node) => of_node,
+        };
+        let this = self.this.upgrade()?;
+        let expression = this.as_untyped()?;
+        let error = BindingChainError::with_expression(message, expression.description(), expression.error_point(node_index));
+        let error = ExpressionError::new(BindingError::new(error), BindingErrorType::Error);
+        // Errors compare by identity: whoever asks again gets this one.
+        drop(self.write_rare(|rare| rare.error.replace(HeldError::Made(error.clone()))));
+        Some(error)
     }
 
     /// Whether the binding expression is currently running.
@@ -395,20 +431,25 @@ impl UntypedBindingExpressionBase {
 
     /// Publishes a new value and/or error state to the target.
     pub fn publish_value(&self, value: Publish, error: Option<ExpressionError>, force_update: bool) {
+        self.publish_held(value, error.map(HeldError::Made), force_update);
+    }
+
+    /// [`publish_value`](Self::publish_value) with an error whose texts may be written later.
+    pub(crate) fn publish_held(&self, value: Publish, error: Option<HeldError>, force_update: bool) {
         self.publish_value_core(value, error, force_update, true);
     }
 
     /// Keeps source/error state current while a binding deliberately suppresses
     /// a synchronous target echo. A later source reset must compare against the
     /// latest source value, not the value preceding the writeback.
-    pub(crate) fn cache_value(&self, value: Publish, error: Option<ExpressionError>) {
+    pub(crate) fn cache_value(&self, value: Publish, error: Option<HeldError>) {
         self.publish_value_core(value, error, false, false);
     }
 
     fn publish_value_core(
         &self,
         value: Publish,
-        error: Option<ExpressionError>,
+        error: Option<HeldError>,
         force_update: bool,
         notify_sink: bool,
     ) {
@@ -430,7 +471,7 @@ impl UntypedBindingExpressionBase {
                 .is_some_and(|p| p.id() == StyledElement::data_context_property().id());
             if is_data_context
                 && is_unset(v)
-                && error.as_ref().is_some_and(|e| e.error_type == BindingErrorType::Error)
+                && error.as_ref().is_some_and(|e| e.error_type() == BindingErrorType::Error)
             {
                 value = Publish::Value(Some(Rc::new(Option::<BoxedValue>::None)));
             }
@@ -496,6 +537,13 @@ pub trait UntypedBindingExpression: 'static {
     /// true if the value could be written.
     fn write_value_to_source(&self, _value: Option<BoxedValue>) -> bool {
         false
+    }
+
+    /// The place of an error in the description: the node with this index, or the source for -1. The text of a node does
+    /// not change, so it is the same whether it is read with the error or later.
+    #[doc(hidden)]
+    fn error_point(&self, _node_index: isize) -> String {
+        String::new()
     }
 
     /// The target to log errors against, if an error should be logged given

@@ -9,14 +9,15 @@
 
 use super::plugins::{get_property_value, property_value_type, set_property_value};
 use super::{
-    impl_untyped_binding_expression, ExpressionError, Publish, UntypedBindingExpression, UntypedBindingExpressionBase, ValueTypes,
+    impl_untyped_binding_expression, HeldError, Publish, UntypedBindingExpression, UntypedBindingExpressionBase, ValueTypes,
 };
 use crate::controls::INameScope;
-use crate::data::{BindingChainError, BindingError, BindingErrorType, BindingOperations, BindingPriority};
+use crate::data::{BindingOperations, BindingPriority};
 use crate::ferro_object::PropertyListener;
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, WeakRef};
 use std::any::Any;
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
@@ -74,21 +75,19 @@ impl ElementPropertyBindingExpression {
     }
 
     /// The path can not be read: the target gets the value it has without the binding.
-    fn publish_error(&self, message: &str) {
-        let point = format!("#{}", self.name);
+    fn publish_error(&self, message: &'static str) {
         if let Some(target) = self.should_log_error() {
             if let Some(log) = Logger::try_get(LogEventLevel::Warning, LogArea::BINDING) {
                 let property = self.base.target_property().map_or("(unknown)", |property| property.name());
                 log.log_with_values(
                     Some(&*target as &dyn Any),
                     "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}",
-                    &[&property, &self.description(), &point, &message],
+                    &[&property, &self.description(), &self.error_point(0), &message],
                 );
             }
         }
-        let error = BindingError::new(BindingChainError::with_expression(message, self.description(), point));
-        let error = ExpressionError::new(error, BindingErrorType::Error);
-        self.base.publish_value(Publish::Value(Some(FerroProperty::unset_value())), Some(error), false);
+        let error = HeldError::OfNode { message: Cow::Borrowed(message), node_index: 0 };
+        self.base.publish_held(Publish::Value(Some(FerroProperty::unset_value())), Some(error), false);
     }
 
     /// The element does not live any more. The scope says that there is none once it is complete: until then the target keeps the value it has.

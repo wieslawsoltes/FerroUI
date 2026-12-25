@@ -3,6 +3,7 @@ use crate::data::core::{BindingExpression, ValueType, ValueTypes, WeakValue};
 use crate::data::{BindingError, BindingErrorType, BindingNotification};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref};
 use std::any::Any;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -130,7 +131,7 @@ impl NodeState {
     pub fn set_error(&self, message: &str) {
         self.set_raw_value(Some(FerroProperty::unset_value()));
         if let Some(owner) = self.owner() {
-            owner.on_node_error(self.index() as isize, message);
+            owner.on_node_error(self.index() as isize, Cow::Owned(message.to_owned()));
         }
     }
 
@@ -185,7 +186,7 @@ impl NodeState {
     pub fn validate_non_null_source(&self, source: Option<&BoxedValue>) -> bool {
         if source.is_none() {
             if let Some(owner) = self.owner() {
-                owner.on_node_error(self.index() as isize - 1, "Value is null.");
+                owner.on_node_error(self.index() as isize - 1, Cow::Borrowed("Value is null."));
             }
             self.set_raw_value(None);
             return false;

@@ -1,11 +1,11 @@
 use super::expression_nodes::{ExpressionNode, NodeSource};
 use super::{
-    impl_untyped_binding_expression, ExpressionError, ObservableSink, Publish, TargetTypeConverter,
+    impl_untyped_binding_expression, ExpressionError, HeldError, ObservableSink, Publish, TargetTypeConverter,
     UntypedBindingExpression, UntypedBindingExpressionBase, ValueType, ValueTypes, WeakValue,
 };
 use crate::data::converters::{composite_format, IValueConverter};
 use crate::data::{
-    BindingChainError, BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations,
+    BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations,
     BindingPriority, UpdateSourceTrigger,
 };
 use crate::logging::{LogArea, LogEventLevel, Logger};
@@ -16,6 +16,7 @@ use crate::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use crate::utilities::CultureInfo;
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, UnsetValueType};
 use std::any::Any;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -376,7 +377,7 @@ impl BindingExpression {
 
     /// Called by a node belonging to this binding when an error occurs
     /// reading its value. `node_index` is -1 if the source is null.
-    pub(crate) fn on_node_error(&self, node_index: isize, error: &str) {
+    pub(crate) fn on_node_error(&self, node_index: isize, message: Cow<'static, str>) {
         // Set the source of all nodes after the one that errored to unset.
         // This needs to be done for each node individually because setting
         // the source to unset does not notify the binding.
@@ -388,17 +389,11 @@ impl BindingExpression {
             return;
         }
 
-        let error_point = self.calculate_error_point(node_index);
-        if let Some(target) = self.should_log_error() {
-            self.log_at(&target, error, &error_point, LogEventLevel::Warning);
-        }
+        self.log_node_error(node_index, &message);
 
-        // Clear the current value and publish the error.
-        let binding_error = ExpressionError::new(
-            BindingError::new(BindingChainError::with_expression(error, self.description(), error_point)),
-            BindingErrorType::Error,
-        );
-        self.convert_and_publish_value(Some(FerroProperty::unset_value()), Some(binding_error), false);
+        // Clear the current value and publish the error. There is no value to convert.
+        let error = HeldError::OfNode { message, node_index };
+        self.publish_converted(Some(FerroProperty::unset_value()), Some(error), false);
     }
 
     pub(crate) fn on_data_validation_error(&self, error: BindingError) {
@@ -406,25 +401,14 @@ impl BindingExpression {
         self.base.publish_value(Publish::Unchanged, Some(binding_error), false);
     }
 
-    fn calculate_error_point(&self, node_index: isize) -> String {
-        // A string describing the binding chain up to the node that errored.
-        let mut result = String::new();
-        if node_index >= 0 {
-            self.nodes[node_index as usize].build_string(&mut result);
-        } else {
-            result.push_str("(source)");
-        }
-        result
-    }
-
-    fn log_at(&self, target: &FerroObject, error: &str, error_point: &str, level: LogEventLevel) {
-        let Some(log) = Logger::try_get(level, LogArea::BINDING) else { return };
+    fn log_node_error(&self, node_index: isize, message: &str) {
+        let Some(log) = Logger::try_get(LogEventLevel::Warning, LogArea::BINDING) else { return };
+        let Some(target) = self.should_log_error() else { return };
         let property = self.base.target_property().map_or("(unknown)", |p| p.name());
-        let description = self.description();
         log.log_with_values(
-            Some(target as &dyn Any),
+            Some(&*target as &dyn Any),
             "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}",
-            &[&property, &description, &error_point, &error],
+            &[&property, &self.description(), &self.error_point(node_index), &message],
         );
     }
 
@@ -501,6 +485,11 @@ impl BindingExpression {
             }
         }
 
+        self.publish_converted(value, error.map(HeldError::Made), force_update);
+    }
+
+    /// Publishes a value that has the type of the target, or the unset marker for which the fallback value stands.
+    fn publish_converted(&self, mut value: Option<BoxedValue>, error: Option<HeldError>, force_update: bool) {
         // The fallback value applies if the result from the binding,
         // converter or target type converter is the unset marker.
         let fallback_value = self.fallback_value();
@@ -517,9 +506,9 @@ impl BindingExpression {
                 return;
             }
             let _guard = SnapshotDirectionGuard::new(&self.publishing_change_value_target);
-            self.base.publish_value(Publish::Value(value), error, force_update);
+            self.base.publish_held(Publish::Value(value), error, force_update);
         } else {
-            self.base.publish_value(Publish::Value(value), error, force_update);
+            self.base.publish_held(Publish::Value(value), error, force_update);
         }
     }
 
@@ -742,6 +731,13 @@ impl UntypedBindingExpression for BindingExpression {
         b
     }
 
+    fn error_point(&self, node_index: isize) -> String {
+        let Ok(index) = usize::try_from(node_index) else { return "(source)".to_string() };
+        let mut result = String::new();
+        self.nodes[index].build_string(&mut result);
+        result
+    }
+
     fn update_source_core(&self) {
         if matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource) {
             self.write_target_value_to_source();
@@ -840,7 +836,7 @@ impl UntypedBindingExpression for BindingExpression {
         self.resolve_change_value_writeback();
         let source = self.source.as_ref().and_then(WeakValue::upgrade);
         let Some(source) = source else {
-            self.on_node_error(-1, "Binding Source is null.");
+            self.on_node_error(-1, Cow::Borrowed("Binding Source is null."));
             return;
         };
 
