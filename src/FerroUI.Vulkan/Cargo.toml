@@ -20,6 +20,10 @@ ash.workspace = true
 # The 3D scenes of the Skia backend on Ganesh Vulkan (feature `scene3d`, #608 D9).
 ferroui-render3d = { workspace = true, features = ["spirv"], optional = true }
 
+# The textures of Direct3D 11 that a test shares with the device.
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+
 [features]
 # Reusable offscreen Vulkan graphics and VK_EXT_headless_surface harness for
 # cross-platform renderer tests, headless GPU rendering, and frame benchmarks (#2412).

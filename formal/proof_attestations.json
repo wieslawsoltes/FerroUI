@@ -2172,6 +2172,16 @@
         "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.graph_mapper_curve_clamped_unit_interval"
       ],
       "reason": "The four controls are made where they stay (`instantiate!` with `#[ferroui_base::constructor]`) instead of on the stack and moved: the same constructor with the same values runs once."
+    },
+    {
+      "unit": "src/FerroUI.Media.Linux",
+      "files": [
+        "src/FerroUI.Media.Linux/dma_buf.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaLinux.RootFiles.dma_buf_linux_frame_source_discriminants_valid"
+      ],
+      "reason": "The comment at the head of the file says when the route by dma-buf is taken, as the code does since it is on by default. No code changed."
     }
   ]
 }

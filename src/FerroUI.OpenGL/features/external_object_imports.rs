@@ -11,18 +11,23 @@
 use crate::egl::DmaBufImports;
 use crate::entry_points::{gl_entry_points, GetProcAddress};
 use crate::gl_consts::*;
-use crate::{IGlContext, IGlExternalImageTexture, IGlExternalSemaphore, OpenGlError};
+use crate::{
+    IGlContext, IGlExternalImageTexture, IGlExternalSemaphore, OpenGlError, SharedGlTextureRetirementQueue,
+};
 use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::platform::{
-    KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
-    PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
+    LeasedPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties,
 };
+use ferroui_base::rendering::composition::frames::{FrameError, FrameLease};
 use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::fmt;
 use std::ptr;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The entry points of OpenGL an import needs beside those of the extensions.
 struct TextureInterface {
@@ -322,7 +327,8 @@ impl ImportedImage {
 }
 
 /// What a context imports: the images and semaphores of the extensions
-/// `GL_EXT_memory_object` and `GL_EXT_semaphore`, and the dma-buf images of its display.
+/// `GL_EXT_memory_object` and `GL_EXT_semaphore`, and the images of its display (dma-bufs and
+/// the hardware buffers of Android).
 ///
 /// All of its functions, but [`abandon_image`](Self::abandon_image) and those that read what
 /// is supported, are for the thread on which the context they were made for is current.
@@ -330,12 +336,13 @@ impl ImportedImage {
 pub struct ExternalObjectImports {
     gl: TextureInterface,
     memory: Option<MemoryObjects>,
-    dma_buf: Option<DmaBufImports>,
+    /// The images of the display. Shared with the frames that end one after its texture.
+    display: Option<Arc<DmaBufImports>>,
 }
 
 impl ExternalObjectImports {
-    /// What the current context imports, which has the `extensions`, with the dma-buf images
-    /// of its display; `None` when that is nothing. An extension that lacks entry points is
+    /// What the current context imports, which has the `extensions`, with the images of its
+    /// `display`; `None` when that is nothing. An extension that lacks entry points is
     /// logged and left out.
     ///
     /// # Safety
@@ -344,13 +351,13 @@ impl ExternalObjectImports {
     pub unsafe fn try_create(
         get_proc_address: &GetProcAddress,
         extensions: &[String],
-        dma_buf: Option<DmaBufImports>,
+        display: Option<DmaBufImports>,
     ) -> Option<Self> {
         let has = |extension: &str| extensions.iter().any(|e| e == extension);
         let has_memory = has("GL_EXT_memory_object") && has("GL_EXT_semaphore");
         // The extension of OpenGL that binds the image to a texture is needed as well.
-        let dma_buf = dma_buf.filter(|_| has("GL_OES_EGL_image"));
-        if !has_memory && dma_buf.is_none() {
+        let display = display.filter(|_| has("GL_OES_EGL_image")).map(Arc::new);
+        if !has_memory && display.is_none() {
             return None;
         }
 
@@ -366,11 +373,12 @@ impl ExternalObjectImports {
         } else {
             None
         };
-        (memory.is_some() || dma_buf.is_some()).then_some(Self { gl, memory, dma_buf })
+        (memory.is_some() || display.is_some()).then_some(Self { gl, memory, display })
     }
 
-    fn is_dma_buf(type_: Option<&str>) -> bool {
-        type_ == Some(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR)
+    /// The images of the display, for a handle of a type whose images it imports.
+    fn display_for(&self, type_: Option<&str>) -> Option<&Arc<DmaBufImports>> {
+        self.display.as_ref().filter(|display| display.imports(type_))
     }
 
     /// The types of the handles whose images are imported.
@@ -379,9 +387,7 @@ impl ExternalObjectImports {
         if self.memory.as_ref().is_some_and(|memory| memory.has_file_descriptors) {
             types.push(KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR);
         }
-        if self.dma_buf.is_some() {
-            types.push(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR);
-        }
+        types.extend(self.display.iter().flat_map(|display| display.image_types()));
         types
     }
 
@@ -396,7 +402,7 @@ impl ExternalObjectImports {
 
     /// The formats an image with a handle of a type can have.
     pub fn image_formats(&self, type_: &str) -> Vec<PlatformGraphicsExternalImageFormat> {
-        if Self::is_dma_buf(Some(type_)) && self.dma_buf.is_some() {
+        if self.display_for(Some(type_)).is_some() {
             return DmaBufImports::image_formats();
         }
         if self.memory.is_some() {
@@ -408,12 +414,12 @@ impl ExternalObjectImports {
     /// The formats and layouts of a dma-buf the display imports; `None` when it does not name
     /// them.
     pub fn dma_buf_formats(&self) -> Option<Vec<PlatformGraphicsDrmFormat>> {
-        self.dma_buf.as_ref()?.formats()
+        self.display.as_ref()?.formats()
     }
 
     /// How the users of an image with a handle of a type wait for each other.
     pub fn synchronization_capabilities(&self, image_type: &str) -> CompositionGpuImportedImageSynchronizationCapabilities {
-        if Self::is_dma_buf(Some(image_type)) && self.dma_buf.is_some() {
+        if self.display_for(Some(image_type)).is_some() {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         if self.memory.is_some()
@@ -455,21 +461,22 @@ impl ExternalObjectImports {
         properties: &PlatformGraphicsExternalImageProperties,
         is_dedicated_allocation: bool,
     ) -> Result<ImportedImage, ExternalObjectImportError> {
-        match &self.dma_buf {
-            Some(dma_buf) if Self::is_dma_buf(descriptor) => self.import_dma_buf(dma_buf, handle, properties),
-            _ => self
+        match self.display_for(descriptor) {
+            Some(display) => self.import_display_image(display, handle, descriptor, properties),
+            None => self
                 .memory_for(descriptor, KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR)?
                 .import_image(&self.gl, handle, properties, is_dedicated_allocation),
         }
     }
 
-    fn import_dma_buf(
+    fn import_display_image(
         &self,
-        dma_buf: &DmaBufImports,
+        display: &DmaBufImports,
         handle: isize,
+        descriptor: Option<&str>,
         properties: &PlatformGraphicsExternalImageProperties,
     ) -> Result<ImportedImage, ExternalObjectImportError> {
-        let image = dma_buf.create_image(handle, properties)?;
+        let image = display.create_image(handle, descriptor, properties)?;
         let old_texture = self.gl.get_integer(GL_TEXTURE_BINDING_2D);
         let texture = self.gl.gen_texture();
         self.gl.bind_texture(GL_TEXTURE_2D, texture);
@@ -477,7 +484,7 @@ impl ExternalObjectImports {
         self.gl.bind_texture(GL_TEXTURE_2D, old_texture);
         if let Err(error) = bound {
             self.gl.delete_texture(texture);
-            dma_buf.destroy_image(image);
+            display.destroy_image(image);
             return Err(error.into());
         }
         Ok(ImportedImage { texture, memory: ImageMemory::EglImage(image) })
@@ -515,8 +522,8 @@ impl ExternalObjectImports {
     /// Ends what is left of an image whose context is lost or gone: the `EGLImageKHR`, which
     /// outlives the contexts of its display. For any thread, without a context.
     pub fn abandon_image(&self, image: ImportedImage) {
-        if let (ImageMemory::EglImage(image), Some(dma_buf)) = (image.memory, &self.dma_buf) {
-            dma_buf.destroy_image(image);
+        if let (ImageMemory::EglImage(image), Some(display)) = (image.memory, &self.display) {
+            display.destroy_image(image);
         }
     }
 
@@ -569,11 +576,40 @@ fn log_error(error: &OpenGlError) {
     }
 }
 
+/// The image of a display that was imported for a frame which is leased. It ends with the last
+/// lease that keeps it alive, which may be after the texture was disposed of, and on any
+/// thread: the context ends it when it next looks at what it has to retire, and only then the
+/// producer has its frame back.
+struct ImportedFrameImage {
+    queue: SharedGlTextureRetirementQueue,
+    display: Arc<DmaBufImports>,
+    texture: i32,
+    image: isize,
+    frame: Option<FrameLease>,
+}
+
+impl Drop for ImportedFrameImage {
+    fn drop(&mut self) {
+        let (display, texture, image, frame) = (self.display.clone(), self.texture, self.image, self.frame.take());
+        self.queue.retire_native(move |gl| {
+            if let Some(gl) = gl {
+                gl.delete_texture(texture);
+            }
+            // The EGL display outlives a lost GL context; still destroy the EGLImageKHR.
+            display.destroy_image(image);
+            drop(frame);
+        });
+    }
+}
+
 /// An image that was imported into a context of this crate.
 pub(crate) struct ImportedImageTexture {
     context: Rc<dyn IGlContext>,
     imports: Rc<ExternalObjectImports>,
+    /// The image, unless its frame has it.
     image: Cell<Option<ImportedImage>>,
+    /// The image of a frame that is leased, which its leases share.
+    frame: RefCell<Option<Arc<ImportedFrameImage>>>,
     texture_id: Cell<i32>,
     properties: PlatformGraphicsExternalImageProperties,
 }
@@ -585,12 +621,61 @@ impl ImportedImageTexture {
         image: ImportedImage,
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<Self> {
-        Rc::new(Self { context, imports, texture_id: Cell::new(image.texture_id()), image: Cell::new(Some(image)), properties })
+        Rc::new(Self {
+            context,
+            imports,
+            texture_id: Cell::new(image.texture_id()),
+            image: Cell::new(Some(image)),
+            frame: RefCell::new(None),
+            properties,
+        })
+    }
+
+    /// The texture of an image that was imported by `handle`: where that is the one of a frame
+    /// which is leased, the leases of the frame keep an image of the display alive.
+    pub(crate) fn of_handle(
+        context: Rc<dyn IGlContext>,
+        imports: Rc<ExternalObjectImports>,
+        image: ImportedImage,
+        properties: PlatformGraphicsExternalImageProperties,
+        handle: &dyn IPlatformHandle,
+    ) -> Rc<Self> {
+        let this = Self::new(context, imports, image, properties);
+        let leased = handle.as_any().downcast_ref::<LeasedPlatformHandle>().map(|leased| leased.frame().clone());
+        if let (Some(frame), Some(queue), ImageMemory::EglImage(egl_image), Some(display)) =
+            (leased, this.context.shared_frame_retirement_queue(), image.memory, &this.imports.display)
+        {
+            this.image.set(None);
+            *this.frame.borrow_mut() = Some(Arc::new(ImportedFrameImage {
+                queue,
+                display: display.clone(),
+                texture: image.texture,
+                image: egl_image,
+                frame: Some(frame),
+            }));
+        }
+        this
     }
 }
 
 impl IGlExternalImageTexture for ImportedImageTexture {
+    fn acquire_frame_lease(&self, frame: FrameLease) -> Result<FrameLease, FrameError> {
+        let image = self.frame.borrow().clone().ok_or(FrameError::MissingImporter)?;
+        if !image.frame.as_ref().is_some_and(|source| source.same_storage(&frame)) {
+            return Err(FrameError::DeviceMismatch);
+        }
+        if frame.metadata().device_generation != self.context.shared_frame_context_generation() || !frame.is_current() {
+            return Err(FrameError::StaleGeneration);
+        }
+        Ok(frame.with_keep_alive(image))
+    }
+
     fn dispose(&self) {
+        if self.frame.take().is_some() {
+            // The last lease of the frame ends the image.
+            self.texture_id.set(0);
+            return;
+        }
         let Some(image) = self.image.take() else {
             return;
         };

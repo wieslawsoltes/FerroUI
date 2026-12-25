@@ -28,7 +28,9 @@ use std::sync::Arc;
 
 const MAX_FRAME_SIDE: u32 = 8192;
 
+const DRM_AR24: u32 = 0x3432_5241;
 const DRM_XR24: u32 = 0x3432_5258;
+const DRM_AB24: u32 = 0x3432_4241;
 const DRM_XB24: u32 = 0x3432_4258;
 const DRM_NV12: u32 = 0x3231_564e;
 
@@ -45,12 +47,15 @@ impl ProGpuDmaBufExternalObjectsFeature {
     /// explicit-modifier single-plane DMA-BUF format (`XR24`, `XB24`, or `NV12`).
     pub(crate) fn new(gpu: Rc<Gpu>, generation: u64) -> Option<Self> {
         let uuid = gpu.device().vulkan_device_uuid()?;
-        let formats: Vec<PlatformGraphicsDrmFormat> = gpu
-            .device()
-            .vulkan_dma_buf_formats()
-            .into_iter()
-            .map(|(fourcc, modifier)| PlatformGraphicsDrmFormat::new(fourcc, modifier))
-            .collect();
+        let mut formats = Vec::new();
+        for (fourcc, modifier) in gpu.device().vulkan_dma_buf_formats() {
+            formats.push(PlatformGraphicsDrmFormat::new(fourcc, modifier));
+            if fourcc == DRM_XR24 {
+                formats.push(PlatformGraphicsDrmFormat::new(DRM_AR24, modifier));
+            } else if fourcc == DRM_XB24 {
+                formats.push(PlatformGraphicsDrmFormat::new(DRM_AB24, modifier));
+            }
+        }
         if formats.is_empty() {
             return None;
         }
@@ -101,8 +106,8 @@ impl ProGpuDmaBufExternalObjectsFeature {
         memory_size: u64,
     ) -> Option<Rc<GpuTexture>> {
         let wgpu_format = match drm_format {
-            DRM_XR24 => WGPUTextureFormat_BGRA8Unorm,
-            DRM_XB24 => WGPUTextureFormat_RGBA8Unorm,
+            DRM_XR24 | DRM_AR24 => WGPUTextureFormat_BGRA8Unorm,
+            DRM_XB24 | DRM_AB24 => WGPUTextureFormat_RGBA8Unorm,
             _ => return None,
         };
         if !self.formats.contains(&PlatformGraphicsDrmFormat::new(drm_format, modifier)) {

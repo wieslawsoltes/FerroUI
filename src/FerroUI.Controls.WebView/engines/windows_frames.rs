@@ -101,6 +101,7 @@ struct Capture {
     mailbox: Arc<FrameMailbox>,
     budget: FrameBudget,
     luid: Vec<u8>,
+    device_generation: AtomicU64,
     free: Arc<Mutex<Vec<Arc<SharedTexture>>>>,
     sequence: AtomicU64,
     active: AtomicBool,
@@ -152,7 +153,7 @@ impl Capture {
             top_left_origin: true,
             timestamp: std::time::Duration::ZERO,
             device: Some(DeviceIdentity::Luid(self.luid.clone())),
-            device_generation: 0,
+            device_generation: self.device_generation.load(Ordering::Acquire),
             planes: vec![FramePlane { offset: 0, stride: u64::from(width) * 4, length: bytes }],
             retained_bytes: bytes,
         };
@@ -311,6 +312,7 @@ impl WindowsFrames {
             mailbox: Arc::new(FrameMailbox::new(SOURCE, 1)),
             budget: FrameBudget::new(FrameBudgetLimits::default()),
             luid,
+            device_generation: AtomicU64::new(0),
             free: Arc::new(Mutex::new(Vec::new())),
             sequence: AtomicU64::new(0),
             active: AtomicBool::new(false),
@@ -338,7 +340,13 @@ impl WindowsFrames {
     }
 
     pub(super) fn importer(&self) -> Rc<dyn TextureFrameImporter> {
-        Rc::new(WindowsFrameImporter { luid: self.capture.luid.clone() })
+        Rc::new(WindowsFrameImporter { capture: self.capture.clone() })
+    }
+
+    pub(super) fn configure_interop(&self, interop: &dyn ICompositionGpuInterop) {
+        self.capture
+            .device_generation
+            .store(interop.shared_context_generation(), Ordering::Release);
     }
 
     /// The page has a new size in device pixels: the visual takes it, and the capture follows.
@@ -370,7 +378,7 @@ impl Drop for WindowsFrames {
 /// Imports the frames of a web view on a renderer of the same adapter that takes D3D11 textures
 /// shared by an NT handle.
 struct WindowsFrameImporter {
-    luid: Vec<u8>,
+    capture: Arc<Capture>,
 }
 
 fn unsupported(message: &str) -> MediaError {
@@ -383,11 +391,14 @@ impl TextureFrameImporter for WindowsFrameImporter {
         interop: &dyn ICompositionGpuInterop,
         frame: &FrameLease,
     ) -> Result<ImportedTextureFrame, MediaError> {
+        self.capture
+            .device_generation
+            .store(interop.shared_context_generation(), Ordering::Release);
         let handle_type = KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE;
         if !interop.supported_image_handle_types().iter().any(|value| value == handle_type) {
             return Err(unsupported("the renderer takes no D3D11 texture shared by an NT handle"));
         }
-        if interop.device_luid().as_deref() != Some(self.luid.as_slice()) {
+        if interop.device_luid().as_deref() != Some(self.capture.luid.as_slice()) {
             return Err(unsupported("the web view and the renderer are on different adapters"));
         }
         let Some(page) = frame.resource::<PageFrame>() else {
@@ -435,6 +446,14 @@ impl<H: FrameHost> IWebViewFrameProducer for WindowsFrameProducer<H> {
 
     fn importer(&self) -> Rc<dyn TextureFrameImporter> {
         self.importer.clone()
+    }
+
+    fn configure_interop(&self, interop: &dyn ICompositionGpuInterop) {
+        if let Some(host) = self.host.upgrade() {
+            if let Some(frames) = host.frames() {
+                frames.configure_interop(interop);
+            }
+        }
     }
 
     fn resize(&self, viewport: WebViewViewport) {

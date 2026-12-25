@@ -15,11 +15,12 @@ path = "lib.rs"
 [dependencies]
 ferroui-base.workspace = true
 ferroui-media.workspace = true
+ferroui-media-controls = { workspace = true, optional = true }
 ferroui-media-opengl.workspace = true
 ferroui-opengl.workspace = true
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android.workspace = true
 [features]
-controls = ["ferroui-media-opengl/controls"]
+controls = ["ferroui-media-opengl/controls", "dep:ferroui-media-controls"]
 [package.metadata.release]
 group = "platforms"

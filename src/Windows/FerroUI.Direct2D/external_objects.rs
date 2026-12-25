@@ -17,7 +17,8 @@ use std::{
     },
 };
 
-pub const SHARED_D3D11_TEXTURE: &str = "SharedFrameD3D11Texture2D";
+pub const SHARED_D3D11_TEXTURE: &str =
+    KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE;
 
 /// An external texture that cannot be copied this frame (its handle did not open on the device,
 /// its keyed mutex or fence was not signalled in time, the device was removed) is drawn as an
@@ -110,27 +111,34 @@ impl IExternalObjectsRenderInterfaceContextFeature for ExternalObjects {
         handle: Rc<dyn IPlatformHandle>,
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
+        let descriptor = handle.handle_descriptor();
         let frame = handle
             .as_any()
             .downcast_ref::<LeasedPlatformHandle>()
             .map(|h| h.frame().clone());
-        let (texture, immutable) = if let Some(frame) = &frame {
-            (
-                frame
-                    .resource::<D3D11Texture>()
-                    .expect("A native D3D11 handle requires its immutable texture lease")
-                    .clone(),
-                true,
-            )
+        let (texture, immutable) = if descriptor == Some(SHARED_D3D11_TEXTURE) {
+            if let Some(frame) = &frame {
+                (
+                    frame
+                        .resource::<D3D11Texture>()
+                        .expect("A native D3D11 handle requires its immutable texture lease")
+                        .clone(),
+                    true,
+                )
+            } else if let Some(native) = handle.as_any().downcast_ref::<TextureHandle>() {
+                (native.0.clone(), true)
+            } else {
+                panic!("A native D3D11 handle requires its immutable texture lease")
+            }
         } else if let Some(native) = handle.as_any().downcast_ref::<TextureHandle>() {
             (native.0.clone(), true)
         } else {
-            let nt=match handle.handle_descriptor() {
-                Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE)=>true,
-                Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE)=>false,
-                _=>panic!("Unsupported Direct2D external texture handle"),
+            let nt = match descriptor {
+                Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE) => true,
+                Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE) => false,
+                _ => panic!("Unsupported Direct2D external texture handle"),
             };
-            // Null when the handle does not open on this device; the snapshot reports it.
+            // Null when the handle does not open on this device; the snapshot or acquire reports it.
             let native =
                 unsafe { Owned::try_new(ffi::d2_open_texture(handle.handle(), nt as i32)) }
                     .unwrap_or_default();
@@ -139,7 +147,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for ExternalObjects {
                     native: Mutex::new(native),
                     _owner: Box::new(()),
                 })),
-                false,
+                frame.is_some(),
             )
         };
         Rc::new(ImportedImage {

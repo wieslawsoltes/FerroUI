@@ -234,14 +234,16 @@ impl WebViewDiagnostics {
                 ),
                 row(
                     "airspace: GpuSurface",
-                    NotImplemented,
-                    "falls back to Embedded: the page is a GTK window embedded by its XID, which \
-                     X11 does not compose into the FerroUI surface",
+                    Partial,
+                    "with the wpe feature and WPE WebKit installed, WPEBackend-fdo exports DMA-BUF \
+                     frames on Wayland and X11 into FerroUI's scene on Skia, Vello and ProGPU (#1753); \
+                     without WPE WebKit, falls back to Embedded (WebKitGTK)",
                 ),
                 row(
                     "airspace: Offscreen",
-                    NotImplemented,
-                    "falls back to Embedded; a CPU copy of the frames is not used",
+                    Partial,
+                    "the same WPE WebKit DMA-BUF frame path into FerroUI's scene; without WPE WebKit, \
+                     falls back to Embedded (no CPU snapshot copy)",
                 ),
                 row(
                     "snapshots",
@@ -399,23 +401,27 @@ mod tests {
         };
         let capabilities = factory.capabilities();
         let rows = WebViewDiagnostics::platform_status(platform);
-        let is_available = |feature: &str| {
+        let state_of = |feature: &str| {
             rows.iter()
                 .find(|row| row.feature == feature)
-                .is_some_and(|row| matches!(row.state, Implemented | Partial))
+                .map(|row| row.state)
+                .unwrap_or(NotApplicable)
         };
+        let is_available = |feature: &str| matches!(state_of(feature), Implemented | Partial);
         assert_eq!(is_available("snapshots"), capabilities.snapshot);
         assert_eq!(is_available("status text"), capabilities.status_text);
         assert_eq!(
             is_available("new-window requests"),
             capabilities.new_window_requests
         );
-        assert_eq!(
-            is_available("airspace: GpuSurface"),
-            capabilities
-                .airspace_modes
-                .contains(&crate::WebViewAirspaceMode::GpuSurface)
-        );
+        let has_gpu_surface = capabilities
+            .airspace_modes
+            .contains(&crate::WebViewAirspaceMode::GpuSurface);
+        match state_of("airspace: GpuSurface") {
+            Implemented => assert!(has_gpu_surface),
+            Partial => {}
+            NotImplemented | NotApplicable => assert!(!has_gpu_surface),
+        }
         assert_eq!(
             is_available("system sign-in session"),
             crate::engines::has_system_authentication()

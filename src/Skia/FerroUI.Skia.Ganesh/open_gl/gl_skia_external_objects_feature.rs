@@ -156,9 +156,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for GlSkiaExternalObjectsFeat
         let frame = handle.as_any().downcast_ref::<LeasedPlatformHandle>().map(|h| h.frame().clone());
         let image = feature.import_image(handle, properties);
         current.dispose();
-        let image = match image {
-            Ok(image) => image,
-            Err(error) => ferroui_base::refuse!(
+        let source = match (image, frame) {
+            (Ok(image), Some(frame)) => ImportedImageSource::ExternalFrame(image, frame),
+            (Ok(image), None) => ImportedImageSource::External(image),
+            (Err(_), Some(_)) => ImportedImageSource::FailedExternalFrame,
+            (Err(error), None) => ferroui_base::refuse!(
                 State,
                 return ferroui_base::platform::refused_image(),
                 "{}",
@@ -169,7 +171,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for GlSkiaExternalObjectsFeat
             self.gr_context.clone(),
             self.gl_context.clone(),
             self.fbo_provider(),
-            match frame { Some(frame) => ImportedImageSource::ExternalFrame(image, frame), None => ImportedImageSource::External(image) },
+            source,
         ))
     }
 
@@ -352,6 +354,8 @@ enum ImportedImageSource {
     /// The texture of an image of another graphics API.
     External(Rc<dyn IGlExternalImageTexture>),
     ExternalFrame(Rc<dyn IGlExternalImageTexture>, ferroui_base::rendering::composition::frames::FrameLease),
+    /// A leased external frame whose GL/EGL import failed (surfaced as `FrameError::MissingImporter`).
+    FailedExternalFrame,
     /// A texture of a context of the share group; a
     /// [`GlSkiaSharedTextureForComposition`].
     Shared(Arc<dyn ICompositionImportableSharedGpuContextImage>),
@@ -513,7 +517,10 @@ impl GlSkiaImportedImage {
                         GL_TEXTURE_2D,
                     )
                 }
-                ImportedImageSource::Frame { .. } | ImportedImageSource::ExternalFrame(..) | ImportedImageSource::Transferred(_) => {
+                ImportedImageSource::Frame { .. }
+                | ImportedImageSource::ExternalFrame(..)
+                | ImportedImageSource::FailedExternalFrame
+                | ImportedImageSource::Transferred(_) => {
                     ferroui_base::refuse!(
                         NotSupported,
                         return ferroui_base::platform::refused_bitmap(),
@@ -659,7 +666,7 @@ impl IPlatformRenderInterfaceImportedObject for GlSkiaImportedImage {
                     texture.dispose_with(&*self.gl_context);
                 }
             }
-            ImportedImageSource::Frame { .. } => {} // The frame lease owns storage.
+            ImportedImageSource::Frame { .. } | ImportedImageSource::FailedExternalFrame => {} // The frame lease owns storage.
             ImportedImageSource::Transferred(_) => {} // The bitmap is a copy; the upload's texture is gone.
         }
     }
@@ -706,22 +713,37 @@ impl IPlatformRenderInterfaceImportedImage for GlSkiaImportedImage {
             *transferred.bitmap.borrow_mut() = Some(bitmap.clone());
             return Ok(bitmap);
         }
+        if let ImportedImageSource::FailedExternalFrame = &self.source {
+            return Err(FrameError::MissingImporter);
+        }
         if let ImportedImageSource::ExternalFrame(image, source) = &self.source {
-            if self.fbo_provider.frame_context_id.is_none() { return Err(FrameError::MissingSynchronization); }
+            let Some(frame_context_id) = self.fbo_provider.frame_context_id else {
+                return Err(FrameError::MissingSynchronization);
+            };
             let m = frame.metadata();
             m.validate(8192)?;
             if !frame.is_current() || m.device_generation != self.fbo_provider.frame_generation
                 || self.gl_context.shared_frame_context_generation() != self.fbo_provider.frame_generation {
                 return Err(FrameError::StaleGeneration);
             }
-            if !source.same_storage(&frame) || m.device.is_none()
-                || m.device != self.fbo_provider.device_luid().map(DeviceIdentity::Luid) {
+            let expected_device = self
+                .fbo_provider
+                .device_luid()
+                .map(DeviceIdentity::Luid)
+                .or_else(|| self.fbo_provider.device_uuid().map(DeviceIdentity::Uuid))
+                .unwrap_or(DeviceIdentity::Context(frame_context_id));
+            if !source.same_storage(&frame) || m.device.as_ref() != Some(&expected_device) {
                 return Err(FrameError::DeviceMismatch);
             }
             let properties = image.properties();
             if m.width as i32 != properties.width || m.height as i32 != properties.height
                 || m.top_left_origin != properties.top_left_origin { return Err(FrameError::InvalidDimensions); }
-            if m.format != FrameFormat::Bgra8 || properties.format != PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm {
+            let format_matches = matches!(
+                (m.format, properties.format),
+                (FrameFormat::Bgra8, PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm)
+                    | (FrameFormat::Rgba8, PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm)
+            );
+            if !format_matches {
                 return Err(FrameError::UnsupportedFormat);
             }
             ferroui_skia_core::leased_gpu_bitmap::frame_color_filter(m.color)?;

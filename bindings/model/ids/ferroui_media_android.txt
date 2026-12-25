@@ -11,3 +11,14 @@
 10	method ferroui_media_android::AndroidFrameStream::take_frame
 11	method ferroui_media_android::AndroidFrameStream::take_oriented_frame
 12	method ferroui_media_android::AndroidFrameStream::take_clocked_frame
+13	struct ferroui_media_android::AndroidHardwareBufferFrame
+14	struct ferroui_media_android::AndroidHardwareBufferSource
+15	method ferroui_media_android::AndroidHardwareBufferFrame::handle
+16	static_method ferroui_media_android::AndroidHardwareBufferSource::is_supported
+17	static_method ferroui_media_android::AndroidHardwareBufferSource::live_sources
+18	static_method ferroui_media_android::AndroidHardwareBufferSource::live_frames
+19	constructor ferroui_media_android::AndroidHardwareBufferSource::create
+20	method ferroui_media_android::AndroidHardwareBufferSource::pending
+21	method ferroui_media_android::AndroidHardwareBufferSource::close
+22	method ferroui_media_android::AndroidHardwareBufferSource::acquire_latest
+23	struct ferroui_media_android::AndroidHardwareBufferImporter

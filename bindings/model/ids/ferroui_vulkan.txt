@@ -93,6 +93,13 @@
 92	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present
 93	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present
 94	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted
-95	trait_method ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities
-96	method ferroui_vulkan::VulkanError::to_string
-97	method ferroui_vulkan::Version::to_string
+95	struct ferroui_vulkan::VulkanFrameCompletionQueue
+96	struct ferroui_vulkan::VulkanLeasedImage
+97	constructor ferroui_vulkan::VulkanFrameCompletionQueue::new
+98	method ferroui_vulkan::VulkanFrameCompletionQueue::schedule
+99	method ferroui_vulkan::VulkanFrameCompletionQueue::poll
+100	method ferroui_vulkan::VulkanFrameCompletionQueue::release_all
+101	method ferroui_vulkan::VulkanLeasedImage::info
+102	trait_method ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities
+103	method ferroui_vulkan::VulkanError::to_string
+104	method ferroui_vulkan::Version::to_string

@@ -12,7 +12,8 @@ pub struct DawnExternalHandleTypes;
 
 impl DawnExternalHandleTypes {
     /// Android `AHardwareBuffer*` imported via `SharedTextureMemoryAHardwareBufferDescriptor`.
-    pub const ANDROID_HARDWARE_BUFFER: &'static str = "AndroidHardwareBuffer";
+    pub const ANDROID_HARDWARE_BUFFER: &'static str =
+        ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;
     /// POSIX sync file descriptor (`sync_file` / DMA-BUF fence) imported via
     /// `SharedFenceSyncFDDescriptor`.
     pub const SYNC_FD: &'static str = "SyncFileDescriptor";

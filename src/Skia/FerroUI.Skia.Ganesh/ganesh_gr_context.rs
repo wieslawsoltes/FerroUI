@@ -300,7 +300,7 @@ impl GaneshGrContext {
             context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
         }
     }
-    #[cfg_attr(not(feature = "gl"), allow(dead_code))]
+    #[cfg_attr(not(any(feature = "gl", feature = "metal", feature = "vulkan")), allow(dead_code))]
     pub(crate) fn set_frame_completion_handler(&self, handler: Rc<dyn Fn(GpuCompletion)>) {
         *self.frame_completion_handler.borrow_mut() = Some(handler);
     }

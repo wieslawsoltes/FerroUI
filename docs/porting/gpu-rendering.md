@@ -254,11 +254,11 @@ The route, in pull requests stacked on the Skia ones:
      GPU with `blitFramebuffer` into a texture of the pool, and drawn like an image. The lease of
      a frame of the context is held by a WebGL2 fence until the copy is done. A frame on a 3D mesh
      (#608) is copied once more on the GPU into a texture the GL executor can name.
-   - *Written, off by default: DMA-BUF frames on Vello's own Vulkan device on Linux* (#575,
-     `gpu/dma_buf_external_objects.rs`, `ferroui-media-linux/dma_buf.rs`). Vello still gates its
-     importer behind `FERROUI_VELLO_DMA_BUF_IMPORT=1` (while `ferroui-media-linux` activates
-     DMA-BUF automatically whenever the renderer advertises `DMA_BUF_FILE_DESCRIPTOR` with no GL
-     context, unless `FERROUI_MEDIA_DMA_BUF=0`). The GL route stays the default wherever the
+   - *DMA-BUF frames on Vello's own Vulkan device on Linux* (#575,
+     `gpu/dma_buf_external_objects.rs`, `ferroui-media-linux/dma_buf.rs`), on by default:
+     `FERROUI_VELLO_DMA_BUF_IMPORT=0` turns the importer of Vello off, `FERROUI_MEDIA_DMA_BUF=0` the
+     use of `ferroui-media-linux`, which takes DMA-BUF whenever the renderer advertises
+     `DMA_BUF_FILE_DESCRIPTOR` with no GL context. The GL route stays the default wherever the
      renderer has a context of OpenGL. NV12, what hardware decoders usually produce, is imported as
      an `R8` and an `R8G8` image and converted by one pass (`nv12_conversion_texture`, BT.709 in
      full or limited range).

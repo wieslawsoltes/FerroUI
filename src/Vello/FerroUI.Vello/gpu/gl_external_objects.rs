@@ -29,7 +29,7 @@ use ferroui_base::rendering::composition::frames::{
 use ferroui_base::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
-use ferroui_opengl::SharedFrameTexture;
+use ferroui_opengl::{IGlContext, IGlContextExternalObjectsFeature, IGlExternalImageTexture, SharedFrameTexture};
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -42,42 +42,84 @@ const MAX_FRAME_SIDE: u32 = 8192;
 /// platform: the frames of the context's own producers.
 pub struct VelloGlExternalObjectsFeature {
     device: Arc<VelloWgpuDevice>,
-    /// The context the frames are textures of, and the generation of its resources: a frame of
-    /// another context, or made before the context was recreated, is refused.
-    context_id: u64,
+    /// The platform GL context; made current around delegated GL external imports and texture wraps
+    /// because shared-frame ingestion can run on the render thread outside a surface draw session.
+    gl_context: Rc<dyn IGlContext>,
+    /// The context the frames are textures of (when `SHARED_GL_TEXTURE` is supported), and the
+    /// generation of its resources: a frame of another context, or made before the context was
+    /// recreated, is refused.
+    context_id: Option<u64>,
     generation: u64,
+    /// Optional platform GL external objects feature (EGL DMA-BUF on Linux, EGL AHB on Android, ANGLE D3D11 on Windows).
+    gl_external: Option<Rc<dyn IGlContextExternalObjectsFeature>>,
 }
 
 impl VelloGlExternalObjectsFeature {
-    /// The feature of `device`, made over the context `context_id` of the given generation (what
-    /// `IGlContext::shared_frame_context_id` and `shared_frame_context_generation` say).
-    pub(crate) fn new(device: Arc<VelloWgpuDevice>, context_id: u64, generation: u64) -> Self {
-        Self { device, context_id, generation }
+    pub(crate) fn new_with_external(
+        device: Arc<VelloWgpuDevice>,
+        gl_context: Rc<dyn IGlContext>,
+        context_id: Option<u64>,
+        generation: u64,
+        gl_external: Option<Rc<dyn IGlContextExternalObjectsFeature>>,
+    ) -> Self {
+        Self { device, gl_context, context_id, generation, gl_external }
+    }
+
+    fn supports_delegated(&self, handle_type: &str) -> bool {
+        let Some(ext) = &self.gl_external else {
+            return false;
+        };
+        let allowed = matches!(
+            handle_type,
+            KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+                | KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+                | KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
+                | KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE
+        );
+        allowed && ext.supported_importable_external_image_types().iter().any(|t| t == handle_type)
     }
 }
 
 /// A texture of the context a producer draws its frames into, wrapped as a texture of the device.
 pub struct VelloGlImportedImage {
     device: Arc<VelloWgpuDevice>,
-    context_id: u64,
+    context_id: Option<u64>,
     generation: u64,
     texture_id: u32,
     properties: PlatformGraphicsExternalImageProperties,
     /// The wrapped texture, or why it cannot be wrapped.
     texture: Result<Arc<VelloDeviceTexture>, String>,
+    /// Optional GL external texture handle (for EGL DMA-BUF or ANGLE D3D11) and its device identity.
+    gl_texture: Option<Rc<dyn IGlExternalImageTexture>>,
+    device_luid: Option<Vec<u8>>,
+    device_uuid: Option<Vec<u8>>,
 }
 
 impl IPlatformRenderInterfaceImportedObject for VelloGlImportedImage {
-    /// The texture is the producer's: nothing is deleted.
-    fn dispose(&self) {}
+    /// Shared GL textures belong to the producer; delegated GL external textures dispose via their
+    /// retirement-queue owner once the GPU finishes reading them.
+    fn dispose(&self) {
+        if let Some(tex) = &self.gl_texture {
+            tex.dispose();
+        }
+    }
 }
 
-/// The texture `name` of the context the device was made over as a texture of the device, in
-/// RGBA8, borrowed (it is not deleted when the wrapped texture is dropped).
-fn wrap_gl_texture(device: &Arc<VelloWgpuDevice>, name: u32, width: u32, height: u32) -> Result<wgpu::Texture, String> {
+/// The texture `name` of the context the device was made over as a texture of the device,
+/// borrowed (it is not deleted when the wrapped texture is dropped).
+fn wrap_gl_texture(
+    device: &Arc<VelloWgpuDevice>,
+    name: u32,
+    width: u32,
+    height: u32,
+    ext_format: PlatformGraphicsExternalImageFormat,
+) -> Result<wgpu::Texture, String> {
     let name = NonZeroU32::new(name).ok_or("the frame has no texture")?;
     let size = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
-    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let format = match ext_format {
+        PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm => wgpu::TextureFormat::Bgra8Unorm,
+        PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm => wgpu::TextureFormat::Rgba8Unorm,
+    };
     let hal_descriptor = hal::TextureDescriptor {
         label: Some("FerroUI Vello shared frame"),
         size,
@@ -117,41 +159,70 @@ fn wrap_gl_texture(device: &Arc<VelloWgpuDevice>, name: u32, width: u32, height:
 
 impl IPlatformRenderInterfaceImportedImage for VelloGlImportedImage {
     fn acquire_shared_bitmap(&self, frame: FrameLease) -> Result<Arc<SharedBitmapImpl>, FrameError> {
-        let owner = frame.resource::<SharedFrameTexture>().ok_or(FrameError::MissingImporter)?;
-        let m = frame.metadata();
-        m.validate(MAX_FRAME_SIDE)?;
-        if self.device.is_lost()
-            || !frame.is_current()
-            || m.device_generation != self.generation
-            || owner.generation() != self.generation
-        {
+        let (width, height, frame_format, frame_color, frame_alpha, frame_device, frame_gen) = {
+            let m = frame.metadata();
+            m.validate(MAX_FRAME_SIDE)?;
+            (m.width, m.height, m.format, m.color, m.alpha, m.device.clone(), m.device_generation)
+        };
+        if self.device.is_lost() || !frame.is_current() || frame_gen != self.generation {
             return Err(FrameError::StaleGeneration);
         }
-        if m.device != Some(DeviceIdentity::Context(self.context_id))
-            || owner.context_id() != self.context_id
-            || owner.texture() != self.texture_id
-        {
-            return Err(FrameError::DeviceMismatch);
-        }
-        let texture = self.texture.as_ref().map_err(|_| FrameError::MissingImporter)?;
-        if m.width as i32 != self.properties.width
-            || m.height as i32 != self.properties.height
-            || m.width != texture.width()
-            || m.height != texture.height()
+        let frame = if let Some(gl_tex) = &self.gl_texture {
+            let device_ok = match &frame_device {
+                Some(DeviceIdentity::Context(id)) => self.context_id == Some(*id),
+                Some(DeviceIdentity::Luid(luid)) => self.device_luid.as_ref() == Some(luid),
+                Some(DeviceIdentity::Uuid(uuid)) => self.device_uuid.as_ref() == Some(uuid),
+                None => false,
+            };
+            if !device_ok {
+                return Err(FrameError::DeviceMismatch);
+            }
+            gl_tex.acquire_frame_lease(frame)?
+        } else {
+            let context_id = self.context_id.ok_or(FrameError::MissingImporter)?;
+            let owner = frame.resource::<SharedFrameTexture>().ok_or(FrameError::MissingImporter)?;
+            if owner.generation() != self.generation {
+                return Err(FrameError::StaleGeneration);
+            }
+            if frame_device != Some(DeviceIdentity::Context(context_id))
+                || owner.context_id() != context_id
+                || owner.texture() != self.texture_id
+            {
+                return Err(FrameError::DeviceMismatch);
+            }
+            frame
+        };
+        let texture = self.texture.as_ref().map_err(|reason| {
+            if let Some(log) =
+                ferroui_base::logging::Logger::try_get(ferroui_base::logging::LogEventLevel::Warning, "Vello")
+            {
+                log.log_with_values(None, "Vello GL shared-frame import unavailable: {Reason}", &[reason]);
+            }
+            FrameError::MissingImporter
+        })?;
+        if width as i32 != self.properties.width
+            || height as i32 != self.properties.height
+            || width != texture.width()
+            || height != texture.height()
         {
             return Err(FrameError::InvalidDimensions);
         }
         let format = self.properties.format;
-        if m.format != FrameFormat::Rgba8 || format != PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm {
+        let format_matches = matches!(
+            (frame_format, format),
+            (FrameFormat::Rgba8, PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm)
+                | (FrameFormat::Bgra8, PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm)
+        );
+        if !format_matches {
             return Err(FrameError::UnsupportedFormat);
         }
-        match m.color {
+        match frame_color {
             FrameColor::Srgb => {}
             // Video: the curve of the reference display, for opaque frames.
-            FrameColor::Rec709Full if m.alpha == FrameAlpha::Opaque => {}
+            FrameColor::Rec709Full if frame_alpha == FrameAlpha::Opaque => {}
             _ => return Err(FrameError::UnsupportedColor),
         }
-        if m.alpha == FrameAlpha::Straight {
+        if frame_alpha == FrameAlpha::Straight {
             return Err(FrameError::UnsupportedFormat);
         }
         frame.counters().gpu_import();
@@ -195,7 +266,7 @@ impl IPlatformRenderInterfaceImportedImage for VelloGlImportedImage {
 
 impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFeature {
     fn shared_context_id(&self) -> Option<u64> {
-        Some(self.context_id)
+        self.context_id
     }
 
     fn shared_context_generation(&self) -> u64 {
@@ -203,7 +274,25 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
     }
 
     fn supported_image_handle_types(&self) -> Vec<String> {
-        vec![KnownPlatformGraphicsExternalImageHandleTypes::SHARED_GL_TEXTURE.into()]
+        let mut types = Vec::new();
+        if self.context_id.is_some() {
+            types.push(KnownPlatformGraphicsExternalImageHandleTypes::SHARED_GL_TEXTURE.into());
+        }
+        for candidate in [
+            KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR,
+            KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER,
+            KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE,
+            KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE,
+        ] {
+            if self.supports_delegated(candidate) {
+                types.push(candidate.into());
+            }
+        }
+        types
+    }
+
+    fn supported_dma_buf_formats(&self) -> Option<Vec<ferroui_base::platform::PlatformGraphicsDrmFormat>> {
+        self.gl_external.as_ref().and_then(|ext| ext.supported_dma_buf_formats())
     }
 
     fn supported_semaphore_types(&self) -> Vec<String> {
@@ -211,20 +300,78 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
     }
 
     /// # Panics
-    /// Panics for a handle that is not a texture of the context (`SHARED_GL_TEXTURE`), as the Skia
-    /// backend does for a handle it cannot import.
+    /// Panics for a handle that is neither `SHARED_GL_TEXTURE` nor a delegated external GL handle
+    /// supported by the platform context.
     fn import_image(
         &self,
         handle: Rc<dyn IPlatformHandle>,
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        if handle.handle_descriptor() != Some(KnownPlatformGraphicsExternalImageHandleTypes::SHARED_GL_TEXTURE) {
+        let (width, height) = (properties.width.max(0) as u32, properties.height.max(0) as u32);
+        if let Some(desc) = handle.handle_descriptor() {
+            if self.supports_delegated(desc) {
+                if let Some(ext) = &self.gl_external {
+                    let desc_name = desc.to_owned();
+                    let current = self.gl_context.ensure_current();
+                    // Drain any stale GL error left on the shared context by prior wgpu-hal GLES
+                    // calls before platform external-image binding inspects `glGetError()`.
+                    let gl = self.gl_context.gl_interface();
+                    for _ in 0..16 {
+                        if gl.get_error() == 0 {
+                            break;
+                        }
+                    }
+                    let imported = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        ext.import_image(handle, properties.clone())
+                    }));
+                    let (gl_texture, texture_id, texture) = match imported {
+                        Ok(Ok(gl_tex)) => {
+                            let id = u32::try_from(gl_tex.texture_id()).unwrap_or(0);
+                            let wrapped = wrap_gl_texture(&self.device, id, width, height, properties.format).map(|t| {
+                                VelloDeviceTexture::from_external(&self.device, t, VelloTextureAlpha::Premultiplied)
+                            });
+                            (Some(gl_tex), id, wrapped)
+                        }
+                        Ok(Err(error)) => (None, 0, Err(format!("platform GL external image import failed: {error}"))),
+                        Err(_) => (None, 0, Err("platform GL external image import panicked".to_owned())),
+                    };
+                    current.dispose();
+                    if let Err(reason) = &texture {
+                        if let Some(log) = ferroui_base::logging::Logger::try_get(
+                            ferroui_base::logging::LogEventLevel::Warning,
+                            "Vello",
+                        ) {
+                            log.log_with_values(
+                                None,
+                                "Vello GL delegated import failed ({Descriptor}): {Reason}",
+                                &[&desc_name, reason],
+                            );
+                        }
+                    }
+                    return Rc::new(VelloGlImportedImage {
+                        device: self.device.clone(),
+                        context_id: self.context_id,
+                        generation: self.generation,
+                        texture_id,
+                        properties,
+                        texture,
+                        gl_texture,
+                        device_luid: ext.device_luid(),
+                        device_uuid: ext.device_uuid(),
+                    });
+                }
+            }
+        }
+        if handle.handle_descriptor() != Some(KnownPlatformGraphicsExternalImageHandleTypes::SHARED_GL_TEXTURE)
+            || self.context_id.is_none()
+        {
             panic!("Importing this platform handle is not supported");
         }
         let texture_id = u32::try_from(handle.handle()).ok().filter(|id| *id != 0).expect("Invalid frame texture name");
-        let (width, height) = (properties.width.max(0) as u32, properties.height.max(0) as u32);
-        let texture = wrap_gl_texture(&self.device, texture_id, width, height)
+        let current = self.gl_context.ensure_current();
+        let texture = wrap_gl_texture(&self.device, texture_id, width, height, properties.format)
             .map(|texture| VelloDeviceTexture::from_external(&self.device, texture, VelloTextureAlpha::Premultiplied));
+        current.dispose();
         Rc::new(VelloGlImportedImage {
             device: self.device.clone(),
             context_id: self.context_id,
@@ -232,6 +379,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
             texture_id,
             properties,
             texture,
+            gl_texture: None,
+            device_luid: None,
+            device_uuid: None,
         })
     }
 
@@ -254,17 +404,20 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
-        if image_handle_type == KnownPlatformGraphicsExternalImageHandleTypes::SHARED_GL_TEXTURE {
+        if (self.context_id.is_some()
+            && image_handle_type == KnownPlatformGraphicsExternalImageHandleTypes::SHARED_GL_TEXTURE)
+            || self.supports_delegated(image_handle_type)
+        {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         CompositionGpuImportedImageSynchronizationCapabilities::default()
     }
 
     fn device_uuid(&self) -> Option<Vec<u8>> {
-        None
+        self.gl_external.as_ref().and_then(|ext| ext.device_uuid())
     }
 
     fn device_luid(&self) -> Option<Vec<u8>> {
-        None
+        self.gl_external.as_ref().and_then(|ext| ext.device_luid())
     }
 }

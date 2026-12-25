@@ -2,9 +2,8 @@
 //!
 //! The GL route ([`NativeGlFrameProducer`]) stays the default: [`LinuxFrameSource::from_interop`]
 //! takes it wherever the renderer has a context of OpenGL. This route is tried only where it does
-//! not, and only with `FERROUI_MEDIA_DMA_BUF=1`, until a run in the Linux virtual machine has
-//! proved it. It takes NV12, XRGB and XBGR buffers with an explicit modifier. A frame that
-//! cannot be imported is refused; nothing is read on the CPU.
+//! not, unless `FERROUI_MEDIA_DMA_BUF=0` turns it off. It takes NV12, XRGB and XBGR buffers with
+//! an explicit modifier. A frame that cannot be imported is refused; nothing is read on the CPU.
 
 use crate::{native::NativeFrame, unsupported};
 use ferroui_base::platform::{

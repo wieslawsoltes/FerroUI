@@ -458,6 +458,12 @@ FerroStatus ferro_opengl_egl_no_image(int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_opengl_egl_image_preserved_khr(int32_t* out);
 
+// `EGL_ANDROID_image_native_buffer` (`EGL_NATIVE_BUFFER_ANDROID`). Any thread.
+//
+// Calls `ferroui_opengl::egl::egl_consts::EGL_NATIVE_BUFFER_ANDROID`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_opengl_egl_native_buffer_android(int32_t* out);
+
 // Returns the constant `ferroui_opengl::egl::egl_consts::EGL_LINUX_DMA_BUF_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
 //
 // Calls `ferroui_opengl::egl::egl_consts::EGL_LINUX_DMA_BUF_EXT`. Returns FERRO_OK, or a negative status with the message in
@@ -1789,6 +1795,10 @@ FerroStatus ferro_egl_interface_destroy_image_khr(FerroHandle this, int64_t disp
 // Calls `ferroui_opengl::egl::EglInterface::is_destroy_image_khr_available`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_interface_is_destroy_image_khr_available(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglInterface::is_get_native_client_buffer_android_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_interface_is_get_native_client_buffer_android_available(FerroHandle this, bool* out);
 
 // Calls `ferroui_opengl::egl::EglInterface::is_query_dma_buf_formats_ext_available`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

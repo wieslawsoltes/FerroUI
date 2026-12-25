@@ -23,8 +23,12 @@ use std::os::fd::{AsRawFd, BorrowedFd, IntoRawFd};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+/// `DRM_FORMAT_ARGB8888`: B, G, R, A in memory.
+pub const DRM_AR24: u32 = 0x3432_5241;
 /// `DRM_FORMAT_XRGB8888`: B, G, R, X in memory.
 pub const DRM_XR24: u32 = 0x3432_5258;
+/// `DRM_FORMAT_ABGR8888`: R, G, B, A in memory.
+pub const DRM_AB24: u32 = 0x3432_4241;
 /// `DRM_FORMAT_XBGR8888`: R, G, B, X in memory.
 pub const DRM_XB24: u32 = 0x3432_4258;
 /// `DRM_FORMAT_NV12`: a plane of luma and a plane of interleaved chroma at half the size.
@@ -39,8 +43,8 @@ pub const DMA_BUF_DEVICE_EXTENSIONS: [&str; 5] = [
     "VK_KHR_image_format_list",
 ];
 
-/// Whether the route is turned on (enabled by default on Linux when the device exposes
-/// [`DMA_BUF_DEVICE_EXTENSIONS`]; set `FERROUI_VULKAN_DMA_BUF=0` to disable, `#1759`).
+/// Whether the route is turned on (enabled by default; set `FERROUI_VULKAN_DMA_BUF=0`, or
+/// `false`, `off` or `no`, to disable).
 pub fn dma_buf_switched_on() -> bool {
     !matches!(
         std::env::var("FERROUI_VULKAN_DMA_BUF").ok().as_deref().map(str::trim),
@@ -220,9 +224,13 @@ impl VulkanDmaBufImporter {
         let mut formats = Vec::new();
         // SAFETY: `get_format` is the entry point of this instance.
         unsafe {
-            for (drm, format) in [(DRM_XR24, vk::Format::B8G8R8A8_UNORM), (DRM_XB24, vk::Format::R8G8B8A8_UNORM)] {
+            for (drm_opaque, drm_alpha, format) in [
+                (DRM_XR24, DRM_AR24, vk::Format::B8G8R8A8_UNORM),
+                (DRM_XB24, DRM_AB24, vk::Format::R8G8B8A8_UNORM),
+            ] {
                 for modifier in sampled_modifiers(get_format, physical, format) {
-                    formats.push(PlatformGraphicsDrmFormat::new(drm, modifier));
+                    formats.push(PlatformGraphicsDrmFormat::new(drm_opaque, modifier));
+                    formats.push(PlatformGraphicsDrmFormat::new(drm_alpha, modifier));
                 }
             }
             let chroma = sampled_modifiers(get_format, physical, vk::Format::R8G8_UNORM);
@@ -280,8 +288,8 @@ impl VulkanDmaBufImporter {
             return Err(format!("the format {drm_format:#x} with modifier {modifier:#x} is not sampled by this device"));
         }
         let layout: &[(vk::Format, (u32, u32))] = match drm_format {
-            DRM_XR24 => &[(vk::Format::B8G8R8A8_UNORM, (width, height))],
-            DRM_XB24 => &[(vk::Format::R8G8B8A8_UNORM, (width, height))],
+            DRM_XR24 | DRM_AR24 => &[(vk::Format::B8G8R8A8_UNORM, (width, height))],
+            DRM_XB24 | DRM_AB24 => &[(vk::Format::R8G8B8A8_UNORM, (width, height))],
             DRM_NV12 => &[
                 (vk::Format::R8_UNORM, (width, height)),
                 (vk::Format::R8G8_UNORM, (width.div_ceil(2), height.div_ceil(2))),

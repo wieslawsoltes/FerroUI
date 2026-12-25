@@ -67,9 +67,25 @@ final class FrameHost extends FrameLayout {
         invalidate();
     }
 
+    /** The current surface target, if any. */
+    Surface currentSurface() {
+        return surface;
+    }
+
+    /** Forces a fresh draw into the active frame surface (for resume / context recovery). */
+    void forceInvalidate() {
+        if (active) {
+            invalidate();
+            webView.invalidate();
+        }
+    }
+
     /** Shown, the page is drawn into the surface; hidden, nothing is drawn. */
     void setActive(boolean active) {
         this.active = active;
+        setImportantForAccessibility(active
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         if (active) {
             invalidate();
             webView.invalidate();

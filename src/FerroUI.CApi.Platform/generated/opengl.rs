@@ -939,6 +939,17 @@ pub unsafe extern "C" fn ferro_opengl_egl_image_preserved_khr(out: *mut i32) -> 
     })
 }
 
+/// Calls `ferroui_opengl::egl::egl_consts::EGL_NATIVE_BUFFER_ANDROID` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_egl_native_buffer_android(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::egl::egl_consts::EGL_NATIVE_BUFFER_ANDROID;
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::egl::egl_consts::EGL_LINUX_DMA_BUF_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_opengl_egl_linux_dma_buf_ext(out: *mut i32) -> FerroStatus {
@@ -4470,6 +4481,20 @@ pub unsafe extern "C" fn ferro_egl_interface_is_destroy_image_khr_available(this
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglInterface, _>(this, |receiver| {
             let result = ::ferroui_opengl::egl::EglInterface::is_destroy_image_khr_available(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglInterface::is_get_native_client_buffer_android_available` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_interface_is_get_native_client_buffer_android_available(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglInterface, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglInterface::is_get_native_client_buffer_android_available(receiver);
             out.set(result);
             Ok(())
         })?;

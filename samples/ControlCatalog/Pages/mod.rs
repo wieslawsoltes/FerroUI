@@ -364,7 +364,7 @@ pub use transitioning_content_control_page::TransitioningContentControlPage;
 pub use tree_data_grid_page::TreeDataGridPage;
 pub use tree_view_page::TreeViewPage;
 pub use viewbox_page::ViewboxPage;
-pub use web_view_page::WebViewPage;
+pub use web_view_page::{set_webview_smoke_config, WebViewPage};
 pub use window_customizations_page::WindowCustomizationsPage;
 pub use wrap_panel_page::WrapPanelPage;
 pub use variable_sized_wrap_grid_page::VariableSizedWrapGridPage;

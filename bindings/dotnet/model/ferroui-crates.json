@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13030,
-  "total_public_functions": 75029,
+  "total_public_types": 13047,
+  "total_public_functions": 75090,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -685,9 +685,9 @@
         "vulkan"
       ],
       "rs_files": 101,
-      "source_lines": 31330,
-      "public_type_count": 64,
-      "public_fn_count": 165,
+      "source_lines": 31461,
+      "public_type_count": 66,
+      "public_fn_count": 169,
       "sample_types": [
         "ActivityResultHandler",
         "AndroidActivatableLifetime",
@@ -735,6 +735,7 @@
         "action_mask",
         "add_action",
         "apply",
+        "as_ptr",
         "backend_priority",
         "begin_batch_edit",
         "bits",
@@ -753,8 +754,7 @@
         "current_configuration",
         "current_intend_activity",
         "current_main_activity",
-        "data_format_to_mime_type",
-        "dawn_graphics"
+        "data_format_to_mime_type"
       ]
     },
     {
@@ -941,12 +941,13 @@
         "trackpad-scroll",
         "type-tables",
         "typed-path-metadata",
-        "ui-profiling"
+        "ui-profiling",
+        "values-on-any-thread"
       ],
-      "rs_files": 1834,
-      "source_lines": 520417,
-      "public_type_count": 2540,
-      "public_fn_count": 5377,
+      "rs_files": 1835,
+      "source_lines": 522447,
+      "public_type_count": 2541,
+      "public_fn_count": 5379,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1602,9 +1603,9 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 172709,
+      "source_lines": 172788,
       "public_type_count": 208,
-      "public_fn_count": 11868,
+      "public_fn_count": 11873,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1785,9 +1786,9 @@
         "wizard"
       ],
       "rs_files": 69,
-      "source_lines": 110753,
+      "source_lines": 110784,
       "public_type_count": 71,
-      "public_fn_count": 7846,
+      "public_fn_count": 7848,
       "sample_types": [
         "ColumnarTable",
         "FerroChartsNumericRange",
@@ -2001,7 +2002,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 14,
-      "source_lines": 15339,
+      "source_lines": 15340,
       "public_type_count": 28,
       "public_fn_count": 108,
       "sample_types": [
@@ -2138,9 +2139,9 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 127781,
-      "public_type_count": 197,
-      "public_fn_count": 9016,
+      "source_lines": 128087,
+      "public_type_count": 198,
+      "public_fn_count": 9036,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidRangeInfo",
@@ -2227,7 +2228,7 @@
         "text-menu"
       ],
       "rs_files": 1249,
-      "source_lines": 450037,
+      "source_lines": 450143,
       "public_type_count": 1151,
       "public_fn_count": 4989,
       "sample_types": [
@@ -3431,7 +3432,7 @@
         "wpe"
       ],
       "rs_files": 24,
-      "source_lines": 13195,
+      "source_lines": 14594,
       "public_type_count": 32,
       "public_fn_count": 56,
       "sample_types": [
@@ -3576,7 +3577,7 @@
         "scene3d"
       ],
       "rs_files": 15,
-      "source_lines": 4396,
+      "source_lines": 4397,
       "public_type_count": 40,
       "public_fn_count": 57,
       "sample_types": [
@@ -3739,7 +3740,7 @@
         "render-smoke"
       ],
       "rs_files": 504,
-      "source_lines": 160035,
+      "source_lines": 160036,
       "public_type_count": 235,
       "public_fn_count": 859,
       "sample_types": [
@@ -4584,7 +4585,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 77,
-      "source_lines": 14077,
+      "source_lines": 14078,
       "public_type_count": 84,
       "public_fn_count": 378,
       "sample_types": [
@@ -4730,7 +4731,7 @@
         "runtime-shaders"
       ],
       "rs_files": 19,
-      "source_lines": 10520,
+      "source_lines": 10730,
       "public_type_count": 25,
       "public_fn_count": 130,
       "sample_types": [
@@ -6312,8 +6313,8 @@
         "testing"
       ],
       "rs_files": 159,
-      "source_lines": 68232,
-      "public_type_count": 322,
+      "source_lines": 68281,
+      "public_type_count": 323,
       "public_fn_count": 349,
       "sample_types": [
         "AddNameScopeRegistration",
@@ -6534,32 +6535,41 @@
         "controls"
       ],
       "rs_files": 1,
-      "source_lines": 527,
-      "public_type_count": 2,
-      "public_fn_count": 18,
+      "source_lines": 770,
+      "public_type_count": 5,
+      "public_fn_count": 26,
       "sample_types": [
         "AndroidFrameStream",
+        "AndroidHardwareBufferFrame",
+        "AndroidHardwareBufferImporter",
+        "AndroidHardwareBufferSource",
         "AndroidSurfaceSource"
       ],
       "sample_functions": [
+        "acquire_latest",
         "clear",
+        "close",
         "create",
         "gpu_quadrants",
+        "handle",
         "has_pending_frame_work",
+        "is_supported",
         "java",
+        "live_frames",
+        "live_sources",
         "live_surface_sources",
         "native_error",
         "new",
+        "pending",
         "poll_native",
+        "set_size",
         "stop",
         "surface",
         "take_clocked_frame",
         "take_frame",
         "take_oriented_frame",
         "text",
-        "with_capture_clock",
-        "with_capture_identity",
-        "with_frame_clock"
+        "with_capture_clock"
       ]
     },
     {
@@ -6954,7 +6964,7 @@
         "native-frame-tests"
       ],
       "rs_files": 4,
-      "source_lines": 1036,
+      "source_lines": 1035,
       "public_type_count": 10,
       "public_fn_count": 23,
       "sample_types": [
@@ -7972,9 +7982,9 @@
         "scene3d"
       ],
       "rs_files": 58,
-      "source_lines": 12402,
+      "source_lines": 12768,
       "public_type_count": 76,
-      "public_fn_count": 179,
+      "public_fn_count": 180,
       "sample_types": [
         "BeginImageDrawError",
         "CompositionGlContextOptions",
@@ -8040,8 +8050,8 @@
         "create",
         "create_context",
         "create_display",
-        "create_image",
-        "create_image_khr"
+        "create_image_khr",
+        "create_offscreen_surface"
       ]
     },
     {
@@ -8517,7 +8527,7 @@
         "text-quality-example"
       ],
       "rs_files": 52,
-      "source_lines": 40362,
+      "source_lines": 40929,
       "public_type_count": 41,
       "public_fn_count": 150,
       "sample_types": [
@@ -8992,7 +9002,7 @@
         "runtime-shaders"
       ],
       "rs_files": 21,
-      "source_lines": 12185,
+      "source_lines": 12445,
       "public_type_count": 24,
       "public_fn_count": 128,
       "sample_types": [
@@ -9760,10 +9770,10 @@
         "outline-text",
         "printing"
       ],
-      "rs_files": 73,
-      "source_lines": 27006,
+      "rs_files": 74,
+      "source_lines": 27342,
       "public_type_count": 65,
-      "public_fn_count": 188,
+      "public_fn_count": 191,
       "sample_types": [
         "CanvasSource",
         "CombinedGeometryImpl",
@@ -9903,8 +9913,8 @@
         "metal",
         "vulkan"
       ],
-      "rs_files": 23,
-      "source_lines": 6512,
+      "rs_files": 25,
+      "source_lines": 7851,
       "public_type_count": 22,
       "public_fn_count": 18,
       "sample_types": [
@@ -9969,7 +9979,7 @@
         "vulkan"
       ],
       "rs_files": 29,
-      "source_lines": 13959,
+      "source_lines": 14875,
       "public_type_count": 28,
       "public_fn_count": 53,
       "sample_types": [
@@ -10627,7 +10637,7 @@
       "nuget_package": "FerroUI.DotNet.Themes.Extras",
       "features": [],
       "rs_files": 16,
-      "source_lines": 93818,
+      "source_lines": 93830,
       "public_type_count": 8,
       "public_fn_count": 69,
       "sample_types": [
@@ -10848,7 +10858,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 42,
-      "source_lines": 10972,
+      "source_lines": 11018,
       "public_type_count": 97,
       "public_fn_count": 281,
       "sample_types": [
@@ -10937,7 +10947,7 @@
         "wgpu-device"
       ],
       "rs_files": 97,
-      "source_lines": 51326,
+      "source_lines": 52053,
       "public_type_count": 94,
       "public_fn_count": 180,
       "sample_types": [
@@ -11039,7 +11049,7 @@
         "xaml"
       ],
       "rs_files": 56,
-      "source_lines": 29354,
+      "source_lines": 29391,
       "public_type_count": 432,
       "public_fn_count": 504,
       "sample_types": [
@@ -11170,10 +11180,10 @@
         "offscreen",
         "scene3d"
       ],
-      "rs_files": 39,
-      "source_lines": 12422,
-      "public_type_count": 151,
-      "public_fn_count": 191,
+      "rs_files": 40,
+      "source_lines": 13364,
+      "public_type_count": 155,
+      "public_fn_count": 199,
       "sample_types": [
         "IVulkanContextExternalObjectsFeature",
         "IVulkanDevice",
@@ -11236,11 +11246,11 @@
         "broad",
         "callback_ptr",
         "can_surface_present",
+        "closed_flag",
         "cmd_blit_image",
         "cmd_copy_image",
         "cmd_copy_image_to_buffer",
-        "cmd_pipeline_barrier",
-        "collect"
+        "cmd_pipeline_barrier"
       ]
     },
     {
@@ -11256,11 +11266,12 @@
         "example-check",
         "printing"
       ],
-      "rs_files": 94,
-      "source_lines": 24810,
-      "public_type_count": 164,
-      "public_fn_count": 369,
+      "rs_files": 96,
+      "source_lines": 25402,
+      "public_type_count": 169,
+      "public_fn_count": 376,
       "sample_types": [
+        "Anchors",
         "AxisFrame",
         "ChangeCause",
         "ConnectionContext",
@@ -11299,8 +11310,7 @@
         "IWaylandGraphics",
         "IWaylandOutputsSink",
         "IWaylandSurfaceRenderTarget",
-        "IWaylandTextInputV3Events",
-        "IWaylandXdgTopLevelExport"
+        "IWaylandTextInputV3Events"
       ],
       "sample_functions": [
         "abort_composition",
@@ -11321,12 +11331,12 @@
         "axis_discrete",
         "axis_value120",
         "backend_priority",
+        "background",
         "base",
         "binding",
         "buffer_scale",
         "button_to_modifier",
-        "calculate_max_size",
-        "can_commit_out_of_band"
+        "calculate_max_size"
       ]
     },
     {
@@ -11350,7 +11360,7 @@
         "vulkan"
       ],
       "rs_files": 167,
-      "source_lines": 58441,
+      "source_lines": 58514,
       "public_type_count": 223,
       "public_fn_count": 530,
       "sample_types": [
@@ -11524,9 +11534,9 @@
         "printing"
       ],
       "rs_files": 98,
-      "source_lines": 31985,
+      "source_lines": 32005,
       "public_type_count": 202,
-      "public_fn_count": 468,
+      "public_fn_count": 469,
       "sample_types": [
         "Atom",
         "ChangeWindowFlags",
@@ -12342,5 +12352,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "464236b23dbe7d4b"
+  "catalog_fingerprint": "d457b8c5dc694136"
 }

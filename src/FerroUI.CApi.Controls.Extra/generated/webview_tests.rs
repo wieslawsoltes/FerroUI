@@ -45,6 +45,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_webview_default_factory(std::ptr::null_mut()) } < 0, "ferro_webview_default_factory");
     assert!(unsafe { ferro_i_web_view_frame_producer_frames(0, std::ptr::null_mut()) } < 0, "ferro_i_web_view_frame_producer_frames");
     assert!(unsafe { ferro_i_web_view_frame_producer_importer(0, std::ptr::null_mut()) } < 0, "ferro_i_web_view_frame_producer_importer");
+    assert!(ferro_i_web_view_frame_producer_configure_interop(0, 0) < 0, "ferro_i_web_view_frame_producer_configure_interop");
+    assert!(ferro_i_web_view_frame_producer_frame_presented(0, 0) < 0, "ferro_i_web_view_frame_producer_frame_presented");
     assert!(ferro_i_web_view_frame_producer_resize(0, zeroed()) < 0, "ferro_i_web_view_frame_producer_resize");
     assert!(ferro_i_web_view_frame_producer_set_active(0, false) < 0, "ferro_i_web_view_frame_producer_set_active");
     assert!(unsafe { ferro_i_web_view_frame_producer_pointer_input(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_web_view_frame_producer_pointer_input");
@@ -79,12 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_new_window_requested_event_args_handled(0, std::ptr::null_mut()) } < 0, "ferro_new_window_requested_event_args_handled");
     assert!(ferro_new_window_requested_event_args_set_handled(0, false) < 0, "ferro_new_window_requested_event_args_set_handled");
     assert!(unsafe { ferro_web_view2_new(std::ptr::null_mut()) } < 0, "ferro_web_view2_new");
-    assert!(unsafe { ferro_web_view2_source(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_view2_source");
-    assert!(unsafe { ferro_web_view2_set_source(0, false, std::ptr::null(), 0) } < 0, "ferro_web_view2_set_source");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_web_view2_source(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_view2_source");
+    assert!(unsafe { ferro_web_view2_set_source(0, false, std::ptr::null(), 0) } < 0, "ferro_web_view2_set_source");
     assert!(unsafe { ferro_web_view2_can_go_back(0, std::ptr::null_mut()) } < 0, "ferro_web_view2_can_go_back");
     assert!(unsafe { ferro_web_view2_can_go_forward(0, std::ptr::null_mut()) } < 0, "ferro_web_view2_can_go_forward");
     assert!(unsafe { ferro_web_view2_core_web_view2(0, std::ptr::null_mut()) } < 0, "ferro_web_view2_core_web_view2");

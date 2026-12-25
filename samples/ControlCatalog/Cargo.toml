@@ -208,5 +208,8 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ferroui-controls = { workspace = true, features = ["rtf-codepages"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-controls-webview = { workspace = true, features = ["wpe"] }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen-futures = "=0.4.79"
