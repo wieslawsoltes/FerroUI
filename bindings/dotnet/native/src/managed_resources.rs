@@ -495,20 +495,26 @@ impl AnyValue for ManagedEntry {
     }
 }
 
+/// Reads a list into as much room as it needs: `read` answers how many there are, and gives them where there is room for all. A list may have more of them each
+/// time it is read.
+fn read_all(mut read: impl FnMut(&mut [Form]) -> usize) -> Vec<Form> {
+    let mut forms = vec![Form::default(); 4];
+    loop {
+        let count = read(&mut forms);
+        if count <= forms.len() {
+            forms.truncate(count);
+            return forms;
+        }
+        forms.resize(count.max(forms.len() * 2), Form::default());
+    }
+}
+
 /// A list of .NET as the values in it, where FerroUI has such a list.
 pub(crate) fn entries_of(list: ManagedObject) -> BoxedValue {
-    let mut forms = vec![Form::default(); 4];
-    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+    let forms = for_call(CALLS.with(Cell::get)).map_or_else(Vec::new, |calls| {
         // SAFETY: .NET gave the function, and there is room for as many as it is told.
-        let read = |forms: &mut Vec<Form>| unsafe { (calls.each)(&list.form(), forms.as_mut_ptr(), forms.len() as i32) } as usize;
-        let mut count = read(&mut forms);
-        if count > forms.len() {
-            forms.resize(count, Form::default());
-            count = read(&mut forms);
-        }
-        // It has got more since then, and says so again.
-        forms.truncate(if count > forms.len() { 0 } else { count });
-    }
+        read_all(|forms| unsafe { (calls.each)(&list.form(), forms.as_mut_ptr(), forms.len() as i32) } as usize)
+    });
     let entries = forms.into_iter().filter(|form| form.number != 0);
     Rc::new(Some(entries.map(|form| Rc::new(ManagedEntry { object: ManagedObject::new(form), list: list.clone() }) as BoxedValue).collect::<Vec<_>>()))
 }
@@ -1587,6 +1593,24 @@ pub(crate) fn forget(address: usize) {
 pub(crate) mod tests {
     use super::*;
     use ferroui_controls::Border;
+
+    /// A list arrives whole: an empty one, one that has the room it is read into first, one that needs more, and one that has more each time it is read.
+    #[test]
+    fn a_list_of_net_arrives_whole() {
+        for (count, more, reads) in [(0, 0, 1), (1, 0, 1), (4, 0, 1), (5, 0, 2), (100, 0, 2), (3, 1, 1), (4, 1, 1), (5, 1, 2), (8, 1, 3), (100, 1, 3)] {
+            let (mut now, mut asked) = (count, 0);
+            let forms = read_all(|room| {
+                asked += 1;
+                if now <= room.len() {
+                    room.iter_mut().zip(1..=now as u64).for_each(|(form, number)| form.number = number);
+                }
+                now += more;
+                now - more
+            });
+            assert_eq!(forms.iter().map(|form| form.number).collect::<Vec<_>>(), (1..=(count + more * (asked - 1)) as u64).collect::<Vec<_>>(), "{count}, and {more} more each time");
+            assert!(asked <= reads, "{count} are read {asked} times");
+        }
+    }
 
     /// Gives a text a number, as .NET does.
     pub(crate) fn name(place: i32, text: &str) -> i32 {
