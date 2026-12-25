@@ -68,25 +68,65 @@ pub(crate) fn net_hears_what_a_property_shows() {
     heard(of_ferro(red), of_ferro(green));
 
     // Also where FerroUI's property got it. Taking it away shows what the theme gives.
-    let give_current = || {
+    let give_current = |at_once: bool| {
         let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: 0xff00_00ff };
         // SAFETY: the addresses are those of an object, its property and a form.
         unsafe {
+            if at_once {
+                // One call gives it to both, and .NET hears of it once.
+                assert_eq!(ferro_avalonia_slot_write_both(last.at(), of.address, form_of(other).as_ptr().cast(), &beside, true, null_mut()), FERRO_OK);
+                heard(of_ferro(green), other);
+                assert!(last.object.value_is_overridden(own.as_property()) && last.object.value_is_overridden(net) && is_quiet());
+                return;
+            }
             assert_eq!(ferro_avalonia_slot_write(last.at(), of.address, of.kind, form_of(other).as_ptr().cast(), 1, null_mut()), FERRO_OK);
             heard(of_ferro(green), other);
-            assert_eq!(ferro_avalonia_slot_write_both(last.at(), std::ptr::null(), std::ptr::null(), &beside, null_mut()), FERRO_OK);
+            assert_eq!(ferro_avalonia_slot_write_both(last.at(), std::ptr::null(), std::ptr::null(), &beside, false, null_mut()), FERRO_OK);
         }
         assert!(last.object.value_is_overridden(own.as_property()) && is_quiet());
     };
-    give_current();
-    let trigger = last.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(red)), BindingPriority::StyleTrigger);
-    heard(other, of_ferro(red));
-    trigger.unwrap().dispose();
-    heard(of_ferro(red), of_ferro(green));
-    give_current();
+    for at_once in [false, true] {
+        give_current(at_once);
+        let trigger = last.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(red)), BindingPriority::StyleTrigger);
+        heard(other, of_ferro(red));
+        trigger.unwrap().dispose();
+        heard(of_ferro(red), of_ferro(green));
+        give_current(at_once);
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_clear(last.at(), of.address, null_mut()), FERRO_OK) };
+        heard(other, of_ferro(green));
+    }
+
+    // An animation of .NET hides no current value either, and FerroUI's property has it too.
+    let moved = last.object.set_value_with_priority(net, ManagedObject::new(crate::managed_object::Form { number, serial }), BindingPriority::Animation);
+    heard(of_ferro(green), one);
+    let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: 0xff00_00ff };
+    // SAFETY: as above.
+    unsafe { assert_eq!(ferro_avalonia_slot_write_both(last.at(), of.address, form_of(other).as_ptr().cast(), &beside, true, null_mut()), FERRO_OK) };
+    heard(one, other);
+    assert!(last.object.value_is_overridden(own.as_property()));
     // SAFETY: as above.
     unsafe { assert_eq!(ferro_avalonia_slot_clear(last.at(), of.address, null_mut()), FERRO_OK) };
-    heard(other, of_ferro(green));
+    HEARD.take();
+    moved.unwrap().dispose();
+    last.object.clear_value(own);
+    HEARD.take();
+
+    // None as a current value hides what the theme gives, until that gives something else. The same one again is no change.
+    let give_none = || {
+        let beside = Counterpart { property: own.as_property(), id: 0, kind: 2, length: 0, value: 0 };
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_write_both(last.at(), of.address, none.as_ptr().cast(), &beside, true, null_mut()), FERRO_OK) };
+        assert!(last.object.get_value(own).is_none() && last.object.value_is_overridden(own.as_property()));
+    };
+    give_none();
+    heard(of_ferro(green), 0);
+    give_none();
+    assert!(is_quiet());
+    let trigger = last.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(red)), BindingPriority::StyleTrigger);
+    heard(0, of_ferro(red));
+    trigger.unwrap().dispose();
+    heard(of_ferro(red), of_ferro(green));
     theme.unwrap().dispose();
     heard(of_ferro(green), 0);
 

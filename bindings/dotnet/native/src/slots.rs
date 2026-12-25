@@ -1281,21 +1281,22 @@ pub struct Counterpart {
 }
 
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
-/// the value now. With no `value` .NET has the value already, and only FerroUI gets it. `told` is as that of [`ferro_avalonia_slot_write`]: who hears the
-/// change hears it after both have the value, with room for the answer and without. UI thread only.
+/// the value now: as the local value of both, or as the current one (`is_current`). With no `value` .NET has the value already, and only FerroUI gets it, as
+/// what it is there. `told` is as that of [`ferro_avalonia_slot_write`]: who hears the change hears it after both have the value, with room for the answer and
+/// without. UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`], with the form of an object or null; `own` names a property of the classes of the object, and what it has the
 /// address of is there through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, is_current: bool, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, own): (&FerroObject, &Counterpart) = unsafe { (&*object, &*own) };
     // SAFETY: the caller's; a property lives as long as the program.
     let given: Option<&'static FerroProperty> = unsafe { property.as_ref() };
     if let Some(given) = given.filter(|_| told.is_null() && !value.is_null()) {
         // SAFETY: the caller's.
-        return crate::store::with_room(object, given, |told| unsafe { ferro_avalonia_slot_write_both(object, property, value, own, told) });
+        return crate::store::with_room(object, given, |told| unsafe { ferro_avalonia_slot_write_both(object, property, value, own, is_current, told) });
     }
     if let (Some(property), false) = (given, value.is_null()) {
         // SAFETY: the caller's; a property lives as long as the program.
@@ -1303,17 +1304,19 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
         // What the change that waits names stays until .NET has read it: what the other property does may have .NET take back what nobody has.
         let before = property.as_styled::<ManagedObject>().map(|property| object.with_value(property, ManagedObject::clone));
         // SAFETY: as above.
-        let (status, has_changed) = crate::store::written(object, property, Hearing::Heard, told, || unsafe { write(object, property, 13, value.cast(), false) });
+        let (status, has_changed) = crate::store::written(object, property, Hearing::Heard, told, || unsafe { write(object, property, 13, value.cast(), is_current) });
         // The object may have the same value from another giver now, which is stronger than that of the other property. The other property never gets one
-        // an animation hides: a change is told as such, and .NET gives it what the object has.
-        let is_hidden = object.value_priority(property) < BindingPriority::LocalValue;
-        if status != FERRO_OK || is_hidden || !has_changed && (waits(told) || object.value_priority(property) >= object.value_priority(beside)) {
+        // an animation hides: a change is told as such, and .NET gives it what the object has. Nothing hides a current one.
+        let is_hidden = !is_current && object.value_priority(property) < BindingPriority::LocalValue;
+        // A current value has the priority of what gave the one before, so it is there already where the other property has one, too.
+        let is_there = || if is_current { object.value_is_overridden(beside) } else { object.value_priority(property) >= object.value_priority(beside) };
+        if status != FERRO_OK || is_hidden || !has_changed && (waits(told) || is_there()) {
             return answered(object, property, status, told);
         }
         let write_own = || second_half(object, property, told, || {
             // SAFETY: the caller's.
             unsafe {
-                let status = crate::values::give_counterpart(object, own, given, false);
+                let status = crate::values::give_counterpart(object, own, given, is_current);
                 crate::store::take_coerced(object, own, told);
                 status
             }
@@ -1327,6 +1330,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     }
     // SAFETY: the caller's.
     unsafe {
+        // A change .NET sends on, whoever made it: only the store knows what it is.
         let is_current = own.property.as_ref().is_some_and(|own| crate::shown::is_current(object, own));
         let status = crate::values::give_counterpart(object, own, given, is_current);
         crate::store::take_coerced(object, own, std::ptr::null_mut());

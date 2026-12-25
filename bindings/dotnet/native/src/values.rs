@@ -36,12 +36,12 @@ use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
 
-/// Sets a property to the value `make` has for its type; `None` where it has none.
-fn set_made(object: FerroHandle, property: i64, make: impl FnOnce(TypeId) -> Option<BoxedValue>) -> Option<FerroStatus> {
+/// Sets a property to the value `make` has for its type; `None` where it has none. `is_current` says whether it is a current value.
+fn set_made(object: FerroHandle, property: i64, is_current: impl FnOnce(&FerroObject, &FerroProperty) -> bool, make: impl FnOnce(TypeId) -> Option<BoxedValue>) -> Option<FerroStatus> {
     let owner = object_of(object)?;
     let property = property_of(&owner, property)?;
     let made = make(property.property_type())?;
-    let giving = Giving { object: &owner, is_current: crate::shown::is_current(&owner, property) };
+    let giving = Giving { object: &owner, is_current: is_current(&owner, property) };
     Some(crate::store::taking(&owner, property, || guarded(FERRO_INVALID_VALUE, || {
         giving.set_untyped(property, (*made).as_any());
         FERRO_OK
@@ -95,19 +95,25 @@ struct Giving<'a> {
 impl Giving<'_> {
     #[inline(always)]
     fn set<T: StyledValue>(self, property: &'static StyledProperty<T>, value: T) {
-        if self.is_current { self.set_current(property.as_property(), &value) } else { self.object.set_value(property, value) }
+        if !self.is_current {
+            self.object.set_value(property, value);
+        } else if is_taken(property.as_property(), &value) {
+            self.object.set_current_value(property, value);
+        }
     }
 
     fn set_untyped(self, property: &'static FerroProperty, value: &dyn Any) {
-        if self.is_current { self.set_current(property, value) } else { _ = self.object.set_value_untyped(property, value, BindingPriority::LocalValue) }
-    }
-
-    /// The store takes any current value, so what the property does not take is found here.
-    fn set_current(self, property: &'static FerroProperty, value: &dyn Any) {
-        if !property.is_read_only() && property.is_valid_value(value) {
+        if !self.is_current {
+            self.object.set_value_untyped(property, value, BindingPriority::LocalValue);
+        } else if is_taken(property, value) {
             self.object.set_current_value_untyped(property, value);
         }
     }
+}
+
+/// Whether a property takes a current value: the store takes any.
+fn is_taken(property: &FerroProperty, value: &dyn Any) -> bool {
+    !property.is_read_only() && property.is_valid_value(value)
 }
 
 /// The value of a property a number, a state, a text, a matrix or a handle of .NET stands for, as the functions that set one have it: `None` for what is none.
@@ -274,7 +280,12 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
 /// [`ferro_set_i64`], where a number is the color (ARGB) of a brush or a color too. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_number(object: FerroHandle, property: i64, value: i64) -> FerroStatus {
-    set_made(object, property, |of| number_value(of, value)).unwrap_or_else(|| ferro_set_i64(object, property, value))
+    set_made(object, property, is_local, |of| number_value(of, value)).unwrap_or_else(|| ferro_set_i64(object, property, value))
+}
+
+/// What sets one value by itself sets a local one.
+fn is_local(_: &FerroObject, _: &FerroProperty) -> bool {
+    false
 }
 
 fn number_value(of: TypeId, value: i64) -> Option<BoxedValue> {
@@ -294,7 +305,7 @@ fn number_value(of: TypeId, value: i64) -> Option<BoxedValue> {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_set_text(object: FerroHandle, property: i64, text: *const u16, units: i64) -> FerroStatus {
     // SAFETY: as the caller says.
-    let made = set_made(object, property, |of| text_value(&*object_of(object)?, of, &text_of(unsafe { slice(text, units) })));
+    let made = set_made(object, property, is_local, |of| text_value(&*object_of(object)?, of, &text_of(unsafe { slice(text, units) })));
     // SAFETY: as the caller says.
     made.unwrap_or_else(|| unsafe { ferro_set_str16(object, property, text, units) })
 }
@@ -358,12 +369,12 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
     if !opaque::is_opaque(value) {
         return ferro_set_handle(object, property, value);
     }
-    set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
+    set_made(object, property, is_local, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
 }
 
 /// Gives a property a matrix as its nine numbers. Lists of numbers are apart ([`ferro_avalonia_set_numbers`]): fewer programs have them.
 fn set_matrix(object: FerroHandle, property: i64, numbers: &[f64]) -> FerroStatus {
-    set_made(object, property, |of| matrix_value(of, numbers)).unwrap_or(FERRO_INVALID_ARGUMENT)
+    set_made(object, property, is_local, |of| matrix_value(of, numbers)).unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 fn matrix_value(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
@@ -406,7 +417,8 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
             return FERRO_OK;
         }
     }
-    let made = set_made(object, property, |of| {
+    // The list of .NET changed by itself: whether it is a current value only the store knows.
+    let made = set_made(object, property, crate::shown::is_current, |of| {
         if of == TypeId::of::<Option<MediaCollection<f64>>>() {
             boxed(Some(MediaCollection::from_items(numbers.iter().copied())))
         } else if of == TypeId::of::<Option<Points>>() {
