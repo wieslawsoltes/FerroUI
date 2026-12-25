@@ -10725,3 +10725,83 @@ What is worse than on `main`, line by line with its cause, is in [performance-re
 Two things are easy to undo by accident. Link-time optimization over all crates decides what is inlined: the walk of the theme variant had 10% fewer instructions without it and 10% more with it, until its calls
 were cut. And a write that changes nothing is not free: a class that no selector names wrote an empty mask into its element, one more line of memory for each, which cost 7% of the time with the same number of
 instructions.
+
+### 9.r8-controls-1 Who follows one property hears that one
+
+An object asks whether one of its listeners hears a property before it tells a change, and an inherited change that nobody at an element hears is not raised there. A listener of all properties
+(`property_changed`) answers yes to each. Listeners in 25 files of the controls followed one to four properties that way and compared the property in the handler: a hot key, a popup and the ancestors of its target, an
+adorner, a text box and its presenter, the headers and cells of a table view, a native host, a title bar, a state trigger, a navigation view, an auto suggest box, a pivot, a page host, the
+editor, the ink toolbar, a video in full window, the column headers of the data grid. They name the properties now. `utils::HeardProperties` holds several properties of several objects with one handler, and gives
+them back when it is dropped. The order of the listeners is the same: one list, in the order they came.
+
+What stays with all properties: automation peers and the text input method, which follow the properties of whatever control they are given, and drawing helpers that repaint for any of them.
+
+A transform that is tracked to the root (`TransformTrackingHelper`: an adorner, a popup, the text input method of a focused text box) made a handler and a subscription for every element on the way. One handler
+hears the bounds of all of them.
+
+Tests: `heard_properties_tests`, `a_tracked_transform_hears_everything_above_with_one_handler`.
+
+### 9.r8-controls-2 The handles of a touch selection wait for a touch
+
+A text box that got the focus made a canvas with three thumbs, gave them their template and styles, put them into the layer of the selection and took them out again with the focus: 65 of 100 samples of a focus change
+between two text boxes. The handles are hidden until a finger or a pen touches the text. The presenter notes that they are due (`handles_are_due`) and makes them at the first press or tap that is not one of a
+mouse, and before a menu opens, as the handles close it when the text changes.
+
+Tests: `the_handles_are_made_by_the_first_touch`, `a_change_of_the_text_closes_the_menu_of_the_text_box`.
+
+### 9.r8-controls-3 A press asks once what is under the pointer
+
+- A button of a mouse that went down tested its position three times: for the raw event, for the press, and for the pointer that was captured. The element the raw event was tested for is taken for the press, and a
+  capture for the element the pointer is over already changes nothing there.
+- `PointerCaptureChanging` and `PointerCaptureLost` are told to each element of the way up with args of their own. The same args go on where nobody kept them (`go_on_with`).
+- `GotFocus`, `PointerEntered` and others that go to one element built a route, a list and a counted reference to the element, for the class handlers alone. Without a handler at the element the walk along a route gets a
+  route of one marker on the stack (`EventRoute::raise_to_classes`).
+- An element that loses the focus told every element it is in to clear a flag, and the way down to it looked through all children of each. The way goes up from the element (`clear_focus_within_below`).
+- Every control above the one that lost the focus looked through its template for the element that its focus visual adorns, to end a glow that is hardly ever shown. It looks while there is one.
+- A press in a text box made a copy of its text in UTF-16, and each move of the caret one or two. They are made for the selection of a word, and a position is checked against the text up to it.
+
+The walk along a route stayed one function with the listeners of the classes in it: with a second caller of its inner part the compiler took that out of the loop, and a move of the pointer took 187 instructions more.
+
+Tests: `a_press_takes_the_element_its_event_was_tested_for`, `the_args_of_a_lost_capture_somebody_keeps_stay_those_of_their_element`, `a_direct_event_only_a_class_hears_makes_no_route`,
+`only_what_the_focus_leaves_and_enters_is_told_so`, `losing_the_focus_looks_through_no_template`, `a_position_of_the_caret_is_kept_within_the_text`.
+
+### 9.r8-controls-4 A place in a text is found by one walk
+
+- The run under a distance was found by asking every run before it for its own hit. The runs are walked by their widths, and the one that is hit is asked.
+- The place of a character asked its run for the distance of its two edges, each from the first glyph on. The second goes on from the first (`GlyphRun::get_distances`), and nothing is allocated.
+- The line at a height was found by a walk from the first one. The lines of a text mostly have one height, so the line at `y / height` is looked at first (`line_index_at_y`).
+- The metrics of a run are read by each step. The function that gives them held the one that measures, and was never a part of its callers: they got a copy of 56 bytes for one number.
+
+What is left of the hit is the walk along the advances of the glyphs, a chain of additions in which each needs the one before. The result has to be the sum in this order, to the last bit: a click on the edge of a
+character is compared with it.
+
+Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs).
+
+### 9.r8-controls-5 Texts that differ in their brush have different hashes
+
+The caches of layouts and of prepared paragraphs compare the brush of a text and left it out of the hash. The same text in 81 brushes was one bucket, and finding one of them compared up to 81: 3,240 comparisons for the
+first page of them, 3,321 for each one after it. The hash has what the comparison compares: the color of a solid brush that cannot change, the address of any other. The first page compares nothing now, and
+each one after it 81.
+
+Tests: `a_text_is_not_compared_with_the_same_text_of_another_brush`, `the_same_brushes_have_the_same_hash`.
+
+### 9.r8-controls-6 What sections 9.r8-controls-1 to 9.r8-controls-4 gave
+
+Counted on 25 December 2026 on an Apple M3 Pro, profile `dist`, against the state before these sections: a window with controls of the theme, input as the platform sends it, and 880 characters in lines of 300
+pixels. Instructions of a hundredth more or less are scatter.
+
+| | Instructions before | After | Factor | Blocks before | After |
+|---|---:|---:|---:|---:|---:|
+| The focus goes to the next text box | 332,547 | 87,995 | 3.78x | 265.0 | 26.0 |
+| A press on the next text box, with the release | 588,918 | 291,522 | 2.02x | 375.6 | 84.1 |
+| A press on a button, with the release | 160,912 | 142,249 | 1.13x | 77.5 | 56.5 |
+| The focus goes to the next button | 33,138 | 29,142 | 1.14x | 16 | 13 |
+| The pointer goes to the next button | 44,298 | 43,236 | 1.02x | 14 | 14 |
+| The pointer moves in a button | 7,276 | 7,300 | 1.00x | 2 | 2 |
+| The place of a character | 6,209 | 2,761 | 2.25x | 2 | 0 |
+| The character at a point | 1,553 | 1,099 | 1.41x | 0 | 0 |
+| A combo box opened and closed, in the window | 638,827 | 619,568 | 1.03x | 366 | 325 |
+| A combo box opened and closed, in a window of its own | 879,049 | 859,189 | 1.02x | 535 | 494 |
+
+What is left of a focus change and of a press are the pseudo-classes, each set for itself, with the rules and transitions they turn: 55 of 100 samples of the focus, more than half of a press on a button. The layout of the
+content is half of a popup that opens.
