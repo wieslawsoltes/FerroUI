@@ -21,6 +21,8 @@ mod effects;
 #[cfg(feature = "metal")]
 pub(crate) fn trim_caches() {
     effects::trim_caches();
+    #[cfg(feature = "media3d")]
+    crate::scene3d::trim_caches();
 }
 #[cfg(feature = "metal")]
 #[path = "tiles.rs"]
@@ -1401,6 +1403,12 @@ impl IDrawingContextImpl for DrawingContext {
     ) -> Option<&mut dyn IDrawingContextWithAcrylicLikeSupport> {
         Some(self)
     }
+    #[cfg(feature = "media3d")]
+    fn as_drawing_context_impl_with_scene_3d(
+        &mut self,
+    ) -> Option<&mut dyn IDrawingContextImplWithScene3D> {
+        Some(self)
+    }
     fn get_feature(&mut self, _: TypeId) -> Option<Rc<dyn Any>> {
         None
     }
@@ -1423,6 +1431,38 @@ impl IDrawingContextImpl for DrawingContext {
 impl Drop for DrawingContext {
     fn drop(&mut self) {
         self.dispose()
+    }
+}
+
+#[cfg(feature = "media3d")]
+impl IDrawingContextImplWithScene3D for DrawingContext {
+    fn draw_scene_3d(&mut self, frame: &ferroui_base::rendering::scene3d::Scene3DFrame) -> bool {
+        let bounds = frame.bounds;
+        if !bounds.width.is_finite()
+            || !bounds.height.is_finite()
+            || bounds.width <= 0.0
+            || bounds.height <= 0.0
+        {
+            return true;
+        }
+        let options = self.options.last().copied().unwrap_or_default();
+        if blend(options.bitmap_blending_mode).is_none() {
+            return true;
+        }
+        if !self.prepare() {
+            return true;
+        }
+        let m = self.transform;
+        let device = Matrix::new(
+            m.m11 * self.scale.x,
+            m.m12 * self.scale.y,
+            m.m21 * self.scale.x,
+            m.m22 * self.scale.y,
+            m.m31 * self.scale.x,
+            m.m32 * self.scale.y,
+        );
+        let antialiased = options.edge_mode != EdgeMode::Aliased;
+        crate::scene3d::draw_scene_3d(&self.bitmap, device, bounds, antialiased, &frame.scene)
     }
 }
 
