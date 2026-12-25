@@ -131,6 +131,11 @@ impl Dispatcher {
         let priority = item.priority();
         let (dead_local_operations, host, due, waits_for_timers) = {
             let mut st = self.lock();
+            // One that was added after the end does not run.
+            if st.has_shutdown_finished {
+                st.queue.remove_item(item);
+                return;
+            }
             if !st.queue.take_turn(item) {
                 return;
             }
@@ -142,7 +147,7 @@ impl Dispatcher {
             && !host.as_ref().is_some_and(|host| host.is_beside())
             // A timer that is due already ticks after the first job: nobody has looked since.
             && due.is_none_or(|due| due.wrapping_sub(self.now()) > 0);
-        self.words.goes_on.store(u32::from(goes_on), Ordering::Relaxed);
+        self.words.goes_on.store(if !goes_on { 0 } else if due.is_some() { 1 } else { 2 }, Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
         }
@@ -162,14 +167,14 @@ impl Dispatcher {
         self.words.goes_on.store(0, Ordering::Relaxed);
     }
 
-    /// Queues a turn of the host ([`set_turn_host`](Self::set_turn_host)): a job the host keeps. Any thread. The host adds a turn without this where the
-    /// queue has some of the same priority that others join ([`QueueWords::turns`]).
+    /// Queues a turn of the host ([`set_turn_host`](Self::set_turn_host)): a job the host keeps. Any thread. The host does it without this where the number
+    /// of its priority has room ([`QueueWords::turns`]).
     #[cfg(feature = "language-binding")]
     #[doc(hidden)]
     pub fn post_turn(&self, priority: DispatcherPriority) {
         let mut st = self.lock();
         if !st.has_shutdown_finished {
-            st.queue.enqueue_turn(priority, || OperationCore::new_turns(&self.to_arc()));
+            st.queue.enqueue_turn(priority);
             self.request_processing_locked(&mut st);
         }
     }
