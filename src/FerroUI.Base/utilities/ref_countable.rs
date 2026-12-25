@@ -1,5 +1,7 @@
-use std::sync::atomic::{AtomicI32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::cell::UnsafeCell;
+use std::panic::{RefUnwindSafe, UnwindSafe};
+use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
+use std::sync::Arc;
 
 /// Creates explicitly counted references; see [`RefCounted`].
 pub struct RefCountable;
@@ -8,18 +10,24 @@ impl RefCountable {
     /// Creates the first counted reference to `item`. `release` runs once,
     /// when the last reference is disposed (or dropped).
     pub fn create<T: ?Sized + 'static>(item: Arc<T>, release: impl FnOnce() + Send + 'static) -> RefCounted<T> {
-        RefCounted { item: Mutex::new(Some(item)), counter: Arc::new(RefCounter::new(Box::new(release))) }
+        RefCounted::new(item, Arc::new(RefCounter::new(Box::new(release))))
     }
 }
 
 struct RefCounter {
-    release: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    /// Taken by whoever brings `refs` to 0.
+    release: UnsafeCell<Option<Box<dyn FnOnce() + Send>>>,
     refs: AtomicI32,
 }
 
+// SAFETY: `release` is touched in one place, by the thread that brought the count to 0. A count of 0 is never raised again
+// (`try_add_ref`), so there is one such thread; what the others did before they gave their references back is seen there.
+unsafe impl Sync for RefCounter {}
+impl RefUnwindSafe for RefCounter {}
+
 impl RefCounter {
     fn new(release: Box<dyn FnOnce() + Send>) -> Self {
-        Self { release: Mutex::new(Some(release)), refs: AtomicI32::new(1) }
+        Self { release: UnsafeCell::new(Some(release)), refs: AtomicI32::new(1) }
     }
 
     fn try_add_ref(&self) -> bool {
@@ -38,7 +46,8 @@ impl RefCounter {
     fn release(&self) {
         let old = self.refs.fetch_sub(1, Ordering::SeqCst);
         if old == 1 {
-            let release = self.release.lock().unwrap().take();
+            // SAFETY: this thread took the last reference, see above.
+            let release = unsafe { (*self.release.get()).take() };
             if let Some(release) = release {
                 release();
             }
@@ -59,24 +68,55 @@ impl RefCounter {
 /// References are shared between the UI thread and the render thread: the
 /// count is atomic, as in the original.
 pub struct RefCounted<T: ?Sized + 'static> {
-    item: Mutex<Option<Arc<T>>>,
+    /// Taken by whoever disposes the reference, when nobody reads it.
+    item: UnsafeCell<Option<Arc<T>>>,
     counter: Arc<RefCounter>,
+    /// How many read `item` at this moment, and [`DISPOSED`]. A reference is made for each drawing of a bitmap: it needs no lock of its own,
+    /// which is a block of memory on some platforms.
+    state: AtomicU32,
 }
 
+/// The bit of `RefCounted::state` that says that the reference was disposed; who reads is counted in the others.
+const DISPOSED: u32 = 1 << 31;
+
+// SAFETY: the item is a counted pointer, which threads may copy and drop where `T` is `Send + Sync`. It is read only between the two changes
+// of `state` in `read`, and taken by the one that set `DISPOSED`, once no such reading is left; one that begins later sees the bit and keeps away.
+unsafe impl<T: ?Sized + Send + Sync + 'static> Sync for RefCounted<T> {}
+impl<T: ?Sized + 'static> UnwindSafe for RefCounted<T> {}
+impl<T: ?Sized + 'static> RefUnwindSafe for RefCounted<T> {}
+
 impl<T: ?Sized + 'static> RefCounted<T> {
+    fn new(item: Arc<T>, counter: Arc<RefCounter>) -> Self {
+        Self { item: UnsafeCell::new(Some(item)), counter, state: AtomicU32::new(0) }
+    }
+
+    /// The item, unless this reference has been disposed.
+    fn read(&self) -> Option<Arc<T>> {
+        let was = self.state.fetch_add(1, Ordering::Acquire);
+        // SAFETY: the reference was not disposed when this reading was counted, and who disposes it waits for the end of it.
+        let item = if was & DISPOSED == 0 { unsafe { (*self.item.get()).clone() } } else { None };
+        self.state.fetch_sub(1, Ordering::Release);
+        item
+    }
+
     /// Releases this reference.
     pub fn dispose(&self) {
-        let item = self.item.lock().unwrap().take();
-        if item.is_some() {
-            self.counter.release();
+        if self.state.fetch_or(DISPOSED, Ordering::AcqRel) & DISPOSED != 0 {
+            return;
         }
+        // Another thread reads it for as long as it takes to count one more pointer.
+        while self.state.load(Ordering::Acquire) != DISPOSED {
+            std::thread::yield_now();
+        }
+        // SAFETY: this call set the bit, and nobody reads.
+        let item = unsafe { (*self.item.get()).take() };
+        self.counter.release();
+        drop(item);
     }
 
     /// The referenced resource. Panics if this reference has been disposed.
     pub fn item(&self) -> Arc<T> {
-        // The lock is released before a disposed reference panics.
-        let item = self.item.lock().unwrap().clone();
-        item.unwrap_or_else(|| Self::disposed())
+        self.read().unwrap_or_else(|| Self::disposed())
     }
 
     /// Creates another reference to the resource. Panics if this reference
@@ -90,8 +130,7 @@ impl<T: ?Sized + 'static> RefCounted<T> {
     pub fn clone_as<TResult: ?Sized + 'static>(&self, cast: impl FnOnce(Arc<T>) -> Arc<TResult>) -> RefCounted<TResult> {
         // Snapshot the item so it does not matter if the cast disposes this
         // reference in the meantime.
-        let item = self.item.lock().unwrap().clone();
-        let Some(item) = item else { Self::disposed() };
+        let Some(item) = self.read() else { Self::disposed() };
 
         // Try to add a reference to the counter; if it fails, the item is
         // released.
@@ -99,20 +138,19 @@ impl<T: ?Sized + 'static> RefCounted<T> {
             Self::disposed();
         }
 
-        RefCounted { item: Mutex::new(Some(cast(item))), counter: self.counter.clone() }
+        RefCounted::new(cast(item), self.counter.clone())
     }
 
     /// A reference that does not keep the resource: it gives a counted reference for as long as
     /// another one is live. Panics if this reference has been disposed.
     pub fn downgrade(&self) -> WeakRefCounted<T> {
-        let item = self.item.lock().unwrap().clone();
-        let Some(item) = item else { Self::disposed() };
+        let Some(item) = self.read() else { Self::disposed() };
         WeakRefCounted { item: Arc::downgrade(&item), counter: Arc::downgrade(&self.counter) }
     }
 
     /// Whether this reference has not been disposed.
     pub fn is_alive(&self) -> bool {
-        self.item.lock().unwrap().is_some()
+        self.state.load(Ordering::Acquire) & DISPOSED == 0
     }
 
     /// Stable identity of the underlying counted resource shared across all
@@ -150,7 +188,7 @@ impl<T: ?Sized + 'static> WeakRefCounted<T> {
             return None;
         }
         match self.item.upgrade() {
-            Some(item) => Some(RefCounted { item: Mutex::new(Some(item)), counter }),
+            Some(item) => Some(RefCounted::new(item, counter)),
             None => {
                 counter.release();
                 None
@@ -166,7 +204,11 @@ impl<T: ?Sized + 'static> WeakRefCounted<T> {
 
 impl<T: ?Sized + 'static> Drop for RefCounted<T> {
     fn drop(&mut self) {
-        self.dispose();
+        // Nobody else has it any more.
+        if let Some(item) = self.item.get_mut().take() {
+            self.counter.release();
+            drop(item);
+        }
     }
 }
 
@@ -220,6 +262,46 @@ mod tests {
         assert_eq!(0, released.load(Ordering::SeqCst));
         drop(third);
         assert_eq!(1, released.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_reference_is_as_small_as_its_two_pointers_and_a_number() {
+        assert_eq!(std::mem::size_of::<RefCounted<dyn std::any::Any + Send + Sync>>(), 4 * std::mem::size_of::<usize>());
+    }
+
+    #[test]
+    fn threads_read_copy_and_dispose_at_the_same_time() {
+        for _ in 0..500 {
+            let released = Arc::new(AtomicI32::new(0));
+            let count = released.clone();
+            let first = RefCountable::create(Arc::new(7), move || {
+                count.fetch_add(1, Ordering::SeqCst);
+            });
+            let weak = first.downgrade();
+            let start = std::sync::Barrier::new(4);
+            std::thread::scope(|scope| {
+                for disposes in [true, true, false, false] {
+                    let (first, weak, start, released) = (&first, &weak, &start, &released);
+                    scope.spawn(move || {
+                        start.wait();
+                        for _ in 0..20 {
+                            assert!(first.read().is_none_or(|item| *item == 7));
+                            if let Some(copy) = weak.upgrade() {
+                                assert_eq!((7, 0), (*copy.item(), released.load(Ordering::SeqCst)), "a copy keeps it");
+                                copy.dispose();
+                                assert!(!copy.is_alive());
+                            }
+                        }
+                        if disposes {
+                            first.dispose();
+                            assert!(!first.is_alive() && first.read().is_none());
+                        }
+                    });
+                }
+            });
+            assert_eq!(1, released.load(Ordering::SeqCst), "released once, before the last one is back");
+            assert!(weak.upgrade().is_none());
+        }
     }
 
     #[test]
