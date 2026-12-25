@@ -49,7 +49,15 @@ crate::ferro_thread_local! {
     static POOL: RefCell<Vec<Vec<RouteItem>>> = const { RefCell::new(Vec::new()) };
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many routes got a list of handlers.
+    pub(crate) static LISTS_RENTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn rent() -> Vec<RouteItem> {
+    #[cfg(test)]
+    LISTS_RENTED.set(LISTS_RENTED.get() + 1);
     POOL.with(|pool| pool.borrow_mut().pop()).unwrap_or_else(|| Vec::with_capacity(INITIAL_CAPACITY))
 }
 
@@ -178,15 +186,29 @@ impl EventRoute {
         self.event.invoke_route_finished(e);
     }
 
-    fn raise_event_impl(&self, e: &dyn IRoutedEventArgs) {
-        let Some(route) = &self.route else { return };
+    /// Raises a direct event that only the class handlers of `target` hear: a route of one marker, without a list.
+    pub(crate) fn raise_to_classes(event: &RoutedEvent, target: Ref<Interactive>, e: &dyn IRoutedEventArgs) {
+        e.set_source(&target);
+        e.set_route(RoutingStrategies::DIRECT);
+        let marker = RouteItem { target, handler: None, routes: RoutingStrategies::empty(), handled_events_too: false };
+        Self::raise_along(event, RoutingStrategies::empty(), std::slice::from_ref(&marker), e);
+        event.invoke_route_finished(e);
+    }
 
+    #[inline]
+    fn raise_event_impl(&self, e: &dyn IRoutedEventArgs) {
+        if let Some(route) = &self.route {
+            Self::raise_along(&self.event, self.handler_routes, route, e);
+        }
+    }
+
+    fn raise_along(event: &RoutedEvent, handler_routes: RoutingStrategies, route: &[RouteItem], e: &dyn IRoutedEventArgs) {
         let route_strategy = e.route();
 
         // Nothing on the route and no class handler listens to this pass, so nothing runs in it, a handler that would add one
         // included: the targets are not visited (not from upstream; desktop-performance.md, section 9.28). A pointer event is
         // registered for both passes and is almost always heard in one.
-        if !(self.handler_routes | self.event.class_handler_routes()).intersects(route_strategy) {
+        if !(handler_routes | event.class_handler_routes()).intersects(route_strategy) {
             return;
         }
 
@@ -206,7 +228,7 @@ impl EventRoute {
                     return;
                 }
 
-                self.event.invoke_raised(&entry.target, e);
+                event.invoke_raised(&entry.target, e);
                 if e.route() != route_strategy {
                     e.set_route(route_strategy);
                 }
