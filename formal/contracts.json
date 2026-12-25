@@ -61201,7 +61201,7 @@
     {
       "id": "dotnet.values.both_before_the_event",
       "file": "bindings/dotnet/native/src/slots.rs",
-      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
+      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given, is_current\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.DotNet.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -61975,7 +61975,7 @@
     {
       "id": "dotnet.values.inherited_is_not_given",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "clear\\(this, own\\);\\s*return this\\.value_priority\\(own\\) != BindingPriority::Unset",
+      "pattern": "clear\\(this, own, !change\\.is_inherited_value_change\\(\\)\\);\\s*return this\\.value_priority\\(own\\) != BindingPriority::Unset",
       "law": "FerroLean.Bindings.DotNet.Givers.settled_sides_show_the_same"
     },
     {
@@ -61993,7 +61993,7 @@
     {
       "id": "dotnet.values.told_when_nothing_comes",
       "file": "bindings/dotnet/native/src/shown.rs",
-      "pattern": "notes\\.borrow_mut\\(\\)\\.push\\(note\\)\\);\\s*\\} else \\{\\s*tell_shown\\(&this, note\\.net, note\\.own, note\\.before\\);",
+      "pattern": "notes\\.borrow_mut\\(\\)\\.add\\(note\\)\\)\\);\\s*\\} else \\{\\s*tell_shown\\(&this, note\\.net, note\\.own, note\\.before\\);",
       "law": "FerroLean.Bindings.DotNet.Shown.the_last_change_is_what_is_shown"
     },
     {
