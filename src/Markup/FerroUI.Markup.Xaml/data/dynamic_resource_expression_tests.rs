@@ -537,4 +537,55 @@ mod attachment {
         root.logical_children().remove(&group.clone().upcast());
         assert_eq!(tags(&borders), all(None));
     }
+
+    /// A resource that comes to depend on the theme while an element has it (DEVIATIONS.md, Styling): a setter keeps the place at which it began to give its
+    /// value, and an expression, which listens to the theme from then on, is told after the others.
+    #[test]
+    fn a_setter_whose_resource_comes_to_depend_on_the_theme_keeps_its_place() {
+        use crate::markup_extensions::DynamicResourceExtension;
+        use ferroui_base::layout::Layoutable;
+        use ferroui_base::styling::{Selectors, Setter, Style};
+        use std::cell::RefCell;
+
+        let properties: [&'static FerroProperty; 2] = [Layoutable::min_width_property().as_property(), Layoutable::min_height_property().as_property()];
+        let told_of_the_theme = |by_setters: bool| {
+            let root = Root::new();
+            root.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::dark()));
+            let (dark, light) = (ResourceDictionary::new(), ResourceDictionary::new());
+            dark.add_value("second", 2.0_f64);
+            light.add_value("second", 4.0_f64);
+            root.resources().add_theme_dictionary(ThemeVariant::dark(), dark.clone());
+            root.resources().add_theme_dictionary(ThemeVariant::light(), light.clone());
+            root.resources().add_value("first", 1.0_f64);
+
+            let border = Border::new();
+            let bindings = ["first", "second"].map(|name| DynamicResourceExtension::with_resource_key(Some(boxed(name.to_string()))));
+            if by_setters {
+                let style = Style::with_selector(Selectors::of_type::<Border>());
+                properties.into_iter().zip(bindings).for_each(|(property, binding)| style.add_setter(Setter::new_binding_base(property, binding)));
+                root.styles().add(&style);
+            } else {
+                properties.into_iter().zip(&bindings).for_each(|(property, binding)| drop(border.bind_binding(property, &**binding)));
+            }
+            root.logical_children().add(border.clone().upcast());
+            border.apply_styling();
+            let sizes = || (border.min_width(), border.min_height());
+            assert_eq!(sizes(), (1.0, 2.0));
+
+            let told: Rc<RefCell<Vec<usize>>> = Rc::default();
+            let _listeners = [0, 1].map(|at| {
+                let told = told.clone();
+                border.property_changed_for(properties[at].id(), move |_| told.borrow_mut().push(at))
+            });
+            // From here on the theme dictionaries have the first one too.
+            dark.add_value("first", 5.0_f64);
+            light.add_value("first", 6.0_f64);
+            assert!(root.resources().remove(&key("first")));
+            assert_eq!((sizes(), told.take()), ((5.0, 2.0), vec![0]));
+            root.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::light()));
+            assert_eq!(sizes(), (6.0, 4.0));
+            told.take()
+        };
+        assert_eq!((told_of_the_theme(true), told_of_the_theme(false)), (vec![0, 1], vec![1, 0]));
+    }
 }
