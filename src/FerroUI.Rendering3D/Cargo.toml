@@ -50,9 +50,13 @@ glsl = ["dep:naga"]
 # (feature `scene3d`) that the Skia backend draws with on Ganesh Vulkan. naga runs in the build
 # script only: nothing of it is linked.
 spirv = ["dep:naga"]
+# The shader in HLSL Shader Model 5.0 (`shader::hlsl`), for the Direct3D 11 executor of
+# `ferroui-direct2d` (feature `media3d`). naga runs in the build script only: nothing of it is
+# linked.
+hlsl = ["dep:naga"]
 
 [build-dependencies]
-naga = { workspace = true, features = ["wgsl-in", "msl-out", "glsl-out", "spv-out"], optional = true }
+naga = { workspace = true, features = ["wgsl-in", "msl-out", "glsl-out", "spv-out", "hlsl-out"], optional = true }
 
 [dev-dependencies]
 # The validation of `shaders/scene3d.wgsl` and its translation to GLSL ES 3.00 for WebGL2.
