@@ -66,7 +66,7 @@ internal sealed class MainWindow : Window
         new Polyline { Points = { new Point(0, 0), new Point(20, 20) }, Stroke = Brushes.Red },
         new ProgressBar { Value = 40 },
         new RadioButton { Content = "Radio" },
-        new RefreshContainer { Content = new ScrollViewer() },
+        new RefreshContainer { Content = new ScrollViewer { Content = "Pull" } },
         new RelativePanel { Children = { new TextBlock { Text = "Relative" } } },
         new RepeatButton { Content = "Repeat" },
         new ScrollBar { Maximum = 10 },
