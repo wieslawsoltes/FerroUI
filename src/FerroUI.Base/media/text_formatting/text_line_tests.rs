@@ -18,7 +18,7 @@ use crate::media::{
     BaselineAlignment, CharacterHit, FlowDirection, TextAlignment, TextCollapsingCreateInfo, TextPathSegmentTrimming, TextTrimming,
     TextWrapping, Typeface,
 };
-use crate::{Point, Rect};
+use crate::{Point, Rect, Size};
 
 const MULTI_LINE_TEXT: &str = "012345678\r\r0123456789";
 
@@ -594,6 +594,42 @@ fn the_caret_and_the_hit_of_a_character_agree_with_its_bounds() {
     }
     assert!(wrong.is_empty(), "{} of {characters}:\n{}", wrong.len(), wrong[..wrong.len().min(20)].join("\n"));
     assert!(characters > 10_000 && in_words_from_the_right > 3_000, "{characters}, {in_words_from_the_right}");
+}
+
+/// A hit on an object finds the object, and one behind it the character there, also where a run from right to left is before the
+/// object in the order they are drawn in.
+#[test]
+fn a_hit_on_or_behind_an_object_next_to_a_run_from_right_to_left_finds_what_is_there() {
+    let _scope = TextTestScope::new();
+    let properties = default_properties();
+    let characters = |text: &str| -> Rc<dyn TextRun> { Rc::new(TextCharacters::from_str(text, properties.clone())) };
+    let object = || -> Rc<dyn TextRun> { Rc::new(CustomDrawableRun::with_size(Size::new(20.0, 14.0), 14.0, properties.clone())) };
+    let hebrew = "\u{5D0}\u{5D1}\u{5D2}";
+
+    // Both are drawn as the word from right to left, some letters, the object and the other letters.
+    for (direction, runs, word, object, behind) in [
+        (FlowDirection::LeftToRight, vec![characters(hebrew), characters("a"), object(), characters("bcdef")], 0, 4, 5..10),
+        (FlowDirection::RightToLeft, vec![characters("ab"), object(), characters("cdef"), characters(hebrew)], 7, 2, 3..7),
+    ] {
+        let paragraph = paragraph_properties_with(&properties, TextWrapping::NoWrap, TextAlignment::Left, direction);
+        let line = format_line(&ListTextSource::new(runs), 0, f64::INFINITY, &paragraph, None).unwrap();
+        let place = |index: i32| line.get_text_bounds(index, 1)[0].rectangle();
+        let (at, next) = (place(object), place(behind.start));
+        assert!(place(word).right() < at.left() && (at.right() - next.left()).abs() < 1e-9, "{direction:?}: {at:?}, {next:?}");
+
+        for (x, hit) in [
+            (at.left() + 1.0, CharacterHit::new(object)),
+            (at.center().x - 1.0, CharacterHit::new(object)),
+            (at.center().x + 1.0, CharacterHit::with_trailing_length(object, 1)),
+            (at.right() - 1.0, CharacterHit::with_trailing_length(object, 1)),
+        ] {
+            assert_eq!(line.get_character_hit_from_distance(x), hit, "{direction:?}, the object at {x}");
+        }
+        for index in behind {
+            let x = place(index).left() + 1.0;
+            assert_eq!(line.get_character_hit_from_distance(x), CharacterHit::new(index), "{direction:?}, the text at {x}");
+        }
+    }
 }
 
 #[test]

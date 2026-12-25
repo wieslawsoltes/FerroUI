@@ -13,6 +13,12 @@ use std::rc::{Rc, Weak};
 
 use smallvec::SmallVec;
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many elements had their children looked through for the one that has the focus within.
+    pub(crate) static LOOKED_THROUGH: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Represents the keyboard: turns raw key and text input into routed
 /// events on the focused element, and is the source of truth about which
 /// element has keyboard focus.
@@ -92,6 +98,8 @@ impl KeyboardDevice {
     }
 
     fn clear_focus_within(element: &InputElement, clear_root: bool) {
+        #[cfg(test)]
+        LOOKED_THROUGH.set(LOOKED_THROUGH.get() + 1);
         if let Some(children) = element.visual_children_snapshot() {
             for visual in children.iter() {
                 if let Some(el) = visual.downcast_ref::<InputElement>() {

@@ -10775,7 +10775,7 @@ Tests: `a_press_takes_the_element_its_event_was_tested_for`, `the_args_of_a_lost
 What is left of the hit is the walk along the advances of the glyphs, a chain of additions in which each needs the one before. The result has to be the sum in this order, to the last bit: a click on the edge of a
 character is compared with it.
 
-Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs).
+Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs), `a_hit_on_or_behind_an_object_next_to_a_run_from_right_to_left_finds_what_is_there`.
 
 ### 9.r8-controls-5 Texts that differ in their brush have different hashes
 
@@ -10802,6 +10802,11 @@ pixels. Instructions of a hundredth more or less are scatter.
 | The character at a point | 1,553 | 1,099 | 1.41x | 0 | 0 |
 | A combo box opened and closed, in the window | 638,827 | 619,568 | 1.03x | 366 | 325 |
 | A combo box opened and closed, in a window of its own | 879,049 | 859,189 | 1.02x | 535 | 494 |
+
+Times, the median of eight runs of each program in turns: the focus to the next text box 20.7 us before and 5.5 after (3.77x), a press on it with the release 39.5 and 19.3 (2.05x), a press on a button 10.0 and 9.1
+(1.10x), the place of a character 372 ns and 195 (1.91x), the character at a point 129 and 99 (1.29x). The two combo boxes take the same time before and after: their runs differ by more than what was saved.
+
+Through the library for .NET, the least time: the place of a character takes 191 ns, where the official packages need 276, and the character at a point 81 ns, where they need 65.
 
 What is left of a focus change and of a press are the pseudo-classes, each set for itself, with the rules and transitions they turn: 55 of 100 samples of the focus, more than half of a press on a button. The layout of the
 content is half of a popup that opens.
