@@ -160,6 +160,7 @@ impl Effect {
     /// Parses one of the two effects a binding for another language has a class for; any other text fails, that of a registered effect too. A
     /// program that names only this one is linked without the registered effects and their shaders.
     #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
     pub fn parse_described(s: &str) -> Result<Rc<dyn IEffect>, FormatError> {
         Self::parse_blur_or_drop_shadow(s)
     }
