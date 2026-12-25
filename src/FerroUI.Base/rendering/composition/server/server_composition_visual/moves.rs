@@ -122,21 +122,14 @@ struct Changed {
     target: LtrbRect,
     rects: Vec<LtrbRect>,
     parts: Vec<Option<LtrbRect>>,
-    /// The one that was held last.
-    last: Option<LtrbRect>,
 }
 
 impl Changed {
     fn add(&mut self, rect: LtrbRect) {
-        // What changed at one place says so twice, where it was and where it is, and so does all that is drawn there.
-        if self.last.is_some_and(|last| last.contains_rect(rect)) {
-            return;
-        }
         let rect = if rect.is_well_ordered() { rect } else { LtrbRect::INFINITE };
         let Some(rect) = rect.intersect_or_null(self.target) else { return };
         if self.parts.is_empty() {
             if self.rects.len() < MOST_CHANGED {
-                self.last = Some(rect);
                 return self.rects.push(rect);
             }
             self.parts.resize(MOST_CHANGED, None);
@@ -156,7 +149,6 @@ impl Changed {
         let row = part(rect.top, rect.bottom, target.top, target.bottom);
         let held = &mut self.parts[row * PARTS + part(rect.left, rect.right, target.left, target.right)];
         *held = Some(held.map_or(rect, |held| held.union(rect)));
-        self.last = *held;
     }
 
     fn iter(&self) -> impl Iterator<Item = LtrbRect> + '_ {
@@ -166,7 +158,6 @@ impl Changed {
     fn clear(&mut self) {
         self.rects.clear();
         self.parts.clear();
-        self.last = None;
     }
 }
 
@@ -373,16 +364,12 @@ impl Area {
         if moved.changed.get() > most {
             return None;
         }
-        let mut look = Look { area: self, rects: SmallVec::new(), looks: MOST_LOOKS, left: most - moved.changed.get() };
+        let mut look = Look { area: self, rects: SmallVec::new(), looks: MOST_LOOKS };
         // What came into view, and the edges of the clip that are no edges of pixels.
         look.rects.extend(without(self.inside, moved_by(self.inside, self.by)));
         look.rects.extend(without(self.around, self.inside));
-        look.left -= look.rects.iter().map(|rect| area(*rect)).sum::<f64>();
         for rect in changed.iter().filter_map(|rect| rect.intersect_or_null(self.inside)) {
             look.add(moved_by(rect, self.by));
-            if !look.is_near() {
-                return None;
-            }
         }
         if !look.around(&moved.visual, root, transform) || !look.below(&moved.visual, root, transform) {
             return None;
@@ -403,24 +390,17 @@ struct Look {
     rects: SmallVec<[LtrbRect; 16]>,
     /// How many more drawings and visuals are looked at.
     looks: u32,
-    /// How many more pixels may be drawn again: with none left the copy is not worth it, whatever else is there.
-    left: f64,
 }
 
 impl Look {
     /// `rect` is drawn again. Where there are many already, it is one with the rectangle that grows least by it.
     fn add(&mut self, rect: LtrbRect) {
         let Some(rect) = rect.intersect_or_null(self.area.kept) else { return };
-        if self.rects.iter().any(|held| held.contains_rect(rect)) {
-            return;
-        }
         if self.rects.len() < MOST_RECTS {
-            self.left -= area(rect);
             return self.rects.push(rect);
         }
         let grows = |other: &LtrbRect| area(other.union(rect)) - area(*other);
         if let Some(least) = self.rects.iter_mut().min_by(|one, other| grows(one).total_cmp(&grows(other))) {
-            self.left -= grows(least);
             *least = least.union(rect);
         }
     }
@@ -433,8 +413,7 @@ impl Look {
 
     /// Whether something that is drawn in `rect` and `clip` is seen in the rectangle.
     fn meets(&self, rect: LtrbRect, clip: LtrbRect) -> bool {
-        // Most of what is asked for is not near, and the clip is not needed for that.
-        rect.inflate(Thickness::uniform(1.0)).intersects(self.area.inside) && Self::seen(rect, clip).intersects(self.area.inside)
+        Self::seen(rect, clip).intersects(self.area.inside)
     }
 
     /// Something in `rect` that is another thing at each place: it is drawn where it is, and where
@@ -574,9 +553,9 @@ impl Look {
         false
     }
 
-    /// Whether there is room for another look, and a reason.
+    /// Whether there is room for another look.
     fn is_near(&self) -> bool {
-        self.looks != 0 && self.left >= 0.0
+        self.looks != 0
     }
 
     /// Looks at `commands`, drawn under `world` in `clip`, which has corners when `has_corners`.
@@ -594,12 +573,11 @@ impl Look {
         if has_corners || commands.recorded_bytes() > MOST_BYTES {
             return self.uneven_and_around(bounds, clip);
         }
-        let (before, left) = (self.rects.len(), self.left);
+        let before = self.rects.len();
         let mut drawing = Drawing { look: self, world, clip, is_unknown: false };
         commands.with_stream(|stream| stream.visit(&mut drawing));
         if drawing.is_unknown {
             self.rects.truncate(before);
-            self.left = left;
             self.uneven_and_around(bounds, clip);
         }
     }
@@ -1090,24 +1068,7 @@ mod tests {
     fn look(inside: LtrbRect, by: (f64, f64)) -> Look {
         let kept = inside.intersect_or_empty(moved_by(inside, by));
         let pixels = LtrbPixelRect::from_rect_unscaled(inside);
-        Look { area: Area { pixels, inside, around: inside, by, kept }, rects: SmallVec::new(), looks: MOST_LOOKS, left: f64::MAX }
-    }
-
-    /// What is held already is not held twice, and the look ends when more is drawn again than the copy is worth.
-    #[test]
-    fn a_look_ends_when_too_much_is_drawn_again() {
-        let mut look = look(rect(0, 0, 1000, 1000), (0.0, 0.0));
-        look.left = 10_000.0;
-        look.add(rect(0, 0, 100, 90));
-        look.add(rect(10, 10, 20, 20));
-        assert_eq!((look.rects.len(), look.left), (1, 1000.0));
-        assert!(look.is_near());
-        look.add(rect(200, 0, 300, 11));
-        assert!(!look.is_near());
-
-        let mut changed = Changed { target: rect(0, 0, 1600, 1600), ..Default::default() };
-        [rect(0, 0, 40, 40), rect(0, 0, 40, 40), rect(5, 5, 20, 20), rect(30, 30, 50, 50)].into_iter().for_each(|rect| changed.add(rect));
-        assert_eq!(changed.iter().collect::<Vec<_>>(), [rect(0, 0, 40, 40), rect(30, 30, 50, 50)]);
+        Look { area: Area { pixels, inside, around: inside, by, kept }, rects: SmallVec::new(), looks: MOST_LOOKS }
     }
 
     /// The parts have the pixels of the one that the other has not, each once.
