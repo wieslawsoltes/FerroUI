@@ -63734,6 +63734,48 @@
       "law": "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification",
       "pattern": "pub struct WindowsProGpuVideoSurfaceInfo[\\s\\S]*?pub const fn is_hdr10",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Input/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_lib_exports_complete",
+      "pattern": "pub mod action_map;[\\s\\S]*?pub mod state;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.state_slots_and_deadzones_contract",
+      "file": "src/FerroUI.Gaming.Input/state.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound",
+      "pattern": "pub const MAX_PLAYER_SLOTS: u8 = 8;[\\s\\S]*?classify_glyph_family",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.haptics_timeout_and_spi_contract",
+      "file": "src/FerroUI.Gaming.Input/haptics.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_haptics_timeout_expiry",
+      "pattern": "pub struct HapticMotorCommand[\\s\\S]*?pub struct HapticTimeoutScheduler",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.action_map_rebinding_contract",
+      "file": "src/FerroUI.Gaming.Input/action_map.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_action_map_conflict_symmetric",
+      "pattern": "pub struct InputActionMap[\\s\\S]*?pub fn detect_conflicts",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.glyphs_tracker_and_control_contract",
+      "file": "src/FerroUI.Gaming.Input/glyphs.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_glyph_tracker_monotone",
+      "pattern": "pub struct ActiveInputDeviceTracker[\\s\\S]*?pub struct InputGlyphControl",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.focus_and_virtual_cursor_contract",
+      "file": "src/FerroUI.Gaming.Input/focus_and_cursor.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_virtual_cursor_and_pointer_lock",
+      "pattern": "pub struct VirtualGamepadCursor[\\s\\S]*?pub struct PointerLockController",
+      "dotall": true
     }
   ]
 }
