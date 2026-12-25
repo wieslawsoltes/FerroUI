@@ -16,7 +16,7 @@ use crate::controls::Classes;
 use crate::property_store::resource_entry::ResourceEntry;
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::IStyleActivatorSink;
-use crate::styling::engine::{self, is_on, set_on, Activated, By, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
+use crate::styling::engine::{self, is_on, set_on, Activated, ActivatedRules, By, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
 use std::rc::Rc;
@@ -381,7 +381,7 @@ impl Met {
 
 /// The set an element gets at the end of its styling pass, and the kinds of rules that were taken off in the pass, a bit
 /// for each: one that comes back is applied anew. The activators are those of its open rules that are new.
-type Next = (*const ValueStore, Option<Rc<StyleSet>>, u8, Vec<Activated>);
+type Next = (*const ValueStore, Option<Rc<StyleSet>>, u8, ActivatedRules);
 
 crate::ferro_thread_local! {
     static GOING: Cell<*const Going> = const { Cell::new(std::ptr::null()) };
@@ -568,11 +568,11 @@ impl ValueStore {
     }
 
     /// Gives the element another set, at the end of the styling pass that runs.
-    pub(crate) fn set_style_set(&self, set: Option<Rc<StyleSet>>, activated: Vec<Activated>) {
+    pub(crate) fn set_style_set(&self, set: Option<Rc<StyleSet>>, activated: ActivatedRules) {
         self.set_next(set, 0, activated);
     }
 
-    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>) {
+    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, activated: ActivatedRules) {
         debug_assert!(self.styling_count() > 0, "a set changes in a styling pass");
         NEXT.with(|next| {
             let mut next = next.borrow_mut();
@@ -604,7 +604,7 @@ impl ValueStore {
         if let Some(set) = self.style_set().filter(|set| set.has_kind(type_)) {
             let rest = engine::without(&set, type_);
             if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, &set)) {
-                self.set_next(rest, 1 << type_ as u8, Vec::new());
+                self.set_next(rest, 1 << type_ as u8, ActivatedRules::new());
             }
         }
     }
@@ -614,7 +614,7 @@ impl ValueStore {
         if let Some(set) = self.style_set() {
             let rest = engine::without_styles(&set, styles);
             if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, &set)) {
-                self.set_style_set(rest, Vec::new());
+                self.set_style_set(rest, ActivatedRules::new());
             }
         }
     }
@@ -636,7 +636,7 @@ impl ValueStore {
     /// The end of a styling pass. `is_pending`: something other than the set changed, and every value is looked at.
     pub(super) fn end_style_pass(&self, owner: &FerroObject, is_pending: bool) {
         let next = self.take_next().map(|next| (next.1, next.2, next.3));
-        let Some((next, removed, activated)) = next.or_else(|| is_pending.then(|| (self.style_base(), 0, Vec::new()))) else { return };
+        let Some((next, removed, activated)) = next.or_else(|| is_pending.then(|| (self.style_base(), 0, ActivatedRules::new()))) else { return };
         self.go_to_set(owner, next, removed, activated, is_pending);
     }
 
@@ -646,7 +646,7 @@ impl ValueStore {
         self.frames().len() + self.style_now().map_or(0, |state| state.set().rules.len())
     }
 
-    fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, is_pending: bool) {
+    fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, removed: u8, activated: ActivatedRules, is_pending: bool) {
         // Rules that stay are told of a change before those that came later, as activators are in the order they listen in.
         let set = set.map(|set| match self.style_now().map(StyleState::set) {
             Some(before) => engine::in_batches(&set, before, removed),
@@ -713,7 +713,7 @@ impl ValueStore {
     /// that the set answers for all its elements. `activated`: the activators of its open rules, which are taken. Whether that was so, and nothing is done
     /// where it was not: where the element has frames of styles, or keeps something of rules it had, or is on its way from one state to another, and for a set
     /// that asks for more than the classes of the element and what its activators say.
-    pub(crate) fn begin_with(&self, owner: &StyledElement, set: &Rc<StyleSet>, activated: &mut Vec<Activated>, is_applied: impl FnOnce()) -> bool {
+    pub(crate) fn begin_with(&self, owner: &StyledElement, set: &Rc<StyleSet>, activated: &mut ActivatedRules, is_applied: impl FnOnce()) -> bool {
         let keeps = || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let is_busy = self.styling_count() > 0 || self.flag(FLAG_STYLE_NEXT | FLAG_STYLE_GOING | FLAG_REEVALUATION_PENDING);
         if is_busy || self.has_style() || self.has_style_frames() || keeps() {
@@ -845,6 +845,14 @@ impl ValueStore {
         bits
     }
 
+    /// How many activators the element has, and how many the list has room for.
+    #[cfg(test)]
+    pub(crate) fn activators(&self) -> (usize, usize) {
+        let extra = self.rare().style_extra.borrow();
+        let Some(runs) = extra.as_ref().and_then(|extra| extra.runs.as_ref()) else { return (0, 0) };
+        (runs.activators.len(), runs.activators.capacity())
+    }
+
     fn parent_classes(&self) -> Option<Rc<ParentClasses>> {
         let extra = self.rare.get()?.style_extra.borrow();
         extra.as_ref()?.runs.as_ref()?.parent.clone()
@@ -858,7 +866,7 @@ impl ValueStore {
     /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
     /// the others end, and the classes the rules ask for are listened to. `removed`: the kinds of rules whose entries end
     /// though the set has the rules. Whether some did.
-    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, keeps_found: bool) -> bool {
+    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: ActivatedRules, keeps_found: bool) -> bool {
         let element = owner.downcast_ref::<StyledElement>();
         if let Some(element) = element {
             let asked = set.map(|set| set.asked()).unwrap_or_default();
@@ -918,7 +926,7 @@ impl ValueStore {
     }
 
     /// What runs at the element with a set, made of what ran `before`, from which it takes what goes on.
-    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, kept: u8, activated: Vec<Activated>, ended: &mut Vec<RuleAnimations>) -> Runs {
+    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, kept: u8, activated: ActivatedRules, ended: &mut Vec<RuleAnimations>) -> Runs {
         let element = owner.downcast_ref::<StyledElement>();
         let mut runs = Runs::default();
         for running in std::mem::take(&mut before.animations) {
@@ -939,14 +947,18 @@ impl ValueStore {
         }
         if !set.open.is_empty() {
             let mut known = std::mem::take(&mut before.activators);
-            known.extend(activated.into_iter().map(|activated| {
-                let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(&activated.0) };
-                (activated, Rc::new(sink))
-            }));
+            let mut activated = activated;
+            runs.activators.reserve_exact(set.open.len());
             // The strongest first, as a look meets them, and the newest where a rule was applied again.
             for rule in set.open.iter().rev().map(|rule| &set.rules[*rule as usize]) {
-                let Some(at) = known.iter().rposition(|((of, _), _)| Rc::ptr_eq(of, rule)) else { continue };
-                let own = known.remove(at);
+                let own = if let Some(at) = activated.iter().rposition(|(of, _)| Rc::ptr_eq(of, rule)) {
+                    let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(rule) };
+                    (activated.remove(at), Rc::new(sink))
+                } else if let Some(at) = known.iter().rposition(|((of, _), _)| Rc::ptr_eq(of, rule)) {
+                    known.remove(at)
+                } else {
+                    continue;
+                };
                 if !own.0 .1.is_subscribed() {
                     let sink: Weak<dyn IStyleActivatorSink> = Rc::downgrade(&own.1) as Weak<dyn IStyleActivatorSink>;
                     own.0 .1.subscribe(sink);
@@ -955,7 +967,7 @@ impl ValueStore {
             }
             runs.activators.reverse();
             debug_assert_eq!(runs.activators.len(), set.open.len(), "an activator for each open rule");
-            known.iter().for_each(|((_, activator), _)| activator.dispose());
+            known.iter().map(|(known, _)| known).chain(&activated).for_each(|(_, activator)| activator.dispose());
         }
         runs
     }
