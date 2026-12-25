@@ -53726,8 +53726,21 @@
       "id": "src.ferro_ui_base.tab_navigation_focused_element_dead_branch",
       "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
       "law": "FerroLean.Src.FerroUIBase.Input.tab_navigation_focused_element_dead_branch",
-      "pattern": "fn child\\(&mut self, e: &Element, find: fn\\(&\\[Element\\]\\) -> Option<usize>\\) -> Option<Element> \\{\\s*if !TabNavigation::is_visible_and_enabled\\(e\\)",
-      "description": "A Tab key goes to the children of a focus scope in their order: the way of the original to the element that had the focus of the scope can never be taken, so FerroUI has none."
+      "pattern": "type\\ Element\\ =\\ Ref<InputElement>;"
+    },
+    {
+      "id": "src.ferro_ui_base.tab_navigation_focused_element_dead_branch_2",
+      "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
+      "pattern": "if\\s+!Self::is_focus_scope\\(&focused_element\\)\\s*&&\\s*focused_element\\s*!=\\s*\\*e",
+      "law": "FerroLean.Src.FerroUIBase.Input.tab_navigation_focused_element_dead_branch",
+      "description": "BUG B4 fix: check !Self::is_focus_scope(&focused_element) instead of unreachable !Self::is_focus_scope(e)."
+    },
+    {
+      "id": "src.ferro_ui_base.tab_navigation_focused_element_dead_branch_3",
+      "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
+      "pattern": "focused_element\\.is_effectively_visible\\(\\)\\s*&& focused_element\\.is_effectively_enabled\\(\\)",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUIBase.Input.tab_navigation_focused_element_dead_branch"
     },
     {
       "id": "src.ferro_ui_base.lca_from_paths_symm",
