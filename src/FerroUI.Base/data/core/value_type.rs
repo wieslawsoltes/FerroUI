@@ -82,31 +82,6 @@ impl ValueType {
     pub fn is_string(&self) -> bool {
         self.is::<String>() || self.is::<Option<String>>()
     }
-
-    /// The name of `T` where this type is `Rc<T>`.
-    ///
-    /// The path of `Rc` is asked of the compiler: the module of the standard library that a type
-    /// is declared in is not promised, and Rust 1.101 moved this one.
-    #[doc(hidden)]
-    pub fn rc_argument(&self) -> Option<&'static str> {
-        self.name().strip_prefix(rc_path())?.strip_prefix('<')?.strip_suffix('>')
-    }
-}
-
-/// The path of `Rc` as the names of types have it, without the argument.
-#[doc(hidden)]
-pub fn rc_path() -> &'static str {
-    path_of(std::any::type_name::<std::rc::Rc<()>>())
-}
-
-/// The path of `Arc` as the names of types have it, without the argument.
-#[doc(hidden)]
-pub fn arc_path() -> &'static str {
-    path_of(std::any::type_name::<std::sync::Arc<()>>())
-}
-
-fn path_of(name: &'static str) -> &'static str {
-    name.split_once('<').map_or(name, |(path, _)| path)
 }
 
 impl PartialEq for ValueType {

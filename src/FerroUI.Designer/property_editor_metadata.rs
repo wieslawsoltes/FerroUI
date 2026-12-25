@@ -2,7 +2,7 @@
 //! source callbacks, never a live object they could mutate behind the document engine.
 use super::PropertyEditorContext;
 use ferroui_base::FerroProperty;
-use ferroui_base::data::core::{arc_path, rc_path, ValueType, ValueTypes};
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTypeKind};
 use ferroui_designer_core::{Node, NodeId};
 use ferroui_designer_tools::{PropertyComponentType, PropertyValueShape};
@@ -483,6 +483,7 @@ fn type_identity(mut value: &str) -> &str {
                     | "std::option::Option"
                     | "Rc"
                     | "alloc::rc::Rc"
+                    | "alloc::rcs::rc::Rc"
                     | "std::rc::Rc"
                     | "Arc"
                     | "alloc::sync::Arc"
@@ -492,8 +493,7 @@ fn type_identity(mut value: &str) -> &str {
                     | "std::boxed::Box"
                     | "Ref"
                     | "ferroui_base::type_system::Ref"
-            ) && wrapper != rc_path()
-                && wrapper != arc_path()
+            )
         {
             return value;
         }

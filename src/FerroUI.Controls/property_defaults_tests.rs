@@ -17,7 +17,7 @@
 //! FERROUI_UPDATE_PROPERTY_DEFAULTS=1 cargo test -p ferroui-controls --lib property_defaults
 //! ```
 
-use ferroui_base::data::core::{arc_path, rc_path, ValueTypes};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{BoxedValue, FerroProperty, FerroPropertyRegistry, TypeInfo};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -55,13 +55,9 @@ fn display(value: &BoxedValue) -> String {
     if let Some(text) = value.downcast_ref::<String>() {
         return format!("{text:?}");
     }
-    with_known_paths(&ValueTypes::to_display_string(Some(&value)).replace('\n', "\\n"))
-}
-
-/// `text` with the paths the snapshot has for `Rc` and `Arc`: the module of the standard library
-/// a type is declared in differs between versions of Rust (1.101 moved `Rc`).
-fn with_known_paths(text: &str) -> String {
-    text.replace(&format!("{}<", rc_path()), "alloc::rc::Rc<").replace(&format!("{}<", arc_path()), "alloc::sync::Arc<")
+    ValueTypes::to_display_string(Some(&value))
+        .replace("alloc::rcs::rc::", "alloc::rc::")
+        .replace('\n', "\\n")
 }
 
 fn public_types() -> Vec<&'static TypeInfo> {

@@ -496,10 +496,11 @@ pub(super) fn markup_value_rust_type(value: &str, owner: &str, public_path: &str
     }
     if !matched { return None; }
     result.push_str(&value[copied..]);
-    // `Rc` by its public path first: which module of the standard library it is declared in is not
-    // promised, and Rust 1.101 moved it to one that has no counterpart in `std`.
-    let rc = std::any::type_name::<std::rc::Rc<()>>().trim_end_matches("()>");
-    Some(format!("::{}", result.trim_start_matches("::").replace(rc, "std::rc::Rc<").replace("alloc::", "std::")))
+    let public = result
+        .trim_start_matches("::")
+        .replace("alloc::rcs::rc::", "std::rc::")
+        .replace("alloc::", "std::");
+    Some(format!("::{public}"))
 }
 
 #[cfg(all(test, any(feature = "emitter", feature = "loader")))]
@@ -508,6 +509,18 @@ mod markup_value_rust_type_tests {
     use std::{any::type_name, rc::Rc};
 
     pub struct Model;
+
+    #[test]
+    fn rewrites_legacy_and_rust_1_101_rc_paths_to_std_rc() {
+        assert_eq!(
+            markup_value_rust_type("alloc::rc::Rc<crate::private::Model>", "crate::private::Model", "pub_crate::Model"),
+            Some("::std::rc::Rc<pub_crate::Model>".to_string())
+        );
+        assert_eq!(
+            markup_value_rust_type("alloc::rcs::rc::Rc<crate::private::Model>", "crate::private::Model", "pub_crate::Model"),
+            Some("::std::rc::Rc<pub_crate::Model>".to_string())
+        );
+    }
 
     #[test]
     fn a_shared_value_is_written_by_the_public_path_of_rc() {

@@ -51,6 +51,14 @@ fn handle_of(handle: ValueType) -> Handle<'static> {
     Handle { key: TypeKey::Id(handle.id()), object: handle.is_object(), name: handle.name() }
 }
 
+/// The `type_name` prefix of `std::rc::Rc<T>` for the current compiler
+/// (`"alloc::rc::Rc<"` on Rust <= 1.100, `"alloc::rcs::rc::Rc<"` on Rust >= 1.101).
+fn rc_type_name_prefix() -> &'static str {
+    std::any::type_name::<Rc<()>>()
+        .strip_suffix("()>")
+        .unwrap_or("alloc::rc::Rc<")
+}
+
 /// A class of the run-time type system.
 pub struct RuntimeClass(&'static TypeInfo);
 
@@ -140,15 +148,15 @@ impl EmitMarkup for RuntimeMarkup {
         self.0.handles.iter().map(|handle| TypeKey::Id(handle().id())).collect()
     }
     fn handle_is_shared(&self) -> bool {
-        self.0.handle().is_some_and(|handle| handle.rc_argument().is_some())
+        self.0.handle().is_some_and(|handle| handle.name().starts_with(rc_type_name_prefix()))
     }
     fn value_is_shared(&self) -> bool {
-        self.0.value.is_some_and(|value| value().rc_argument().is_some())
+        self.0.value.is_some_and(|value| value().name().starts_with(rc_type_name_prefix()))
     }
     fn handle_is_own_trait(&self) -> bool {
         if !self.0.rust_path_is_trait() { return false; }
         let (Some(handle), Some(owner)) = (self.0.handle(), self.0.owner_rust_name) else { return false };
-        handle.rc_argument() == Some(owner())
+        handle.name() == format!("{}{}>", rc_type_name_prefix(), owner())
     }
     fn nullable(&self) -> Option<TypeKey<'_>> {
         self.0.nullable.map(|nullable| TypeKey::Id(nullable().id()))
