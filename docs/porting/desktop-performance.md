@@ -11014,4 +11014,19 @@ Without a pace a frame waits for the GPU as long as before the saving (`gauntlet
 within the runs (2.75 to 3.31 against 2.93 to 3.25, 2.19 to 3.27 against 2.25 to 2.60). At 60 Hz the question adds no command buffer in any of the four. `cards` has more than `main` there: about one
 frame in eight takes 4 ms or more to be recorded (calculated from the command buffers), and its bands are sent first for that reason, as before this section. `main` draws 34 frames a second in that scene, and this 60.
 
+Tried and not taken: one command buffer for each picture. The copy of a finished frame to the window and its bands went in one buffer, before the next frame was recorded ("first shown"). A second form also sent the bands
+of a frame that was not ready yet ("both"). Middle of four runs in turns without a pace; the last row is from three runs at 60 Hz, 744 pictures:
+
+| | `main` | Now | First shown | Both |
+|---|---:|---:|---:|---:|
+| `gauntlet`, no pace: time of a frame, ms | 14.62 | 9.71 | 12.84 | 10.76 |
+| `patchwork`, no pace: time of a frame, ms | 12.43 | 2.54 | 3.28 | 2.54 |
+| `cards`, no pace: time of a frame, ms | 28.13 | 4.56 | 5.80 | 4.72 |
+| `gauntlet`, no pace: command buffers a frame | 2.80 | 2.91 | 2.00 | 2.45 |
+| `patchwork`, no pace: command buffers a frame | 2.47 | 2.99 | 2.00 | 2.45 |
+| `cards`, no pace: command buffers a frame | 1.88 | 2.54 | 2.00 | 2.24 |
+| `gauntlet`, 60 Hz: pictures on the display three refreshes or more after their recording began | 26 % | 12 % | 36 % | 6 % |
+
+One of the command buffers of each frame without a pace is that of the benchmark, which waits for the GPU with it. Fewer command buffers without a pace mean that the GPU begins later, and there the frames wait for it.
+
 Test: `the_bands_go_to_the_gpu_at_once_while_it_is_behind` counts the command buffers of a frame: one after waiting for the display, two after waiting for the frame, two while the GPU is held back.
