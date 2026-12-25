@@ -459,7 +459,8 @@ impl RenderTarget {
                     return;
                 };
                 wl_surface.attach(Some(buffer), 0, 0);
-                wl_surface.damage_buffer(0, 0, size.width, size.height);
+                let damage = surface.take_pending_damage_region();
+                crate::surface_regions::emit_damage_buffer_region(wl_surface, damage.as_ref(), size);
                 finish_slot.busy.set(true);
                 wl_surface.commit();
             });

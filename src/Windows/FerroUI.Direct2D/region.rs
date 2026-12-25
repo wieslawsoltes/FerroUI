@@ -1,163 +1,108 @@
-use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect};
-use ferroui_base::Point;
+use ferroui_base::platform::{
+    IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect, PlatformPixelRegion,
+};
+use ferroui_base::{PixelRegion, Point};
 use std::any::Any;
-use std::cell::RefCell;
 
-/// An implementation of a platform region: a set of pixels held as the
-/// rectangles that were added to it.
+/// An implementation of a platform region backed by [`PixelRegion`].
 ///
-/// Reuses the framebuffer region decomposition of the Vello backend.
-/// Regions remain backend independent pixel bands; drawing uses Direct2D.
+/// Regions remain backend-independent canonical Y-X pixel bands; Direct2D
+/// clip paths consume [`PixelRegion::ltrb_rects`] directly.
 pub struct Direct2DRegionImpl {
-    /// The rectangles as they were added; they may overlap.
-    added: RefCell<Option<Vec<LtrbPixelRect>>>,
-    /// The region as rectangles that do not overlap, in bands from the top,
-    /// each band from the left.
-    rects: RefCell<Option<Vec<LtrbPixelRect>>>,
+    inner: PlatformPixelRegion,
 }
 
 impl Direct2DRegionImpl {
     /// Creates an empty region.
+    #[inline]
     pub fn new() -> Self {
         Self {
-            added: RefCell::new(Some(Vec::new())),
-            rects: RefCell::new(None),
+            inner: PlatformPixelRegion::new(),
         }
     }
 
-    fn with_added<R>(&self, f: impl FnOnce(&mut Vec<LtrbPixelRect>) -> R) -> R {
-        let mut added = self.added.borrow_mut();
-        f(added
-            .as_mut()
-            .expect("Direct2DRegionImpl has been disposed"))
-    }
-
-    /// Decomposes rectangles that may overlap into bands of rectangles that
-    /// do not: between two neighbouring edges of rows the covered columns
-    /// are the same for every row, and bands that cover the same columns
-    /// and touch are one band.
-    fn decompose(added: &[LtrbPixelRect]) -> Vec<LtrbPixelRect> {
-        let mut edges: Vec<i32> = added
-            .iter()
-            .flat_map(|rect| [rect.top, rect.bottom])
-            .collect();
-        edges.sort_unstable();
-        edges.dedup();
-
-        // The spans of the band above, to join bands with.
-        let mut previous: Vec<(i32, i32)> = Vec::new();
-        let mut previous_start = 0usize;
-        let mut rects: Vec<LtrbPixelRect> = Vec::new();
-
-        for band in edges.windows(2) {
-            let (top, bottom) = (band[0], band[1]);
-
-            let mut spans: Vec<(i32, i32)> = added
-                .iter()
-                .filter(|rect| rect.top <= top && rect.bottom >= bottom)
-                .map(|rect| (rect.left, rect.right))
-                .collect();
-            spans.sort_unstable();
-
-            let mut merged: Vec<(i32, i32)> = Vec::new();
-            for (left, right) in spans {
-                match merged.last_mut() {
-                    Some(last) if left <= last.1 => last.1 = last.1.max(right),
-                    _ => merged.push((left, right)),
-                }
-            }
-
-            let touches = rects
-                .get(previous_start)
-                .is_some_and(|rect| rect.bottom == top);
-            if !merged.is_empty() && merged == previous && touches {
-                for rect in &mut rects[previous_start..] {
-                    rect.bottom = bottom;
-                }
-            } else {
-                previous_start = rects.len();
-                rects.extend(
-                    merged
-                        .iter()
-                        .map(|(left, right)| LtrbPixelRect::new(*left, top, *right, bottom)),
-                );
-            }
-            previous = merged;
-        }
-
-        rects
+    /// Borrows the canonical [`PixelRegion`] backing this region.
+    #[allow(dead_code)]
+    #[inline]
+    pub fn with_pixel_region<R>(&self, f: impl FnOnce(&PixelRegion) -> R) -> R {
+        self.inner.with_pixel_region(f)
     }
 }
 
 impl Default for Direct2DRegionImpl {
+    #[inline]
     fn default() -> Self {
         Self::new()
     }
 }
 
 impl IPlatformRenderInterfaceRegion for Direct2DRegionImpl {
+    #[inline]
     fn add_rect(&self, rect: LtrbPixelRect) {
-        *self.rects.borrow_mut() = None;
-        if !rect.is_empty() {
-            self.with_added(|added| added.push(rect));
-        }
+        self.inner.add_rect(rect);
     }
 
+    #[inline]
     fn reset(&self) {
-        *self.rects.borrow_mut() = None;
-        self.with_added(Vec::clear);
+        self.inner.reset();
     }
 
+    #[inline]
     fn is_empty(&self) -> bool {
-        self.with_added(|added| added.is_empty())
+        self.inner.is_empty()
     }
 
+    #[inline]
     fn bounds(&self) -> LtrbPixelRect {
-        self.with_added(|added| {
-            added
-                .iter()
-                .copied()
-                .reduce(|bounds, rect| bounds.union(rect))
-                .unwrap_or(LtrbPixelRect::new(0, 0, 0, 0))
-        })
+        self.inner.bounds()
     }
 
+    #[inline]
     fn rects(&self) -> Vec<LtrbPixelRect> {
-        let mut rects = self.rects.borrow_mut();
-        rects
-            .get_or_insert_with(|| self.with_added(|added| Self::decompose(added)))
-            .clone()
+        self.inner.rects()
     }
 
+    #[inline]
     fn intersects(&self, rect: LtrbRect) -> bool {
-        let (left, top) = (rect.left as i32, rect.top as i32);
-        let (right, bottom) = (rect.right.ceil() as i32, rect.bottom.ceil() as i32);
-        if left >= right || top >= bottom {
-            return false;
-        }
-
-        self.with_added(|added| {
-            added
-                .iter()
-                .any(|r| r.left < right && left < r.right && r.top < bottom && top < r.bottom)
-        })
+        self.inner.intersects(rect)
     }
 
+    #[inline]
     fn contains(&self, pt: Point) -> bool {
-        let (x, y) = (pt.x as i32, pt.y as i32);
-        self.with_added(|added| {
-            added
-                .iter()
-                .any(|r| x >= r.left && x < r.right && y >= r.top && y < r.bottom)
-        })
+        self.inner.contains(pt)
     }
 
+    #[inline]
     fn dispose(&self) {
-        *self.added.borrow_mut() = None;
-        *self.rects.borrow_mut() = None;
+        self.inner.dispose();
     }
 
+    #[inline]
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    #[inline]
+    fn to_pixel_region(&self) -> PixelRegion {
+        self.inner.to_pixel_region()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct2d_region_debands_and_queries_via_pixel_region() {
+        let region = Direct2DRegionImpl::new();
+        assert!(region.is_empty());
+        region.add_rect(LtrbPixelRect::new(0, 0, 40, 20));
+        region.add_rect(LtrbPixelRect::new(40, 0, 80, 20));
+        assert_eq!(region.rects(), vec![LtrbPixelRect::new(0, 0, 80, 20)]);
+        assert!(region.contains(Point::new(50.0, 10.0)));
+        assert!(!region.contains(Point::new(f64::NAN, 10.0)));
+        assert!(!region.intersects(LtrbRect::new(10.5, 10.5, 10.5, 10.5)));
+        region.reset();
+        assert!(region.is_empty());
     }
 }

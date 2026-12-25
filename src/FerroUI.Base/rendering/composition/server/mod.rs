@@ -1,6 +1,7 @@
 //! The server (render thread) side of the composition renderer.
 
 pub mod dirty_rects;
+pub(crate) mod opaque_occlusion;
 
 mod composition_property;
 mod composition_target_overlays;
@@ -69,6 +70,7 @@ pub use dirty_rects::{
 pub use fps_counter::FpsCounter;
 pub use frame_time_graph::FrameTimeGraph;
 pub use i_server_clock_item::IServerClockItem;
+pub use opaque_occlusion::{inscribed_opaque_pixel_rect, is_axis_aligned_transform};
 pub use readback_indices::{ReadbackIndices, ReadbackWriteScope, WrittenList};
 pub use render_scope::{brush_light_ids, draw_backdrop, painting_visual, perspective_bounds_hint, MAX_BACKDROP_DEPTH};
 pub(crate) use render_scope::{is_self_or_ancestor, take_backdrop_regions, with_brush_light_ids, with_canvas_origin};

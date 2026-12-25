@@ -1,98 +1,133 @@
-use crate::skia_sharp_extensions::to_ltrb_pixel_rect;
-use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect};
-use ferroui_base::Point;
-use skia_safe::region::RegionOp;
-use skia_safe::{IPoint, IRect, Region};
+use ferroui_base::platform::{
+    IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect, PlatformPixelRegion,
+};
+use ferroui_base::{PixelRegion, Point};
+use skia_safe::{IRect, Region};
+use smallvec::SmallVec;
 use std::any::Any;
 use std::cell::{Ref, RefCell};
 
-/// A Skia implementation of a platform region.
+/// A Skia implementation of a platform region backed by [`PixelRegion`].
+///
+/// CPU-side mutations, bounds, hit-testing, and debanded rectangle enumeration
+/// execute directly on [`PixelRegion`]; the native `SkRegion` is lazily
+/// materialized via `set_rects` only when [`Self::region`] is requested for
+/// `SkCanvas::clip_region` or `SkCanvas::draw_region` (#2495).
 pub struct SkiaRegionImpl {
-    region: RefCell<Option<Region>>,
-    rects: RefCell<Option<Vec<LtrbPixelRect>>>,
+    inner: PlatformPixelRegion,
+    skia_region: RefCell<Option<Region>>,
 }
 
 impl SkiaRegionImpl {
     /// Creates an empty region.
+    #[inline]
     pub fn new() -> Self {
-        Self { region: RefCell::new(Some(Region::new())), rects: RefCell::new(None) }
+        Self {
+            inner: PlatformPixelRegion::new(),
+            skia_region: RefCell::new(None),
+        }
     }
 
-    /// The Skia region.
+    /// Borrows the canonical [`PixelRegion`] backing this region.
+    #[inline]
+    pub fn with_pixel_region<R>(&self, f: impl FnOnce(&PixelRegion) -> R) -> R {
+        self.inner.with_pixel_region(f)
+    }
+
+    /// Returns the lazily materialized Skia `Region`, populated via `set_rects`
+    /// from the canonical [`PixelRegion`] debanded rectangles on first access
+    /// after any mutation.
     ///
     /// # Panics
     /// Panics when the region has been disposed.
     pub fn region(&self) -> Ref<'_, Region> {
-        Ref::map(self.region.borrow(), |region| region.as_ref().expect("SkiaRegionImpl has been disposed"))
-    }
-
-    fn with_region_mut<R>(&self, f: impl FnOnce(&mut Region) -> R) -> R {
-        let mut region = self.region.borrow_mut();
-        f(region.as_mut().expect("SkiaRegionImpl has been disposed"))
+        if self.inner.is_disposed() {
+            panic!("SkiaRegionImpl has been disposed");
+        }
+        if self.skia_region.borrow().is_none() {
+            let materialized = self.inner.with_pixel_region(|pixel_region| {
+                let mut sk = Region::new();
+                if pixel_region.is_rect() {
+                    let b = pixel_region.bounds();
+                    sk.set_rect(IRect::new(b.left, b.top, b.right, b.bottom));
+                } else if !pixel_region.is_empty() {
+                    let mut irects: SmallVec<[IRect; 16]> =
+                        SmallVec::with_capacity(pixel_region.rect_count());
+                    for r in pixel_region.ltrb_rects() {
+                        irects.push(IRect::new(r.left, r.top, r.right, r.bottom));
+                    }
+                    sk.set_rects(&irects);
+                }
+                sk
+            });
+            *self.skia_region.borrow_mut() = Some(materialized);
+        }
+        Ref::map(self.skia_region.borrow(), |region| {
+            region
+                .as_ref()
+                .expect("SkiaRegionImpl region was just materialized")
+        })
     }
 }
 
 impl Default for SkiaRegionImpl {
+    #[inline]
     fn default() -> Self {
         Self::new()
     }
 }
 
 impl IPlatformRenderInterfaceRegion for SkiaRegionImpl {
+    #[inline]
     fn add_rect(&self, rect: LtrbPixelRect) {
-        *self.rects.borrow_mut() = None;
-        self.with_region_mut(|region| {
-            region.op_rect(IRect::new(rect.left, rect.top, rect.right, rect.bottom), RegionOp::Union)
-        });
+        *self.skia_region.borrow_mut() = None;
+        self.inner.add_rect(rect);
     }
 
+    #[inline]
     fn reset(&self) {
-        *self.rects.borrow_mut() = None;
-        self.with_region_mut(|region| region.set_empty());
+        *self.skia_region.borrow_mut() = None;
+        self.inner.reset();
     }
 
+    #[inline]
     fn is_empty(&self) -> bool {
-        self.region().is_empty()
+        self.inner.is_empty()
     }
 
+    #[inline]
     fn bounds(&self) -> LtrbPixelRect {
-        to_ltrb_pixel_rect(*self.region().bounds())
+        self.inner.bounds()
     }
 
+    #[inline]
     fn rects(&self) -> Vec<LtrbPixelRect> {
-        let mut rects = self.rects.borrow_mut();
-        rects
-            .get_or_insert_with(|| {
-                let region = self.region();
-                let mut list = Vec::new();
-                let mut iter = skia_safe::region::Iterator::new(&region);
-                while !iter.is_done() {
-                    list.push(to_ltrb_pixel_rect(*iter.rect()));
-                    iter.next();
-                }
-                list
-            })
-            .clone()
+        self.inner.rects()
     }
 
+    #[inline]
     fn intersects(&self, rect: LtrbRect) -> bool {
-        self.region().intersects_rect(IRect::new(
-            rect.left as i32,
-            rect.top as i32,
-            rect.right.ceil() as i32,
-            rect.bottom.ceil() as i32,
-        ))
+        self.inner.intersects(rect)
     }
 
+    #[inline]
     fn contains(&self, pt: Point) -> bool {
-        self.region().contains_point(IPoint::new(pt.x as i32, pt.y as i32))
+        self.inner.contains(pt)
     }
 
+    #[inline]
     fn dispose(&self) {
-        *self.region.borrow_mut() = None;
+        *self.skia_region.borrow_mut() = None;
+        self.inner.dispose();
     }
 
+    #[inline]
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    #[inline]
+    fn to_pixel_region(&self) -> PixelRegion {
+        self.inner.to_pixel_region()
     }
 }

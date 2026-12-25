@@ -42,6 +42,10 @@
 #define FERRO_ANDROID_LOG_PRIORITY_ERROR 6
 #define FERRO_ANDROID_LOG_PRIORITY_FATAL 7
 
+/* The members of `ferroui_android::platform::AndroidOverlayBackend`. */
+#define FERRO_ANDROID_ANDROID_OVERLAY_BACKEND_SURFACE_CONTROL_HARDWARE_BUFFER 0
+#define FERRO_ANDROID_ANDROID_OVERLAY_BACKEND_TRANSLUCENT_TEXTURE_VIEW 1
+
 /* `ferroui_android::AndroidBackEvent` as a C struct. */
 typedef struct FerroAndroidAndroidBackEvent {
     float progress;
@@ -57,6 +61,17 @@ typedef struct FerroAndroidRangeInfo {
     float max;
     float current;
 } FerroAndroidRangeInfo;
+
+/* `ferroui_android::platform::AndroidOverlayLayoutParams` as a C struct. */
+typedef struct FerroAndroidAndroidOverlayLayoutParams {
+    int32_t left_margin;
+    int32_t top_margin;
+    int32_t width;
+    int32_t height;
+    int32_t z_order;
+    bool visible;
+    int32_t backend;
+} FerroAndroidAndroidOverlayLayoutParams;
 
 #ifdef __cplusplus
 extern "C" {
@@ -91,6 +106,17 @@ FerroStatus ferro_android_info(const char* message, int64_t message_length);
 // Calls `ferroui_android::log::error`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_android_error(const char* message, int64_t message_length);
+
+// Minimum Android SDK level supporting `ASurfaceControl` + `AHardwareBuffer`
+// transaction compositing (`Build.VERSION_CODES.Q`, API 29). Any thread.
+//
+// Calls `ferroui_android::platform::ANDROID_SURFACE_CONTROL_MIN_API`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_android_surface_control_min_api(int32_t* out);
+
+// Calls `ferroui_android::platform::select_android_overlay_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_android_select_android_overlay_backend(int32_t api_level, int32_t* out);
 
 // `Activity.RESULT_OK`, `RESULT_CANCELED` and `RESULT_FIRST_USER` (the
 // `Result` of the reference). Any thread.
@@ -195,6 +221,34 @@ FerroStatus ferro_android_insets_manager_system_bar_theme(FerroHandle this, int3
 // Calls `ferroui_android::platform::AndroidInsetsManager::set_system_bar_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_insets_manager_set_system_bar_theme(FerroHandle this, bool has_value, int32_t value);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceTile::layout_params`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_tile_layout_params(FerroHandle this, FerroAndroidAndroidOverlayLayoutParams* out);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceTile::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_tile_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceTile::contains_touch_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_tile_contains_touch_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::for_api_level`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_provider_for_api_level(int32_t api_level, FerroHandle* out);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_provider_backend(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::should_intercept_touch`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_overlay_surface_provider_should_intercept_touch(FerroHandle this, float x_px, float y_px, bool* out);
 
 // Calls `ferroui_android::platform::AndroidScreen::display_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

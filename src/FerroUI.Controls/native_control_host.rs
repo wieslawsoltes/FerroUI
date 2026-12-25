@@ -8,14 +8,30 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl};
 use ferroui_base::platform::IOptionalFeatureProvider;
 use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_base::rendering::composition::{
+    INativeOverlaySurfaceProvider, NativeHostSliceEntry, NativeOverlayMode, OverlayTargetCoordinator,
+};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObjectImpl, FerroPropertyChangedEventArgs,
-    Point, Rect, Ref, StyledElementImpl, Visual, VisualImpl, VisualTreeAttachmentEventArgs,
+    PixelRect, Point, Rect, Ref, StyledElementImpl, Visual, VisualImpl, VisualTreeAttachmentEventArgs,
 };
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_NATIVE_HOST_SLICE_ID: AtomicU64 = AtomicU64::new(1);
+
+ferroui_base::ferro_thread_local! {
+    /// Demand-rooted map from `PresentationSource` pointer to `(Weak<PresentationSource>,
+    /// Rc<OverlayTargetCoordinator>)`. Weak ownership prevents ABA pointer-reuse collisions
+    /// across closed windows and is only populated when a `NativeControlHost` attaches,
+    /// keeping `samples/HelloWorld` at +0 B for overlay planning/routing (#2499).
+    static OVERLAY_COORDINATORS: RefCell<FxHashMap<usize, (Weak<PresentationSource>, Rc<OverlayTargetCoordinator>)>> =
+        RefCell::new(FxHashMap::default());
+}
 
 /// Hosts a native control of the platform inside the visual tree: the
 /// native control is created for the top-level the host is attached to and
@@ -35,6 +51,12 @@ pub struct NativeControlHost {
     /// `subscribe_render_transforms`).
     render_transform_subscriptions: RefCell<Vec<Subscription>>,
     native_control_handle_changed: HandlerList<dyn Fn()>,
+    /// Stable slice identifier for compositor overlay slicing (#2499).
+    slice_host_id: u64,
+    /// Overlay rendering strategy for in-tree FerroUI visuals above this host.
+    overlay_mode: Cell<NativeOverlayMode>,
+    /// Key of the `PresentationSource` whose overlay coordinator tracks this host.
+    registered_coordinator_root: Cell<usize>,
 }
 
 ferro_class! {
@@ -85,6 +107,7 @@ impl VisualImpl for NativeControlHost {
 
     // As upstream, the base implementation is not called.
     fn on_detached_from_visual_tree(this: &Self, _e: &VisualTreeAttachmentEventArgs) {
+        this.unregister_overlay_slice();
         *this.current_root.borrow_mut() = None;
         drop(this.property_changed_subscriptions.take());
         this.unsubscribe_render_transforms();
@@ -156,12 +179,118 @@ impl NativeControlHost {
             property_changed_subscriptions: RefCell::new(Vec::new()),
             render_transform_subscriptions: RefCell::new(Vec::new()),
             native_control_handle_changed: HandlerList::new(),
+            slice_host_id: NEXT_NATIVE_HOST_SLICE_ID.fetch_add(1, Ordering::Relaxed),
+            overlay_mode: Cell::new(NativeOverlayMode::SlicedGpuOverlay),
+            registered_coordinator_root: Cell::new(0),
         }
     }
 
     /// Creates a native control host.
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    /// Returns the overlay slicing strategy used when FerroUI visuals render
+    /// above this native control host (#2499).
+    pub fn overlay_mode(&self) -> NativeOverlayMode {
+        self.overlay_mode.get()
+    }
+
+    /// Sets the overlay slicing strategy for this native control host and
+    /// propagates it to the active demand-rooted [`OverlayTargetCoordinator`].
+    pub fn set_overlay_mode(&self, mode: NativeOverlayMode) {
+        self.overlay_mode.set(mode);
+        if let Some(coordinator) = self.overlay_coordinator() {
+            coordinator.set_mode(mode);
+        }
+    }
+
+    /// Stable slice identifier assigned to this host instance.
+    pub fn slice_host_id(&self) -> u64 {
+        self.slice_host_id
+    }
+
+    /// Returns the demand-rooted [`OverlayTargetCoordinator`] associated with
+    /// this host's active [`PresentationSource`], if attached.
+    pub fn overlay_coordinator(&self) -> Option<Rc<OverlayTargetCoordinator>> {
+        let root_key = self.registered_coordinator_root.get();
+        if root_key == 0 {
+            return None;
+        }
+        OVERLAY_COORDINATORS.with(|map| {
+            map.borrow()
+                .get(&root_key)
+                .filter(|(weak, _)| weak.strong_count() > 0)
+                .map(|(_, coord)| coord.clone())
+        })
+    }
+
+    fn ensure_overlay_coordinator(&self) -> Option<Rc<OverlayTargetCoordinator>> {
+        let root = self.current_root.borrow().clone()?;
+        let root_key = Rc::as_ptr(&root) as usize;
+        let prev_key = self.registered_coordinator_root.replace(root_key);
+        if prev_key != 0 && prev_key != root_key {
+            self.detach_from_coordinator_key(prev_key);
+        }
+
+        // Fast lookup without holding borrow across `platform_impl()` / `try_get`.
+        let existing = OVERLAY_COORDINATORS.with(|map| {
+            let mut map = map.borrow_mut();
+            map.retain(|_, (weak, _)| weak.strong_count() > 0);
+            map.get(&root_key).map(|(_, coord)| coord.clone())
+        });
+        let coordinator = if let Some(coord) = existing {
+            coord
+        } else {
+            let coord = Rc::new(OverlayTargetCoordinator::default());
+            if let Some(platform_impl) = root.platform_impl() {
+                let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
+                if let Some(overlay_provider) = provider.try_get::<dyn INativeOverlaySurfaceProvider>() {
+                    coord.set_provider(Some(overlay_provider));
+                }
+            }
+            let weak_root = Rc::downgrade(&root);
+            OVERLAY_COORDINATORS.with(|map| {
+                map.borrow_mut()
+                    .entry(root_key)
+                    .or_insert_with(|| (weak_root, coord))
+                    .1
+                    .clone()
+            })
+        };
+        coordinator.set_mode(self.overlay_mode.get());
+        Some(coordinator)
+    }
+
+    fn detach_from_coordinator_key(&self, root_key: usize) {
+        let coord = OVERLAY_COORDINATORS.with(|map| map.borrow().get(&root_key).map(|(_, c)| c.clone()));
+        if let Some(coord) = coord {
+            coord.remove_host(self.slice_host_id);
+            if coord.hosts().is_empty() {
+                let removed = OVERLAY_COORDINATORS.with(|map| {
+                    let mut map = map.borrow_mut();
+                    let should_remove = map
+                        .get(&root_key)
+                        .is_some_and(|(_, c)| Rc::ptr_eq(c, &coord) && c.hosts().is_empty());
+                    if should_remove {
+                        map.remove(&root_key).map(|(_, c)| c)
+                    } else {
+                        None
+                    }
+                });
+                if let Some(removed) = removed {
+                    removed.dispose();
+                }
+            }
+        }
+    }
+
+    fn unregister_overlay_slice(&self) {
+        let root_key = self.registered_coordinator_root.replace(0);
+        if root_key == 0 {
+            return;
+        }
+        self.detach_from_coordinator_key(root_key);
     }
 
     /// The handle of the native control, once it has been created
@@ -386,10 +515,39 @@ impl NativeControlHost {
                 if let Some(attachment) = attachment {
                     attachment.show_in_bounds(bounds);
                 }
+                if let Some(coordinator) = self.ensure_overlay_coordinator() {
+                    let scale = LayoutHelper::get_layout_scale(self);
+                    let left = (bounds.x * scale).floor() as i32;
+                    let top = (bounds.y * scale).floor() as i32;
+                    let right = ((bounds.x + bounds.width) * scale).ceil() as i32;
+                    let bottom = ((bounds.y + bounds.height) * scale).ceil() as i32;
+                    let px = PixelRect::new(
+                        left,
+                        top,
+                        right.saturating_sub(left).max(1),
+                        bottom.saturating_sub(top).max(1),
+                    );
+                    let ordered_z = (i64::from(self.z_index()) - i64::from(i32::MIN)) as u32;
+                    coordinator.upsert_host(NativeHostSliceEntry {
+                        host_id: self.slice_host_id,
+                        bounds: px,
+                        z_order: ordered_z,
+                        visible: true,
+                    });
+                }
             }
             _ => {
                 if let Some(attachment) = attachment {
                     attachment.hide_with_size(self.bounds().size());
+                }
+                if let Some(coordinator) = self.overlay_coordinator() {
+                    let ordered_z = (i64::from(self.z_index()) - i64::from(i32::MIN)) as u32;
+                    coordinator.upsert_host(NativeHostSliceEntry {
+                        host_id: self.slice_host_id,
+                        bounds: PixelRect::default(),
+                        z_order: ordered_z,
+                        visible: false,
+                    });
                 }
             }
         }
@@ -413,5 +571,11 @@ impl NativeControlHost {
             self.destroy_native_control_core(native_control_handle);
             self.set_native_control_handle(None);
         }
+    }
+}
+
+impl Drop for NativeControlHost {
+    fn drop(&mut self) {
+        self.unregister_overlay_slice();
     }
 }

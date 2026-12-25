@@ -259,9 +259,22 @@ pub struct ServerCompositor {
     diagnostic_text_renderer: RefCell<Option<Rc<super::DiagnosticTextRenderer>>>,
     _context_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
     context_change_handler: RefCell<Option<Arc<dyn Fn(super::super::RenderContextState) + Send + Sync>>>,
+    /// Set once any `ServerSpriteVisual` or `ServerCompositionSolidColorVisual`
+    /// is created so normal XAML trees with 0 opaque occluder candidates pay
+    /// zero front-to-back traversal overhead (#2497).
+    has_opaque_occluder_visuals: Cell<bool>,
 }
 
 impl ServerCompositor {
+    #[inline]
+    pub(super) fn note_opaque_occluder_visual(&self) {
+        self.has_opaque_occluder_visuals.set(true);
+    }
+
+    #[inline]
+    pub(super) fn has_opaque_occluder_visuals(&self) -> bool {
+        self.has_opaque_occluder_visuals.get()
+    }
     pub(super) fn register_light(&self, light: Weak<dyn IServerCompositionLight>) {
         let mut lights = self.lights.borrow_mut();
         lights.retain(|light| light.strong_count() > 0);
@@ -329,6 +342,7 @@ impl ServerCompositor {
             diagnostic_text_renderer: RefCell::new(None),
             _context_subscriptions: RefCell::new(Vec::new()),
             context_change_handler: RefCell::new(None),
+            has_opaque_occluder_visuals: Cell::new(false),
         });
         let weak = Rc::downgrade(&compositor);
         let disposed = compositor.render_interface.context_disposed(move || {

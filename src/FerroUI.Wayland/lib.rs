@@ -21,6 +21,8 @@
 pub mod clipboard;
 pub mod screens;
 pub mod server;
+pub mod overlay_surface_provider;
+pub mod surface_regions;
 pub mod ferro_wayland_exception;
 pub mod text_input_options_converter;
 pub mod wayland_platform_options;

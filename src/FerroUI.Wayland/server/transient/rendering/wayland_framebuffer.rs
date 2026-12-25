@@ -391,7 +391,8 @@ fn present_pooled_frame(
             return;
         };
         wl_surface.attach(Some(buffer), 0, 0);
-        wl_surface.damage_buffer(0, 0, slot.size.width, slot.size.height);
+        let damage = surface.take_pending_damage_region();
+        crate::surface_regions::emit_damage_buffer_region(wl_surface, damage.as_ref(), slot.size);
         slot.busy.set(true);
         wl_surface.commit();
         created_new_buffer && surface.enforce_buffer_creation_roundtrip()
@@ -514,8 +515,8 @@ fn commit_frame_buffer(surface: &mut dyn IWaylandFramebufferSurface, buffer: WlB
         return;
     };
     wl_surface.attach(Some(&buffer), 0, 0);
-    // TODO: Support "damage" regions
-    wl_surface.damage_buffer(0, 0, size.width, size.height);
+    let damage = surface.take_pending_damage_region();
+    crate::surface_regions::emit_damage_buffer_region(wl_surface, damage.as_ref(), size);
     wl_surface.commit();
 }
 

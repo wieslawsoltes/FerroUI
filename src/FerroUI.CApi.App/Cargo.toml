@@ -25,6 +25,7 @@ markup = ["ferroui-capi/markup"]
 android = ["ferroui-capi/android"]
 # The generated areas: each compiles its framework crate and its functions only when selected.
 area-base = ["dep:ferroui-capi-base"]
+area-region = ["area-base", "ferroui-capi-base/region"]
 area-controls = ["area-base", "dep:ferroui-capi-controls"]
 # Wave 2 (#2100): opt-in control crate areas.
 area-treedatagrid-core = ["area-base", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/treedatagrid-core"]

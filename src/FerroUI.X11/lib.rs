@@ -16,6 +16,8 @@
 
 pub mod keysyms;
 pub mod x11_key_transform;
+pub mod overlay_surface_provider;
+pub mod x11_region;
 
 #[cfg(unix)]
 pub mod activity_tracking_helper;
