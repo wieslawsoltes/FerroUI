@@ -308,6 +308,7 @@ mod tests {
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
+        managed_collected::tests::a_weak_handle_is_free_once_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();

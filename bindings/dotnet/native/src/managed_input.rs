@@ -8,9 +8,9 @@
 
 use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
+use crate::managed_collected::let_go;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_media::{give, slice};
-use crate::managed_released::reuse;
 use crate::managed_services::data_of_drag;
 use crate::managed_text_input as text_input;
 use crate::managed_trees::visual_root;
@@ -138,12 +138,12 @@ fn object_of_kind(kind: i32) -> *mut c_void {
     shared(kind).map_or(std::ptr::null_mut(), |event| event.object.get())
 }
 
-/// The weak handle of an object of .NET that is no element: another object gets it when nobody here has it any more.
+/// The weak handle of an object of .NET that is no element: another object gets it when nobody here has it any more, and the object is gone.
 pub(crate) struct WeakObject(pub(crate) *mut c_void);
 
 impl Drop for WeakObject {
     fn drop(&mut self) {
-        reuse(self.0);
+        let_go(self.0);
     }
 }
 

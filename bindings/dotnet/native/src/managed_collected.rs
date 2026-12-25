@@ -11,6 +11,7 @@ use crate::managed_released::{put_down, Released};
 use crate::records::{Record, LEFT, MOST};
 use ferroui_base::FerroObject;
 use ferroui_capi::FerroHandle;
+use std::ffi::c_void;
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -66,6 +67,14 @@ pub(crate) fn add_made(made: &[Made]) {
     if !made.is_empty() {
         // SAFETY: a record lives as long as the process.
         elements().young.extend(made.iter().map(|one| Released { handle: one.handle, peer: unsafe { (*one.record).data.get() } as isize, record: one.record }));
+    }
+}
+
+/// Nobody in FerroUI knows an object of .NET that is no element by this weak handle any more, but others may have the object: another one gets the handle
+/// after a look found it gone, so that whoever finds an object by a handle finds the one it was given for. Any thread.
+pub(crate) fn let_go(weak: *mut c_void) {
+    if !weak.is_null() {
+        elements().young.push(Released { handle: 0, peer: weak as isize, record: std::ptr::null() });
     }
 }
 
@@ -150,10 +159,9 @@ pub(crate) mod tests {
     use crate::managed::tests::{class, make};
     use crate::managed_released::{ferro_avalonia_release_now, ferro_avalonia_unused_weak, reuse};
     use crate::records::{alive, record_of};
-    use std::ffi::c_void;
 
     /// One look as .NET does it: `found` says what it finds of each. The handles of those in the list.
-    fn look(is_full: bool, found: &dyn Fn(&Released) -> usize) -> Vec<FerroHandle> {
+    pub(crate) fn look(is_full: bool, found: &dyn Fn(&Released) -> usize) -> Vec<FerroHandle> {
         let mut count = 0;
         // SAFETY: the list has so many, until the look ends.
         let seen = unsafe { std::slice::from_raw_parts_mut(ferro_avalonia_elements_look(is_full, &mut count), count as usize) };
@@ -169,6 +177,21 @@ pub(crate) mod tests {
     /// The next objects are made without a weak handle.
     fn use_all_weak_handles() {
         while !ferro_avalonia_unused_weak().is_null() {}
+    }
+
+    /// A weak handle whose object somebody may have is another's after a look that found the object gone. Called by the test of what needs the UI thread.
+    pub(crate) fn a_weak_handle_is_free_once_its_object_is_gone() {
+        // None of another test has this one.
+        let weak = 0x7_7770 as *mut c_void;
+        use_all_weak_handles();
+        drop(crate::managed_input::WeakObject(weak));
+        drop(crate::managed_input::WeakObject(std::ptr::null_mut()));
+        look(false, &|_| 0);
+        ferro_avalonia_release_now();
+        assert!(ferro_avalonia_unused_weak().is_null(), "its object lives");
+        look(false, &|one| if one.peer == weak as isize { GONE } else { 0 });
+        ferro_avalonia_release_now();
+        assert_eq!((ferro_avalonia_unused_weak(), ferro_avalonia_unused_weak()), (weak, std::ptr::null_mut()));
     }
 
     /// `FinalizerOwner.lean`: each element is given back once, by the look after its object is gone. Called by the test of what needs the UI thread.
