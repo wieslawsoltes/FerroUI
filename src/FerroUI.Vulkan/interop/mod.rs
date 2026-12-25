@@ -19,6 +19,7 @@ pub(crate) use vulkan_command_buffer::VulkanCommandBuffer;
 pub(crate) use vulkan_command_buffer_pool::VulkanCommandBufferPool;
 pub(crate) use vulkan_debug_logger::VulkanDebugLogger;
 pub(crate) use vulkan_device::VulkanDevice;
+pub use vulkan_device_create::rank_physical_device;
 pub(crate) use vulkan_display::VulkanDisplay;
 pub(crate) use vulkan_fence::VulkanFence;
 pub(crate) use vulkan_image::{VulkanImage, VulkanImageBase};

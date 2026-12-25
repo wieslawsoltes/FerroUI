@@ -365,35 +365,176 @@ impl ProGpuDevice {
     /// enabling `VK_EXT_debug_utils` causes `vk_common_SetDebugUtilsObjectNameEXT` to crash with
     /// `SIGSEGV` when naming non-dispatchable `VkDescriptorSetLayout` handles (#2326).
     /// Explicitly discarding HAL labels and omitting `Debug` / `Validation` prevents the driver
-    /// crash while keeping Vulkan/GLES backend selection intact.
+    /// crash while `WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter` admits Google VROOOM's
+    /// Android 18 SP-HAL (`conformanceVersion = 0.0.0.0`, #2485).
     #[cfg(any(target_os = "android", all(test, not(target_os = "emscripten"))))]
     pub(crate) const fn android_instance_flags() -> WGPUInstanceFlag {
-        WGPUInstanceFlag_DiscardHalLabels
+        WGPUInstanceFlag_DiscardHalLabels | WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter
     }
 
-    /// Creates a WebGPU instance configured safely for the active platform.
+    /// Parses the requested ProGPU software-driver policy from `PROGPU_SOFTWARE_DRIVER` or
+    /// `FERROUI_VULKAN_SOFTWARE_DRIVER` into `progpu_native_software_driver_preference` (#2485).
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn configured_software_driver_preference() -> (bool, u32) {
+        let force_fallback = std::env::var("PROGPU_SOFTWARE_ADAPTER")
+            .ok()
+            .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
+        let raw = std::env::var("PROGPU_SOFTWARE_DRIVER")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").ok());
+        let pref = match raw.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+            Some("vrooom" | "google-vrooom" | "google_vrooom") => 1u32,
+            Some("lavapipe" | "llvmpipe" | "mesa" | "mesa-lavapipe") => 2u32,
+            Some("disallow" | "none" | "hardware" | "hardware-only" | "hw") => 3u32,
+            _ => 0u32,
+        };
+        (force_fallback, pref)
+    }
+
+    /// Creates a WebGPU instance configured safely for the active platform, honoring
+    /// `PROGPU_WGPU_BACKEND=vulkan` and enabling `AllowUnderlyingNoncompliantAdapter` so
+    /// Google VROOOM (`conformanceVersion = 0.0.0.0`) is visible to the ranking policy (#2485).
     #[cfg(not(target_os = "emscripten"))]
     unsafe fn create_wgpu_instance() -> WGPUInstance {
+        let (_, sw_pref) = Self::configured_software_driver_preference();
+        let backends = match std::env::var("PROGPU_WGPU_BACKEND")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("vulkan") => WGPUInstanceBackend_Vulkan,
+            Some("metal") => WGPUInstanceBackend_Metal,
+            Some("dx12") => WGPUInstanceBackend_DX12,
+            Some("gl" | "gles") => WGPUInstanceBackend_GL,
+            _ => WGPUInstanceBackend_All,
+        };
+        let mut extras: WGPUInstanceExtras = std::mem::zeroed();
+        extras.chain = WGPUChainedStruct {
+            next: ptr::null_mut(),
+            sType: WGPUSType_InstanceExtras as WGPUSType,
+        };
+        extras.backends = backends;
         #[cfg(target_os = "android")]
         {
-            let mut extras: WGPUInstanceExtras = std::mem::zeroed();
-            extras.chain = WGPUChainedStruct {
-                next: ptr::null_mut(),
-                sType: WGPUSType_InstanceExtras as WGPUSType,
-            };
-            extras.backends = WGPUInstanceBackend_All;
             extras.flags = Self::android_instance_flags();
-            let mut desc: WGPUInstanceDescriptor = std::mem::zeroed();
-            desc.nextInChain = &mut extras.chain as *mut WGPUChainedStruct;
-            wgpuCreateInstance(&desc)
+            if sw_pref == 3 {
+                extras.flags &= !WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter;
+            }
         }
         #[cfg(not(target_os = "android"))]
         {
-            wgpuCreateInstance(ptr::null())
+            extras.flags = if sw_pref == 3 {
+                WGPUInstanceFlag_Default
+            } else {
+                WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter
+            };
         }
+        let mut desc: WGPUInstanceDescriptor = std::mem::zeroed();
+        desc.nextInChain = &mut extras.chain as *mut WGPUChainedStruct;
+        wgpuCreateInstance(&desc)
     }
 
-    /// Creates a device on the default adapter of the WebGPU implementation.
+    /// Selects the highest-ranked adapter using ProGPU's C ABI three-way ranking policy
+    /// (`progpu_native_adapter_score_candidate`), keeping hardware GPUs strictly ahead of CPU
+    /// software ICDs unless `--software-adapter` / `PROGPU_SOFTWARE_ADAPTER=1` or an explicit
+    /// software driver preference is requested (#2485).
+    #[cfg(not(target_os = "emscripten"))]
+    unsafe fn select_ranked_adapter(instance: WGPUInstance) -> WGPUAdapter {
+        let (force_fallback, sw_pref) = Self::configured_software_driver_preference();
+        let mut enum_opts: WGPUInstanceEnumerateAdapterOptions = std::mem::zeroed();
+        enum_opts.backends = match std::env::var("PROGPU_WGPU_BACKEND")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("vulkan") => WGPUInstanceBackend_Vulkan,
+            Some("metal") => WGPUInstanceBackend_Metal,
+            Some("dx12") => WGPUInstanceBackend_DX12,
+            Some("gl" | "gles") => WGPUInstanceBackend_GL,
+            _ => WGPUInstanceBackend_All,
+        };
+        let count = wgpuInstanceEnumerateAdapters(instance, &enum_opts, ptr::null_mut());
+        if count > 0 {
+            let mut adapters = vec![ptr::null_mut(); count];
+            let filled = wgpuInstanceEnumerateAdapters(instance, &enum_opts, adapters.as_mut_ptr());
+            adapters.truncate(filled);
+            let mut best_index: Option<usize> = None;
+            let mut best_score = i32::MIN;
+            for (idx, &cand) in adapters.iter().enumerate() {
+                if cand.is_null() {
+                    continue;
+                }
+                let mut info: WGPUAdapterInfo = std::mem::zeroed();
+                if wgpuAdapterGetInfo(cand, &mut info) != WGPUStatus_Success {
+                    continue;
+                }
+                #[allow(non_upper_case_globals)]
+                let mapped_type = match info.adapterType {
+                    WGPUAdapterType_DiscreteGPU => 0u32,
+                    WGPUAdapterType_IntegratedGPU => 1u32,
+                    WGPUAdapterType_CPU => 3u32,
+                    _ => 4u32,
+                };
+                let name = if !info.device.data.is_null() && info.device.length > 0 {
+                    let slice = std::slice::from_raw_parts(info.device.data as *const u8, info.device.length);
+                    std::ffi::CString::new(String::from_utf8_lossy(slice).replace('\0', "")).ok()
+                } else {
+                    None
+                };
+                let desc = if !info.description.data.is_null() && info.description.length > 0 {
+                    let slice = std::slice::from_raw_parts(info.description.data as *const u8, info.description.length);
+                    std::ffi::CString::new(String::from_utf8_lossy(slice).replace('\0', "")).ok()
+                } else {
+                    None
+                };
+                let score = progpu_native_adapter_score_candidate(
+                    mapped_type,
+                    name.as_ref().map_or(ptr::null(), |s| s.as_ptr()),
+                    desc.as_ref().map_or(ptr::null(), |s| s.as_ptr()),
+                    0,
+                    u8::from(force_fallback),
+                    sw_pref,
+                );
+                wgpuAdapterInfoFreeMembers(info);
+                if score >= 0 && score > best_score {
+                    best_score = score;
+                    best_index = Some(idx);
+                }
+            }
+            let chosen = best_index.map(|i| adapters[i]).unwrap_or(ptr::null_mut());
+            for (idx, cand) in adapters.into_iter().enumerate() {
+                if !cand.is_null() && Some(idx) != best_index {
+                    wgpuAdapterRelease(cand);
+                }
+            }
+            if !chosen.is_null() {
+                return chosen;
+            }
+            if sw_pref == 3 {
+                return ptr::null_mut();
+            }
+        }
+        let mut adapter: WGPUAdapter = ptr::null_mut();
+        let mut adapter_options: WGPURequestAdapterOptions = std::mem::zeroed();
+        adapter_options.powerPreference = WGPUPowerPreference_HighPerformance;
+        adapter_options.forceFallbackAdapter = u32::from(force_fallback);
+        wgpuInstanceRequestAdapter(
+            instance,
+            &adapter_options,
+            WGPURequestAdapterCallbackInfo {
+                nextInChain: ptr::null_mut(),
+                mode: WGPUCallbackMode_AllowSpontaneous,
+                callback: Some(on_adapter),
+                userdata1: &mut adapter as *mut _ as *mut c_void,
+                userdata2: ptr::null_mut(),
+            },
+        );
+        wgpuInstanceProcessEvents(instance);
+        adapter
+    }
+
+    /// Creates a device on the highest-ranked adapter of the WebGPU implementation.
     #[cfg(not(target_os = "emscripten"))]
     pub fn new() -> Result<Self, ProGpuDeviceError> {
         crate::metal_libraries::install();
@@ -407,21 +548,7 @@ impl ProGpuDevice {
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let mut adapter: WGPUAdapter = ptr::null_mut();
-            let mut adapter_options: WGPURequestAdapterOptions = std::mem::zeroed();
-            adapter_options.powerPreference = WGPUPowerPreference_HighPerformance;
-            wgpuInstanceRequestAdapter(
-                instance,
-                &adapter_options,
-                WGPURequestAdapterCallbackInfo {
-                    nextInChain: ptr::null_mut(),
-                    mode: WGPUCallbackMode_AllowSpontaneous,
-                    callback: Some(on_adapter),
-                    userdata1: &mut adapter as *mut _ as *mut c_void,
-                    userdata2: ptr::null_mut(),
-                },
-            );
-            wgpuInstanceProcessEvents(instance);
+            let adapter = Self::select_ranked_adapter(instance);
             if adapter.is_null() {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);

@@ -54,8 +54,46 @@ impl GpuPhysicsContext {
     }
 
     /// Initializes a compute device without blocking its host event loop.
+    ///
+    /// Ranks hardware GPUs strictly ahead of CPU software ICDs and prefers Google VROOOM
+    /// over Mesa Lavapipe among CPU adapters while clamping requested limits to `adapter.limits()`
+    /// so VROOOM's per-worker 64 KiB-LDS ComputeUnits execute headless physics compute shaders (#2484).
     pub async fn try_new_async() -> Option<Self> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            desc.flags |= wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER;
+        }
+        let instance = wgpu::Instance::new(desc);
+
+        #[cfg(not(target_arch = "wasm32"))]
+        let adapter = {
+            let adapters = instance.enumerate_adapters(wgpu::Backends::all()).await;
+            adapters
+                .into_iter()
+                .filter(|a| {
+                    a.get_downlevel_capabilities()
+                        .flags
+                        .contains(wgpu::DownlevelFlags::COMPUTE_SHADERS)
+                })
+                .min_by_key(|a| {
+                    let info = a.get_info();
+                    let tier = match info.device_type {
+                        wgpu::DeviceType::DiscreteGpu => 0u8,
+                        wgpu::DeviceType::IntegratedGpu => 1,
+                        wgpu::DeviceType::VirtualGpu => 2,
+                        wgpu::DeviceType::Other => 3,
+                        wgpu::DeviceType::Cpu => 4,
+                    };
+                    let sw = if info.device_type == wgpu::DeviceType::Cpu {
+                        if info.name.to_ascii_lowercase().contains("vrooom") { 0u8 } else { 1u8 }
+                    } else {
+                        0u8
+                    };
+                    (tier, sw)
+                })?
+        };
+        #[cfg(target_arch = "wasm32")]
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
@@ -72,10 +110,35 @@ impl GpuPhysicsContext {
             backend: format!("{:?}", adapter_info.backend),
         };
 
+        let supported = adapter.limits();
+        let mut required_limits = wgpu::Limits::downlevel_defaults().using_resolution(supported.clone());
+        required_limits.max_storage_buffers_per_shader_stage = required_limits
+            .max_storage_buffers_per_shader_stage
+            .max(8)
+            .min(supported.max_storage_buffers_per_shader_stage);
+        required_limits.max_storage_buffer_binding_size =
+            required_limits.max_storage_buffer_binding_size.min(supported.max_storage_buffer_binding_size);
+        required_limits.max_buffer_size = required_limits.max_buffer_size.min(supported.max_buffer_size);
+        required_limits.max_compute_workgroup_storage_size = required_limits
+            .max_compute_workgroup_storage_size
+            .min(supported.max_compute_workgroup_storage_size);
+        required_limits.max_compute_invocations_per_workgroup = required_limits
+            .max_compute_invocations_per_workgroup
+            .min(supported.max_compute_invocations_per_workgroup);
+        required_limits.max_compute_workgroup_size_x =
+            required_limits.max_compute_workgroup_size_x.min(supported.max_compute_workgroup_size_x);
+        required_limits.max_compute_workgroup_size_y =
+            required_limits.max_compute_workgroup_size_y.min(supported.max_compute_workgroup_size_y);
+        required_limits.max_compute_workgroup_size_z =
+            required_limits.max_compute_workgroup_size_z.min(supported.max_compute_workgroup_size_z);
+        required_limits.max_compute_workgroups_per_dimension = required_limits
+            .max_compute_workgroups_per_dimension
+            .min(supported.max_compute_workgroups_per_dimension);
+
         let descriptor = wgpu::DeviceDescriptor {
             label: Some("ferroui-physics compute device"),
             required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
+            required_limits,
             ..wgpu::DeviceDescriptor::default()
         };
         let (device, queue) = adapter.request_device(&descriptor).await.ok()?;

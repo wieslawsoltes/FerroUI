@@ -63437,6 +63437,132 @@
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_android_instance_flags_safe",
       "pattern": "pub\\(crate\\) const fn android_instance_flags\\(\\) -> WGPUInstanceFlag \\{[\\s\\S]*?WGPUInstanceFlag_DiscardHalLabels[\\s\\S]*?extras\\.flags = Self::android_instance_flags\\(\\);",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.software_driver_policy_and_telemetry",
+      "file": "src/FerroUI.Vulkan/vulkan_options.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.vulkan_software_driver_policy_selection_and_qualification_disjoint",
+      "pattern": "pub enum VulkanSoftwareDriverPolicy[\\s\\S]*?PreferVrooom[\\s\\S]*?PreferLavapipe[\\s\\S]*?DisallowSoftware[\\s\\S]*?pub const fn is_hardware_qualified",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.device_ranking_hardware_before_cpu",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_device_create.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.vulkan_auto_policy_ranks_hardware_strictly_before_cpu",
+      "pattern": "pub fn rank_physical_device[\\s\\S]*?VulkanSoftwareDriverPolicy::DisallowSoftware[\\s\\S]*?VulkanSoftwareDriverPolicy::PreferVrooom",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.ahb_16k_alignment_and_sync_fd",
+      "file": "src/FerroUI.Vulkan/android_hardware_buffer.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.ahb_align_to_16k_bounds_and_multiple",
+      "pattern": "pub const fn align_to_16k_page[\\s\\S]*?pub enum AhbRefCountState[\\s\\S]*?pub enum SyncFdOwnership",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_rendering3d.vrooom_tier2_classification",
+      "file": "src/FerroUI.Rendering3D/lib.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.VrooomTierPolicy.rendering3d_vrooom_classified_tier2_and_never_cpu_fallback",
+      "pattern": "pub enum Scene3DExecutionTier[\\s\\S]*?Tier2SoftwareGpu[\\s\\S]*?pub fn classify_scene3d_adapter[\\s\\S]*?pub const fn counts_as_cpu_fallback",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.vrooom_adapter_rank_and_limit_clamp",
+      "file": "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.VrooomAdapterPolicy.vello_adapter_ranking_hardware_precedes_vrooom_and_lavapipe",
+      "pattern": "ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER[\\s\\S]*?pub fn rank_vello_wgpu_adapter[\\s\\S]*?fn clamp_limits_to_adapter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.ahb_external_image_spec",
+      "file": "src/Vello/FerroUI.Vello/gpu/ahb_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.VrooomAdapterPolicy.vello_ahb_spec_requires_positive_extent_and_ahb_handle",
+      "pattern": "pub struct VelloAndroidHardwareBufferContract[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.vrooom_instance_flags_and_policy",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.VrooomPolicy.progpu_android_vrooom_flags_preserve_discard_and_zero_debug",
+      "pattern": "WGPUInstanceFlag_DiscardHalLabels \\| WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter[\\s\\S]*?configured_software_driver_preference",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.ahb_external_image_spec",
+      "file": "src/ProGPU/FerroUI.ProGPU/ahb_external_objects.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.VrooomPolicy.progpu_ahb_spec_valid_iff",
+      "pattern": "pub struct ProGpuAndroidHardwareBufferContract[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.vrooom_adapter_selection_policy",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.VrooomPolicy.progpu_rust_adapter_policy_strict_order_and_telemetry_disjoint",
+      "pattern": "AdapterSelectionPolicy[\\s\\S]*?format_observed_presentation_path",
+      "dotall": true
+    },
+    {
+      "id": "bindings.avalonia.native.progpu_software_driver_routing",
+      "file": "bindings/avalonia/native/src/backend.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.VrooomPolicy.progpu_rust_adapter_policy_strict_order_and_telemetry_disjoint",
+      "pattern": "pub fn resolve_progpu_software_driver_policy[\\s\\S]*?\"vrooom\"[\\s\\S]*?\"lavapipe\"[\\s\\S]*?\"disallow\"[\\s\\S]*?\"auto\"",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.dmabuf_sync_capability_automatic",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VrooomDmaBuf.skia_ganesh_dmabuf_sync_capability_automatic_when_enabled",
+      "pattern": "DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?self\\.dma_buf\\.is_some\\(\\)[\\s\\S]*?CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_wayland.vulkan_wsi_lifecycle_and_transport",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs",
+      "law": "FerroLean.Src.FerroUIWayland.VulkanWsiLifecycle.wayland_vulkan_destroy_wl_surface_requires_prior_vulkan_disposal",
+      "pattern": "pub enum WaylandWsiTransportMode[\\s\\S]*?pub const fn select_wayland_wsi_transport[\\s\\S]*?pub enum WaylandVulkanSurfaceLifecycle[\\s\\S]*?pub const fn destroy_wl_surface",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.retail_apk_vrooom_execmem_guardrail",
+      "file": "src/Android/FerroUI.Android/platform/vulkan/vulkan_support.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.VrooomSphalGuardrail.android_retail_apk_rejects_vrooom_libraries",
+      "pattern": "pub fn reject_retail_apk_vrooom_library[\\s\\S]*?vulkan\\.vrooom\\.so[\\s\\S]*?pub const fn is_android_sphal_16k_aligned",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.android_ahb_and_sync_fd_handle_types",
+      "file": "src/FerroUI.Base/platform/platform_graphics_external_memory.rs",
+      "law": "FerroLean.Src.FerroUIBase.ExternalMemoryHandles.base_android_external_handle_types_distinct",
+      "pattern": "ANDROID_HARDWARE_BUFFER: &'static str = \\\"AndroidHardwareBuffer\\\"[\\s\\S]*?ANDROID_SYNC_FD: &'static str = \\\"AndroidSyncFd\\\"",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_physics.vrooom_compute_adapter_and_limits",
+      "file": "src/FerroUI.Physics/src/gpu/mod.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.VrooomComputeAdapter.physics_compute_adapter_ranking_and_limit_clamp",
+      "pattern": "ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER[\\s\\S]*?COMPUTE_SHADERS[\\s\\S]*?using_resolution",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_android.ahb_zero_copy_descriptor",
+      "file": "src/FerroUI.Media.Android/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaAndroid.AhbZeroCopy.media_android_ahb_frame_valid_iff_positive_extent",
+      "pattern": "pub const ANDROID_HARDWARE_BUFFER_HANDLE_TYPE[\\s\\S]*?pub struct AndroidHardwareBufferFrameDescriptor[\\s\\S]*?pub const fn is_valid_zero_copy",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_camera_android.ahb_zero_copy_reexport",
+      "file": "src/FerroUI.Media.Camera.Android/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames",
+      "pattern": "pub use ferroui_media_android::\\{\\s*AndroidHardwareBufferFrameDescriptor,\\s*ANDROID_HARDWARE_BUFFER_HANDLE_TYPE,\\s*ANDROID_SYNC_FD_HANDLE_TYPE",
+      "dotall": true
+    },
+    {
+      "id": "src.tools.cargo_ferro.doctor_android_apk_vrooom_guardrail",
+      "file": "src/tools/cargo-ferro/doctor.rs",
+      "law": "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom",
+      "pattern": "check_android_apk_vrooom_guardrail[\\s\\S]*?vulkan\\.vrooom\\.so",
+      "dotall": true
     }
   ]
 }

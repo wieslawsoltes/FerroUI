@@ -94,6 +94,9 @@ impl KnownPlatformGraphicsExternalImageHandleTypes {
     pub const IO_SURFACE_REF: &'static str = "IOSurfaceRef";
     /// A Linux dma-buf file descriptor, imported via EGL_LINUX_DMA_BUF_EXT or VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT.
     pub const DMA_BUF_FILE_DESCRIPTOR: &'static str = "DmaBufFileDescriptor";
+    /// An Android `AHardwareBuffer*` pointer, imported via `VK_ANDROID_external_memory_android_hardware_buffer`
+    /// (`VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID`) (#1759, #2487).
+    pub const ANDROID_HARDWARE_BUFFER: &'static str = "AndroidHardwareBuffer";
 }
 
 /// Describes various GPU semaphore handle types that are currently supported by the graphics backends
@@ -110,4 +113,7 @@ impl KnownPlatformGraphicsExternalSemaphoreHandleTypes {
     pub const DIRECT3D12_FENCE_NT_HANDLE: &'static str = "Direct3D12FenceNtHandle";
     /// A pointer to MTLSharedEvent object
     pub const METAL_SHARED_EVENT: &'static str = "MetalSharedEvent";
+    /// An Android kernel `sync_file` fence file descriptor imported/exported via
+    /// `VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT` (`SYNC_IOC_MERGE` compatible) (#1759, #2487).
+    pub const ANDROID_SYNC_FD: &'static str = "AndroidSyncFd";
 }

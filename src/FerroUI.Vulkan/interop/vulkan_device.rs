@@ -20,6 +20,7 @@ pub(crate) struct VulkanDevice {
     unlocked: Condvar,
     instance: Arc<dyn IVulkanInstance>,
     enabled_extensions: Vec<String>,
+    telemetry: crate::VulkanAdapterTelemetry,
     this: Weak<VulkanDevice>,
 }
 
@@ -38,6 +39,7 @@ impl VulkanDevice {
         main_queue: vk::Queue,
         graphics_queue_index: u32,
         enabled_extensions: Vec<String>,
+        telemetry: crate::VulkanAdapterTelemetry,
     ) -> Arc<Self> {
         let instance = instance_api.instance().clone();
         Arc::new_cyclic(|this| Self {
@@ -50,6 +52,7 @@ impl VulkanDevice {
             unlocked: Condvar::new(),
             instance,
             enabled_extensions,
+            telemetry,
             this: this.clone(),
         })
     }
@@ -97,6 +100,10 @@ impl IVulkanDevice for VulkanDevice {
 
     fn enabled_extensions(&self) -> Vec<String> {
         self.enabled_extensions.clone()
+    }
+
+    fn adapter_telemetry(&self) -> Option<crate::VulkanAdapterTelemetry> {
+        Some(self.telemetry.clone())
     }
 
     fn is_lost(&self) -> bool {

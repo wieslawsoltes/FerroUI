@@ -33,6 +33,7 @@ mod i_vulkan_device;
 mod i_vulkan_platform_surface;
 mod i_vulkan_render_target;
 mod interop;
+pub mod android_hardware_buffer;
 #[cfg(target_os = "linux")]
 pub mod dma_buf;
 #[cfg(feature = "offscreen")]
@@ -68,9 +69,13 @@ pub use vulkan_bindings::VulkanHelpers;
 pub use vulkan_exception::{VulkanError, VulkanExceptionExtensions, VulkanResultExtensions};
 pub use vulkan_image_info::VulkanImageInfo;
 pub use vulkan_offscreen_image::VulkanOffscreenImage;
+pub use interop::rank_physical_device;
 pub use vulkan_options::{
-    Version, VkGetInstanceProcAddressDelegate, VulkanDeviceCheckSurfaceFactory, VulkanDeviceCreationOptions,
-    VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformSpecificOptions,
+    format_software_driver_telemetry, identify_software_driver, is_hardware_qualified, Version,
+    VkGetInstanceProcAddressDelegate, VulkanAdapterTelemetry, VulkanDeviceCheckSurfaceFactory,
+    VulkanDeviceCreationOptions, VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformSpecificOptions,
+    VulkanSoftwareDriverKind, VulkanSoftwareDriverPolicy, VK_DRIVER_ID_GOOGLE_SWIFTSHADER,
+    VK_DRIVER_ID_GOOGLE_VROOOM, VK_DRIVER_ID_MESA_LLVMPIPE,
 };
 pub use vulkan_platform_graphics::{IVulkanDeviceFactory, VulkanPlatformGraphics};
 

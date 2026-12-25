@@ -8,6 +8,7 @@
 //!
 //! Built with the features `hybrid` and `gpu` of the crate.
 
+pub mod ahb_external_objects;
 mod device_surface_render_target;
 pub(crate) mod effect_passes;
 #[cfg(target_os = "macos")]
@@ -40,7 +41,7 @@ pub use shared_frame::VelloSharedFrameBitmap;
 #[cfg(feature = "media3d")]
 pub use scene3d_passes::{scene3d_counters, VelloScene3DCounters};
 pub use i_vello_gpu::{create_window_scene_sink, window_rendering_mode, IVelloGpu};
-pub use vello_wgpu_device::{VelloWgpuDevice, VelloWgpuDeviceError};
+pub use vello_wgpu_device::{rank_vello_wgpu_adapter, VelloWgpuDevice, VelloWgpuDeviceError};
 
 use ferroui_base::platform::IPlatformGraphicsContext;
 use std::rc::Rc;

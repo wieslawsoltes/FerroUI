@@ -112,6 +112,20 @@ jobs:
       - name: Build the window example
         if: ${{ !cancelled() }}
         run: cargo build --locked -p ferroui-wayland --features example --example wayland_window
+      - name: Native Wayland Vulkan WSI (VK_KHR_wayland_surface) under Google VROOOM (default & VROOOM_WSI_SHM=1)
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get install -y --no-install-recommends clang wayland-protocols libwayland-dev libwayland-bin libxcb1-dev libxcb-shm0-dev
+          bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --variant release
+          VROOOM_ICD="$PWD/artifacts/vrooom-linux/linux-x64/release/vrooom_icd.json"
+          VK_DRIVER_FILES="$VROOOM_ICD" VROOOM_THREADS=4 VROOOM_WAVE_WIDTH=64 VROOOM_SUPER_TILE=32 \
+            VROOOM_SCREEN_TILE_CACHE_MB=16 VROOOM_SHARED_CACHE_MB=16 VROOOM_SHARED_CACHE_DISCARD_ON_END=1 \
+            scripts/wayland/sway-run.sh -- \
+            timeout 300 target/debug/examples/wayland_window --smoke --mode=vulkan
+          VK_DRIVER_FILES="$VROOOM_ICD" VROOOM_WSI_SHM=1 VROOOM_THREADS=4 VROOOM_WAVE_WIDTH=64 VROOOM_SUPER_TILE=32 \
+            VROOOM_SCREEN_TILE_CACHE_MB=16 VROOOM_SHARED_CACHE_MB=16 VROOOM_SHARED_CACHE_DISCARD_ON_END=1 \
+            scripts/wayland/sway-run.sh -- \
+            timeout 300 target/debug/examples/wayland_window --smoke --mode=vulkan
       - name: A window on a compositor, rendered through wl_shm buffers
         run: |
           scripts/wayland/sway-run.sh -- \

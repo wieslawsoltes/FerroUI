@@ -122,6 +122,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
+        #[cfg(target_os = "linux")]
+        if image_handle_type
+            == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+            && self.dma_buf.is_some()
+        {
+            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
+        }
         self.feature.get_synchronization_capabilities(image_handle_type)
     }
 

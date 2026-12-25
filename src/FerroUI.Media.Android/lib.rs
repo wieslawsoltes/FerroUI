@@ -3,6 +3,10 @@
 #![forbid(unsafe_code)]
 use ferroui_android::interop::java::*;
 use ferroui_base::{
+    platform::{
+        KnownPlatformGraphicsExternalImageHandleTypes,
+        KnownPlatformGraphicsExternalSemaphoreHandleTypes,
+    },
     reactive::Subscription,
     threading::{DispatcherPriority, DispatcherTimer},
 };
@@ -19,6 +23,42 @@ use std::{
     task::{Context, Poll, Waker},
     time::Duration,
 };
+
+/// External image handle type for zero-copy Android `AHardwareBuffer` imports (#1759, #2487).
+pub const ANDROID_HARDWARE_BUFFER_HANDLE_TYPE: &str =
+    KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;
+
+/// External semaphore handle type for Android kernel `sync_file` FD acquire/release (#1759, #2487).
+pub const ANDROID_SYNC_FD_HANDLE_TYPE: &str =
+    KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD;
+
+/// Zero-copy Android `AHardwareBuffer` frame descriptor handed to Vulkan / Skia / Vello / ProGPU
+/// external-object importers without CPU preview readback (#1759, #2487).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AndroidHardwareBufferFrameDescriptor {
+    pub width: u32,
+    pub height: u32,
+    pub ahb_format: u32,
+    pub external_format_resolve: bool,
+    pub sync_fd: Option<i32>,
+}
+
+impl AndroidHardwareBufferFrameDescriptor {
+    /// Returns the canonical FerroUI external image handle type (`"AndroidHardwareBuffer"`).
+    pub const fn image_handle_type(&self) -> &'static str {
+        ANDROID_HARDWARE_BUFFER_HANDLE_TYPE
+    }
+
+    /// Returns the canonical FerroUI external semaphore handle type (`"AndroidSyncFd"`).
+    pub const fn semaphore_handle_type(&self) -> &'static str {
+        ANDROID_SYNC_FD_HANDLE_TYPE
+    }
+
+    /// True iff this descriptor has valid non-zero dimensions and carries zero CPU readback.
+    pub const fn is_valid_zero_copy(&self) -> bool {
+        self.width > 0 && self.height > 0
+    }
+}
 
 /// Independent producer used to verify sharing before attaching video/camera.
 pub fn gpu_quadrants(

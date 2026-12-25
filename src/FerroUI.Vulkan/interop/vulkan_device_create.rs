@@ -2,10 +2,12 @@ use super::VulkanDevice;
 use crate::unmanaged_interop::vulkan_global_api::fixed_name;
 use crate::unmanaged_interop::{Utf8BufferArray, VulkanInstanceApi};
 use crate::{
-    IVulkanDevice, IVulkanInstance, VulkanDeviceCreationOptions, VulkanError, VulkanExternalObjectsFeature,
-    VulkanPlatformSpecificOptions, VulkanResultExtensions,
+    identify_software_driver, IVulkanDevice, IVulkanInstance, VulkanAdapterTelemetry, VulkanDeviceCreationOptions,
+    VulkanError, VulkanExternalObjectsFeature, VulkanPlatformSpecificOptions, VulkanResultExtensions,
+    VulkanSoftwareDriverKind, VulkanSoftwareDriverPolicy,
 };
 use ash::vk;
+use ferroui_base::logging::{LogEventLevel, Logger};
 use std::sync::Arc;
 
 const VK_KHR_SWAPCHAIN: &str = "VK_KHR_swapchain";
@@ -19,12 +21,90 @@ pub(crate) struct DeviceInfo {
     pub type_: vk::PhysicalDeviceType,
     pub extensions: Vec<String>,
     pub queue_count: u32,
+    pub device_name: String,
+    pub driver_id: u32,
+    pub api_version: u32,
+    pub conformance_version: (u8, u8, u8, u8),
+}
+
+impl DeviceInfo {
+    pub(crate) fn software_driver(&self) -> VulkanSoftwareDriverKind {
+        identify_software_driver(self.type_, &self.device_name, self.driver_id)
+    }
+
+    pub(crate) fn telemetry(&self) -> VulkanAdapterTelemetry {
+        VulkanAdapterTelemetry {
+            device_name: self.device_name.clone(),
+            device_type: self.type_,
+            driver_id: self.driver_id,
+            api_version: self.api_version,
+            conformance_version: self.conformance_version,
+            software_driver: self.software_driver(),
+        }
+    }
+}
+
+/// Computes the deterministic selection rank for a candidate Vulkan physical device under
+/// `prefer_discrete_gpu` and [`VulkanSoftwareDriverPolicy`], or `None` if rejected.
+///
+/// Invariants (machine-checked in `FerroLean`):
+/// - Under [`VulkanSoftwareDriverPolicy::Auto`], every hardware/non-CPU device type strictly
+///   outranks every `VK_PHYSICAL_DEVICE_TYPE_CPU` ICD so `VK_ADD_DRIVER_FILES` never shadows
+///   a working hardware GPU.
+/// - Under [`VulkanSoftwareDriverPolicy::DisallowSoftware`], `CPU` devices return `None`.
+/// - Under [`VulkanSoftwareDriverPolicy::PreferVrooom`] / `PreferLavapipe`, the named software
+///   CPU ICD receives the highest rank (`600`), outranking other CPU ICDs and hardware GPUs.
+pub fn rank_physical_device(
+    device_type: vk::PhysicalDeviceType,
+    driver_kind: VulkanSoftwareDriverKind,
+    prefer_discrete_gpu: bool,
+    policy: VulkanSoftwareDriverPolicy,
+) -> Option<i32> {
+    if device_type == vk::PhysicalDeviceType::CPU {
+        return match policy {
+            VulkanSoftwareDriverPolicy::DisallowSoftware => None,
+            VulkanSoftwareDriverPolicy::Auto => Some(match driver_kind {
+                VulkanSoftwareDriverKind::GoogleVrooom => 60,
+                VulkanSoftwareDriverKind::MesaLavapipe => 55,
+                VulkanSoftwareDriverKind::SwiftShader => 52,
+                VulkanSoftwareDriverKind::OtherCpu | VulkanSoftwareDriverKind::None => 50,
+            }),
+            VulkanSoftwareDriverPolicy::PreferVrooom => Some(match driver_kind {
+                VulkanSoftwareDriverKind::GoogleVrooom => 600,
+                VulkanSoftwareDriverKind::MesaLavapipe => 450,
+                VulkanSoftwareDriverKind::SwiftShader => 440,
+                VulkanSoftwareDriverKind::OtherCpu | VulkanSoftwareDriverKind::None => 430,
+            }),
+            VulkanSoftwareDriverPolicy::PreferLavapipe => Some(match driver_kind {
+                VulkanSoftwareDriverKind::MesaLavapipe => 600,
+                VulkanSoftwareDriverKind::GoogleVrooom => 450,
+                VulkanSoftwareDriverKind::SwiftShader => 440,
+                VulkanSoftwareDriverKind::OtherCpu | VulkanSoftwareDriverKind::None => 430,
+            }),
+        };
+    }
+
+    let hw_rank = match device_type {
+        vk::PhysicalDeviceType::DISCRETE_GPU => {
+            if prefer_discrete_gpu {
+                400
+            } else {
+                300
+            }
+        }
+        vk::PhysicalDeviceType::INTEGRATED_GPU => 300,
+        vk::PhysicalDeviceType::VIRTUAL_GPU => 200,
+        vk::PhysicalDeviceType::OTHER => 150,
+        _ => 100,
+    };
+    Some(hw_rank)
 }
 
 impl VulkanDevice {
-    /// Creates a device on the first suitable physical device of the
-    /// instance (the first suitable discrete one when the options prefer
-    /// it), with all queues of the first queue family that has the required
+    /// Creates a device on the best suitable physical device of the
+    /// instance according to `prefer_discrete_gpu` and `software_driver_policy`
+    /// (ranking hardware GPUs strictly above CPU software ICDs under `Auto`),
+    /// with all queues of the first queue family that has the required
     /// capabilities and can present to the surface the platform probes
     /// with.
     pub fn create(
@@ -45,8 +125,15 @@ impl VulkanDevice {
         let surface_for_probe: Option<vk::SurfaceKHR> =
             surface_for_probe_ptr.filter(|surface| *surface != 0).map(vk::Handle::from_raw);
 
+        let effective_policy = match options.software_driver_policy {
+            VulkanSoftwareDriverPolicy::Auto => {
+                VulkanSoftwareDriverPolicy::from_env().unwrap_or(VulkanSoftwareDriverPolicy::Auto)
+            }
+            explicit => explicit,
+        };
+
         let failure = std::cell::RefCell::new(None);
-        let compatible_device = select_device(
+        let compatible_device = select_device_with_policy(
             devices.iter().map(|device| match Self::check_device(&api, *device, options, surface_for_probe) {
                 Ok(info) => info,
                 Err(error) => {
@@ -55,6 +142,7 @@ impl VulkanDevice {
                 }
             }),
             options.prefer_discrete_gpu,
+            effective_policy,
             || failure.borrow().is_some(),
         );
         if let Some(failure) = failure.into_inner() {
@@ -62,6 +150,18 @@ impl VulkanDevice {
         }
 
         let dev = compatible_device.ok_or_else(|| VulkanError::new("No compatible devices found"))?;
+        let telemetry = dev.telemetry();
+        if let Some(tag) = telemetry.software_telemetry_tag() {
+            if let Some(logger) = Logger::try_get(LogEventLevel::Information, "Vulkan") {
+                logger.log(
+                    None,
+                    &format!(
+                        "Selected software Vulkan CPU device '{}' {} (not hardware-qualified).",
+                        telemetry.device_name, tag
+                    ),
+                );
+            }
+        }
 
         let queue_priorities = vec![1f32; dev.queue_count as usize];
 
@@ -78,6 +178,12 @@ impl VulkanDevice {
         #[cfg(target_os = "linux")]
         if crate::dma_buf::dma_buf_switched_on() {
             asked_extensions.extend(crate::dma_buf::DMA_BUF_DEVICE_EXTENSIONS.iter().map(|name| (*name).to_owned()));
+        }
+        #[cfg(target_os = "android")]
+        {
+            asked_extensions.extend(
+                crate::android_hardware_buffer::AHB_DEVICE_EXTENSIONS.iter().map(|name| (*name).to_owned()),
+            );
         }
         let enabled_extensions = device_extensions(
             &asked_extensions,
@@ -102,6 +208,7 @@ impl VulkanDevice {
             created_queue,
             dev.queue_family_index,
             enabled_extensions,
+            telemetry,
         ))
     }
 
@@ -116,6 +223,28 @@ impl VulkanDevice {
             .collect()
     }
 
+    fn query_driver_properties(
+        instance: &VulkanInstanceApi,
+        physical_device: vk::PhysicalDevice,
+        api_version: u32,
+        supported_extensions: &[String],
+    ) -> (u32, (u8, u8, u8, u8)) {
+        let supports_driver_props = api_version >= vk::make_api_version(0, 1, 2, 0)
+            || supported_extensions.iter().any(|ext| ext == "VK_KHR_driver_properties");
+        if !supports_driver_props {
+            return (0, (0, 0, 0, 0));
+        }
+        let raw_instance = instance.instance();
+        if raw_instance.get_instance_proc_address(raw_instance.handle(), "vkGetPhysicalDeviceProperties2") == 0 {
+            return (0, (0, 0, 0, 0));
+        }
+        let mut driver_props = vk::PhysicalDeviceDriverProperties::default();
+        let mut props2 = vk::PhysicalDeviceProperties2::default().push_next(&mut driver_props);
+        instance.get_physical_device_properties2(physical_device, &mut props2);
+        let c = driver_props.conformance_version;
+        (driver_props.driver_id.as_raw() as u32, (c.major, c.minor, c.subminor, c.patch))
+    }
+
     fn check_device(
         instance: &VulkanInstanceApi,
         physical_device: vk::PhysicalDevice,
@@ -123,6 +252,7 @@ impl VulkanDevice {
         surface: Option<vk::SurfaceKHR>,
     ) -> Result<Option<DeviceInfo>, VulkanError> {
         let properties = instance.get_physical_device_properties(physical_device);
+        let device_name = fixed_name(&properties.device_name);
 
         let supported_extensions = Self::get_device_extensions(instance, physical_device);
         if options.require_swapchain_extension && !supported_extensions.iter().any(|name| name == VK_KHR_SWAPCHAIN) {
@@ -137,12 +267,22 @@ impl VulkanDevice {
             None => Ok(true),
         })?;
 
-        Ok(family.map(|c| DeviceInfo {
+        let Some(c) = family else {
+            return Ok(None);
+        };
+        let (driver_id, conformance_version) =
+            Self::query_driver_properties(instance, physical_device, properties.api_version, &supported_extensions);
+
+        Ok(Some(DeviceInfo {
             physical_device,
             extensions: supported_extensions,
             type_: properties.device_type,
             queue_family_index: c,
             queue_count: family_properties[c as usize].queue_count,
+            device_name,
+            driver_id,
+            api_version: properties.api_version,
+            conformance_version,
         }))
     }
 }
@@ -172,40 +312,43 @@ pub(crate) fn select_queue_family(
     Ok(None)
 }
 
-/// The device to create among the checked physical devices, which are
-/// checked in their order and only as far as needed: the first compatible
-/// one, or with `prefer_discrete_gpu` the first compatible discrete one
-/// when there is one. `stop` ends the walk early (a check failed).
+/// Selects the highest-ranked compatible physical device under
+/// [`VulkanSoftwareDriverPolicy::Auto`].
+#[allow(dead_code)]
 pub(crate) fn select_device(
     devices: impl Iterator<Item = Option<DeviceInfo>>,
     prefer_discrete_gpu: bool,
     stop: impl Fn() -> bool,
 ) -> Option<DeviceInfo> {
-    let mut compatible_device: Option<DeviceInfo> = None;
-    let mut discrete_device: Option<DeviceInfo> = None;
+    select_device_with_policy(devices, prefer_discrete_gpu, VulkanSoftwareDriverPolicy::Auto, stop)
+}
+
+/// Selects the highest-ranked compatible physical device under the given
+/// `prefer_discrete_gpu` and [`VulkanSoftwareDriverPolicy`], preserving enumeration order
+/// among equal-ranked candidates and stopping immediately if `stop()` becomes true.
+pub(crate) fn select_device_with_policy(
+    devices: impl Iterator<Item = Option<DeviceInfo>>,
+    prefer_discrete_gpu: bool,
+    policy: VulkanSoftwareDriverPolicy,
+    stop: impl Fn() -> bool,
+) -> Option<DeviceInfo> {
+    let mut best: Option<(i32, DeviceInfo)> = None;
     for info in devices {
         if stop() {
             break;
         }
-        if let Some(info) = info {
-            if info.type_ == vk::PhysicalDeviceType::DISCRETE_GPU && discrete_device.is_none() {
-                discrete_device = Some(info.clone());
-            }
-            if compatible_device.is_none() {
-                compatible_device = Some(info);
-            }
-        }
-
-        if compatible_device.is_some() && (discrete_device.is_some() || !prefer_discrete_gpu) {
-            break;
+        let Some(info) = info else {
+            continue;
+        };
+        let Some(rank) = rank_physical_device(info.type_, info.software_driver(), prefer_discrete_gpu, policy) else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(best_rank, _)| rank > *best_rank) {
+            best = Some((rank, info));
         }
     }
 
-    if prefer_discrete_gpu && discrete_device.is_some() {
-        compatible_device = discrete_device;
-    }
-
-    compatible_device
+    best.map(|(_, info)| info)
 }
 
 /// The device extensions to enable: those the options and the external
@@ -235,19 +378,35 @@ pub(crate) fn device_extensions(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        format_software_driver_telemetry, is_hardware_qualified, VK_DRIVER_ID_GOOGLE_VROOOM, VK_DRIVER_ID_MESA_LLVMPIPE,
+    };
 
     fn family(flags: vk::QueueFlags, count: u32) -> vk::QueueFamilyProperties {
         vk::QueueFamilyProperties { queue_flags: flags, queue_count: count, ..Default::default() }
     }
 
-    fn info(id: u64, type_: vk::PhysicalDeviceType) -> Option<DeviceInfo> {
+    fn named_info(
+        id: u64,
+        type_: vk::PhysicalDeviceType,
+        device_name: &str,
+        driver_id: u32,
+    ) -> Option<DeviceInfo> {
         Some(DeviceInfo {
             physical_device: vk::Handle::from_raw(id),
             queue_family_index: 0,
             type_,
             extensions: Vec::new(),
             queue_count: 1,
+            device_name: device_name.to_string(),
+            driver_id,
+            api_version: vk::make_api_version(0, 1, 4, 0),
+            conformance_version: (0, 0, 0, 0),
         })
+    }
+
+    fn info(id: u64, type_: vk::PhysicalDeviceType) -> Option<DeviceInfo> {
+        named_info(id, type_, "", 0)
     }
 
     fn id(info: Option<DeviceInfo>) -> Option<u64> {
@@ -289,12 +448,81 @@ mod tests {
     }
 
     #[test]
-    fn the_first_compatible_device_is_taken_and_the_rest_is_not_checked() {
-        let mut checked = 0;
-        let devices = [None, info(2, vk::PhysicalDeviceType::CPU), info(3, vk::PhysicalDeviceType::DISCRETE_GPU)];
-        let chosen = select_device(devices.into_iter().inspect(|_| checked += 1), false, || false);
-        assert_eq!(id(chosen), Some(2));
-        assert_eq!(checked, 2);
+    fn hardware_gpu_strictly_outranks_cpu_even_when_cpu_is_listed_first() {
+        // Guards against VK_ADD_DRIVER_FILES placing a CPU ICD ahead of a hardware GPU (#2483).
+        let devices = [
+            None,
+            named_info(2, vk::PhysicalDeviceType::CPU, "Google VROOOM", VK_DRIVER_ID_GOOGLE_VROOOM),
+            named_info(3, vk::PhysicalDeviceType::DISCRETE_GPU, "RTX", 0),
+        ];
+        assert_eq!(id(select_device(devices.clone().into_iter(), false, || false)), Some(3));
+        assert_eq!(id(select_device(devices.into_iter(), true, || false)), Some(3));
+
+        let integrated_after_cpu = [
+            named_info(1, vk::PhysicalDeviceType::CPU, "llvmpipe (LLVM 20.1.2)", VK_DRIVER_ID_MESA_LLVMPIPE),
+            named_info(2, vk::PhysicalDeviceType::INTEGRATED_GPU, "Intel Iris", 0),
+        ];
+        assert_eq!(id(select_device(integrated_after_cpu.into_iter(), false, || false)), Some(2));
+    }
+
+    #[test]
+    fn software_driver_policy_selects_or_disallows_cpu_icds_explicitly() {
+        let mixed = || {
+            [
+                named_info(1, vk::PhysicalDeviceType::DISCRETE_GPU, "Hardware GPU", 0),
+                named_info(2, vk::PhysicalDeviceType::CPU, "llvmpipe (LLVM 20.1.2)", VK_DRIVER_ID_MESA_LLVMPIPE),
+                named_info(3, vk::PhysicalDeviceType::CPU, "Google VROOOM", VK_DRIVER_ID_GOOGLE_VROOOM),
+            ]
+            .into_iter()
+        };
+        assert_eq!(
+            id(select_device_with_policy(mixed(), false, VulkanSoftwareDriverPolicy::Auto, || false)),
+            Some(1)
+        );
+        assert_eq!(
+            id(select_device_with_policy(mixed(), false, VulkanSoftwareDriverPolicy::PreferVrooom, || false)),
+            Some(3)
+        );
+        assert_eq!(
+            id(select_device_with_policy(mixed(), false, VulkanSoftwareDriverPolicy::PreferLavapipe, || false)),
+            Some(2)
+        );
+
+        let cpu_only = || {
+            [
+                named_info(2, vk::PhysicalDeviceType::CPU, "llvmpipe (LLVM 20.1.2)", VK_DRIVER_ID_MESA_LLVMPIPE),
+                named_info(3, vk::PhysicalDeviceType::CPU, "Google VROOOM", VK_DRIVER_ID_GOOGLE_VROOOM),
+            ]
+            .into_iter()
+        };
+        assert_eq!(
+            id(select_device_with_policy(cpu_only(), false, VulkanSoftwareDriverPolicy::DisallowSoftware, || false)),
+            None
+        );
+        assert_eq!(
+            id(select_device_with_policy(cpu_only(), false, VulkanSoftwareDriverPolicy::PreferVrooom, || false)),
+            Some(3)
+        );
+        assert_eq!(
+            id(select_device_with_policy(cpu_only(), false, VulkanSoftwareDriverPolicy::PreferLavapipe, || false)),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn software_telemetry_is_explicit_and_never_hardware_qualified() {
+        assert!(!is_hardware_qualified(vk::PhysicalDeviceType::CPU));
+        assert!(is_hardware_qualified(vk::PhysicalDeviceType::DISCRETE_GPU));
+        assert!(is_hardware_qualified(vk::PhysicalDeviceType::INTEGRATED_GPU));
+        assert_eq!(
+            format_software_driver_telemetry(VulkanSoftwareDriverKind::GoogleVrooom, (0, 0, 0, 0)),
+            Some("[Software: Google VROOOM CPU 0.0.0.0]".to_string())
+        );
+        assert_eq!(
+            format_software_driver_telemetry(VulkanSoftwareDriverKind::MesaLavapipe, (1, 3, 0, 0)),
+            Some("[Software: Mesa Lavapipe CPU 1.3.0.0]".to_string())
+        );
+        assert_eq!(format_software_driver_telemetry(VulkanSoftwareDriverKind::None, (1, 4, 0, 0)), None);
     }
 
     #[test]

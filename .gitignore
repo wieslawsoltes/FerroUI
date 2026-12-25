@@ -17,3 +17,6 @@ __pycache__/
 /benchmarks/gui-bench/target/
 /benchmarks/gui-bench/results/
 /benchmarks/gui-bench/Cargo.lock
+
+# Locally staged native CI artifacts (e.g. Google VROOOM software Vulkan ICD builds).
+/artifacts/

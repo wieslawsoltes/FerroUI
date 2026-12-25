@@ -10,5 +10,6 @@ import FerroLean.Src.Vello.FerroUIVello.RootFilesPart01
 import FerroLean.Src.Vello.FerroUIVello.RootFilesPart02
 import FerroLean.Src.Vello.FerroUIVello.Scene
 import FerroLean.Src.Vello.FerroUIVello.SceneFiles
+import FerroLean.Src.Vello.FerroUIVello.VrooomAdapterPolicy
 import FerroLean.Src.Vello.FerroUIVello.WebGl
 import FerroLean.Src.Vello.FerroUIVello.WebGlFiles

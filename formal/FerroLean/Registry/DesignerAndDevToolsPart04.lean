@@ -159,7 +159,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.report_status_counts_conserved" "Automation/Report" "src/FerroUI.Automation/report.rs" "L60-L110" "TestReport passed + failed + skipped counts conserve exact total case cardinality.",
   LawEntry.mk "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.session_wait_polling_finite_positive" "Automation/Session" "src/FerroUI.Automation/session.rs" "L1-L160" "Session explicit wait polling terminates in finite positive iterations bounded by timeoutMs + 2.",
   LawEntry.mk "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.script_all_27_actions_distinct" "Automation/Script" "src/FerroUI.Automation/script.rs" "L1-L140" "All 27 .fauto/JSON ScriptAction variants across all input modalities are pairwise distinct.",
-  LawEntry.mk "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.automation_standards_catalog_complete_and_unique" "Automation/Standards" "src/FerroUI.Automation/session.rs" "L1-L50" "Deterministic 32-requirement Standards & Drivers Conformance Catalog is unique and 100% verified."
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.automation_standards_catalog_complete_and_unique" "Automation/Standards" "src/FerroUI.Automation/session.rs" "L1-L50" "Deterministic 32-requirement Standards & Drivers Conformance Catalog is unique and 100% verified.",
+  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom" "designerAndDevTools" "src/tools/cargo-ferro/doctor.rs" "L95-L170" "cargo-ferro doctor Android APK guardrail fails closed whenever vulkan.vrooom.so or libvulkan_vrooom.so is staged in an APK directory."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04

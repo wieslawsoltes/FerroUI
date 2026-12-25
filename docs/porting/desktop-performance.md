@@ -1377,6 +1377,67 @@ makes.
 - Pool telemetry on `patchwork:17` / `patchwork:20` (200 frames): `5` promotions, `564–568` hits, `3` invalidations, `0` evictions, `1.21–1.24 MiB` peak VRAM.
 - **Decision: KEPT** (`#821`). Visual parity: `0` differing pixels on `gauntlet:16`, `max_d = 1` on `patchwork:20` (`0` pixels > 1 across 4.2M pixels), and `0.021%` edge pixels (`max_d = 24`) on continuously fractional-Y-translating `PatchCard`s in `patchwork:17` (matching standard `BitmapCache` bilinear sampling).
 
+### 8.7 Google VROOOM software Vulkan 1.4 ICD benchmarks (#2488)
+
+Measured on Linux x86_64 (4-vCPU container, `fast-release` `-O3`, `frame_gate` at 1280×820 @ 2× DPI, 30 frames with `GATE_WARMUP=0` so Frame 1 captures cold Cranelift/LLVMpipe JIT shader compilation separately from steady-state warm frames, commit-pinned `google/vrooom` `release` and `hardened,perfetto,workload-hist` ICDs vs system Mesa Lavapipe `/usr/share/vulkan/icd.d/lvp_icd.json`). `skia` renders through `GATE_SURFACE=vulkan` (`IVulkanKhrSurfacePlatformSurface`); `vello-hybrid`, `progpu`, and `progpu-rust` render through their Vulkan `wgpu` / Dawn device into the `frame_gate` target under the `ci-fast` VROOOM profile (`VROOOM_THREADS=4`, `VROOOM_WAVE_WIDTH=64`, `VROOOM_SUPER_TILE=32`, `VROOOM_SCREEN_TILE_CACHE_MB=16`, `VROOOM_SHARED_CACHE_MB=16`, `VROOOM_SHARED_CACHE_DISCARD_ON_END=1`).
+
+#### Cross-renderer & dual-oracle results (`gauntlet:12`, `wall:9`, `patchwork:17`)
+
+| Scenario | Renderer | Driver / Profile | Cold GPU Frame 1 (ms) | Warm Steady-State (ms / FPS) | Wall p50 / p95 (ms) | Peak RSS (MB) |
+|---|---|---|---:|---:|---:|---:|
+| `gauntlet:12` | `skia` (Vulkan) | VROOOM `ci-fast` | **583.9** | 346.8 / **2.88 FPS** | 350.8 / **578.1** | 601.3† |
+| `gauntlet:12` | `skia` (Vulkan) | Mesa Lavapipe | 1,340.8 | 237.4 / 4.21 FPS | 236.8 / 987.0 | 423.0 |
+| `wall:9` | `skia` (Vulkan) | VROOOM `ci-fast` | **463.1** | 49.7 / **20.11 FPS** | 50.1 / 299.1 | 610.3† |
+| `wall:9` | `skia` (Vulkan) | Mesa Lavapipe | 534.3 | 44.7 / 22.35 FPS | 44.0 / 179.7 | 376.3 |
+| `patchwork:17` | `skia` (Vulkan) | VROOOM `ci-fast` | **1,556.6** | **422.3 / 2.37 FPS** | 443.7 / 720.8 | 1,020.0† |
+| `patchwork:17` | `skia` (Vulkan) | Mesa Lavapipe | 1,795.5 | 426.1 / 2.35 FPS | 436.1 / 609.4 | 813.5 |
+| `gauntlet:12` | `vello-hybrid` | VROOOM `ci-fast` | **1,469.8** | 639.0 / 1.56 FPS | 634.0 / 689.0 | 723.7 |
+| `gauntlet:12` | `vello-hybrid` | Mesa Lavapipe | 1,672.3 | 362.1 / 2.76 FPS | 359.9 / 454.1 | 500.0 |
+| `wall:9` | `vello-hybrid` | VROOOM `ci-fast` | 1,542.8 | **28.1 / 35.60 FPS** | 28.0 / 51.6 | 740.4 |
+| `patchwork:17` | `vello-hybrid` | VROOOM `ci-fast` | 2,543.9 | 547.7 / 1.83 FPS | 522.8 / 696.1 | 1,170.7 |
+| `gauntlet:12` | `progpu` (C++) | VROOOM `ci-fast` | 6,828.1 | 914.6 / 1.09 FPS | 830.0 / 1,219.8 | 750.4 |
+| `wall:9` | `progpu` (C++) | VROOOM `ci-fast` | 3,540.4 | **24.6 / 40.63 FPS** | 25.1 / 55.8 | 761.6 |
+| `patchwork:17` | `progpu` (C++) | VROOOM `ci-fast` | 5,616.9 | 765.4 / 1.31 FPS | 702.2 / 1,338.2 | 1,161.8 |
+| `gauntlet:12` | `progpu-rust` | VROOOM `ci-fast` | 4,587.2 | 1,243.6 / 0.80 FPS | 1,243.0 / 1,298.0 | 780.6 |
+| `wall:9` | `progpu-rust` | VROOOM `ci-fast` | 1,054.9 | **35.5 / 28.17 FPS** | 44.9 / 52.6 | 573.5 |
+| `patchwork:17` | `progpu-rust` | VROOOM `ci-fast` | — | > 240 s timeout (6 f) | — | — |
+
+†Includes ~16–45 MB PAM readback/encoder staging from `GATE_DUMP_PAM`; without PAM dump (`skia` `gauntlet:12` below), `ci-fast` Peak RSS is `550.1–559.3 MB`.
+
+Key findings:
+- **Cold JIT compilation**: VROOOM's Cranelift 0.136 JIT is **2.30× faster** than Mesa Lavapipe's LLVMpipe JIT on `skia` `gauntlet:12` (`583.9 ms` vs `1,340.8 ms`, cutting `p95` wall time by `-41.4%`), and `12.1–13.3%` faster on `wall:9`, `patchwork:17`, and `vello-hybrid` `gauntlet:12`.
+- **Warm steady-state & `JitArenaPool` / `.pgpr` amortization**: Once Cranelift pipelines are compiled in Frame 1, static-scene steady-state drops 55×–144× (`wall:9`: `40.63 FPS` on `progpu`, `35.60 FPS` on `vello-hybrid`, `28.17 FPS` on `progpu-rust`, `20.11 FPS` on `skia`). `skia` `patchwork:17` matches/edges Lavapipe (`2.37 FPS` vs `2.35 FPS`).
+
+#### Wave-width (`W ∈ {4, 16, 64}`), super-tile (`S32` vs `S64`) & `ci-fast` RSS cap verification
+
+Measured on `skia` Vulkan `gauntlet:12` without `GATE_DUMP_PAM` readback overhead:
+
+| VROOOM Configuration | Cold GPU Frame 1 (ms) | Warm Steady-State (ms / FPS) | Speedup vs `W=4` | Peak RSS (MB) |
+|---|---:|---:|---:|---:|
+| `W=4`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 1,333.7 | 1,133.7 / 0.88 FPS | 1.00× | 550.3 |
+| `W=16`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 933.5 | 692.1 / 1.44 FPS | 1.64× | 550.1 |
+| `W=64`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 583.9 | 346.8 / 2.88 FPS | 3.27× | 550.3–601.3† |
+| `W=64`, `S64`, `ci-fast` (4T, 16+16 MiB caps) | **535.8** | **309.6 / 3.23 FPS** | **3.67×** | 559.3 |
+| `W=64`, `S32`, uncapped defaults (16-worker pools) | 588.0 | 358.3 / 2.79 FPS | 3.17× | 584.8 |
+
+Capping VROOOM to the 4-worker `ci-fast` profile (`72.25 MiB` driver pools + `VROOOM_SHARED_CACHE_DISCARD_ON_END=1` vs `193.0 MiB` 16-worker defaults) reduces container Peak RSS by **25.5–34.7 MB** relative to uncapped defaults (`550.1–559.3 MB` vs `584.8 MB`) while slightly improving steady-state throughput (`+3.2%` at `S32`, `+15.8%` at `S64`) by eliminating worker-thread oversubscription on 4-vCPU runners.
+
+#### Frame-30 Mean Absolute Error (`MAE / 255`) visual parity
+
+| Comparison Pair | `gauntlet:12` | `wall:9` | `patchwork:17` |
+|---|---:|---:|---:|
+| `skia` (VROOOM) vs `skia` (Mesa Lavapipe) | **0.017** | **0.008** | **0.021** |
+| `vello-hybrid` (VROOOM) vs `vello-hybrid` (Mesa Lavapipe) | **0.009** | — | — |
+| `vello-hybrid` (VROOOM) vs `skia` (VROOOM) | 0.749 | 2.150 | 2.932 |
+| `progpu` (VROOOM) vs `skia` (VROOOM) | 1.927 | 5.714 | 3.726 |
+| `progpu-rust` (VROOOM) vs `progpu` (VROOOM) | 21.270‡ | **0.100** | — |
+
+‡Animated `gauntlet:12` frame-phase divergence under slower software frame pacing (`rendered = 28`); static `wall:9` confirms `0.100 / 255` C++/Rust visual parity. Same-renderer VROOOM vs Mesa Lavapipe visual error is `≤ 0.021 / 255` across all three scenarios.
+
+#### Perfetto & `FERROUI_VELLO_PERF=1` observability
+
+Running `vello-hybrid` `gauntlet:12` on the hardened VROOOM ICD (`--features hardened,perfetto,workload-hist`) with `FERROUI_VELLO_PERF=1 VROOOM_VERIFY_IR=1 VROOOM_TRACE_FILE=gauntlet12_vello_vrooom.pftrace VROOOM_TRACE_LEVEL=default VROOOM_HIST=periodic` produced a valid **9.15 MiB (`9,599,197` bytes)** Perfetto trace alongside `VrooomPerfTelemetry` (`src/Vello/FerroUI.Vello/perf.rs`) and VROOOM workload histograms confirming **`100.0%` fast-path execution** across `ROP_COLOR` (`60.2% TILE_FAST OPAQUE`, `39.8% TILE_FAST PREMUL_OVER`), `CLEAR_COLOR` (`100.0% FAST_CLR_ARM`), and `CLEAR_DS` (`100.0% FAST_CLR_ARM`). Stage isolation via `VROOOM_KILL=draw|vs|setup|bin|hiz|fs|ds|tex` is surfaced directly in `FERROUI_VELLO_PERF=1` reports. See `docs/porting/vulkan.md` (Section 8.3) and `docs/porting/DEVIATIONS.md` for tuning profiles, known VROOOM 0.1.0 limits, and upstream promotion gates.
+
 ## 9. Deviations from upstream for frame cost
 
 Each deviation keeps the observable behaviour of upstream (the same events, the same order, the
