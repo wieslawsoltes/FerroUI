@@ -2,7 +2,7 @@
 
 use crate::converters::ColorToBrushConverter;
 use crate::object_casts::{actual_theme_variant_of, rc_of, resource_key_of, TargetProperty};
-use crate::xaml_il::runtime::IFerroXamlIlParentStackProvider;
+use crate::xaml_il::runtime::{IFerroXamlIlParentStackProvider, ResourcePlace, XamlIlContext};
 use crate::{
     EagerParentStackEnumerator, FromXamlObject, IProvideValueTarget, XamlLoadError, XamlResourceNode,
 };
@@ -58,6 +58,12 @@ impl StaticResourceExtension {
             return Err(XamlLoadError::with_message("StaticResourceExtension.ResourceKey must be set."));
         };
         let key = resource_key_of(resource_key);
+        if let Some(context) = XamlIlContext::of(service_provider) {
+            if let Some(place) = context.resource_place() {
+                let property = TargetProperty::of(context.target_property().as_ref());
+                return Self::provide_at(&context, place, key, property);
+            }
+        }
 
         let stack = service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
         let provide_target = service_provider.get_service_of::<Rc<dyn IProvideValueTarget>>();
@@ -65,25 +71,45 @@ impl StaticResourceExtension {
         let target_property =
             TargetProperty::of(provide_target.as_ref().and_then(|t| t.target_property()).as_ref());
 
-        let theme_variant = target_object
-            .as_ref()
-            .and_then(actual_theme_variant_of)
-            .or_else(|| Self::get_dictionary_variant(stack.as_ref()));
+        let theme_variant = Self::theme_variant_at(target_object.as_ref(), stack.as_ref());
+        let target_type = Self::target_type(target_object.as_ref(), target_property.as_ref());
 
-        let mut target_type: Option<ValueType> = target_property.as_ref().map(TargetProperty::property_type);
+        let found = Self::find_above(stack.as_ref(), &key, theme_variant.as_ref());
+        Self::provide(found, key, || target_object, target_property, target_type, theme_variant)
+    }
 
-        if let Some(setter_property) =
-            target_object.as_ref().and_then(rc_of::<Setter>).and_then(|setter| setter.property())
-        {
-            target_type = Some(ferroui_base::type_names::value_type_of(setter_property));
-        }
+    /// What the extension gives for `target_property` at the `place` in `context`: what it finds with the services of the
+    /// context, without asking for them.
+    pub(crate) fn provide_at(
+        context: &XamlIlContext,
+        place: ResourcePlace<'_>,
+        key: ResourceKey,
+        target_property: Option<TargetProperty>,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        let target_type = match place.setter_property {
+            Some(property) => Some(ferroui_base::type_names::value_type_of(property)),
+            None => target_property.as_ref().map(TargetProperty::property_type),
+        };
+        let found = place.find(&key);
+        Self::provide(found, key, || context.target_object(), target_property, target_type, place.theme_variant)
+    }
 
-        if let Some(value) = Self::find_above(stack.as_ref(), &key, theme_variant.as_ref()) {
+    /// What the extension gives for the resource `key` that it `found` or not.
+    fn provide(
+        found: Option<ResourceValue>,
+        key: ResourceKey,
+        target_object: impl FnOnce() -> Option<BoxedValue>,
+        target_property: Option<TargetProperty>,
+        target_type: Option<ValueType>,
+        #[cfg_attr(not(all(feature = "hot-reload", debug_assertions)), allow(unused_variables))]
+        theme_variant: Option<ThemeVariant>,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        if let Some(value) = found {
             return Ok(ColorToBrushConverter::convert_to(value, target_type));
         }
 
         if let (Some(target), Some(property)) =
-            (target_object.as_ref().and_then(<Ref<Control>>::from_xaml_object), target_property)
+            (target_object().as_ref().and_then(<Ref<Control>>::from_xaml_object), target_property)
         {
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             crate::reload_validation::record(&target, key.clone(), theme_variant);
@@ -95,6 +121,30 @@ impl StaticResourceExtension {
         }
 
         Err(Self::not_found(&key))
+    }
+
+    /// The theme variant resources are looked up for at a place: the one of the target object, or else of the nearest dictionary.
+    fn theme_variant_at(
+        target_object: Option<&BoxedValue>,
+        stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>,
+    ) -> Option<ThemeVariant> {
+        target_object.and_then(actual_theme_variant_of).or_else(|| Self::get_dictionary_variant(stack))
+    }
+
+    /// The theme variant resources are looked up for with the services `service_provider`.
+    pub(crate) fn theme_variant(service_provider: &Rc<dyn IServiceProvider>) -> Option<ThemeVariant> {
+        let target = service_provider.get_service_of::<Rc<dyn IProvideValueTarget>>().and_then(|target| target.target_object());
+        let stack = service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+        Self::theme_variant_at(target.as_ref(), stack.as_ref())
+    }
+
+    /// The type a resource is given for: of the property a setter sets, or else of the target property.
+    pub(crate) fn target_type(target_object: Option<&BoxedValue>, target_property: Option<&TargetProperty>) -> Option<ValueType> {
+        let setter_property = target_object.and_then(rc_of::<Setter>).and_then(|setter| setter.property());
+        match setter_property {
+            Some(property) => Some(ferroui_base::type_names::value_type_of(property)),
+            None => target_property.map(TargetProperty::property_type),
+        }
     }
 
     /// The error of a resource that is nowhere above the place.

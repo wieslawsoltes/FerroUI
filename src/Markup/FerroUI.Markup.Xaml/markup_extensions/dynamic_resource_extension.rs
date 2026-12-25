@@ -177,9 +177,9 @@ impl Place {
         // pushed and popped above it without changing it. Any other service provider is asked
         // each time.
         let (variant, anchor) = match context {
-            None => (Rc::new(VariantPlace::of(service_provider)), find_anchor(service_provider)),
+            None => (Rc::new(VariantPlace::of(service_provider, None)), find_anchor(service_provider)),
             Some(context) => (
-                context.for_stack(VARIANT, VariantPlace::looks_at, || VariantPlace::of(service_provider)),
+                context.for_stack(VARIANT, VariantPlace::looks_at, || VariantPlace::of(service_provider, Some(context))),
                 context.for_stack(ANCHOR, AnchorPlace::looks_at, || AnchorPlace(find_anchor(service_provider))).0.clone(),
             ),
         };
@@ -187,7 +187,7 @@ impl Place {
             in_control_template,
             anchor: Some(anchor),
             // The key of a provider is read for each resource, as the walk read it.
-            theme_variant: variant.theme_variant_providers.iter().find_map(|provider| provider.key()),
+            theme_variant: variant.theme_variant_providers.iter().find_map(|provider| provider.key()).or_else(|| variant.declared.clone()),
         }
     }
 }
@@ -201,15 +201,17 @@ struct VariantPlace {
     /// The parents that are theme variant providers, the nearest first: the
     /// theme variant is the key of the first that has one.
     theme_variant_providers: Vec<Rc<dyn IThemeVariantProvider>>,
+    /// What the dictionaries around content that waited for a reader gave when it was declared ([`XamlIlContext::declared_variant`]).
+    declared: Option<ThemeVariant>,
 }
 
 impl VariantPlace {
-    fn of(service_provider: &Rc<dyn IServiceProvider>) -> Self {
-        Self {
-            theme_variant_providers: StaticResourceExtension::theme_variant_providers(
-                service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>().as_ref(),
-            ),
-        }
+    fn of(service_provider: &Rc<dyn IServiceProvider>, context: Option<&Rc<XamlIlContext>>) -> Self {
+        let (theme_variant_providers, declared) = context.and_then(|context| context.declared_variant()).unwrap_or_else(|| {
+            let stack = service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+            (StaticResourceExtension::theme_variant_providers(stack.as_ref()), None)
+        });
+        Self { theme_variant_providers, declared }
     }
 
     /// Whether a parent takes part in it: a theme variant provider.

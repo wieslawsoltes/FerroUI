@@ -1210,6 +1210,115 @@ fn an_expression_makes_the_state_few_expressions_have_with_the_first_of_it() {
     assert!(base.error().is_none());
 }
 
+/// The texts of the error of a path are written when somebody asks for the error, once: a template breaks the paths of many
+/// bindings before its elements have a parent, and nobody asks. What is written later is what would have been written at once.
+#[test]
+fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
+    use crate::data::core::expression_nodes::{ExpressionNode, NodeState};
+    use crate::data::core::{BindingExpressionOptions, UntypedBindingExpression};
+    use crate::data::{BindingChainError, BindingErrorType};
+
+    /// A node that can read numbers only, and counts how often its text is asked for.
+    struct Number {
+        state: NodeState,
+        texts: Cell<usize>,
+    }
+
+    impl ExpressionNode for Number {
+        fn state(&self) -> &NodeState {
+            &self.state
+        }
+
+        fn build_string(&self, builder: &mut String) {
+            self.texts.set(self.texts.get() + 1);
+            builder.push_str("Number");
+        }
+
+        fn on_source_changed(&self, source: Option<&BoxedValue>, _data_validation_error: Option<&BindingError>) {
+            if !self.state.validate_non_null_source(source) {
+                return;
+            }
+            match source.filter(|source| source.is::<i32>()) {
+                Some(source) => self.state.set_value(Some(source.clone()), None),
+                None => self.state.set_error("It is no number."),
+            }
+        }
+    }
+
+    /// The binding of an expression that is there already.
+    struct Given(Rc<BindingExpression>);
+
+    impl BindingBase for Given {
+        fn create_instance(
+            &self,
+            _target: &FerroObject,
+            _target_property: Option<&'static FerroProperty>,
+            _anchor: Option<&Ref<FerroObject>>,
+        ) -> Rc<dyn BindingExpressionBase> {
+            self.0.clone()
+        }
+    }
+
+    struct Log(RefCell<Vec<String>>);
+    impl ILogSink for Log {
+        fn is_enabled(&self, level: LogEventLevel, area: &str) -> bool {
+            level == LogEventLevel::Warning && area == LogArea::BINDING
+        }
+
+        fn log(&self, _: LogEventLevel, _: &str, _: Option<&dyn Any>, message: &str) {
+            self.0.borrow_mut().push(message.to_string());
+        }
+
+        fn log_with_values(&self, _: LogEventLevel, _: &str, _: Option<&dyn Any>, _: &str, values: &[&dyn Display]) {
+            self.0.borrow_mut().push(values.iter().map(ToString::to_string).collect::<Vec<_>>().join(" | "));
+        }
+    }
+
+    let node = Rc::new(Number { state: NodeState::new(), texts: Cell::new(0) });
+    let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
+    let expression = BindingExpression::new(Some(boxed(s("a"))), vec![node.clone() as Rc<dyn ExpressionNode>], options);
+    let base = expression.base();
+    BindingExpressionBase::start(&*expression, true);
+
+    // The expression knows that there is an error and has not written its texts.
+    assert_eq!(base.error_type(), BindingErrorType::Error);
+    assert!(base.has_unset_value());
+    assert_eq!(node.texts.get(), 0);
+
+    // They are written with the first question: that of the path and that of the place. The next one gets the same error.
+    let error = base.error().expect("an error").exception;
+    let chain = error.inner().downcast_ref::<BindingChainError>().expect("the error of a path");
+    assert_eq!(
+        (chain.reason(), chain.expression(), chain.expression_error_point()),
+        (Some("It is no number."), Some("Number"), Some("Number"))
+    );
+    assert_eq!(node.texts.get(), 2);
+    assert!(base.error().is_some_and(|again| again.exception == error));
+    assert_eq!(node.texts.get(), 2);
+
+    // The source itself is missing: the place is the source.
+    expression.on_node_error(-1, "Value is null.".into());
+    let error = base.error().expect("an error").exception;
+    assert_eq!(error.to_string(), "An error occurred binding to 'Number' at '(source)': 'Value is null.'");
+
+    // A value takes the error away.
+    node.state.set_value(Some(boxed(1)), None);
+    assert_eq!(base.error_type(), BindingErrorType::None);
+    assert!(base.error().is_none());
+
+    // A log that wants the errors gets the texts at once, the same ones.
+    let target = TextBlock::new();
+    let node = Rc::new(Number { state: NodeState::new(), texts: Cell::new(0) });
+    let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
+    let expression = BindingExpression::new(Some(boxed(s("a"))), vec![node as Rc<dyn ExpressionNode>], options);
+    let log = Rc::new(Log(RefCell::new(Vec::new())));
+    let before = Logger::set_thread_sink(Some(log.clone()));
+    target.bind_binding(TextBlock::text_property(), &Given(expression.clone()));
+    Logger::set_thread_sink(before);
+    assert_eq!(log.0.take(), ["Text | Number | Number | It is no number."]);
+    assert!(expression.base().error().is_some_and(|error| error.exception.to_string().contains("at 'Number'")));
+}
+
 /// A template binding in a template, bound to a control that has its templated parent and
 /// following it, has made none of the state few expressions have. One that has no value,
 /// because its target has lost the parent, has: the default value of the target property,

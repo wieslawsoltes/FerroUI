@@ -726,6 +726,73 @@ fn fused_static_resource_value(extension: &str, window: &[String], uses: &HashMa
 /// emitter name it.
 const COMPILED_BINDING_EXTENSION: &str = "::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension";
 
+/// The class whose members a [`COMPILED_BINDING_EXTENSION`] inherits, and which it provides.
+const COMPILED_BINDING: &str = "::ferroui_base::data::CompiledBinding";
+
+const CLEAR_TARGET_PROPERTY: &str = "context.set_target_property(::core::option::Option::None);";
+
+/// The body of deferred content written as native code, where a `{CompiledBinding}` is described in the binding it provides:
+/// the extension is a binding, and gives a copy of itself with the anchor of its place. Where no other statement names the
+/// extension, the binding is described at once and gets the anchor (`rt::provided_binding`). A binding that a setter takes at
+/// once is one call before that ([`fused_compiled_binding_bind`]).
+fn described_bindings(lines: Vec<String>) -> Vec<String> {
+    let created = format!(" = {COMPILED_BINDING_EXTENSION}::__markup_new_");
+    let mut written: HashMap<usize, Option<String>> = HashMap::new();
+    for (start, line) in lines.iter().enumerate() {
+        let local = line.trim_start().strip_prefix("let ").and_then(|line| line.split_once(&created));
+        if let Some(statements) = local.and_then(|(local, _)| described_binding(&lines, start, local)) {
+            written.extend(statements);
+        }
+    }
+    let line_at = |(index, line)| written.remove(&index).unwrap_or(Some(line));
+    lines.into_iter().enumerate().filter_map(line_at).collect()
+}
+
+/// The statements of [`described_bindings`] for the extension that the line `start` of `lines` creates in `local`, each with
+/// the line it replaces (`None` where the line goes). `None` for the whole if a statement does anything else with the
+/// extension than to set an inherited member and to have it provide its value.
+fn described_binding(lines: &[String], start: usize, local: &str) -> Option<Vec<(usize, Option<String>)>> {
+    let member = format!("{COMPILED_BINDING}::__markup_set_");
+    let extension = format!("(&rt::cast(::core::clone::Clone::clone(&{local}), ");
+    let provide = format!(
+        " = {COMPILED_BINDING_EXTENSION}::__markup_ProvideValue_0(&{local}, \
+         ::core::option::Option::Some(rt::service_provider(&context)));"
+    );
+    let is_local = |name: &String| name == local;
+    let mut statements = vec![(start, Some(lines[start].replacen(COMPILED_BINDING_EXTENSION, COMPILED_BINDING, 1)))];
+    let mut is_provided = false;
+    for (index, line) in lines.iter().enumerate().skip(start + 1) {
+        if line.trim_start().starts_with("//") || !identifiers(line).iter().any(is_local) {
+            continue;
+        }
+        if is_provided {
+            return None;
+        }
+        if let Some((provided, "")) = line.split_once(&provide) {
+            let sets_property = |line: &str| line.starts_with("context.set_target_property(") && line != CLEAR_TARGET_PROPERTY;
+            let is_set = sets_property(lines[index - 1].trim_start());
+            let is_cleared = lines.get(index + 1).is_some_and(|line| line.trim_start() == CLEAR_TARGET_PROPERTY);
+            if is_set != is_cleared {
+                return None;
+            }
+            if is_set {
+                statements.extend([(index - 1, None), (index + 1, None)]);
+            }
+            statements.push((index, Some(format!("{provided} = rt::provided_binding(&context, &{local});"))));
+            is_provided = true;
+            continue;
+        }
+        let (set, rest) = line.split_once(&extension)?;
+        let (position, value) = rest.split_once(")?, ")?;
+        let is_position = position.split(", ").all(|number| number.parse::<i32>().is_ok());
+        if !set.trim_start().starts_with(&member) || !is_position || identifiers(value).iter().any(is_local) {
+            return None;
+        }
+        statements.push((index, Some(format!("{set}(&{local}, {value}"))));
+    }
+    is_provided.then_some(statements)
+}
+
 /// The binding setter of a registered property whose value is `{CompiledBinding path}` with no
 /// other member of the extension set, as the shared helper of `rt` writes it: `lines` end with
 /// the statements of the value (the extension created with the path, the property set as the
@@ -743,7 +810,7 @@ fn fused_compiled_binding_bind(lines: &[String], statement: &str) -> Option<Stri
         "{COMPILED_BINDING_EXTENSION}::__markup_ProvideValue_0(&{local}, \
          ::core::option::Option::Some(rt::service_provider(&context)));"
     );
-    if call != provide_value || clear != "    context.set_target_property(::core::option::Option::None);" {
+    if call != provide_value || clear.trim_start() != CLEAR_TARGET_PROPERTY {
         return None;
     }
     let receiver = ".upcast_ref::<::ferroui_base::FerroObject>(), ";
@@ -2651,13 +2718,16 @@ impl<'a> Emitter<'a> {
         let aliases = self.namespace_aliases.clone();
         let (document_info, _) = self.deferred_document(&aliases);
         let statements = theme_styles::dynamic_resource_runs(&mut self.theme_styles, statements);
-        let statements = template_values(shared_static_resource_values(self.types, statements));
+        let statements = template_values(described_bindings(shared_static_resource_values(self.types, statements)));
+        let static_resource = self.types.framework_path(FrameworkType::StaticResourceExtension).unwrap_or_default();
+        let (statements, resources) = on_demand::with_held_resources(statements, &static_resource);
         let mut text = format!(
             "/// Adds the content of the object at `{document}({},{})` when somebody first reads it.\nfn {function}(\n",
             node.line(),
             node.position()
         );
         text.push_str("    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,\n");
+        text.push_str(&format!("    {resources}: &rt::HeldResources,\n"));
         text.push_str(
             ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
         );
@@ -3528,16 +3598,20 @@ impl<'a> Emitter<'a> {
         let value_start = self.lines.len();
         let value = self.value(&value_node)?;
         self.position.set((node.line(), node.position()));
-        // A freshly constructed default TemplateBinding provides itself as a non-null binding.
+        // A freshly constructed default TemplateBinding provides itself as a non-null binding, and so does a DynamicResource.
         // Only eliminate an ordered overload choice when that fact proves its very first branch.
         // Priority has already been evaluated in source order; this binding setter discards it.
         if let Some((_, first)) = branches.first().filter(|(condition, first)| {
-            self.documents.backend.uses_construction_programs() && self.lines.len() == value_start + 2
+            self.lines.len() == value_start + 2
                 && matches!(condition, Some(setter_choice::Predicate::NonNull))
                 && (first.as_any().is::<BindingSetter>() || first.as_any().is::<BindingWithPrioritySetter>())
         }) {
             let bind = self.setter_statement(node, assignment, first, target, &SetterValues::Typed(&value, &value_node), priority.as_deref())?;
-            if let Some(fused) = fused_template_binding_bind(self.types, &self.lines[value_start..], &bind, true) {
+            let written = &self.lines[value_start..];
+            // The other backends find the template bindings in the whole body (`theme_styles::resolve_template_bindings`).
+            let template_binding =
+                || fused_template_binding_bind(self.types, written, &bind, true).filter(|_| self.documents.backend.uses_construction_programs());
+            if let Some(fused) = fused_dynamic_resource_bind(self.types, written, &bind).or_else(template_binding) {
                 self.lines.truncate(value_start);
                 self.line(fused);
                 return Ok(());
@@ -3881,7 +3955,7 @@ impl<'a> Emitter<'a> {
                 }
                 let body_lines = match factory_metadata {
                     Some((types, calls)) => construction::lower(&body_lines, &types, &calls, &returned, &self.documents.bytecode_image),
-                    None => template_values(shared_static_resource_values(self.types, body_lines)),
+                    None => template_values(described_bindings(shared_static_resource_values(self.types, body_lines))),
                 };
                 for line in body_lines {
                     text.push_str(&line);
@@ -4189,7 +4263,7 @@ impl<'a> Emitter<'a> {
         }
         self.line("    builder.build()".to_string());
         self.line("};".to_string());
-        Ok(Typed { expr: format!("{local}.clone()"), kind: self.kind_of(self.types.known(Known::CompiledBindingPath)) })
+        Ok(self.exact(Known::CompiledBindingPath, format!("{local}.clone()")))
     }
 
     /// A container query (`XamlIlQueryNode`): the query before it, then the builder of the
@@ -6562,6 +6636,66 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_binding_nobody_else_names_is_described_in_the_binding_it_provides() {
+        const EXTENSION: &str = COMPILED_BINDING_EXTENSION;
+        let provide = |local: &str| {
+            format!(
+                "    let provided_{local} = {EXTENSION}::__markup_ProvideValue_0(&{local}, \
+                 ::core::option::Option::Some(rt::service_provider(&context)));"
+            )
+        };
+        let set = |local: &str, member: &str, value: &str| {
+            format!("    {COMPILED_BINDING}::__markup_set_{member}(&rt::cast(::core::clone::Clone::clone(&{local}), 56, 26)?, {value});")
+        };
+        let property = "    context.set_target_property(rt::multi_binding_bindings_property());".to_string();
+        let clear = format!("    {CLEAR_TARGET_PROPERTY}");
+        let body = |more: &[String]| {
+            let mut lines = vec![
+                format!("    let a = {EXTENSION}::__markup_new_0();"),
+                "    // Theme.xaml(56,26) a".to_string(),
+                "    let path_0 = {".to_string(),
+                "        builder.build()".to_string(),
+                "    };".to_string(),
+                set("a", "Path", "::core::option::Option::Some(path_0.clone())"),
+                set("a", "Mode", "::ferroui_base::data::BindingMode::OneWay"),
+                property.clone(),
+                provide("a"),
+                clear.clone(),
+                "    bindings.add(provided_a.clone());".to_string(),
+                format!("    let b = {EXTENSION}::__markup_new_1(path_1.clone());"),
+                provide("b"),
+            ];
+            lines.extend_from_slice(more);
+            lines
+        };
+        let described = described_bindings(body(&[]));
+        assert_eq!(described, [
+            "    let a = ::ferroui_base::data::CompiledBinding::__markup_new_0();",
+            "    // Theme.xaml(56,26) a",
+            "    let path_0 = {",
+            "        builder.build()",
+            "    };",
+            "    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&a, ::core::option::Option::Some(path_0.clone()));",
+            "    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&a, ::ferroui_base::data::BindingMode::OneWay);",
+            "    let provided_a = rt::provided_binding(&context, &a);",
+            "    bindings.add(provided_a.clone());",
+            "    let b = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());",
+            "    let provided_b = rt::provided_binding(&context, &b);",
+        ]);
+        // Somebody else has the extension, or it is asked twice: its statements stay, those of the other binding do not.
+        for other in ["    context.push_parent(rt::to_value(a.clone()));".to_string(), provide("a"), set("a", "Delay", "3_i32")] {
+            let lines = body(&[other.clone()]);
+            let kept = described_bindings(lines.clone());
+            assert_eq!(kept[..11], lines[..11], "{other}");
+            assert_eq!(kept[12], "    let provided_b = rt::provided_binding(&context, &b);");
+        }
+        // The property is cleared without having been set here.
+        let mut lines = body(&[]);
+        lines.remove(7);
+        assert_eq!(described_bindings(lines.clone())[..10], lines[..10]);
+    }
 
     #[test]
     fn class_names_become_local_names() {
