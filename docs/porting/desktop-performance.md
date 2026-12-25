@@ -11008,3 +11008,49 @@ hear or ask for.
 
 Tests: `a_clock_that_never_ticks_again_goes_with_what_ran_on_it`, `what_runs_on_a_clock_that_ends_stands_still`, `who_subscribes_to_the_clock_itself_comes_before_the_rows_when_others_began_since`; the random courses
 of section 9.r8-motion-1 compare the runs that keep their entry with bindings. The laws of the table are in `ClockRows.lean`.
+
+### 9.r8-themes-1 The styles of a control theme are data until an element needs them
+
+The first window of Fluent made 682 nested styles, each with a selector, setters and bindings, for the control themes of the controls it shows, and a rule for each of those that may match. The markup compiler
+had written them as a table already (`theme_styles.rs`), and the table was turned into objects when the theme was built.
+
+The control theme keeps the table now (`styling/style_table.rs`), and the engine reads the steps of a selector itself (`styling/engine/table.rs`). What depends on the place a theme is built at is still made there: the
+theme it is based on, templates and static resources, so an error has its line, position and moment as before, and a static resource is the one from when the theme was built. A nested style becomes an object when its
+selector matches or may match in another state, or when somebody reads it. For a control that is shown that is nearly every one (657 of 682), so the gain is not in the styles but in what they had: no selector is built,
+and a `{DynamicResource}` of a setter is its key until the resource is looked up.
+
+Tests: `every_control_theme_has_the_rules_of_its_document` runs over all control themes of the three themes and compares the rules of the table with those of the objects (selector, order, priority, frame, property,
+kind and value); `a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read`, `a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next`,
+`a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round`, `a_static_resource_is_the_one_from_when_the_theme_was_built`. Section 2.6 of [xaml-themes.md](../xaml-themes.md) describes the form.
+
+### 9.r8-themes-2 A resource that names another one is looked up without a context
+
+`<StaticResource x:Key="A" ResourceKey="B"/>` and a brush whose colour is a static resource are rows of a table. Building one made what a page needs for its statements: a service provider for the captured parents, a
+context with a name scope and its services, and the extension itself, for a value that is there already: 1,224 blocks in the first window of Fluent, as one names the next. The parents a row captured say where to
+look, so they are asked directly (`theme_resources::Place`). The order, the theme variant and the error with its line and position are those of the extension.
+
+Test: `a_row_that_names_a_resource_is_built_without_a_context` counts the contexts.
+
+### 9.r8-themes-3 A dynamic resource of an element does not ask for its place
+
+`{DynamicResource}` in a template asked its place for the anchor and the theme variant of a dictionary, by a service provider with a target property that was set and cleared around it. An element is its own anchor and
+has a theme variant, so nothing of it was used. The compiled context answers directly whether the target is an element, and whether the place is in a control template.
+
+Test: `the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once`.
+
+### 9.r8-themes-4 What sections 9.r8-themes-1 to 9.r8-themes-3 gave
+
+Million instructions for the first and the second window of one control of every kind, Apple M3 Pro, profile `dist`, each state measured in the same job. The column on the left is the engine of the original in the same
+build: it gets faster by the second and the third section as well, so the last factor is smaller than the gain.
+
+| Window | Original, before | Before | With 1 | With 1 and 2 | With all | Blocks, before | Blocks, after | Factor to before | Original, after | Factor to the original |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| First, Fluent | 18.12 | 18.74 | 15.53 | 14.61 | 14.26 | 21,212 | 15,897 | 1.31x | 15.55 | 1.09x |
+| First, Simple | 10.87 | 11.06 | 9.89 | 9.71 | 9.55 | 12,519 | 10,691 | 1.16x | 10.07 | 1.05x |
+| First, WinUI | 23.31 | 24.32 | 19.72 | 18.70 | 18.39 | 26,392 | 19,299 | 1.32x | 20.85 | 1.13x |
+| Second, Fluent | 8.80 | 7.08 | 7.02 | 7.02 | 6.71 | 6,452 | 6,078 | 1.05x | 8.50 | 1.27x |
+| Second, Simple | 6.49 | 5.39 | 5.32 | 5.33 | 5.20 | 4,915 | 4,750 | 1.04x | 6.34 | 1.22x |
+| Second, WinUI | 11.83 | 9.22 | 9.10 | 9.16 | 8.80 | 8,137 | 7,782 | 1.05x | 11.56 | 1.31x |
+
+What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
+the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.

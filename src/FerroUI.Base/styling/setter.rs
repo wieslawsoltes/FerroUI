@@ -40,13 +40,29 @@ pub enum SetterValue {
 /// sets it to the result of a template.
 pub struct Setter {
     property: Cell<Option<&'static FerroProperty>>,
-    value: RefCell<Option<SetterValue>>,
+    value: RefCell<Held>,
     direct: OnceCell<Rc<DirectPropertySetterInstance>>,
     // WinUI's `Setter.Target` (an opt-in addition, DEVIATIONS.md, WinUI additions to upstream
     // controls): `None`, the default, is the upstream setter.
     target: RefCell<Option<Rc<TargetPropertyPath>>>,
     /// A style has looked at what kind of setter this is (`setters_version`).
     is_known: Cell<bool>,
+}
+
+/// The value of a setter as it holds it.
+enum Held {
+    Value(Option<SetterValue>),
+    Resource(ResourceReference),
+}
+
+/// A reference to a resource by its key, and what makes the binding of it when somebody asks for the value.
+#[derive(Clone, Copy)]
+pub(crate) struct ResourceReference(&'static &'static str, fn(&'static str) -> Rc<dyn BindingBase>);
+
+impl ResourceReference {
+    pub fn binding(self) -> Rc<dyn BindingBase> {
+        (self.1)(self.0)
+    }
 }
 
 crate::ferro_thread_local! {
@@ -79,7 +95,7 @@ impl Default for Setter {
     fn default() -> Self {
         Self {
             property: Cell::new(None),
-            value: RefCell::new(None),
+            value: RefCell::new(Held::Value(None)),
             direct: OnceCell::new(),
             target: RefCell::new(None),
             is_known: Cell::new(false),
@@ -125,7 +141,16 @@ impl Setter {
     pub fn with_value(property: &'static FerroProperty, value: SetterValue) -> Rc<Self> {
         let setter = Self::default();
         setter.property.set(Some(property));
-        *setter.value.borrow_mut() = Some(value);
+        *setter.value.borrow_mut() = Held::Value(Some(value));
+        Rc::new(setter)
+    }
+
+    /// Creates a setter that binds a property to the resource `key`; `binding` makes the binding when it is needed.
+    #[doc(hidden)]
+    pub fn with_resource(property: &'static FerroProperty, key: &'static &'static str, binding: fn(&'static str) -> Rc<dyn BindingBase>) -> Rc<Self> {
+        let setter = Self::default();
+        setter.property.set(Some(property));
+        *setter.value.borrow_mut() = Held::Resource(ResourceReference(key, binding));
         Rc::new(setter)
     }
 
@@ -162,11 +187,35 @@ impl Setter {
 
     /// The property value.
     pub fn value(&self) -> Option<SetterValue> {
-        self.value.borrow().clone()
+        self.with_value_now(Clone::clone)
+    }
+
+    fn with_value_now<R>(&self, read: impl FnOnce(&Option<SetterValue>) -> R) -> R {
+        let resource = match &*self.value.borrow() {
+            Held::Value(value) => return read(value),
+            Held::Resource(resource) => *resource,
+        };
+        let value = Some(SetterValue::BindingBase(resource.binding()));
+        *self.value.borrow_mut() = Held::Value(value.clone());
+        read(&value)
+    }
+
+    /// Whether the value is one for all elements: none, or a plain one.
+    pub(super) fn is_plain(&self) -> bool {
+        matches!(&*self.value.borrow(), Held::Value(None | Some(SetterValue::Value(_))))
+    }
+
+    /// The reference to a resource that the value is: its binding, or how to make it where nobody asked for that yet.
+    pub(super) fn resource(&self) -> Option<Result<Rc<dyn BindingBase>, ResourceReference>> {
+        match &*self.value.borrow() {
+            Held::Value(Some(SetterValue::BindingBase(binding))) if binding.is_resource_reference() => Some(Ok(binding.clone())),
+            Held::Value(_) => None,
+            Held::Resource(resource) => Some(Err(*resource)),
+        }
     }
 
     pub fn set_value(&self, value: Option<SetterValue>) {
-        *self.value.borrow_mut() = value;
+        *self.value.borrow_mut() = Held::Value(value);
         self.changed();
     }
 
@@ -174,7 +223,7 @@ impl Setter {
     /// setter value. `boxed` is the value as it will be set on the property.
     pub fn set_setter_value(&self, value: &dyn ISetterValue, boxed: BoxedValue) {
         value.initialize(self);
-        *self.value.borrow_mut() = Some(SetterValue::Value(boxed));
+        *self.value.borrow_mut() = Held::Value(Some(SetterValue::Value(boxed)));
         self.changed();
     }
 
@@ -187,9 +236,9 @@ impl Setter {
 
     fn plain_value(&self) -> Option<BoxedValue> {
         match &*self.value.borrow() {
-            Some(SetterValue::Value(value)) => Some(value.clone()),
+            Held::Value(Some(SetterValue::Value(value))) => Some(value.clone()),
             // A setter without a value sets null, where the property takes it.
-            None => self.property.get().and_then(Self::null_value),
+            Held::Value(None) => self.property.get().and_then(Self::null_value),
             _ => None,
         }
     }
@@ -281,12 +330,12 @@ impl SetterBase for Setter {
             return None;
         }
         let is_plain = match &*self.value.borrow() {
-            Some(SetterValue::Value(value)) => {
+            Held::Value(Some(SetterValue::Value(value))) => {
                 let value: &dyn AnyValue = &**value;
                 property.is_valid_value(value.as_any())
             }
-            Some(_) => false,
-            None => Self::null_value(property).is_some(),
+            Held::Value(None) => Self::null_value(property).is_some(),
+            _ => false,
         };
         is_plain.then(|| self as Rc<dyn IValueEntry>)
     }
@@ -327,8 +376,7 @@ impl SetterBase for Setter {
             }
         }
 
-        let value = self.value.borrow().clone();
-        match value {
+        match self.value() {
             Some(SetterValue::Binding(source)) => self.set_binding(property, instance, target, source),
             Some(SetterValue::BindingBase(binding)) => self.set_binding_base(property, instance, target, binding),
             Some(SetterValue::Template(template)) => SetterInstance {
@@ -386,13 +434,13 @@ impl IValueEntry for Setter {
 impl fmt::Display for Setter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let property = self.property.get().map(|p| p.name().to_string()).unwrap_or_default();
-        match &*self.value.borrow() {
+        self.with_value_now(|value| match value {
             Some(SetterValue::Value(value)) => write!(f, "Setter: {property} = {:?}", &**value),
             Some(SetterValue::Binding(_)) | Some(SetterValue::BindingBase(_)) => {
                 write!(f, "Setter: {property} = (binding)")
             }
             Some(SetterValue::Template(_)) => write!(f, "Setter: {property} = (template)"),
             None => write!(f, "Setter: {property} = "),
-        }
+        })
     }
 }

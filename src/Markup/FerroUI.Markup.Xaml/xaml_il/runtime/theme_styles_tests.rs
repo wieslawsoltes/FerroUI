@@ -4,11 +4,15 @@
 //! as the emitter wrote them.
 
 use super::*;
-use crate::xaml_il::runtime::compiled::{populate_context, DocumentInfo, XmlNamespaceTable};
+use crate::xaml_il::runtime::compiled::{
+    add_dynamic_resource_setter_with_parent, add_setter, add_setter_value_with_parent, populate_context, DocumentInfo, XmlNamespaceTable,
+};
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::media::{Color, SolidColorBrush};
 use ferroui_base::metadata::IServiceProvider;
+use ferroui_base::styling::testing::made_styles;
+use ferroui_base::styling::SetterValue;
 use ferroui_base::ObjectType;
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::{Border, Button};
@@ -22,8 +26,11 @@ static DOCUMENT: DocumentInfo = DocumentInfo { base_uri: Some("ferres://tests/Co
 /// The context of a build of a control theme: the context of the document with a dictionary as
 /// its root and on its parent stack, which holds the resources the tables name.
 fn context() -> Rc<XamlIlContext> {
+    context_with(&ResourceDictionary::new())
+}
+
+fn context_with(dictionary: &Ref<ResourceDictionary>) -> Rc<XamlIlContext> {
     crate::register_types();
-    let dictionary = ResourceDictionary::new();
     let context = populate_context(None, &DOCUMENT, to_value(dictionary.clone()));
     context.push_parent(to_value(dictionary.clone()));
     dictionary.add("Accent", Some(Rc::new(Color::from_uint32(0xFF33_6699)) as BoxedValue));
@@ -281,6 +288,146 @@ fn a_missing_static_resource_of_a_setter_is_the_error_at_its_position() {
     assert!(at_position(&error, 5, 7), "{}", error.message());
 }
 
+fn width() -> &'static FerroProperty {
+    ferroui_base::layout::Layoutable::width_property()
+}
+
+fn height() -> &'static FerroProperty {
+    ferroui_base::layout::Layoutable::height_property()
+}
+
+const fn number(property: PropertyFn, value: ThemeValue) -> StyleMember {
+    StyleMember::Setter(ThemeSetter { property, form: SetterForm::Created, value })
+}
+
+/// A theme of a button: its own width, and nested styles for a class, for a class nobody has and for another type.
+static DATA: ControlThemeTable = ControlThemeTable {
+    parent: true,
+    members: &[
+        StyleMember::TargetType(<Button as StaticType>::TYPE),
+        number(width, ThemeValue::Double(10.0)),
+        nested(&[SelectorStep::Nesting, SelectorStep::Class("wide")], &[
+            number(width, ThemeValue::Double(20.0)),
+            nested(&[SelectorStep::Nesting, SelectorStep::Class("high")], &[number(height, ThemeValue::Double(30.0))]),
+        ]),
+        nested(
+            &[SelectorStep::Nesting, SelectorStep::Template, SelectorStep::OfType(<Border as ObjectType>::IDENTITY)],
+            &[number(width, ThemeValue::Double(40.0))],
+        ),
+    ],
+};
+
+const fn nested(selector: &'static [SelectorStep], members: &'static [StyleMember]) -> StyleMember {
+    StyleMember::Style { parent: true, selector: Some(selector), members, line: 1, position: 1 }
+}
+
+fn data_theme() -> Ref<ControlTheme> {
+    theme_of(&build_control_theme(&context(), &DATA).expect("the theme is built"))
+}
+
+fn styled_button(theme: &Ref<ControlTheme>, classes: &[&str]) -> Ref<Button> {
+    let button = Button::new();
+    classes.iter().for_each(|class| button.classes().add(class));
+    button.set_theme(theme.clone());
+    button.apply_styling();
+    button
+}
+
+#[test]
+fn a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read() {
+    let theme = data_theme();
+    assert_eq!(made_styles(&theme), 0);
+    let button = styled_button(&theme, &["wide", "high"]);
+    assert_eq!((button.width(), button.height()), (20.0, 30.0));
+    // The one for a border in the template matches no button.
+    assert_eq!(made_styles(&theme), 2);
+    assert_eq!(theme.children().count(), 2);
+    let wide = nested_style(theme.upcast_ref(), 0);
+    let high = nested_style(wide.upcast_ref(), 0);
+    assert_eq!(made_styles(&theme), 3);
+    // Whoever reads them again finds the same ones, and their setters.
+    assert!(wide.ptr_eq(&nested_style(theme.upcast_ref(), 0)));
+    assert!(high.ptr_eq(&nested_style(wide.upcast_ref(), 0)));
+    assert!(high.parent().is_some_and(|parent| parent.ptr_eq(&wide)));
+    assert!(std::ptr::eq(&*wide.setters().get(0), &*wide.setters().get(0)));
+    assert_eq!(high.selector().map(|selector| selector.to_string()).as_deref(), Some("^.high"));
+    // The rules are still those that were made before.
+    let other = styled_button(&theme, &["wide"]);
+    assert!(other.width() == 20.0 && other.height().is_nan());
+}
+
+#[test]
+fn a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next() {
+    let theme = data_theme();
+    assert_eq!(styled_button(&theme, &["wide"]).width(), 20.0);
+    let wide = nested_style(theme.upcast_ref(), 0);
+    let setter = wide.setters().get(0);
+    let setter = setter.as_any().and_then(|setter| setter.downcast_ref::<Setter>()).expect("a setter");
+    setter.set_value(Some(SetterValue::Value(Rc::new(25.0))));
+    assert_eq!(styled_button(&theme, &["wide"]).width(), 25.0);
+    wide.set_selector(Some(Selectors::class(Some(Selectors::nesting(None)), "broad")));
+    assert_eq!(styled_button(&theme, &["wide"]).width(), 10.0);
+    assert_eq!(styled_button(&theme, &["broad"]).width(), 25.0);
+    theme.children().clear();
+    assert_eq!(styled_button(&theme, &["broad"]).width(), 10.0);
+    theme.clear_setters();
+    assert!(styled_button(&theme, &["broad"]).width().is_nan());
+}
+
+#[test]
+fn a_theme_of_data_keeps_its_styles_when_it_gets_a_source_of_setters() {
+    let theme = data_theme();
+    theme.set_setters_source(Rc::new(|style| style.add_setter(Setter::new_untyped(height(), Rc::new(50.0)))));
+    let button = styled_button(&theme, &["wide"]);
+    assert_eq!((button.width(), button.height()), (20.0, 50.0));
+    assert_eq!((theme.setters().count(), theme.children().count()), (2, 2));
+}
+
+#[test]
+fn a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round() {
+    let objects = ControlTheme::for_type::<Button>();
+    objects.add_setter(Setter::new_untyped(height(), Rc::new(50.0)));
+    objects.add_setter(Setter::new_untyped(width(), Rc::new(60.0)));
+    let theme = data_theme();
+    theme.set_based_on(Some(objects.clone()));
+    let button = styled_button(&theme, &[]);
+    assert_eq!((button.width(), button.height()), (10.0, 50.0));
+    let above = ControlTheme::for_type::<Button>();
+    above.add_setter(Setter::new_untyped(height(), Rc::new(70.0)));
+    above.set_based_on(Some(data_theme()));
+    let button = styled_button(&above, &["wide"]);
+    assert_eq!((button.width(), button.height()), (20.0, 70.0));
+}
+
+#[test]
+fn a_static_resource_is_the_one_from_when_the_theme_was_built() {
+    static THEME: ControlThemeTable = ControlThemeTable {
+        parent: true,
+        members: &[
+            StyleMember::TargetType(<Button as StaticType>::TYPE),
+            nested(&[SelectorStep::Nesting, SelectorStep::Class("wide")], &[
+                number(height, ThemeValue::Double(5.0)),
+                number(width, ThemeValue::Static { key: "Width", line: 7, position: 9 }),
+            ]),
+        ],
+    };
+    for is_replaced in [true, false] {
+        let dictionary = ResourceDictionary::new();
+        dictionary.add("Width", Some(Rc::new(12.0) as BoxedValue));
+        let theme = theme_of(&build_control_theme(&context_with(&dictionary), &THEME).expect("the theme is built"));
+        dictionary.remove(&"Width".into());
+        if is_replaced {
+            dictionary.add("Width", Some(Rc::new(13.0) as BoxedValue));
+        }
+        let button = styled_button(&theme, &["wide"]);
+        assert_eq!((button.width(), button.height()), (12.0, 5.0));
+        assert_eq!(setter_properties(nested_style(theme.upcast_ref(), 0).upcast_ref()), ["Height", "Width"]);
+    }
+    // Without it the theme is not built, whether or not an element would ask.
+    let error = build_control_theme(&context(), &THEME).err().expect("the resource is missing");
+    assert!(at_position(&error, 7, 9), "{}", error.message());
+}
+
 // --- the setter of a resource value -------------------------------------------------------
 
 const COLOR_CHOICE: ResourceChoice = ResourceChoice {
@@ -389,8 +536,8 @@ fn generated_type_candidates_keep_template_activators_and_selector_replacement()
     let mut members = vec![StyleMember::TargetType(Button::TYPE)];
     members.extend((0..8).map(|_| rule(MISS)));
     members.push(rule(HIT));
-    let table = ControlThemeTable { parent: false, members: Box::leak(members.into_boxed_slice()) };
-    let theme = theme_of(&build_control_theme(&context(), &table).unwrap());
+    let table = Box::leak(Box::new(ControlThemeTable { parent: false, members: Box::leak(members.into_boxed_slice()) }));
+    let theme = theme_of(&build_control_theme(&context(), table).unwrap());
     let handle: Rc<dyn IStyle> = theme.clone().into();
     let target = Border::new();
     assert_eq!(handle.children_for_target(&target).count(), 1);
@@ -644,5 +791,26 @@ fn page_setter_resource_evaluates_with_the_same_parent_and_source_position_as_na
             };
             assert_eq!(color(&created), color(&setter));
         }
+    }
+}
+
+/// A nested style that leaves its theme takes those nested in it along, whether an element made objects of them or not.
+#[test]
+fn a_nested_style_that_leaves_a_theme_of_data_and_comes_back_has_its_own_nested_styles() {
+    for classes in [&["wide"][..], &["wide", "high"]] {
+        let theme = data_theme();
+        styled_button(&theme, classes);
+        let wide = nested_style(theme.upcast_ref(), 0);
+        let item = theme.children().get(0);
+        assert!(theme.children().remove(item.clone()));
+        assert_eq!(styled_button(&theme, &["wide", "high"]).width(), 10.0);
+        // It is in no theme: a change of a style nested in it is nobody's until it is back.
+        nested_style(wide.upcast_ref(), 0).set_selector(Some(Selectors::class(Some(Selectors::nesting(None)), "tall")));
+        assert!(styled_button(&theme, &["wide", "high"]).height().is_nan());
+        theme.children().add(item);
+        let button = styled_button(&theme, &["wide", "tall"]);
+        assert_eq!((button.width(), button.height()), (20.0, 30.0));
+        assert!(styled_button(&theme, &["wide", "high"]).height().is_nan());
+        assert!(wide.ptr_eq(&nested_style(theme.upcast_ref(), 1)));
     }
 }

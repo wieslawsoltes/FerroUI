@@ -16,7 +16,7 @@ use std::fmt::Display;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
-use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
+use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
     from_markup_value, into_markup_value, service, IServiceProvider, MarkupAssembly, MarkupInvokeError, MarkupValue,
@@ -472,15 +472,22 @@ pub fn add_dynamic_resource_setter_with_parent(
     property: &'static FerroProperty,
     key: &str,
 ) {
-    use crate::markup_extensions::DynamicResourceExtension;
     let setter = new_setter_with_parent(context, property);
+    add_setter_value_with_parent(context, style, &setter, to_object(dynamic_resource(context, key)));
+}
+
+/// `{DynamicResource key}` as the value of a setter, which is on the parent stack of `context`.
+pub(super) fn dynamic_resource(context: &Rc<XamlIlContext>, key: &str) -> Rc<crate::markup_extensions::DynamicResourceExtension> {
+    use crate::markup_extensions::DynamicResourceExtension;
     let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
     // A setter gives its value to an element, where the expression looks the resource up from the element for its theme
     // variant: what `ProvideValue` takes from the place (an anchor, a theme variant) is for other targets, so it is not
     // asked for. A development build with hot reload records the extension there, and asks.
     #[cfg(all(feature = "hot-reload", debug_assertions))]
     let extension = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
-    add_setter_value_with_parent(context, style, &setter, to_object(extension));
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    let _ = context;
+    extension
 }
 
 /// `{DynamicResource key}` as the value of the registered property `property` of `target`:
@@ -503,14 +510,11 @@ pub fn bind_dynamic_resource(
     // The extension the statements create provides itself, a binding by its type: the cast of
     // the binding setter cannot fail, and nothing keeps the extension after its expression is
     // made. The expression is made from the place the extension would have read
-    // (`bind_dynamic_resource_at`), with the target property set and cleared around it as
-    // around `ProvideValue`.
+    // (`bind_dynamic_resource_at`), which is not the target property.
     #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
     {
         let _ = (line, position);
-        let service_provider = target_service_provider(context, property_value(property));
-        crate::markup_extensions::bind_dynamic_resource_at(&service_provider, target, property, key);
-        clear_target_property(context);
+        crate::markup_extensions::bind_dynamic_resource_at(context, target, property, key);
         Ok(())
     }
     #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -583,26 +587,18 @@ pub fn bind_template_binding_from(
 }
 
 /// The build of deferred content that is `{StaticResource key}` alone (a resource of a
-/// dictionary that names another resource): the context of the build ([`deferred_context`]
-/// of `document`), the extension created (`StaticResourceExtension::__markup_new_0`) with its
-/// `ResourceKey` set to `key`, then `ProvideValue` with the context as its service provider; a
-/// failure is the error of an invoked member at `line`, `position` ([`invoked`]). The calls the
-/// statements of a generated build function make, in the same order.
+/// dictionary that names another resource): what `ProvideValue` of the extension gives with
+/// `service_provider`, which is all its place says, as the build adds no parent and no target; a
+/// failure is the error of an invoked member at `line`, `position` ([`invoked`]).
 #[inline(never)]
 pub fn static_resource_content(
     service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
+    _document: &DocumentInfo,
     key: &str,
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    use crate::markup_extensions::StaticResourceExtension;
-    let context = deferred_context(service_provider, document);
-    let extension = StaticResourceExtension::__markup_new_0();
-    StaticResourceExtension::__markup_set_ResourceKey(&extension, string_object(key));
-    let provided =
-        invoked(StaticResourceExtension::__markup_ProvideValue_0(&extension, self::service_provider(&context)), line, position)?;
-    Ok(to_value(provided))
+    super::theme_resources::Place::Provider(service_provider).resource(key, line, position)
 }
 
 /// The value of `{StaticResource key}` for the registered property `property` (#568): what the
@@ -635,11 +631,10 @@ pub fn static_resource_value(
 
 /// A deferred resource added to a resource dictionary under a text key: the deferred content
 /// of `build` ([`defer`]), then `ResourceDictionary.AddDeferred(key, content)`; a failure of
-/// either is the load error at `line`, `position`. The calls the statements of generated code
-/// make, in the same order.
+/// either is the load error at `line`, `position`.
 #[inline(never)]
 pub fn add_deferred_resource(
-    dictionary: &Ref<ferroui_base::controls::ResourceDictionary>,
+    dictionary: &Ref<ResourceDictionary>,
     key: &str,
     result_type: ValueType,
     context: &Rc<XamlIlContext>,
@@ -647,9 +642,24 @@ pub fn add_deferred_resource(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    use ferroui_base::controls::{IDeferredContent, ResourceDictionary};
     let deferred = defer(result_type, context, build, line, position)?;
-    invoked(ResourceDictionary::__markup_AddDeferred_1(dictionary, string_object(key), deferred as Rc<dyn IDeferredContent>), line, position)
+    dictionary.add_deferred(new_key(dictionary, key, line, position)?, deferred);
+    Ok(())
+}
+
+/// The key `key` of a resource that is added to `dictionary` next. A dictionary that has it already is the error of the
+/// `Add` of a resource dictionary, which is invoked at `line`, `position`.
+pub(super) fn new_key(
+    dictionary: &Ref<ResourceDictionary>,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<ResourceKey, XamlLoadError> {
+    let key = ResourceKey::from(key);
+    match dictionary.contains_key(&key) {
+        true => Err(invocation_error(&format_args!("An item with the same key has already been added. Key: {key}"), line, position)),
+        false => Ok(key),
+    }
 }
 
 /// `target.SetValue(property, FerroProperty.UnsetValue, BindingPriority.LocalValue)`:
@@ -1646,12 +1656,22 @@ fn create_context_at(
     framework_context(parent, base_uri.map(Rc::new), Rc::new(FrameworkContextServices), namespace_providers(namespaces))
 }
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How many contexts were created, for tests.
+    pub(super) static CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// How many texts were made objects, for tests.
+    pub(super) static TEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn framework_context(
     parent: Option<Rc<dyn IServiceProvider>>,
     base_uri: Option<Rc<url::Url>>,
     services: Rc<dyn IXamlIlContextServices>,
     providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
 ) -> Rc<XamlIlContext> {
+    #[cfg(test)]
+    CONTEXTS.with(|count| count.set(count.get() + 1));
     let context = XamlIlContext::with_shared_base_uri(FRAMEWORK_CONTEXT, services, parent, providers, base_uri);
     context.initialize_name_scope_field();
     context.set_framework_service_provider();
@@ -2011,6 +2031,8 @@ fn boxed_object(boxed: BoxedValue) -> MarkupValue {
 /// string is not repeated at each call site.
 #[inline(never)]
 pub fn string_object(value: &str) -> MarkupValue {
+    #[cfg(test)]
+    TEXTS.with(|count| count.set(count.get() + 1));
     to_object(String::from(value))
 }
 
