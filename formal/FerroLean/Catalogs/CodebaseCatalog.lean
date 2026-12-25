@@ -241,7 +241,7 @@ private def fcbChunk11 : List CodebaseUnit := [
 ]
 
 private def fcbChunk12 : List CodebaseUnit := [
-  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 25, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
+  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 27, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
   ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 11, "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"⟩,
   ⟨"src/Skia/FerroUI.Skia.Core", .graphicsAndGpu, 115, "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"⟩,
   ⟨"src/Skia/FerroUI.Skia.Dawn", .graphicsAndGpu, 7, "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract"⟩,
@@ -254,7 +254,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"⟩,
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
   ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 126, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
-  ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 22, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
+  ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 25, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 177, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 63, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
