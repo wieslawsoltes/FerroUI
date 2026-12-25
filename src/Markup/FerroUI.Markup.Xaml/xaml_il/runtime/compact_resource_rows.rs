@@ -56,7 +56,7 @@ pub(super) fn add_rows<S: RowSource>(
 mod indexed {
     use super::*;
     use std::cell::RefCell;
-    use ferroui_base::controls::{DeferredContentFailed, DeferredResourceGroup, IDeferredResourceGroup, ResourceKey};
+    use ferroui_base::controls::{DeferredContentFailed, DeferredResourceGroup, IDeferredResourceGroup};
 
     struct Rows<S: RowSource> {
         rows: S,
@@ -121,10 +121,7 @@ mod indexed {
                 current = Some((generation, captured, owned, false));
             }
             let (_, captured, owned, recorded) = current.as_mut().expect("the capture of the row");
-            let key = ResourceKey::from(key);
-            if dictionary.contains_key(&key) {
-                return invoked(Err::<(), _>(format!("An item with the same key has already been added. Key: {key}")), line, position);
-            }
+            let key = new_key(dictionary, key, line, position)?;
             if *owned {
                 let content = captured.clone().into_deferred(super::super::super::DeferredContentBuilder::try_new(
                     move |provider| row.build(&Place::Provider(provider), document),

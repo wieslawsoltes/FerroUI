@@ -4,8 +4,10 @@
 
 use super::*;
 use crate::xaml_il::runtime::compiled::{
-    add_deferred_resource, populate_context, property_value, provide_value_invoked, service_provider, static_resource_content, CONTEXTS,
+    add_deferred_resource, cast, populate_context, property_value, provide_value_invoked, service_provider, static_resource_content,
+    CONTEXTS, TEXTS,
 };
+use ferroui_base::controls::IResourceDictionary;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::BoxedValue;
@@ -597,6 +599,25 @@ fn a_plain_value_row_is_the_statement_the_emitter_wrote() {
     let expected = resource(&reference, "Width");
     assert_eq!(built.value_type_id(), expected.value_type_id());
     assert_eq!(built.downcast_ref::<f64>(), expected.downcast_ref::<f64>());
+}
+
+/// The key of a resource is the text of the row: no object is made of it on the way.
+#[test]
+fn a_resource_is_added_with_its_key_alone() {
+    fn build(_: &Rc<dyn IServiceProvider>) -> Result<MarkupValue, XamlLoadError> {
+        Ok(to_object(2.0_f64))
+    }
+    let (dictionary, context) = populated();
+    let before = TEXTS.with(std::cell::Cell::get);
+    add_double_resources(&dictionary, &[ValueRow { key: "Width", value: 24.0, line: 1, position: 2 }]).expect("a number");
+    add_color_resources(&dictionary, &[ValueRow { key: "Shade", value: ACCENT, line: 2, position: 2 }]).expect("a colour");
+    add_deferred_resource(&dictionary, "Late", ValueType::object(), &context, build, 3, 2).expect("deferred content");
+    assert_eq!(TEXTS.with(std::cell::Cell::get), before);
+    assert_eq!(resource(&dictionary, "Width").downcast_ref::<f64>(), Some(&24.0));
+    assert_eq!(resource(&dictionary, "Late").downcast_ref::<f64>(), Some(&2.0));
+    let error = add_deferred_resource(&dictionary, "Late", ValueType::object(), &context, build, 7, 8).expect_err("a key is added twice");
+    assert!(error.message().contains("An item with the same key has already been added. Key: Late"), "{}", error.message());
+    assert!(at_position(&error, 7, 8), "{}", error.message());
 }
 
 #[test]

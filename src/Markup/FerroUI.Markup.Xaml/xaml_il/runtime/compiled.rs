@@ -16,7 +16,7 @@ use std::fmt::Display;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
-use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
+use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
     from_markup_value, into_markup_value, service, IServiceProvider, MarkupAssembly, MarkupInvokeError, MarkupValue,
@@ -631,11 +631,10 @@ pub fn static_resource_value(
 
 /// A deferred resource added to a resource dictionary under a text key: the deferred content
 /// of `build` ([`defer`]), then `ResourceDictionary.AddDeferred(key, content)`; a failure of
-/// either is the load error at `line`, `position`. The calls the statements of generated code
-/// make, in the same order.
+/// either is the load error at `line`, `position`.
 #[inline(never)]
 pub fn add_deferred_resource(
-    dictionary: &Ref<ferroui_base::controls::ResourceDictionary>,
+    dictionary: &Ref<ResourceDictionary>,
     key: &str,
     result_type: ValueType,
     context: &Rc<XamlIlContext>,
@@ -643,9 +642,24 @@ pub fn add_deferred_resource(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    use ferroui_base::controls::{IDeferredContent, ResourceDictionary};
     let deferred = defer(result_type, context, build, line, position)?;
-    invoked(ResourceDictionary::__markup_AddDeferred_1(dictionary, string_object(key), deferred as Rc<dyn IDeferredContent>), line, position)
+    dictionary.add_deferred(new_key(dictionary, key, line, position)?, deferred);
+    Ok(())
+}
+
+/// The key `key` of a resource that is added to `dictionary` next. A dictionary that has it already is the error of the
+/// `Add` of a resource dictionary, which is invoked at `line`, `position`.
+pub(super) fn new_key(
+    dictionary: &Ref<ResourceDictionary>,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<ResourceKey, XamlLoadError> {
+    let key = ResourceKey::from(key);
+    match dictionary.contains_key(&key) {
+        true => Err(invocation_error(&format_args!("An item with the same key has already been added. Key: {key}"), line, position)),
+        false => Ok(key),
+    }
 }
 
 /// `target.SetValue(property, FerroProperty.UnsetValue, BindingPriority.LocalValue)`:
@@ -1646,6 +1660,8 @@ fn create_context_at(
 ferroui_base::ferro_thread_local! {
     /// How many contexts were created, for tests.
     pub(super) static CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// How many texts were made objects, for tests.
+    pub(super) static TEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 fn framework_context(
@@ -2015,6 +2031,8 @@ fn boxed_object(boxed: BoxedValue) -> MarkupValue {
 /// string is not repeated at each call site.
 #[inline(never)]
 pub fn string_object(value: &str) -> MarkupValue {
+    #[cfg(test)]
+    TEXTS.with(|count| count.set(count.get() + 1));
     to_object(String::from(value))
 }
 

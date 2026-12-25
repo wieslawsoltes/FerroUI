@@ -28,7 +28,7 @@
 
 use std::rc::Rc;
 
-use ferroui_base::controls::{IResourceDictionary, ResourceDictionary, ResourceKey};
+use ferroui_base::controls::{ResourceDictionary, ResourceKey};
 #[cfg(any(test, feature = "source-overlays", all(feature = "hot-reload", debug_assertions)))]
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingBase;
@@ -37,15 +37,15 @@ use ferroui_base::metadata::{IServiceProvider, MarkupTyped, MarkupValue};
 use ferroui_base::{CornerRadius, FerroObject, Ref, Thickness, UnsetValueType};
 
 use super::compiled::{
-    bind, bind_dynamic_resource, cast, deferred_context, exact, invoked, is_instance, markup_handle,
-    no_setter, string_object, to_object, to_value,
+    bind, bind_dynamic_resource, deferred_context, exact, invoked, is_instance, markup_handle,
+    new_key, no_setter, string_object, to_object, to_value,
     unset_value, DocumentInfo, XmlNamespaceTable,
 };
 #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
 use super::xaml_il_runtime_helpers::DeferredCapture;
 use super::{IFerroXamlIlParentStackProvider, XamlIlContext};
 #[cfg(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions)))]
-use {ferroui_base::controls::IDeferredContent, super::compiled::deferred_content, super::DeferredContentBuilder};
+use {super::compiled::deferred_content, super::DeferredContentBuilder};
 use crate::markup_extensions::StaticResourceExtension;
 use crate::XamlLoadError;
 
@@ -147,11 +147,8 @@ fn add_deferred_row(
     position: i32,
 ) -> Result<(), XamlLoadError> {
     let deferred = deferred_content(ValueType::object(), context, builder, line, position)?;
-    invoked(
-        ResourceDictionary::__markup_AddDeferred_1(dictionary, string_object(key), deferred as Rc<dyn IDeferredContent>),
-        line,
-        position,
-    )
+    dictionary.add_deferred(new_key(dictionary, key, line, position)?, deferred);
+    Ok(())
 }
 
 /// Adds the resource aliases `rows` to `dictionary`, in order, each as deferred content
@@ -351,10 +348,8 @@ pub fn add_packed_static_brushes(
     compact::add_rows(dictionary, context, document, packed::PackedSource::<StaticBrushRow>::new(rows))
 }
 
-/// `IDictionary.Add(key, value)` of a plain value, as the statement of generated code makes it:
-/// the dictionary as its contract (`rt::cast`), the key, the value, then the call; a failure of
-/// the cast or of the call is the load error at `line`, `position`. `value` is made after the
-/// cast and the key, as the arguments of the statement are evaluated.
+/// `IDictionary.Add(key, value)` of a plain value; a key that is there already is the load error
+/// of the call at `line`, `position`.
 #[inline(never)]
 fn add_value_row(
     dictionary: &Ref<ResourceDictionary>,
@@ -363,9 +358,8 @@ fn add_value_row(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    let target: Rc<dyn IResourceDictionary> = cast(dictionary.clone(), line, position)?;
-    let key = string_object(key);
-    invoked(<dyn IResourceDictionary>::__markup_Add_0(&target, key, value()), line, position)
+    dictionary.add(new_key(dictionary, key, line, position)?, value());
+    Ok(())
 }
 
 /// Adds the numbers `rows` to `dictionary`, in order; the first failure is the error.
