@@ -30,6 +30,10 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Properties/AssemblyInfo.cs" />
     <AvaloniaXaml Include="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/*.xaml" Link="Xaml/%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The tests ask enumerations for flags with it. -->
+    <Compile Include="../../../../../third_party/Avalonia/src/Avalonia.Base/EnumExtensions.cs" Link="Upstream/EnumExtensions.cs" />
+  </ItemGroup>
   <!-- As in the original, the build tasks of the official package compile the documents of the tests into the program, against the assemblies here. Nothing else of
        the package is used. -->
   <PropertyGroup>
@@ -49,13 +53,7 @@
   <Import Project="../Parts.targets" />
   <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
   <ItemGroup Condition="'$(LeftOut)' == ''">
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_Converters.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_DataValidation.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_Delay.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_ElementName.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_Logging.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_Method.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_RelativeSource.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Parsers/ExpressionNodeFactoryTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Parsers/ExpressionObserverBuilderTests_AttachedProperty.cs" />
@@ -68,8 +66,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Parsers/SelectorParserTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/CompiledBindingExtensionTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/DynamicResourceExtensionTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/BindingExtensionTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/DataTemplateTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ResourceDictionaryTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ThemeDictionariesTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Parsers/PropertyParserTests.cs" />
