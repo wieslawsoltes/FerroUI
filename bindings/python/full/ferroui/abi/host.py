@@ -35,6 +35,6 @@ view_render_wgpu = _fn("ferro_view_render_wgpu", _c.c_int32, _c.c_uint64, _c.c_v
 view_render_offscreen_rgba = _fn("ferro_view_render_offscreen_rgba", _c.c_int32, _c.c_uint64, _c.c_void_p, _c.c_int64, _c.POINTER(_c.c_int64))
 view_inject_pointer = _fn("ferro_view_inject_pointer", _c.c_int32, _c.c_uint64, _c.c_int32, _c.c_double, _c.c_double, _c.c_int32, _c.c_double, _c.c_double, _c.c_int32)
 view_inject_key = _fn("ferro_view_inject_key", _c.c_int32, _c.c_uint64, _c.c_bool, _c.c_int32, _c.c_int32, _c.c_int32)
-view_inject_text = _fn("ferro_view_inject_text", _c.c_int32, _c.c_uint64, _c.c_char_p, _c.c_int32)
+view_inject_text = _fn("ferro_view_inject_text", _c.c_int32, _c.c_uint64, _c.c_char_p, _c.c_int64)
 view_inject_gamepad_state = _fn("ferro_view_inject_gamepad_state", _c.c_int32, _c.c_uint64, _c.c_void_p)
 view_inject_ray3d = _fn("ferro_view_inject_ray3d", _c.c_int32, _c.c_uint64, _c.c_double, _c.c_double, _c.c_int32, _c.c_int32, _c.c_int32)

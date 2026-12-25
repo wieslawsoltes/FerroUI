@@ -226,8 +226,8 @@ AREAS = [
      "budget_bytes": 4096,
      "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
     {"name": "engine-host", "prefixes": list(GROUPS["engine-host"]), "crate": None, "features": ["engine-host"],
-     "default": False, "budget_bytes": None,
-     "budget_rule": "windowless split-thread game engine host API (#1731 Epics E4.1-E4.2); opt-in feature engine-host"},
+     "default": False, "budget_bytes": 131072,
+     "budget_rule": "windowless split-thread game engine host API (#1731 Epics E4.1-E4.2), estimated section budget + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
