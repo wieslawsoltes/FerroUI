@@ -59,6 +59,7 @@ impl GpuPhysicsContext {
     /// over Mesa Lavapipe among CPU adapters while clamping requested limits to `adapter.limits()`
     /// so VROOOM's per-worker 64 KiB-LDS ComputeUnits execute headless physics compute shaders (#2484).
     pub async fn try_new_async() -> Option<Self> {
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         #[cfg(not(target_arch = "wasm32"))]
         {

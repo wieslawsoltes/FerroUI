@@ -54,9 +54,12 @@ pub struct AndroidHardwareBufferCapabilities {
 
 impl AndroidHardwareBufferCapabilities {
     /// Derives AHB import capabilities from a device's enabled Vulkan extension list.
+    ///
+    /// `VK_KHR_external_memory` and `VK_KHR_dedicated_allocation` are Vulkan 1.1 core on Android,
+    /// so `VK_ANDROID_external_memory_android_hardware_buffer` alone is sufficient to enable import.
     pub fn from_enabled_extensions(enabled: &[String]) -> Self {
         let has = |name: &str| enabled.iter().any(|ext| ext == name);
-        let supports_ahb_import = AHB_CORE_DEVICE_EXTENSIONS.iter().all(|name| has(name));
+        let supports_ahb_import = has("VK_ANDROID_external_memory_android_hardware_buffer");
         Self {
             supports_ahb_import,
             supports_external_format_resolve: supports_ahb_import && has("VK_ANDROID_external_format_resolve"),
@@ -295,22 +298,26 @@ pub mod android_live {
                 unsafe { std::mem::transmute(raw_fn) };
 
             let mut format_props = vk::AndroidHardwareBufferFormatPropertiesANDROID::default();
-            let mut ahb_props = vk::AndroidHardwareBufferPropertiesANDROID::default().push_next(&mut format_props);
-            // SAFETY: `ahb_ptr` is valid per caller contract and structs outlive the call.
-            let res = unsafe { get_ahb_props(context.device_handle(), ahb_ptr, &mut ahb_props) };
-            if res != vk::Result::SUCCESS {
-                return Err(VulkanError::new(format!(
-                    "vkGetAndroidHardwareBufferPropertiesANDROID returned {res:?}"
-                )));
-            }
+            let (allocation_size, memory_type_bits) = {
+                let mut ahb_props =
+                    vk::AndroidHardwareBufferPropertiesANDROID::default().push_next(&mut format_props);
+                // SAFETY: `ahb_ptr` is valid per caller contract and structs outlive the call.
+                let res = unsafe { get_ahb_props(context.device_handle(), ahb_ptr, &mut ahb_props) };
+                if res != vk::Result::SUCCESS {
+                    return Err(VulkanError::new(format!(
+                        "vkGetAndroidHardwareBufferPropertiesANDROID returned {res:?}"
+                    )));
+                }
+                (ahb_props.allocation_size, ahb_props.memory_type_bits)
+            };
 
             let spec = AndroidHardwareBufferImageSpec {
                 width,
                 height,
                 vk_format: format_props.format,
                 external_format: format_props.external_format,
-                allocation_size: ahb_props.allocation_size,
-                memory_type_bits: ahb_props.memory_type_bits,
+                allocation_size,
+                memory_type_bits,
                 use_external_format_resolve: caps.supports_external_format_resolve
                     && format_props.format == vk::Format::UNDEFINED
                     && format_props.external_format != 0,
@@ -333,10 +340,7 @@ pub mod android_live {
                 .handle_types(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID);
             let mut external_format_info =
                 vk::ExternalFormatANDROID::default().external_format(spec.external_format);
-            let mut usage = vk::ImageUsageFlags::SAMPLED;
-            if spec.vk_format != vk::Format::UNDEFINED || spec.use_external_format_resolve {
-                usage |= vk::ImageUsageFlags::COLOR_ATTACHMENT;
-            }
+            let usage = vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_SRC;
             let mut image_info = vk::ImageCreateInfo::default()
                 .image_type(vk::ImageType::TYPE_2D)
                 .format(spec.vk_format)

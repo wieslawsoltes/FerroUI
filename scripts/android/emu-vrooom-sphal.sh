@@ -18,12 +18,19 @@ SERIAL="${ANDROID_SERIAL:-}"
 SPHAL_SO=""
 APK_PATH=""
 
+require_arg() {
+  if [[ $# -lt 2 || -z "$2" ]]; then
+    echo "error: option '$1' requires a value" >&2
+    exit 2
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
-    --serial) SERIAL="$2"; shift 2 ;;
-    --sphal-so) SPHAL_SO="$2"; shift 2 ;;
-    --apk) APK_PATH="$2"; shift 2 ;;
+    --serial) require_arg "$@"; SERIAL="$2"; shift 2 ;;
+    --sphal-so) require_arg "$@"; SPHAL_SO="$2"; shift 2 ;;
+    --apk) require_arg "$@"; APK_PATH="$2"; shift 2 ;;
     -h|--help)
       echo "Usage: scripts/android/emu-vrooom-sphal.sh [--dry-run] [--serial <adb-id>] [--sphal-so <path>] [--apk <path>]"
       exit 0
@@ -37,11 +44,15 @@ ADB=(adb)
 
 check_16k_alignment() {
   local elf="$1"
-  if command -v readelf >/dev/null 2>&1; then
-    python3 - "$elf" <<'PY'
-import re, subprocess, sys
-out = subprocess.check_output(["readelf", "-lW", sys.argv[1]], text=True)
-loads = [line for line in out.splitlines() if line.strip().startswith("LOAD")]
+  python3 - "$elf" <<'PY'
+import shutil, subprocess, sys
+readelf_bin = shutil.which("readelf") or shutil.which("llvm-readelf")
+if readelf_bin is None:
+    sys.exit("error: readelf / llvm-readelf is required to verify 16 KB ELF PT_LOAD alignment")
+proc = subprocess.run([readelf_bin, "-lW", sys.argv[1]], capture_output=True, text=True)
+if proc.returncode != 0:
+    sys.exit(f"error: {readelf_bin} -lW failed (rc={proc.returncode}): {proc.stderr.strip()}")
+loads = [line for line in proc.stdout.splitlines() if line.strip().startswith("LOAD")]
 if not loads:
     sys.exit("error: no ELF PT_LOAD segments found")
 for line in loads:
@@ -51,7 +62,6 @@ for line in loads:
         sys.exit(f"error: ELF PT_LOAD alignment {align:#x} is not 16 KB aligned: {line}")
 print(f"Verified 16 KB ELF PT_LOAD alignment ({len(loads)} segments): {sys.argv[1]}")
 PY
-  fi
 }
 
 if [[ -n "$SPHAL_SO" ]]; then
@@ -61,11 +71,16 @@ fi
 
 if [[ -n "$APK_PATH" ]]; then
   [[ -f "$APK_PATH" ]] || { echo "error: APK not found: $APK_PATH" >&2; exit 1; }
-  if unzip -Z1 "$APK_PATH" | grep -E '(^|/)(lib)?vulkan[_.]vrooom\.so$' >/dev/null 2>&1; then
-    echo "error: APK '$APK_PATH' illegally bundles Google VROOOM (SELinux untrusted_app execmem violation #2487)" >&2
-    exit 1
-  fi
-  echo "Verified APK contains no bundled VROOOM shared library: $APK_PATH"
+  python3 - "$APK_PATH" <<'PY'
+import sys, zipfile
+from pathlib import Path
+apk = Path(sys.argv[1])
+with zipfile.ZipFile(apk, "r") as zf:
+    forbidden = [n for n in zf.namelist() if Path(n).name.lower() in {"vulkan.vrooom.so", "libvulkan_vrooom.so"}]
+    if forbidden:
+        sys.exit(f"error: APK '{apk}' illegally bundles Google VROOOM ({forbidden}) (SELinux untrusted_app execmem violation #2487)")
+print(f"Verified APK contains no bundled VROOOM shared library: {apk}")
+PY
 fi
 
 if [[ "$DRY_RUN" -eq 1 ]]; then

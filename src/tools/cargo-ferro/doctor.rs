@@ -472,8 +472,8 @@ fn scan_android_jni_libs_for_vrooom(dir: &std::path::Path, found: &mut Vec<PathB
             }
             scan_android_jni_libs_for_vrooom(&path, found);
         } else if is_forbidden_android_apk_vrooom_library(&name_str) {
-            let path_str = path.to_string_lossy();
-            if path_str.contains("jniLibs") || path_str.contains("/android/") || path_str.contains("/Android/") {
+            let normalized = path.to_string_lossy().replace('\\', "/");
+            if normalized.contains("jniLibs") || normalized.contains("/android/") || normalized.contains("/Android/") {
                 found.push(path);
             }
         }

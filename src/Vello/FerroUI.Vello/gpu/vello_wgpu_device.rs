@@ -1067,9 +1067,20 @@ pub fn rank_vello_wgpu_adapter(
     adapter_name: &str,
     allow_software: bool,
 ) -> Option<(u8, u8, u8)> {
-    if device_type == wgpu::DeviceType::Cpu && !allow_software {
+    let software_pref = std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER")
+        .ok()
+        .map(|v| v.trim().to_ascii_lowercase());
+    let disallow_sw = matches!(
+        software_pref.as_deref(),
+        Some("disallow" | "disallow-software" | "none" | "hardware" | "hardware-only" | "hw")
+    );
+    if device_type == wgpu::DeviceType::Cpu && (!allow_software || disallow_sw) {
         return None;
     }
+    let prefer_lavapipe = matches!(
+        software_pref.as_deref(),
+        Some("lavapipe" | "llvmpipe" | "mesa" | "mesa-lavapipe")
+    );
     let device_rank = match device_type {
         wgpu::DeviceType::DiscreteGpu => 0u8,
         wgpu::DeviceType::IntegratedGpu => 1,
@@ -1079,9 +1090,13 @@ pub fn rank_vello_wgpu_adapter(
     };
     let software_rank = if device_type == wgpu::DeviceType::Cpu {
         let lower = adapter_name.to_ascii_lowercase();
-        if lower.contains("vrooom") {
+        let is_vrooom = lower.contains("vrooom");
+        let is_lavapipe = lower.contains("llvmpipe") || lower.contains("lavapipe");
+        if prefer_lavapipe {
+            if is_lavapipe { 0u8 } else if is_vrooom { 1 } else { 2 }
+        } else if is_vrooom {
             0u8
-        } else if lower.contains("llvmpipe") || lower.contains("lavapipe") {
+        } else if is_lavapipe {
             1
         } else {
             2
@@ -1105,7 +1120,7 @@ pub fn rank_vello_wgpu_adapter(
 
 /// Clamps every upper-bound limit in `desired` to what `supported` advertises so software
 /// Vulkan 1.4 ICDs (such as Google VROOOM 0.1.0 with `maxFragmentCombinedOutputResources = 16`,
-/// yielding `max_color_attachments = 5` and `max_storage_buffers_in_fragment_stage = 6`) succeed
+/// yielding `max_color_attachments = 5` and `max_storage_buffers_per_shader_stage = 6`) succeed
 /// without failing `adapter.request_device`.
 fn clamp_limits_to_adapter(mut desired: wgpu::Limits, supported: &wgpu::Limits) -> wgpu::Limits {
     desired.max_texture_dimension_1d = desired.max_texture_dimension_1d.min(supported.max_texture_dimension_1d);

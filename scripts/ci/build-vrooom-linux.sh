@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Hermetic Linux x64/ARM64 builder for Google VROOOM software Vulkan 1.4.369 ICD
-# (FerroUI 0.8.0 #2482). Stages deterministic release and hardened+perfetto
+# (FerroUI 0.7.0 #2482). Stages deterministic release and hardened+perfetto
 # shared libraries strictly outside Cargo.toml over the Vulkan Loader ICD v7 ABI.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -76,15 +76,23 @@ VERIFY_ONLY=0
 PRINT_ENV=""
 PRINT_CACHE_KEY=0
 
+require_arg() {
+  if [[ $# -lt 2 || -z "$2" ]]; then
+    echo "error: option '$1' requires a value" >&2
+    usage >&2
+    exit 2
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --rid) RID="$2"; shift 2 ;;
-    --variant) VARIANT="$2"; shift 2 ;;
-    --out-dir) OUT_DIR="$2"; shift 2 ;;
-    --source-dir) SOURCE_DIR="$2"; shift 2 ;;
-    --target-dir) TARGET_DIR="$2"; shift 2 ;;
+    --rid) require_arg "$@"; RID="$2"; shift 2 ;;
+    --variant) require_arg "$@"; VARIANT="$2"; shift 2 ;;
+    --out-dir) require_arg "$@"; OUT_DIR="$2"; shift 2 ;;
+    --source-dir) require_arg "$@"; SOURCE_DIR="$2"; shift 2 ;;
+    --target-dir) require_arg "$@"; TARGET_DIR="$2"; shift 2 ;;
     --verify) VERIFY_ONLY=1; shift ;;
-    --print-env) PRINT_ENV="$2"; shift 2 ;;
+    --print-env) require_arg "$@"; PRINT_ENV="$2"; shift 2 ;;
     --print-cache-key) PRINT_CACHE_KEY=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "error: unknown option '$1'" >&2; usage >&2; exit 2 ;;
@@ -194,7 +202,7 @@ build_variant() {
   local vdir="$STAGE_ROOT/$v"
   mkdir -p "$vdir"
 
-  local cargo_cmd=(cargo build --manifest-path "$SOURCE_DIR/Cargo.toml" --workspace --release)
+  local cargo_cmd=(cargo build --locked --manifest-path "$SOURCE_DIR/Cargo.toml" --workspace --release)
   local features="default"
   local lib_path=""
   if [[ "$v" == "hardened" ]]; then

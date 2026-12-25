@@ -376,19 +376,32 @@ impl ProGpuDevice {
     /// `FERROUI_VULKAN_SOFTWARE_DRIVER` into `progpu_native_software_driver_preference` (#2485).
     #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn configured_software_driver_preference() -> (bool, u32) {
-        let force_fallback = std::env::var("PROGPU_SOFTWARE_ADAPTER")
+        let sw_adapter = std::env::var("PROGPU_SOFTWARE_ADAPTER")
             .ok()
-            .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
+            .map(|v| v.trim().to_ascii_lowercase())
+            .unwrap_or_default();
         let raw = std::env::var("PROGPU_SOFTWARE_DRIVER")
             .ok()
             .filter(|v| !v.trim().is_empty())
-            .or_else(|| std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").ok());
+            .or_else(|| std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").ok())
+            .or_else(|| {
+                if matches!(sw_adapter.as_str(), "" | "0" | "false" | "off" | "1" | "true" | "yes") {
+                    None
+                } else {
+                    Some(sw_adapter.clone())
+                }
+            });
         let pref = match raw.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref() {
             Some("vrooom" | "google-vrooom" | "google_vrooom") => 1u32,
             Some("lavapipe" | "llvmpipe" | "mesa" | "mesa-lavapipe") => 2u32,
-            Some("disallow" | "none" | "hardware" | "hardware-only" | "hw") => 3u32,
+            Some("disallow" | "disallow-software" | "none" | "hardware" | "hardware-only" | "hw") => 3u32,
             _ => 0u32,
         };
+        let force_fallback = !sw_adapter.is_empty()
+            && !matches!(
+                sw_adapter.as_str(),
+                "0" | "false" | "off" | "auto" | "automatic" | "disallow" | "disallow-software" | "hardware-only" | "none" | "hardware" | "hw"
+            );
         (force_fallback, pref)
     }
 
@@ -427,7 +440,7 @@ impl ProGpuDevice {
             extras.flags = if sw_pref == 3 {
                 WGPUInstanceFlag_Default
             } else {
-                WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter
+                WGPUInstanceFlag_Default | WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter
             };
         }
         let mut desc: WGPUInstanceDescriptor = std::mem::zeroed();
@@ -454,6 +467,20 @@ impl ProGpuDevice {
             Some("gl" | "gles") => WGPUInstanceBackend_GL,
             _ => WGPUInstanceBackend_All,
         };
+        let string_view_to_cstring = |view: WGPUStringView| -> Option<std::ffi::CString> {
+            if view.data.is_null() {
+                return None;
+            }
+            if view.length == usize::MAX {
+                let cstr = std::ffi::CStr::from_ptr(view.data);
+                return std::ffi::CString::new(cstr.to_bytes()).ok();
+            }
+            if view.length == 0 {
+                return None;
+            }
+            let slice = std::slice::from_raw_parts(view.data as *const u8, view.length);
+            std::ffi::CString::new(String::from_utf8_lossy(slice).replace('\0', "")).ok()
+        };
         let count = wgpuInstanceEnumerateAdapters(instance, &enum_opts, ptr::null_mut());
         if count > 0 {
             let mut adapters = vec![ptr::null_mut(); count];
@@ -476,18 +503,8 @@ impl ProGpuDevice {
                     WGPUAdapterType_CPU => 3u32,
                     _ => 4u32,
                 };
-                let name = if !info.device.data.is_null() && info.device.length > 0 {
-                    let slice = std::slice::from_raw_parts(info.device.data as *const u8, info.device.length);
-                    std::ffi::CString::new(String::from_utf8_lossy(slice).replace('\0', "")).ok()
-                } else {
-                    None
-                };
-                let desc = if !info.description.data.is_null() && info.description.length > 0 {
-                    let slice = std::slice::from_raw_parts(info.description.data as *const u8, info.description.length);
-                    std::ffi::CString::new(String::from_utf8_lossy(slice).replace('\0', "")).ok()
-                } else {
-                    None
-                };
+                let name = string_view_to_cstring(info.device);
+                let desc = string_view_to_cstring(info.description);
                 let score = progpu_native_adapter_score_candidate(
                     mapped_type,
                     name.as_ref().map_or(ptr::null(), |s| s.as_ptr()),
@@ -508,12 +525,11 @@ impl ProGpuDevice {
                     wgpuAdapterRelease(cand);
                 }
             }
-            if !chosen.is_null() {
-                return chosen;
-            }
-            if sw_pref == 3 {
-                return ptr::null_mut();
-            }
+            // Do not bypass explicit policy rejections by falling through to wgpuInstanceRequestAdapter.
+            return chosen;
+        }
+        if sw_pref == 3 {
+            return ptr::null_mut();
         }
         let mut adapter: WGPUAdapter = ptr::null_mut();
         let mut adapter_options: WGPURequestAdapterOptions = std::mem::zeroed();

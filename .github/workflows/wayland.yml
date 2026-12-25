@@ -112,11 +112,25 @@ jobs:
       - name: Build the window example
         if: ${{ !cancelled() }}
         run: cargo build --locked -p ferroui-wayland --features example --example wayland_window
+      - name: Compute VROOOM Linux x64 cache key
+        id: wayland_vrooom_meta
+        if: ${{ !cancelled() }}
+        run: |
+          echo "key=$(bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --print-cache-key)-release" >> "$GITHUB_OUTPUT"
+      - name: Cache VROOOM Linux x64 release ICD
+        id: wayland_vrooom_cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: artifacts/vrooom-linux/linux-x64
+          key: ${{ steps.wayland_vrooom_meta.outputs.key }}
       - name: Native Wayland Vulkan WSI (VK_KHR_wayland_surface) under Google VROOOM (default & VROOOM_WSI_SHM=1)
         if: ${{ !cancelled() }}
         run: |
-          sudo apt-get install -y --no-install-recommends clang wayland-protocols libwayland-dev libwayland-bin libxcb1-dev libxcb-shm0-dev
-          bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --variant release
+          if [ "${{ steps.wayland_vrooom_cache.outputs.cache-hit }}" != "true" ] || ! bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --variant release --verify; then
+            sudo apt-get install -y --no-install-recommends clang wayland-protocols libwayland-dev libwayland-bin libxcb1-dev libxcb-shm0-dev
+            bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --variant release
+          fi
           VROOOM_ICD="$PWD/artifacts/vrooom-linux/linux-x64/release/vrooom_icd.json"
           VK_DRIVER_FILES="$VROOOM_ICD" VROOOM_THREADS=4 VROOOM_WAVE_WIDTH=64 VROOOM_SUPER_TILE=32 \
             VROOOM_SCREEN_TILE_CACHE_MB=16 VROOOM_SHARED_CACHE_MB=16 VROOOM_SHARED_CACHE_DISCARD_ON_END=1 \

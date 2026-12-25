@@ -667,12 +667,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
             #[cfg(feature = "progpu")]
             {
                 use ferroui_progpu::ProGpuApplicationExtensions;
-                let _sw_policy = resolve_progpu_software_driver_policy(
-                    std::env::var("PROGPU_SOFTWARE_DRIVER")
-                        .ok()
-                        .or_else(|| std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").ok())
-                        .as_deref(),
-                );
                 builder = builder.use_progpu();
                 active_ren = FERRO_RENDERER_PROGPU;
             }
@@ -683,12 +677,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
             #[cfg(feature = "progpu-rust")]
             {
                 use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
-                let _sw_policy = resolve_progpu_software_driver_policy(
-                    std::env::var("PROGPU_SOFTWARE_DRIVER")
-                        .ok()
-                        .or_else(|| std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").ok())
-                        .as_deref(),
-                );
                 builder = builder.use_progpu_rust();
                 active_ren = FERRO_RENDERER_PROGPU_RUST;
             }

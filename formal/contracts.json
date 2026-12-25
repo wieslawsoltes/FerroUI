@@ -63757,13 +63757,6 @@
       "dotall": true
     },
     {
-      "id": "bindings.avalonia.native.progpu_software_driver_routing",
-      "file": "bindings/avalonia/native/src/backend.rs",
-      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.VrooomPolicy.progpu_rust_adapter_policy_strict_order_and_telemetry_disjoint",
-      "pattern": "pub fn resolve_progpu_software_driver_policy[\\s\\S]*?\"vrooom\"[\\s\\S]*?\"lavapipe\"[\\s\\S]*?\"disallow\"[\\s\\S]*?\"auto\"",
-      "dotall": true
-    },
-    {
       "id": "src.ferro_ui_skia_ganesh.dmabuf_sync_capability_automatic",
       "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VrooomDmaBuf.skia_ganesh_dmabuf_sync_capability_automatic_when_enabled",

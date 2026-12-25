@@ -389,8 +389,20 @@ impl ProGpuDevice {
                 flags,
                 ..wgpu::InstanceDescriptor::new_without_display_handle()
             });
+            #[cfg(not(target_arch = "wasm32"))]
             let (adapter, diag) =
                 block_on(progpu::renderer::select_adapter(&instance, None, policy)).ok()?;
+            #[cfg(target_arch = "wasm32")]
+            let (adapter, diag) = {
+                let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: None,
+                    force_fallback_adapter: policy.force_fallback_adapter,
+                }))
+                .ok()?;
+                let diag = progpu::renderer::AdapterSelectionDiagnostics::from_adapter_info(&adapter.get_info());
+                (adapter, diag)
+            };
             Some((instance, adapter, diag))
         };
         let (instance, adapter, diag) =

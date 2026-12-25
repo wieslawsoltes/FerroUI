@@ -33,9 +33,12 @@ pub struct ProGpuAndroidHardwareBufferContract {
 
 impl ProGpuAndroidHardwareBufferContract {
     /// Evaluates Android AHB import support from the device's enabled Vulkan extensions.
+    ///
+    /// `VK_KHR_external_memory` and `VK_KHR_dedicated_allocation` are Vulkan 1.1 core on Android,
+    /// so `VK_ANDROID_external_memory_android_hardware_buffer` alone is sufficient for import.
     pub fn from_enabled_extensions(enabled: &[String]) -> Self {
         let has = |ext: &str| enabled.iter().any(|e| e == ext);
-        let supports_ahb_import = PROGPU_AHB_REQUIRED_EXTENSIONS.iter().all(|ext| has(ext));
+        let supports_ahb_import = has("VK_ANDROID_external_memory_android_hardware_buffer");
         Self {
             supports_ahb_import,
             supports_external_format_resolve: supports_ahb_import && has("VK_ANDROID_external_format_resolve"),
