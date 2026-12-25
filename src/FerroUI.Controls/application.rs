@@ -598,7 +598,7 @@ impl ApplicationHost {
                     .type_lookups
                     .borrow()
                     .get(&id)
-                    .and_then(|results| results.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone()));
+                    .and_then(|results| results.iter().find(|(variant, _)| ThemeVariant::both_find_the_same(variant.as_ref(), theme)).map(|(_, found)| found.clone()));
                 if let Some(found) = known {
                     return found;
                 }
@@ -622,7 +622,7 @@ impl ApplicationHost {
         }
         let name = key.as_str()?;
         let known = self.string_lookups.borrow().get(name).and_then(|entry| {
-            entry.raw.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone())
+            entry.raw.iter().find(|(variant, _)| ThemeVariant::both_find_the_same(variant.as_ref(), theme)).map(|(_, found)| found.clone())
         });
         if let Some(found) = known {
             return found;
@@ -656,7 +656,7 @@ impl ApplicationHost {
             entry
                 .cast
                 .iter()
-                .find(|(variant, tid, _, _)| *tid == target_id && variant.as_ref() == theme)
+                .find(|(variant, tid, _, _)| *tid == target_id && ThemeVariant::both_find_the_same(variant.as_ref(), theme))
                 .map(|(_, _, val, inv)| (val.clone(), *inv))
         });
         if let Some(hit) = known {
