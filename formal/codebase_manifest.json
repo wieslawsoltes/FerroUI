@@ -608,7 +608,7 @@
     {
       "path": "src/FerroUI.Gaming.Input",
       "domain": "coreFramework",
-      "fileCount": 6,
+      "fileCount": 9,
       "primaryLaw": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound"
     },
     {
@@ -1232,7 +1232,7 @@
     {
       "path": "src/Windows/FerroUI.Win32",
       "domain": "platformOs",
-      "fileCount": 177,
+      "fileCount": 179,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {

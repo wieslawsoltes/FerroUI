@@ -13,11 +13,41 @@ export interface GamepadButtonLike {
     readonly value?: number;
 }
 
+export interface GamepadHapticEffectParams {
+    startDelay?: number;
+    duration?: number;
+    weakMagnitude?: number;
+    strongMagnitude?: number;
+    leftTrigger?: number;
+    rightTrigger?: number;
+}
+
+export interface GamepadHapticActuatorLike {
+    playEffect?: (
+        type: "dual-rumble" | "trigger-rumble",
+        params: GamepadHapticEffectParams
+    ) => Promise<string>;
+}
+
 export interface GamepadLike {
     readonly index: number;
+    readonly id?: string;
     readonly connected: boolean;
     readonly buttons: readonly GamepadButtonLike[];
     readonly axes: readonly number[];
+    readonly vibrationActuator?: GamepadHapticActuatorLike | null;
+}
+
+export interface GamepadAnalogSnapshot {
+    readonly index: number;
+    readonly id: string;
+    readonly buttonsMask: number;
+    readonly leftStickX: number;
+    readonly leftStickY: number;
+    readonly rightStickX: number;
+    readonly rightStickY: number;
+    readonly leftTrigger: number;
+    readonly rightTrigger: number;
 }
 
 export interface GamepadKeyBinding {
@@ -137,6 +167,52 @@ export class GamepadPoller {
         return events;
     }
 
+    public pollAnalogSnapshots(
+        gamepads: ReadonlyArray<GamepadLike | null | undefined>,
+        deadzone = 0.12
+    ): GamepadAnalogSnapshot[] {
+        const dz = Math.max(0, Math.min(0.95, deadzone));
+        const applyDeadzone = (value: number): number => {
+            const clamped = Math.max(-1, Math.min(1, value));
+            const abs = Math.abs(clamped);
+            if (abs <= dz) {
+                return 0;
+            }
+            return Math.sign(clamped) * ((abs - dz) / (1 - dz));
+        };
+        const clampTrigger = (value: number): number => Math.max(0, Math.min(1, value));
+        const snapshots: GamepadAnalogSnapshot[] = [];
+
+        for (const pad of gamepads) {
+            if (!pad?.connected) {
+                continue;
+            }
+            let buttonsMask = 0;
+            const buttonCount = Math.min(pad.buttons.length, 31);
+            for (let i = 0; i < buttonCount; i++) {
+                if (this.isButtonPressed(pad, i)) {
+                    buttonsMask |= (1 << i);
+                }
+            }
+            const ltBtn = pad.buttons[6];
+            const rtBtn = pad.buttons[7];
+            const leftTrigger = clampTrigger(ltBtn ? (ltBtn.value ?? (ltBtn.pressed ? 1 : 0)) : 0);
+            const rightTrigger = clampTrigger(rtBtn ? (rtBtn.value ?? (rtBtn.pressed ? 1 : 0)) : 0);
+            snapshots.push({
+                index: pad.index,
+                id: pad.id ?? "",
+                buttonsMask,
+                leftStickX: applyDeadzone(pad.axes[0] ?? 0),
+                leftStickY: applyDeadzone(pad.axes[1] ?? 0),
+                rightStickX: applyDeadzone(pad.axes[2] ?? 0),
+                rightStickY: applyDeadzone(pad.axes[3] ?? 0),
+                leftTrigger,
+                rightTrigger
+            });
+        }
+        return snapshots;
+    }
+
     public releaseAll(): GamepadEvent[] {
         const events: GamepadEvent[] = [];
         for (const binding of ALL_BINDINGS) {
@@ -146,6 +222,60 @@ export class GamepadPoller {
         }
         this.stickActive.clear();
         return events;
+    }
+}
+
+export function triggerGamepadHaptics(
+    gamepad: GamepadLike | null | undefined,
+    lowFrequency: number,
+    highFrequency: number,
+    durationMs: number,
+    leftTrigger = 0,
+    rightTrigger = 0
+): boolean {
+    const actuator = gamepad?.vibrationActuator;
+    if (!gamepad?.connected || !actuator?.playEffect) {
+        return false;
+    }
+    const clampUnit = (v: number): number => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
+    const duration = Number.isFinite(durationMs) ? Math.max(0, Math.min(5000, Math.round(durationMs))) : 0;
+    const strongMagnitude = clampUnit(lowFrequency);
+    const weakMagnitude = clampUnit(highFrequency);
+    const lt = clampUnit(leftTrigger);
+    const rt = clampUnit(rightTrigger);
+    const effectType = lt > 0 || rt > 0 ? "trigger-rumble" : "dual-rumble";
+    try {
+        const result = actuator.playEffect(effectType, {
+            startDelay: 0,
+            duration,
+            strongMagnitude,
+            weakMagnitude,
+            leftTrigger: lt,
+            rightTrigger: rt
+        });
+        if (result !== undefined && typeof result.catch === "function") {
+            void result.catch(() => {
+                // Fallback to dual-rumble when browser does not implement trigger-rumble.
+                if (effectType === "trigger-rumble") {
+                    try {
+                        const fallback = actuator.playEffect?.("dual-rumble", {
+                            startDelay: 0,
+                            duration,
+                            strongMagnitude,
+                            weakMagnitude
+                        });
+                        if (fallback !== undefined && typeof fallback.catch === "function") {
+                            void fallback.catch(() => { });
+                        }
+                    } catch {
+                        // Ignore unsupported haptics errors.
+                    }
+                }
+            });
+        }
+        return true;
+    } catch {
+        return false;
     }
 }
 

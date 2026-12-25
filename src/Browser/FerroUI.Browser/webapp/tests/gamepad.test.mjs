@@ -15,7 +15,8 @@ const {
     GamepadPoller,
     INITIAL_REPEAT_DELAY_MS,
     REPEAT_INTERVAL_MS,
-    subscribeGamepadEvents
+    subscribeGamepadEvents,
+    triggerGamepadHaptics
 } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
 
 function makeGamepad(pressedIndices = [], axes = [0, 0], connected = true, index = 0) {
@@ -170,3 +171,51 @@ test("subscribeGamepadEvents only polls while a gamepad is connected and stops o
         globalThis.cancelAnimationFrame = prevCancelRaf;
     }
 });
+
+test("pollAnalogSnapshots returns clamped 4-axis deadzone values and analog triggers", () => {
+    const poller = new GamepadPoller();
+    const pad = makeGamepad([0, 12], [0.05, -0.56, 1.0, -1.0], true, 2);
+    pad.id = "Xbox Series X Controller (Vendor: 045e Product: 0b12)";
+    pad.buttons[6] = { pressed: true, value: 0.75 };
+    pad.buttons[7] = { pressed: false, value: 0.25 };
+
+    const snapshots = poller.pollAnalogSnapshots([null, pad], 0.12);
+    assert.equal(snapshots.length, 1);
+    const snap = snapshots[0];
+    assert.equal(snap.index, 2);
+    assert.equal(snap.id, pad.id);
+    assert.equal((snap.buttonsMask & (1 << 0)) !== 0, true);
+    assert.equal((snap.buttonsMask & (1 << 12)) !== 0, true);
+    assert.equal(snap.leftStickX, 0);
+    assert.ok(snap.leftStickY < -0.49 && snap.leftStickY > -0.51);
+    assert.equal(snap.rightStickX, 1);
+    assert.equal(snap.rightStickY, -1);
+    assert.equal(snap.leftTrigger, 0.75);
+    assert.equal(snap.rightTrigger, 0.25);
+});
+
+test("triggerGamepadHaptics selects trigger-rumble or dual-rumble and clamps values", () => {
+    const calls = [];
+    const pad = makeGamepad([], [0, 0], true, 0);
+    pad.vibrationActuator = {
+        playEffect: (type, params) => {
+            calls.push({ type, params });
+            return Promise.resolve("complete");
+        }
+    };
+
+    assert.equal(triggerGamepadHaptics(pad, 1.5, -0.2, 250), true);
+    assert.equal(calls[0].type, "dual-rumble");
+    assert.equal(calls[0].params.strongMagnitude, 1);
+    assert.equal(calls[0].params.weakMagnitude, 0);
+    assert.equal(calls[0].params.duration, 250);
+
+    assert.equal(triggerGamepadHaptics(pad, 0.4, 0.2, 99999, 0.8, 0.5), true);
+    assert.equal(calls[1].type, "trigger-rumble");
+    assert.equal(calls[1].params.duration, 5000);
+    assert.equal(calls[1].params.leftTrigger, 0.8);
+    assert.equal(calls[1].params.rightTrigger, 0.5);
+
+    assert.equal(triggerGamepadHaptics(null, 0.5, 0.5, 100), false);
+});
+

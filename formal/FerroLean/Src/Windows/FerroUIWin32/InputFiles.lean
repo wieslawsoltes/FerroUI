@@ -65,4 +65,23 @@ theorem input_windows_mouse_device_windows_mouse_device_type_contract (s : Ferro
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/Windows/FerroUI.Win32/input/game_input.rs` (L10-L120): GameInput button masks (14 bits) are
+    pairwise disjoint powers of two and backend discriminants `{0, 1, 2}` clamp idempotently. -/
+theorem input_game_input_buttons_disjoint_and_rumble_clamped (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks
+      [0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) =
+      FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
+  ⟨by decide, by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/Windows/FerroUI.Win32/input/xbox_osk.rs` (L15-L120): `XGameUiTextEntryInputScope` discriminants
+    `[0, 1, 5, 29, 31, 32, 40, 50]` are pairwise distinct and closing on constrained mode fails closed. -/
+theorem input_xbox_osk_scopes_distinct_and_constrained_closes (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 5, 29, 31, 32, 40, 50] = true ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation := by
+  have h := FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+  exact ⟨by decide, h.1, h.2.1⟩
+
 end FerroLean.Src.Windows.FerroUIWin32.InputFiles
