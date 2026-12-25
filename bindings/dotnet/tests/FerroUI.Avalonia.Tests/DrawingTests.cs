@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
@@ -13,6 +15,7 @@ using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using FerroUI.Avalonia.Interop;
 using SkiaSharp;
+using Rectangle = Avalonia.Controls.Shapes.Rectangle;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -125,6 +128,73 @@ internal static partial class Program
         var given = new GlyphRun(look, 20, "a".AsMemory(), infos);
         Assert(ReferenceEquals(given.GlyphInfos, infos) && ReferenceEquals(given.GlyphTypeface, look) && OwnerOf(given) is null, "A run gives back what it was given");
         Assert(Refuses<ArgumentNullException>(() => _ = new GlyphRun(null!, 20, default, infos)) && Refuses<ArgumentNullException>(() => _ = new GlyphRun(look, 20, default, (ushort[])null!)), "Nothing refused a run of nothing");
+    }
+
+    /// <summary>Whatever paints with a brush shows what it becomes, though no element is told of it: each way an element can paint with one, in two windows.</summary>
+    private static void TestBrushesAreSeen()
+    {
+        SolidColorBrush brush = new(Colors.Red), mask = new(Colors.Black);
+        GradientStop start = new(Colors.Red, 0), end = new(Colors.Red, 1);
+        int drawn = 0;
+        var hidden = new Border { Background = brush };
+        var moved = new StackPanel();
+        for (int row = 0; row < 40; row++) moved.Children.Add(new Border { Height = 5, Background = brush });
+        var parts = new (string Name, Control Shown)[]
+        {
+            ("a background", new Border { Background = brush }),
+            ("a border", new Border { BorderBrush = brush, BorderThickness = new Thickness(20) }),
+            ("the fill of a shape", new Rectangle { Fill = brush }),
+            ("the stroke of a shape", new Rectangle { Stroke = brush, StrokeThickness = 20 }),
+            ("a text", new TextBlock { Text = "HHH", FontSize = 40, Foreground = brush }),
+            ("a drawing of a control", new Painted(context => { drawn++; context.DrawRectangle(brush, null, new Rect(0, 0, 40, 40)); })),
+            ("a pen", new Painted(context => context.DrawLine(new Pen(brush, 40), new Point(0, 20), new Point(40, 20)))),
+            ("a gradient", new Border { Background = new LinearGradientBrush { GradientStops = { start, end } } }),
+            ("a brush that is looked up", new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("Paint") }),
+            ("a surface that is kept", new Border { Background = brush, CacheMode = new BitmapCache() }),
+            ("a visual that was hidden", hidden),
+            ("rows that move", new Canvas { ClipToBounds = true, Children = { moved } }),
+        };
+        moved.Width = 40;
+        var places = new Canvas { Resources = { ["Paint"] = brush } };
+        for (int index = 0; index < parts.Length; index++)
+        {
+            var shown = parts[index].Shown;
+            (shown.Width, shown.Height) = (40, 40);
+            Canvas.SetLeft(shown, index * 40);
+            places.Children.Add(shown);
+        }
+        var masked = new Border { Width = 40, Height = 40, Background = Brushes.Purple, OpacityMask = mask };
+        Canvas.SetTop(masked, 40);
+        places.Children.Add(masked);
+        var window = new Window { Width = parts.Length * 40, Height = 80, Background = Brushes.White, Content = places };
+        var second = new Window { Width = 40, Height = 40, Background = Brushes.White, Content = new Border { Background = brush } };
+        window.Show();
+        second.Show();
+        string Wrong(Color wanted, Color before) => string.Join(", ", parts.Select((part, index) => (part.Name, At: new PixelRect(index * 40, 0, 40, 40)))
+            .Where(part => !Has(window, part.At, wanted) || Has(window, part.At, before)).Select(part => part.Name));
+
+        Assert(Wrong(Colors.Red, Colors.Lime) == "", $"All is red at first, but {Wrong(Colors.Red, Colors.Lime)}");
+        int drawings = drawn;
+        var was = Colors.Red;
+        foreach (var color in new[] { Colors.Lime, Colors.Blue, Colors.Red, Colors.Lime })
+        {
+            // Nobody sees the first of two colors. Rows move with the change, between two changes and without one.
+            brush.Color = Colors.Black;
+            brush.Color = start.Color = end.Color = color;
+            mask.Color = color == Colors.Blue ? Colors.Transparent : Colors.Black;
+            hidden.IsVisible = true;
+            Canvas.SetTop(moved, color == Colors.Blue ? -20 : -45);
+            Assert(Wrong(color, was) == "", $"All has the color {color}, but {Wrong(color, was)}");
+            Assert(PixelAt(second, 20, 20) == color, $"And so has the other window: {PixelAt(second, 20, 20)}");
+            Assert(PixelAt(window, 20, 60) == (color == Colors.Blue ? Colors.White : Colors.Purple), $"A mask of another color hides or shows: {PixelAt(window, 20, 60)}");
+            hidden.IsVisible = color == Colors.Blue;
+            Canvas.SetTop(moved, -30);
+            Assert(PixelAt(window, 11 * 40 + 20, 20) == color, "Rows that move have the color they had");
+            was = color;
+        }
+        Assert(drawn == drawings, $"No control draws anew for it: {drawn - drawings}");
+        window.Close();
+        second.Close();
     }
 
     private static Window ShowDrawn(Action<DrawingContext> draw)
