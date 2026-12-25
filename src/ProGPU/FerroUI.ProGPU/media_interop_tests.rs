@@ -1030,7 +1030,7 @@ mod d3d12_tests {
         bitmap.dispose();
         drop(bitmap);
         let deadline = Instant::now() + Duration::from_secs(5);
-        while context.poll_pending_gpu_work() || drops.load(Ordering::SeqCst) == 0 {
+        while context.poll_pending_gpu_work() || drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
             assert!(Instant::now() < deadline, "ProGPU DX12 D3D11 NT handle frame did not retire");
             std::thread::yield_now();
         }

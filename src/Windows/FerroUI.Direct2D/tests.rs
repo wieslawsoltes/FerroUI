@@ -2352,7 +2352,7 @@ fn real_d3d11_nt_handle_is_imported_drawn_and_retired_on_direct2d_gpu() {
     imported.dispose();
     drop(imported);
     let deadline = Instant::now() + Duration::from_secs(5);
-    while budget.gpu_reads() > 0 || drops.load(Ordering::SeqCst) == 0 {
+    while budget.gpu_reads() > 0 || drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
         assert!(Instant::now() < deadline, "Direct2D D3D11 NT handle frame did not retire");
         std::thread::yield_now();
     }
