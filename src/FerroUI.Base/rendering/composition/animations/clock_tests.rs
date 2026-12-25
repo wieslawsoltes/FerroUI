@@ -405,6 +405,46 @@ fn an_element_that_is_seen_again_shows_the_time_that_has_passed() {
     }
 }
 
+/// The same for an animation of the opacity or of the visibility: another visual hides what it changes.
+#[test]
+fn what_fades_or_blinks_below_something_hidden_rests() {
+    for hidden in Turning::HIDDEN {
+        for by_opacity in [true, false] {
+            if hidden.0 == 0 && hidden.1 == by_opacity || hidden == (0, true) {
+                // What is hidden is what the animation changes, or a visual that is seen as far as this goes.
+                continue;
+            }
+            let case = format!("{hidden:?} {by_opacity}");
+            let turning = Turning::new();
+            let fixture = &turning.fixture;
+            let fades = fixture.compositor.create_scalar_key_frame_animation();
+            let blinks = fixture.compositor.create_boolean_key_frame_animation();
+            for (key, value) in [(0.5, false), (1.0, true)] {
+                fades.insert_key_frame(key, f32::from(u8::from(value)));
+                blinks.insert_key_frame(key, value);
+            }
+            for animation in [&**fades, &**blinks] {
+                animation.set_duration(Duration::from_secs(1));
+                animation.set_iteration_behavior(AnimationIterationBehavior::Forever);
+            }
+            if by_opacity {
+                turning.visuals[0].start_animation("Opacity", &*fades);
+            } else {
+                turning.visuals[0].start_animation("Visible", &*blinks);
+            }
+            fixture.frame();
+            for _ in 0..2 {
+                assert!(fixture.pass(Duration::from_secs(5)) >= 300, "{case}: it is seen");
+                turning.show(hidden, false);
+                let ticks = fixture.pass(Duration::from_secs(10));
+                assert!(ticks <= 2, "{case}: {ticks}");
+                turning.show(hidden, true);
+                turning.assert_turned();
+            }
+        }
+    }
+}
+
 #[test]
 fn an_animation_with_an_end_ends_on_time_where_nobody_sees_it() {
     for hidden in Turning::HIDDEN {
