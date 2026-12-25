@@ -2271,6 +2271,121 @@ pub const abi = struct {
             const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_view_close");
             return fn_ptr(p_view);
         }
+        pub fn view_create_external_dx12(p_device: ?*anyopaque, p_command_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_dx12");
+            return fn_ptr(p_device, p_command_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_external_vulkan(p_device: ?*anyopaque, p_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_vulkan");
+            return fn_ptr(p_device, p_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_external_metal(p_device: ?*anyopaque, p_command_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_metal");
+            return fn_ptr(p_device, p_command_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_external_wgpu(p_device: ?*anyopaque, p_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_wgpu");
+            return fn_ptr(p_device, p_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_offscreen_rgba(p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_offscreen_rgba");
+            return fn_ptr(p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_destroy_external(p_view: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_view_destroy_external");
+            return fn_ptr(p_view);
+        }
+        pub fn view_set_root_external(p_view: Handle, p_root: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, Handle) callconv(.c) Status, &S.ptr, "ferro_view_set_root_external");
+            return fn_ptr(p_view, p_root);
+        }
+        pub fn view_set_modal_capture(p_view: Handle, p_modal_active: bool) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, bool) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, bool) callconv(.c) Status, &S.ptr, "ferro_view_set_modal_capture");
+            return fn_ptr(p_view, p_modal_active);
+        }
+        pub fn view_resize(p_view: Handle, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i32, i32, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i32, i32, f64) callconv(.c) Status, &S.ptr, "ferro_view_resize");
+            return fn_ptr(p_view, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_set_hdr_options(p_view: Handle, p_config: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_set_hdr_options");
+            return fn_ptr(p_view, p_config);
+        }
+        pub fn view_set_upscale_options(p_view: Handle, p_config: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_set_upscale_options");
+            return fn_ptr(p_view, p_config);
+        }
+        pub fn view_set_color_vision(p_view: Handle, p_config: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_set_color_vision");
+            return fn_ptr(p_view, p_config);
+        }
+        pub fn view_update(p_view: Handle, p_dt_seconds: f64, p_out_token: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, f64, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, f64, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_update");
+            return fn_ptr(p_view, p_dt_seconds, p_out_token);
+        }
+        pub fn view_render_dx12(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_dx12");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_vulkan(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_vulkan");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_metal(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_metal");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_wgpu(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_wgpu");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_offscreen_rgba(p_view: Handle, p_out_rgba: ?*anyopaque, p_capacity_bytes: i64, p_out_written: ?*i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque, i64, ?*i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque, i64, ?*i64) callconv(.c) Status, &S.ptr, "ferro_view_render_offscreen_rgba");
+            return fn_ptr(p_view, p_out_rgba, p_capacity_bytes, p_out_written);
+        }
+        pub fn view_inject_pointer(p_view: Handle, p_kind: i32, p_x: f64, p_y: f64, p__button: i32, p__wheel_x: f64, p__wheel_y: f64, p__modifiers: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, i32, f64, f64, i32, f64, f64, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i32, f64, f64, i32, f64, f64, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_pointer");
+            return fn_ptr(p_view, p_kind, p_x, p_y, p__button, p__wheel_x, p__wheel_y, p__modifiers);
+        }
+        pub fn view_inject_key(p_view: Handle, p__is_down: bool, p__key_code: i32, p__scan_code: i32, p__modifiers: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, bool, i32, i32, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, bool, i32, i32, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_key");
+            return fn_ptr(p_view, p__is_down, p__key_code, p__scan_code, p__modifiers);
+        }
+        pub fn view_inject_text(p_view: Handle, p_text_utf8: ?[*:0]const u8, p_len: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*:0]const u8, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_text");
+            return fn_ptr(p_view, p_text_utf8, p_len);
+        }
+        pub fn view_inject_gamepad_state(p_view: Handle, p_packet: ?*anyopaque) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) i32, &S.ptr, "ferro_view_inject_gamepad_state");
+            return fn_ptr(p_view, p_packet);
+        }
+        pub fn view_inject_ray3d(p_view: Handle, p_uv_x: f64, p_uv_y: f64, p_kind: i32, p_button: i32, p_modifiers: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, f64, f64, i32, i32, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, f64, f64, i32, i32, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_ray3d");
+            return fn_ptr(p_view, p_uv_x, p_uv_y, p_kind, p_button, p_modifiers);
+        }
     };
     pub const images = struct {
         pub fn buffer_lock(p_object: Handle, p_access: i32, p_buffer: ?*anyopaque) Error!i64 {
@@ -3161,6 +3276,16 @@ pub const constants = struct {
     pub const FERRO_DRAG_COPY: i64 = 1;
     pub const FERRO_DRAG_LINK: i64 = 4;
     pub const FERRO_DRAG_MOVE: i64 = 2;
+    pub const FERRO_ENGINE_BACKEND_DX12: i64 = 1;
+    pub const FERRO_ENGINE_BACKEND_METAL: i64 = 3;
+    pub const FERRO_ENGINE_BACKEND_OFFSCREEN_RGBA: i64 = 0;
+    pub const FERRO_ENGINE_BACKEND_VULKAN: i64 = 2;
+    pub const FERRO_ENGINE_BACKEND_WGPU: i64 = 4;
+    pub const FERRO_ENGINE_POINTER_DOWN: i64 = 1;
+    pub const FERRO_ENGINE_POINTER_EXIT: i64 = 4;
+    pub const FERRO_ENGINE_POINTER_MOVE: i64 = 0;
+    pub const FERRO_ENGINE_POINTER_UP: i64 = 2;
+    pub const FERRO_ENGINE_POINTER_WHEEL: i64 = 3;
     pub const FERRO_ERROR: i64 = -1;
     pub const FERRO_EVENT_ANGLE: i64 = 23;
     pub const FERRO_EVENT_ANGLE_DELTA: i64 = 24;
@@ -3235,9 +3360,15 @@ pub const constants = struct {
     pub const FERRO_HOSTED_GLIB: i64 = 1;
     pub const FERRO_INPUT_CAPTURE_LOST: i64 = 5;
     pub const FERRO_INPUT_COMPOSITION: i64 = 12;
+    pub const FERRO_INPUT_CONSUMED_GAMEPAD: i64 = 8;
+    pub const FERRO_INPUT_CONSUMED_KEY: i64 = 2;
+    pub const FERRO_INPUT_CONSUMED_MODAL: i64 = 16;
+    pub const FERRO_INPUT_CONSUMED_POINTER: i64 = 1;
+    pub const FERRO_INPUT_CONSUMED_TEXT: i64 = 4;
     pub const FERRO_INPUT_DOUBLE_TAPPED: i64 = 9;
     pub const FERRO_INPUT_GOT_FOCUS: i64 = 3;
     pub const FERRO_INPUT_HOLDING: i64 = 11;
+    pub const FERRO_INPUT_IGNORED: i64 = 0;
     pub const FERRO_INPUT_LOST_FOCUS: i64 = 4;
     pub const FERRO_INPUT_POINTER_ENTERED: i64 = 6;
     pub const FERRO_INPUT_POINTER_EXITED: i64 = 7;

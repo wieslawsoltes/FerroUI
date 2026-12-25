@@ -13,6 +13,59 @@ pub mod enums {
 
 }
 
+/// `ferroui_media_windows::WindowsProGpuVideoSurfaceInfo` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroMediaWindowsWindowsProGpuVideoSurfaceInfo {
+    pub resource_id: u64,
+    pub generation: u64,
+    pub shared_nt_handle: i64,
+    pub format: i32,
+    pub color: i32,
+    pub width: u32,
+    pub height: u32,
+    pub mastering: ::ferroui_capi_base::FerroBaseHdrMasteringMetadata,
+}
+
+impl FerroMediaWindowsWindowsProGpuVideoSurfaceInfo {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_media_windows::WindowsProGpuVideoSurfaceInfo> {
+        Ok(::ferroui_media_windows::WindowsProGpuVideoSurfaceInfo { resource_id: self.resource_id, generation: self.generation, shared_nt_handle: shim::index(self.shared_nt_handle)?, format: ::ferroui_capi_base::enums::frame_format_from(self.format)?, color: ::ferroui_capi_base::enums::frame_color_from(self.color)?, width: self.width, height: self.height, mastering: self.mastering.into_rust()? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_media_windows::WindowsProGpuVideoSurfaceInfo) -> Self {
+        Self { resource_id: value.resource_id, generation: value.generation, shared_nt_handle: shim::count(value.shared_nt_handle), format: ::ferroui_capi_base::enums::frame_format_to(value.format), color: ::ferroui_capi_base::enums::frame_color_to(value.color), width: value.width, height: value.height, mastering: ::ferroui_capi_base::FerroBaseHdrMasteringMetadata::from_rust(&value.mastering) }
+    }
+}
+
+/// Calls `ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::from_frame_lease` (generated; see `include/ferroui_media_windows.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_windows_pro_gpu_video_surface_info_from_frame_lease(frame: FerroHandle, mastering: ::ferroui_capi_base::FerroBaseHdrMasteringMetadata, out: *mut crate::media_windows::FerroMediaWindowsWindowsProGpuVideoSurfaceInfo, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::frames::FrameLease, _>(frame, |frame| {
+            let result = ::ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::from_frame_lease(frame, mastering.into_rust()?);
+            match result { Some(result) => { present.set(true); out.set(crate::media_windows::FerroMediaWindowsWindowsProGpuVideoSurfaceInfo::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::is_hdr10` (generated; see `include/ferroui_media_windows.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_windows_pro_gpu_video_surface_info_is_hdr10(this: *const crate::media_windows::FerroMediaWindowsWindowsProGpuVideoSurfaceInfo, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::is_hdr10(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media_windows::WindowsFrameStream::new` (generated; see `include/ferroui_media_windows.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_windows_frame_stream_new(native: FerroHandle, producer: FerroHandle, source: u64, generation: u64, out: *mut FerroHandle) -> FerroStatus {

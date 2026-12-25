@@ -74,6 +74,121 @@ static FerroStatus ferroui_go_abi_ferro_view_close(FerroHandle p_0, int* missing
     if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_close");
     if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0);
 }
+static FerroHandle ferroui_go_abi_ferro_view_create_external_dx12(void* p_0, void* p_1, int32_t p_2, int32_t p_3, double p_4, int* missing) {
+    typedef FerroHandle (*fn_t)(void*, void*, int32_t, int32_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_create_external_dx12");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4);
+}
+static FerroHandle ferroui_go_abi_ferro_view_create_external_vulkan(void* p_0, void* p_1, int32_t p_2, int32_t p_3, double p_4, int* missing) {
+    typedef FerroHandle (*fn_t)(void*, void*, int32_t, int32_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_create_external_vulkan");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4);
+}
+static FerroHandle ferroui_go_abi_ferro_view_create_external_metal(void* p_0, void* p_1, int32_t p_2, int32_t p_3, double p_4, int* missing) {
+    typedef FerroHandle (*fn_t)(void*, void*, int32_t, int32_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_create_external_metal");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4);
+}
+static FerroHandle ferroui_go_abi_ferro_view_create_external_wgpu(void* p_0, void* p_1, int32_t p_2, int32_t p_3, double p_4, int* missing) {
+    typedef FerroHandle (*fn_t)(void*, void*, int32_t, int32_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_create_external_wgpu");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4);
+}
+static FerroHandle ferroui_go_abi_ferro_view_create_offscreen_rgba(int32_t p_0, int32_t p_1, double p_2, int* missing) {
+    typedef FerroHandle (*fn_t)(int32_t, int32_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_create_offscreen_rgba");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2);
+}
+static FerroStatus ferroui_go_abi_ferro_view_destroy_external(FerroHandle p_0, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_destroy_external");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0);
+}
+static FerroStatus ferroui_go_abi_ferro_view_set_root_external(FerroHandle p_0, FerroHandle p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, FerroHandle); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_set_root_external");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_set_modal_capture(FerroHandle p_0, bool p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, bool); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_set_modal_capture");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_resize(FerroHandle p_0, int32_t p_1, int32_t p_2, double p_3, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, int32_t, int32_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_resize");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3);
+}
+static FerroStatus ferroui_go_abi_ferro_view_set_hdr_options(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_set_hdr_options");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_set_upscale_options(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_set_upscale_options");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_set_color_vision(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_set_color_vision");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_update(FerroHandle p_0, double p_1, void* p_2, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, double, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_update");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2);
+}
+static FerroStatus ferroui_go_abi_ferro_view_render_dx12(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_render_dx12");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_render_vulkan(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_render_vulkan");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_render_metal(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_render_metal");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_render_wgpu(FerroHandle p_0, void* p_1, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_render_wgpu");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static FerroStatus ferroui_go_abi_ferro_view_render_offscreen_rgba(FerroHandle p_0, void* p_1, int64_t p_2, void* p_3, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, void*, int64_t, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_render_offscreen_rgba");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3);
+}
+static int32_t ferroui_go_abi_ferro_view_inject_pointer(FerroHandle p_0, int32_t p_1, double p_2, double p_3, int32_t p_4, double p_5, double p_6, int32_t p_7, int* missing) {
+    typedef int32_t (*fn_t)(FerroHandle, int32_t, double, double, int32_t, double, double, int32_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_pointer");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4, p_5, p_6, p_7);
+}
+static int32_t ferroui_go_abi_ferro_view_inject_key(FerroHandle p_0, bool p_1, int32_t p_2, int32_t p_3, int32_t p_4, int* missing) {
+    typedef int32_t (*fn_t)(FerroHandle, bool, int32_t, int32_t, int32_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_key");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4);
+}
+static int32_t ferroui_go_abi_ferro_view_inject_text(FerroHandle p_0, void* p_1, int32_t p_2, int* missing) {
+    typedef int32_t (*fn_t)(FerroHandle, void*, int32_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_text");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2);
+}
+static int32_t ferroui_go_abi_ferro_view_inject_gamepad_state(FerroHandle p_0, void* p_1, int* missing) {
+    typedef int32_t (*fn_t)(FerroHandle, void*); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_gamepad_state");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
+}
+static int32_t ferroui_go_abi_ferro_view_inject_ray3d(FerroHandle p_0, double p_1, double p_2, int32_t p_3, int32_t p_4, int32_t p_5, int* missing) {
+    typedef int32_t (*fn_t)(FerroHandle, double, double, int32_t, int32_t, int32_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_ray3d");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4, p_5);
+}
 */
 import "C"
 
@@ -139,5 +254,166 @@ func ViewClose(view uint64) (int32, error) {
 	var missing C.int
 	res := C.ferroui_go_abi_ferro_view_close(C.FerroHandle(view), &missing)
 	if missing != 0 { return 0, notSupported("ferro_view_close") }
+	return int32(res), nil
+}
+
+func ViewCreateExternalDx12(device unsafe.Pointer, command_queue unsafe.Pointer, width_px int32, height_px int32, dpi_scale float64) (uint64, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_create_external_dx12(device, command_queue, C.int32_t(width_px), C.int32_t(height_px), C.double(dpi_scale), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_create_external_dx12") }
+	return uint64(res), nil
+}
+
+func ViewCreateExternalVulkan(device unsafe.Pointer, queue unsafe.Pointer, width_px int32, height_px int32, dpi_scale float64) (uint64, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_create_external_vulkan(device, queue, C.int32_t(width_px), C.int32_t(height_px), C.double(dpi_scale), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_create_external_vulkan") }
+	return uint64(res), nil
+}
+
+func ViewCreateExternalMetal(device unsafe.Pointer, command_queue unsafe.Pointer, width_px int32, height_px int32, dpi_scale float64) (uint64, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_create_external_metal(device, command_queue, C.int32_t(width_px), C.int32_t(height_px), C.double(dpi_scale), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_create_external_metal") }
+	return uint64(res), nil
+}
+
+func ViewCreateExternalWgpu(device unsafe.Pointer, queue unsafe.Pointer, width_px int32, height_px int32, dpi_scale float64) (uint64, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_create_external_wgpu(device, queue, C.int32_t(width_px), C.int32_t(height_px), C.double(dpi_scale), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_create_external_wgpu") }
+	return uint64(res), nil
+}
+
+func ViewCreateOffscreenRgba(width_px int32, height_px int32, dpi_scale float64) (uint64, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_create_offscreen_rgba(C.int32_t(width_px), C.int32_t(height_px), C.double(dpi_scale), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_create_offscreen_rgba") }
+	return uint64(res), nil
+}
+
+func ViewDestroyExternal(view uint64) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_destroy_external(C.FerroHandle(view), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_destroy_external") }
+	return int32(res), nil
+}
+
+func ViewSetRootExternal(view uint64, root uint64) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_set_root_external(C.FerroHandle(view), C.FerroHandle(root), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_set_root_external") }
+	return int32(res), nil
+}
+
+func ViewSetModalCapture(view uint64, modal_active bool) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_set_modal_capture(C.FerroHandle(view), C.bool(modal_active), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_set_modal_capture") }
+	return int32(res), nil
+}
+
+func ViewResize(view uint64, width_px int32, height_px int32, dpi_scale float64) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_resize(C.FerroHandle(view), C.int32_t(width_px), C.int32_t(height_px), C.double(dpi_scale), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_resize") }
+	return int32(res), nil
+}
+
+func ViewSetHdrOptions(view uint64, config unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_set_hdr_options(C.FerroHandle(view), config, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_set_hdr_options") }
+	return int32(res), nil
+}
+
+func ViewSetUpscaleOptions(view uint64, config unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_set_upscale_options(C.FerroHandle(view), config, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_set_upscale_options") }
+	return int32(res), nil
+}
+
+func ViewSetColorVision(view uint64, config unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_set_color_vision(C.FerroHandle(view), config, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_set_color_vision") }
+	return int32(res), nil
+}
+
+func ViewUpdate(view uint64, dt_seconds float64, out_token unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_update(C.FerroHandle(view), C.double(dt_seconds), out_token, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_update") }
+	return int32(res), nil
+}
+
+func ViewRenderDx12(view uint64, params unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_render_dx12(C.FerroHandle(view), params, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_render_dx12") }
+	return int32(res), nil
+}
+
+func ViewRenderVulkan(view uint64, params unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_render_vulkan(C.FerroHandle(view), params, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_render_vulkan") }
+	return int32(res), nil
+}
+
+func ViewRenderMetal(view uint64, params unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_render_metal(C.FerroHandle(view), params, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_render_metal") }
+	return int32(res), nil
+}
+
+func ViewRenderWgpu(view uint64, params unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_render_wgpu(C.FerroHandle(view), params, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_render_wgpu") }
+	return int32(res), nil
+}
+
+func ViewRenderOffscreenRgba(view uint64, out_rgba unsafe.Pointer, capacity_bytes int64, out_written unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_render_offscreen_rgba(C.FerroHandle(view), out_rgba, C.int64_t(capacity_bytes), out_written, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_render_offscreen_rgba") }
+	return int32(res), nil
+}
+
+func ViewInjectPointer(view uint64, kind int32, x float64, y float64, _button int32, _wheel_x float64, _wheel_y float64, _modifiers int32) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_inject_pointer(C.FerroHandle(view), C.int32_t(kind), C.double(x), C.double(y), C.int32_t(_button), C.double(_wheel_x), C.double(_wheel_y), C.int32_t(_modifiers), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_inject_pointer") }
+	return int32(res), nil
+}
+
+func ViewInjectKey(view uint64, _is_down bool, _key_code int32, _scan_code int32, _modifiers int32) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_inject_key(C.FerroHandle(view), C.bool(_is_down), C.int32_t(_key_code), C.int32_t(_scan_code), C.int32_t(_modifiers), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_inject_key") }
+	return int32(res), nil
+}
+
+func ViewInjectText(view uint64, text_utf8 unsafe.Pointer, len int32) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_inject_text(C.FerroHandle(view), text_utf8, C.int32_t(len), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_inject_text") }
+	return int32(res), nil
+}
+
+func ViewInjectGamepadState(view uint64, packet unsafe.Pointer) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_inject_gamepad_state(C.FerroHandle(view), packet, &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_inject_gamepad_state") }
+	return int32(res), nil
+}
+
+func ViewInjectRay3d(view uint64, uv_x float64, uv_y float64, kind int32, button int32, modifiers int32) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_view_inject_ray3d(C.FerroHandle(view), C.double(uv_x), C.double(uv_y), C.int32_t(kind), C.int32_t(button), C.int32_t(modifiers), &missing)
+	if missing != 0 { return 0, notSupported("ferro_view_inject_ray3d") }
 	return int32(res), nil
 }

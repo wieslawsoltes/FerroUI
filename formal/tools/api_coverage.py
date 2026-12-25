@@ -36,6 +36,7 @@ BINDING_TARGETS = {
     "dart": "bindings/dart/full/ferroui.dart",
     "go": "bindings/go/full/api.go",
     "lean4": "bindings/lean4/full/FerroUI/Abi/Types.lean",
+    "lua": "bindings/lua/full/ferroui.lua",
     "osprey": "bindings/osprey/full/abi.osp",
     "python": "bindings/python/full/ferroui/__init__.py",
     "swift": "bindings/swift/full/FerroUI.swift",

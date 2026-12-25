@@ -63818,6 +63818,48 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_gamepad_analog_haptics_bounds",
       "pattern": "public pollAnalogSnapshots[\\s\\S]*?export function triggerGamepadHaptics",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi.engine_host_types_contract",
+      "file": "src/FerroUI.CApi/engine_host_types.rs",
+      "law": "FerroLean.Src.FerroUICApi.Root.capi_engine_host_types_backends_and_masks_disjoint",
+      "pattern": "pub const FERRO_ENGINE_BACKEND_DX12[\\s\\S]*?pub struct FerroEngineFrameToken",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi.engine_host_split_thread_contract",
+      "file": "src/FerroUI.CApi/engine_host.rs",
+      "law": "FerroLean.Src.FerroUICApi.Root.capi_engine_host_handle_and_offscreen_stride_safe",
+      "pattern": "pub unsafe extern \"C\" fn ferro_view_create_external_dx12[\\s\\S]*?pub extern \"C\" fn ferro_view_inject_ray3d",
+      "dotall": true
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_ganesh.dma_buf_frames_p010_contract",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/dma_buf_frames.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_dma_buf_frames_p010_rejected_fail_closed",
+      "pattern": "FrameFormat::P010 => false,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_base.p010_bt2020_enum_contract",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_p010_and_bt2020_discriminants_valid",
+      "pattern": "FrameFormat::P010",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.win32_game_input_contract",
+      "file": "src/FerroUI.CApi.Platform/generated/win32.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_win32_gameinput_and_media_p010_discriminants_valid",
+      "pattern": "GameInputBackendKind",
+      "dotall": true
+    },
+    {
+      "id": "bindings.lua.ffi_abi_version_and_engine_view_contract",
+      "file": "bindings/lua/full/ferroui.lua",
+      "law": "FerroLean.Bindings.CrossLanguageAbi.lua_binding_ffi_abi_version_and_engine_view_guard",
+      "pattern": "M\\.ABI_VERSION = 1[\\s\\S]*?M\\.EngineView = EngineView",
+      "dotall": true
     }
   ]
 }

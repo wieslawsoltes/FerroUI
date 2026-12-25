@@ -6600,6 +6600,475 @@
     "doc": "Removes the control `child` from the children of `parent` (see [`ferro_add_child`]); [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only."
    },
    {
+    "name": "ferro_view_create_external_dx12",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "device",
+      "type": "pointer"
+     },
+     {
+      "name": "command_queue",
+      "type": "pointer"
+     },
+     {
+      "name": "width_px",
+      "type": "i32"
+     },
+     {
+      "name": "height_px",
+      "type": "i32"
+     },
+     {
+      "name": "dpi_scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue. Does not create any OS window (`HWND`)."
+   },
+   {
+    "name": "ferro_view_create_external_vulkan",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "device",
+      "type": "pointer"
+     },
+     {
+      "name": "queue",
+      "type": "pointer"
+     },
+     {
+      "name": "width_px",
+      "type": "i32"
+     },
+     {
+      "name": "height_px",
+      "type": "i32"
+     },
+     {
+      "name": "dpi_scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`."
+   },
+   {
+    "name": "ferro_view_create_external_metal",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "device",
+      "type": "pointer"
+     },
+     {
+      "name": "command_queue",
+      "type": "pointer"
+     },
+     {
+      "name": "width_px",
+      "type": "i32"
+     },
+     {
+      "name": "height_px",
+      "type": "i32"
+     },
+     {
+      "name": "dpi_scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` & `MTLCommandQueue`."
+   },
+   {
+    "name": "ferro_view_create_external_wgpu",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "device",
+      "type": "pointer"
+     },
+     {
+      "name": "queue",
+      "type": "pointer"
+     },
+     {
+      "name": "width_px",
+      "type": "i32"
+     },
+     {
+      "name": "height_px",
+      "type": "i32"
+     },
+     {
+      "name": "dpi_scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy)."
+   },
+   {
+    "name": "ferro_view_create_offscreen_rgba",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "width_px",
+      "type": "i32"
+     },
+     {
+      "name": "height_px",
+      "type": "i32"
+     },
+     {
+      "name": "dpi_scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required)."
+   },
+   {
+    "name": "ferro_view_destroy_external",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     }
+    ],
+    "doc": "Destroys an external windowless engine view handle."
+   },
+   {
+    "name": "ferro_view_set_root_external",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "root",
+      "type": "handle"
+     }
+    ],
+    "doc": "Attaches a FerroUI root control handle to a windowless engine view (`0` detaches)."
+   },
+   {
+    "name": "ferro_view_set_modal_capture",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "modal_active",
+      "type": "bool"
+     }
+    ],
+    "doc": "Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host input)."
+   },
+   {
+    "name": "ferro_view_resize",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "width_px",
+      "type": "i32"
+     },
+     {
+      "name": "height_px",
+      "type": "i32"
+     },
+     {
+      "name": "dpi_scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Resizes a windowless engine view in physical pixels and updates its DPI scale factor."
+   },
+   {
+    "name": "ferro_view_set_hdr_options",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "config",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`)."
+   },
+   {
+    "name": "ferro_view_set_upscale_options",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "config",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to `FerroEngineUpscaleConfig`)."
+   },
+   {
+    "name": "ferro_view_set_color_vision",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "config",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Updates ProGPU color-vision accessibility filter options (`config` points to `FerroEngineColorVisionConfig`)."
+   },
+   {
+    "name": "ferro_view_update",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "dt_seconds",
+      "type": "f64"
+     },
+     {
+      "name": "out_token",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an immutable snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be NULL)."
+   },
+   {
+    "name": "ferro_view_render_dx12",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "params",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Renders the latest published UI frame snapshot inline into the host's DirectX 12 `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`). Safe to call on the Render thread concurrently with `ferro_view_update`."
+   },
+   {
+    "name": "ferro_view_render_vulkan",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "params",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Renders the latest published UI frame snapshot inline into the host's Vulkan `VkCommandBuffer` (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`."
+   },
+   {
+    "name": "ferro_view_render_metal",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "params",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Renders the latest published UI frame snapshot inline into the host's Metal `MTLCommandBuffer` (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`."
+   },
+   {
+    "name": "ferro_view_render_wgpu",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "params",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`."
+   },
+   {
+    "name": "ferro_view_render_offscreen_rgba",
+    "returns": "status",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "out_rgba",
+      "type": "pointer"
+     },
+     {
+      "name": "capacity_bytes",
+      "type": "i64"
+     },
+     {
+      "name": "out_written",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer (`width_px * height_px * 4` bytes). Safe to call on any thread concurrently with `ferro_view_update`."
+   },
+   {
+    "name": "ferro_view_inject_pointer",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "kind",
+      "type": "i32"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "_button",
+      "type": "i32"
+     },
+     {
+      "name": "_wheel_x",
+      "type": "f64"
+     },
+     {
+      "name": "_wheel_y",
+      "type": "f64"
+     },
+     {
+      "name": "_modifiers",
+      "type": "i32"
+     }
+    ],
+    "doc": "Injects a host 2D pointer event into a windowless engine view. Returns a bitmask of `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a negative [`FerroStatus`] error code."
+   },
+   {
+    "name": "ferro_view_inject_key",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "_is_down",
+      "type": "bool"
+     },
+     {
+      "name": "_key_code",
+      "type": "i32"
+     },
+     {
+      "name": "_scan_code",
+      "type": "i32"
+     },
+     {
+      "name": "_modifiers",
+      "type": "i32"
+     }
+    ],
+    "doc": "Injects a host keyboard event into a windowless engine view. Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code."
+   },
+   {
+    "name": "ferro_view_inject_text",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "text_utf8",
+      "type": "utf8"
+     },
+     {
+      "name": "len",
+      "type": "i32"
+     }
+    ],
+    "doc": "Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated). Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code."
+   },
+   {
+    "name": "ferro_view_inject_gamepad_state",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "packet",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`). Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code."
+   },
+   {
+    "name": "ferro_view_inject_ray3d",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "view",
+      "type": "handle"
+     },
+     {
+      "name": "uv_x",
+      "type": "f64"
+     },
+     {
+      "name": "uv_y",
+      "type": "f64"
+     },
+     {
+      "name": "kind",
+      "type": "i32"
+     },
+     {
+      "name": "button",
+      "type": "i32"
+     },
+     {
+      "name": "modifiers",
+      "type": "i32"
+     }
+    ],
+    "doc": "Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7). Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative [`FerroStatus`]."
+   },
+   {
     "name": "ferro_set_str",
     "returns": "status",
     "params": [
@@ -8788,6 +9257,66 @@
     "doc": "[`FerroValue`]: written, clears the local value of the property (as [`ferro_clear`]), which then has its styled, inherited or default value again. [`ferro_clear`]: crate::ferro_clear"
    },
    {
+    "name": "FERRO_ENGINE_BACKEND_OFFSCREEN_RGBA",
+    "value": 0,
+    "doc": "External graphics backend kind for a windowless engine-hosted FerroUI view."
+   },
+   {
+    "name": "FERRO_ENGINE_BACKEND_DX12",
+    "value": 1,
+    "doc": "DirectX 12 (`ID3D12Device` / `ID3D12CommandQueue` / `ID3D12GraphicsCommandList`)."
+   },
+   {
+    "name": "FERRO_ENGINE_BACKEND_VULKAN",
+    "value": 2,
+    "doc": "Vulkan (`VkDevice` / `VkQueue` / `VkCommandBuffer`)."
+   },
+   {
+    "name": "FERRO_ENGINE_BACKEND_METAL",
+    "value": 3,
+    "doc": "Apple Metal (`MTLDevice` / `MTLCommandQueue` / `MTLCommandBuffer`)."
+   },
+   {
+    "name": "FERRO_ENGINE_BACKEND_WGPU",
+    "value": 4,
+    "doc": "Shared `wgpu::Device` / `wgpu::Queue` (e.g. Bevy / Rust engines)."
+   },
+   {
+    "name": "FERRO_INPUT_IGNORED",
+    "value": 0,
+    "doc": "Host input injection result bitmask: the UI did not consume the input (route to gameplay)."
+   },
+   {
+    "name": "FERRO_INPUT_CONSUMED_POINTER",
+    "value": 1,
+    "doc": "Host input injection bitmask: pointer event was consumed by a UI hit target."
+   },
+   {
+    "name": "FERRO_ENGINE_POINTER_MOVE",
+    "value": 0,
+    "doc": "Pointer event kind for [`ferro_view_inject_pointer`](crate::ferro_view_inject_pointer) and [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d)."
+   },
+   {
+    "name": "FERRO_ENGINE_POINTER_DOWN",
+    "value": 1,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_ENGINE_POINTER_UP",
+    "value": 2,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_ENGINE_POINTER_WHEEL",
+    "value": 3,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_ENGINE_POINTER_EXIT",
+    "value": 4,
+    "doc": ""
+   },
+   {
     "name": "FERRO_OK",
     "value": 0,
     "doc": "The call succeeded."
@@ -9319,6 +9848,30 @@
    ],
    "budget_bytes": 4096,
    "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "engine-host",
+   "prefixes": [
+    "ferro_view_create_external_",
+    "ferro_view_create_offscreen_rgba",
+    "ferro_view_destroy_external",
+    "ferro_view_set_root_external",
+    "ferro_view_set_modal_capture",
+    "ferro_view_resize",
+    "ferro_view_set_hdr_options",
+    "ferro_view_set_upscale_options",
+    "ferro_view_set_color_vision",
+    "ferro_view_update",
+    "ferro_view_render_",
+    "ferro_view_inject_"
+   ],
+   "crate": null,
+   "features": [
+    "engine-host"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": "windowless split-thread game engine host API (#1731 Epics E4.1-E4.2); opt-in feature engine-host"
   }
  ],
  "frame": {
@@ -71692,7 +72245,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 1901727092797005172,
+ "model_fingerprint": 6450857659450165755,
  "generated_areas": [
   {
    "name": "base",
@@ -71742,6 +72295,7 @@
     "FerroBaseHslColor",
     "FerroBaseHsvColor",
     "FerroBaseRoundedRectKeypoints",
+    "FerroBaseScRgbColor",
     "FerroBaseStringSplitOptions",
     "FerroBaseTextOptions",
     "FerroBaseBrightnessContrastEffect",
@@ -71850,6 +72404,7 @@
     "FerroBaseFramePlane",
     "FerroBaseFrameRegion",
     "FerroBaseGpuTransferCount",
+    "FerroBaseHdrMasteringMetadata",
     "FerroBasePixelTransferCount",
     "FerroBaseInteractionTrackerCustomAnimationStateEnteredArgs",
     "FerroBaseInteractionTrackerIdleStateEnteredArgs",
@@ -75181,6 +75736,9 @@
     "ferro_color_new",
     "ferro_color_from_argb",
     "ferro_color_from_rgb",
+    "ferro_color_from_scrgb_f32",
+    "ferro_color_from_scrgb_hdr",
+    "ferro_color_to_scrgb_f32",
     "ferro_color_from_uint32",
     "ferro_color_parse",
     "ferro_color_try_parse",
@@ -75193,6 +75751,14 @@
     "ferro_color_normalized_rgb_to_hsl",
     "ferro_color_rgb_to_hsv",
     "ferro_color_normalized_rgb_to_hsv",
+    "ferro_sc_rgb_color_new",
+    "ferro_sc_rgb_color_from_rgb",
+    "ferro_sc_rgb_color_from_srgb_color",
+    "ferro_sc_rgb_color_to_srgb_color",
+    "ferro_sc_rgb_color_scaled_for_paper_white",
+    "ferro_sc_rgb_color_is_emissive_hdr",
+    "ferro_sc_rgb_color_to_rgba_array",
+    "ferro_sc_rgb_color_to_rgba_array_view",
     "ferro_colors_alice_blue",
     "ferro_colors_antique_white",
     "ferro_colors_aqua",
@@ -77897,6 +78463,7 @@
     "ferro_frame_mailbox_new",
     "ferro_frame_mailbox_latest",
     "ferro_frame_mailbox_clear",
+    "ferro_hdr_mastering_metadata_is_valid",
     "ferro_frame_metadata_validate",
     "ferro_frame_import_capabilities_select",
     "ferro_frame_transfer_counters_snapshot",
@@ -105788,7 +106355,12 @@
     "FerroWin32DxgiScaling",
     "FerroWin32DxgiSwapChainFlag",
     "FerroWin32DxgiSwapEffect",
+    "FerroWin32DxgiOutputColorCapabilities",
     "FerroWin32HANDLE",
+    "FerroWin32DecodedWindowsGamepad",
+    "FerroWin32GameInputGamepadReading",
+    "FerroWin32GameInputRumbleParams",
+    "FerroWin32XInputGamepadReading",
     "FerroWin32APPBARDATA",
     "FerroWin32BITMAPINFOHEADER",
     "FerroWin32BITMAPV5HEADER",
@@ -105819,6 +106391,9 @@
    "functions": [
     "ferro_win32_set_matrix_transform_slot",
     "ferro_win32_inverse_scale_transform",
+    "ferro_win32_dxgi_present_allow_tearing_flag",
+    "ferro_win32_negotiate_hdr_swapchain",
+    "ferro_win32_idxgi_swap_chain3_set_color_space1_slot",
     "ferro_i_direct3_d11_texture_platform_surface_create_render_target",
     "ferro_i_direct3_d11_texture_platform_surface2_create_render_target",
     "ferro_i_direct3_d11_texture_render_target_begin_draw",
@@ -105830,6 +106405,30 @@
     "ferro_i_direct3_d11_texture_render_target_render_session_offset",
     "ferro_i_direct3_d11_texture_render_target_render_session_scaling",
     "ferro_i_direct3_d11_texture_render_target_render_session_dispose",
+    "ferro_win32_map_game_input_buttons",
+    "ferro_win32_map_xinput_buttons",
+    "ferro_win32_decode_game_input_reading",
+    "ferro_win32_decode_xinput_reading",
+    "ferro_win32_select_windows_gamepad_backend",
+    "ferro_win32_menu",
+    "ferro_win32_view",
+    "ferro_win32_a",
+    "ferro_win32_b",
+    "ferro_win32_x",
+    "ferro_win32_y",
+    "ferro_win32_dpad_up",
+    "ferro_win32_dpad_down",
+    "ferro_win32_dpad_left",
+    "ferro_win32_dpad_right",
+    "ferro_win32_left_shoulder",
+    "ferro_win32_right_shoulder",
+    "ferro_win32_left_thumbstick",
+    "ferro_win32_right_thumbstick",
+    "ferro_win32_paddle_left1",
+    "ferro_win32_paddle_right1",
+    "ferro_win32_paddle_left2",
+    "ferro_win32_paddle_right2",
+    "ferro_win32_map_content_type_to_xbox_scope",
     "ferro_win32_cw_usedefault",
     "ferro_win32_dpi_awareness_context_unaware",
     "ferro_win32_dpi_awareness_context_system_aware",
@@ -106037,11 +106636,27 @@
     "ferro_dxgi_mwa_dxgi_mwa_no_print_screen",
     "ferro_handle_invalid_value",
     "ferro_handle_null",
+    "ferro_dxgi_color_space_is_hdr",
+    "ferro_dxgi_color_space_raw",
+    "ferro_dxgi_output_color_capabilities_is_hdr_active",
+    "ferro_dxgi_output_color_capabilities_effective_paper_white_nits",
+    "ferro_display_hdr_state_tracker_new",
+    "ferro_display_hdr_state_tracker_active_config",
+    "ferro_display_hdr_state_tracker_on_display_change",
+    "ferro_game_input_rumble_params_sanitized",
+    "ferro_game_input_rumble_params_to_xinput_vibration",
     "ferro_key_interop_virtual_key_from_key",
     "ferro_key_interop_is_control_char",
     "ferro_key_interop_is_printable",
     "ferro_key_interop_filter_key_symbol",
     "ferro_key_interop_native_scan_code",
+    "ferro_xbox_text_input_method_new",
+    "ferro_xbox_text_input_method_state",
+    "ferro_xbox_text_input_method_active_scope",
+    "ferro_xbox_text_input_method_show_virtual_keyboard",
+    "ferro_xbox_text_input_method_complete_accepted",
+    "ferro_xbox_text_input_method_complete_cancelled",
+    "ferro_xbox_text_input_method_set_constrained_mode",
     "ferro_window_pos_z_order_hwnd_bottom",
     "ferro_window_pos_z_order_hwnd_top",
     "ferro_window_pos_z_order_hwnd_topmost",
@@ -110544,8 +111159,12 @@
     "opengl",
     "win32"
    ],
-   "structs": [],
+   "structs": [
+    "FerroMediaWindowsWindowsProGpuVideoSurfaceInfo"
+   ],
    "functions": [
+    "ferro_windows_pro_gpu_video_surface_info_from_frame_lease",
+    "ferro_windows_pro_gpu_video_surface_info_is_hdr10",
     "ferro_windows_frame_stream_new",
     "ferro_windows_frame_stream_retire",
     "ferro_windows_frame_stream_has_pending_frame_work",

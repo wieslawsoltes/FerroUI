@@ -19,6 +19,8 @@ mod animations_tests;
 mod capture_tests;
 #[cfg(feature = "accessibility")]
 mod automation_tests;
+#[cfg(feature = "engine-host")]
+mod engine_host_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;

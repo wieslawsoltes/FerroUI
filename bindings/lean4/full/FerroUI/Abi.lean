@@ -27,4 +27,5 @@ import FerroUI.Abi.Compiled
 import FerroUI.Abi.Headless
 import FerroUI.Abi.AppName
 import FerroUI.Abi.Markup
+import FerroUI.Abi.EngineHost
 import FerroUI.Generated

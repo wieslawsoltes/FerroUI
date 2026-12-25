@@ -3655,6 +3655,75 @@ extern fn ferro_add_child(parent: int, child: int) -> int32
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.
 extern fn ferro_remove_child(parent: int, child: int) -> int32
+// Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue. Does
+// not create any OS window (`HWND`).
+extern fn ferro_view_create_external_dx12(device: Ptr, commandQueue: Ptr, widthPx: int32, heightPx: int32, dpiScale: float) -> int
+// Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`.
+extern fn ferro_view_create_external_vulkan(device: Ptr, queue: Ptr, widthPx: int32, heightPx: int32, dpiScale: float) -> int
+// Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` &
+// `MTLCommandQueue`.
+extern fn ferro_view_create_external_metal(device: Ptr, commandQueue: Ptr, widthPx: int32, heightPx: int32, dpiScale: float) -> int
+// Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy).
+extern fn ferro_view_create_external_wgpu(device: Ptr, queue: Ptr, widthPx: int32, heightPx: int32, dpiScale: float) -> int
+// Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required).
+extern fn ferro_view_create_offscreen_rgba(widthPx: int32, heightPx: int32, dpiScale: float) -> int
+// Destroys an external windowless engine view handle.
+extern fn ferro_view_destroy_external(view: int) -> int32
+// Attaches a FerroUI root control handle to a windowless engine view (`0` detaches).
+extern fn ferro_view_set_root_external(view: int, root: int) -> int32
+// Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host
+// input).
+extern fn ferro_view_set_modal_capture(view: int, modalActive: bool) -> int32
+// Resizes a windowless engine view in physical pixels and updates its DPI scale factor.
+extern fn ferro_view_resize(view: int, widthPx: int32, heightPx: int32, dpiScale: float) -> int32
+// Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`).
+extern fn ferro_view_set_hdr_options(view: int, config: Ptr) -> int32
+// Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to
+// `FerroEngineUpscaleConfig`).
+extern fn ferro_view_set_upscale_options(view: int, config: Ptr) -> int32
+// Updates ProGPU color-vision accessibility filter options (`config` points to
+// `FerroEngineColorVisionConfig`).
+extern fn ferro_view_set_color_vision(view: int, config: Ptr) -> int32
+// Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an
+// immutable snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into
+// `out_token` (may be NULL).
+extern fn ferro_view_update(view: int, dtSeconds: float, outToken: Ptr) -> int32
+// Renders the latest published UI frame snapshot inline into the host's DirectX 12
+// `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`). Safe to call on
+// the Render thread concurrently with `ferro_view_update`.
+extern fn ferro_view_render_dx12(view: int, params: Ptr) -> int32
+// Renders the latest published UI frame snapshot inline into the host's Vulkan
+// `VkCommandBuffer` (`params` points to `FerroVulkanRenderParams`). Safe concurrently with
+// `ferro_view_update`.
+extern fn ferro_view_render_vulkan(view: int, params: Ptr) -> int32
+// Renders the latest published UI frame snapshot inline into the host's Metal
+// `MTLCommandBuffer` (`params` points to `FerroMetalRenderParams`). Safe concurrently with
+// `ferro_view_update`.
+extern fn ferro_view_render_metal(view: int, params: Ptr) -> int32
+// Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view
+// (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`.
+extern fn ferro_view_render_wgpu(view: int, params: Ptr) -> int32
+// Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer
+// (`width_px * height_px * 4` bytes). Safe to call on any thread concurrently with
+// `ferro_view_update`.
+extern fn ferro_view_render_offscreen_rgba(view: int, outRgba: Ptr, capacityBytes: int, outWritten: Ptr) -> int32
+// Injects a host 2D pointer event into a windowless engine view. Returns a bitmask of
+// `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a negative
+// [`FerroStatus`] error code.
+extern fn ferro_view_inject_pointer(view: int, kind: int32, x: float, y: float, Button: int32, WheelX: float, WheelY: float, Modifiers: int32) -> int32
+// Injects a host keyboard event into a windowless engine view. Returns
+// `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+extern fn ferro_view_inject_key(view: int, IsDown: bool, KeyCode: int32, ScanCode: int32, Modifiers: int32) -> int32
+// Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated).
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+extern fn ferro_view_inject_text(view: int, textUtf8: string, len: int32) -> int32
+// Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`).
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+extern fn ferro_view_inject_gamepad_state(view: int, packet: Ptr) -> int32
+// Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's
+// 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7). Returns
+// `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative [`FerroStatus`].
+extern fn ferro_view_inject_ray3d(view: int, uvX: float, uvY: float, kind: int32, button: int32, modifiers: int32) -> int32
 // Writes text to `property` of `object`: the text itself to a text property; the member of
 // that name (in any case) to an enumeration; a value parsed from the text otherwise (a brush
 // from `"Red"`, a thickness from `"4,2"`), or the text as the content of a content property.

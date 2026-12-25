@@ -20,9 +20,29 @@
 
 #if defined(_WIN32)
 
+/* `ferroui_media_windows::WindowsProGpuVideoSurfaceInfo` as a C struct. */
+typedef struct FerroMediaWindowsWindowsProGpuVideoSurfaceInfo {
+    uint64_t resource_id;
+    uint64_t generation;
+    int64_t shared_nt_handle;
+    int32_t format;
+    int32_t color;
+    uint32_t width;
+    uint32_t height;
+    FerroBaseHdrMasteringMetadata mastering;
+} FerroMediaWindowsWindowsProGpuVideoSurfaceInfo;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Calls `ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::from_frame_lease`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_windows_pro_gpu_video_surface_info_from_frame_lease(FerroHandle frame, FerroBaseHdrMasteringMetadata mastering, FerroMediaWindowsWindowsProGpuVideoSurfaceInfo* out, bool* present);
+
+// Calls `ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::is_hdr10`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_windows_pro_gpu_video_surface_info_is_hdr10(const FerroMediaWindowsWindowsProGpuVideoSurfaceInfo* this, bool* out);
 
 // Calls `ferroui_media_windows::WindowsFrameStream::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -11619,3 +11619,16 @@
 11618	trait_method ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering
 11619	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE
 11620	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+11621	struct ferroui_base::media::ScRgbColor
+11622	struct ferroui_base::rendering::composition::frames::HdrMasteringMetadata
+11623	constructor ferroui_base::media::Color::from_scrgb_f32
+11624	static_method ferroui_base::media::Color::from_scrgb_hdr
+11625	method ferroui_base::media::Color::to_scrgb_f32
+11626	constructor ferroui_base::media::ScRgbColor::new
+11627	constructor ferroui_base::media::ScRgbColor::from_rgb
+11628	constructor ferroui_base::media::ScRgbColor::from_srgb_color
+11629	method ferroui_base::media::ScRgbColor::to_srgb_color
+11630	method ferroui_base::media::ScRgbColor::scaled_for_paper_white
+11631	method ferroui_base::media::ScRgbColor::is_emissive_hdr
+11632	method ferroui_base::media::ScRgbColor::to_rgba_array
+11633	method ferroui_base::rendering::composition::frames::HdrMasteringMetadata::is_valid

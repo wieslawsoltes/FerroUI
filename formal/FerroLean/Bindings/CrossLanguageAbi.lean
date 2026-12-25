@@ -82,4 +82,18 @@ theorem python_binding_ctypes_abi_version_and_handle_width
   intro hne
   simp [hne]
 
+/-- `bindings/lua/full/ferroui.lua`: LuaJIT FFI / Luau C-ABI binding enforces ABI v1 (`1`),
+    8-byte `uint64_t FerroHandle` width, and fail-closed `EngineView:destroy()` lifecycle. -/
+theorem lua_binding_ffi_abi_version_and_engine_view_guard
+    (status : Int) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    ferroAbiVersion = 1 ∧
+    ferroHandleBytes = 8 ∧
+    (status ≠ 0 → decide (status = 0) = false) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation := by
+  refine ⟨rfl, rfl, ?_, (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+    (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1⟩
+  intro hne
+  simp [hne]
+
 end FerroLean.Bindings.CrossLanguageAbi

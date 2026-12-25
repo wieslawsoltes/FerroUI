@@ -2260,6 +2260,121 @@ public enum FerroAbi {
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_close") }
             return fn(view)
         }
+        public static func viewCreateExternalDx12(_ device: UnsafeMutableRawPointer?, _ command_queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_dx12", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_dx12") }
+            return fn(device, command_queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateExternalVulkan(_ device: UnsafeMutableRawPointer?, _ queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_vulkan", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_vulkan") }
+            return fn(device, queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateExternalMetal(_ device: UnsafeMutableRawPointer?, _ command_queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_metal", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_metal") }
+            return fn(device, command_queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateExternalWgpu(_ device: UnsafeMutableRawPointer?, _ queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_wgpu", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_wgpu") }
+            return fn(device, queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateOffscreenRgba(_ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_offscreen_rgba", (@convention(c) (Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_offscreen_rgba") }
+            return fn(width_px, height_px, dpi_scale)
+        }
+        public static func viewDestroyExternal(_ view: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_destroy_external", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_destroy_external") }
+            return fn(view)
+        }
+        public static func viewSetRootExternal(_ view: UInt64, _ root: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_root_external", (@convention(c) (UInt64, UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_root_external") }
+            return fn(view, root)
+        }
+        public static func viewSetModalCapture(_ view: UInt64, _ modal_active: Bool) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_modal_capture", (@convention(c) (UInt64, Bool) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_modal_capture") }
+            return fn(view, modal_active)
+        }
+        public static func viewResize(_ view: UInt64, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_resize", (@convention(c) (UInt64, Int32, Int32, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_resize") }
+            return fn(view, width_px, height_px, dpi_scale)
+        }
+        public static func viewSetHdrOptions(_ view: UInt64, _ config: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_hdr_options", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_hdr_options") }
+            return fn(view, config)
+        }
+        public static func viewSetUpscaleOptions(_ view: UInt64, _ config: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_upscale_options", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_upscale_options") }
+            return fn(view, config)
+        }
+        public static func viewSetColorVision(_ view: UInt64, _ config: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_color_vision", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_color_vision") }
+            return fn(view, config)
+        }
+        public static func viewUpdate(_ view: UInt64, _ dt_seconds: Double, _ out_token: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_update", (@convention(c) (UInt64, Double, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_update") }
+            return fn(view, dt_seconds, out_token)
+        }
+        public static func viewRenderDx12(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_dx12", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_dx12") }
+            return fn(view, params)
+        }
+        public static func viewRenderVulkan(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_vulkan", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_vulkan") }
+            return fn(view, params)
+        }
+        public static func viewRenderMetal(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_metal", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_metal") }
+            return fn(view, params)
+        }
+        public static func viewRenderWgpu(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_wgpu", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_wgpu") }
+            return fn(view, params)
+        }
+        public static func viewRenderOffscreenRgba(_ view: UInt64, _ out_rgba: UnsafeMutableRawPointer?, _ capacity_bytes: Int64, _ out_written: UnsafeMutablePointer<Int64>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_offscreen_rgba", (@convention(c) (UInt64, UnsafeMutableRawPointer?, Int64, UnsafeMutablePointer<Int64>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_offscreen_rgba") }
+            return fn(view, out_rgba, capacity_bytes, out_written)
+        }
+        public static func viewInjectPointer(_ view: UInt64, _ kind: Int32, _ x: Double, _ y: Double, _ _button: Int32, _ _wheel_x: Double, _ _wheel_y: Double, _ _modifiers: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_pointer", (@convention(c) (UInt64, Int32, Double, Double, Int32, Double, Double, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_pointer") }
+            return fn(view, kind, x, y, _button, _wheel_x, _wheel_y, _modifiers)
+        }
+        public static func viewInjectKey(_ view: UInt64, _ _is_down: Bool, _ _key_code: Int32, _ _scan_code: Int32, _ _modifiers: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_key", (@convention(c) (UInt64, Bool, Int32, Int32, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_key") }
+            return fn(view, _is_down, _key_code, _scan_code, _modifiers)
+        }
+        public static func viewInjectText(_ view: UInt64, _ text_utf8: UnsafePointer<CChar>?, _ len: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_text", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_text") }
+            return fn(view, text_utf8, len)
+        }
+        public static func viewInjectGamepadState(_ view: UInt64, _ packet: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_gamepad_state", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_gamepad_state") }
+            return fn(view, packet)
+        }
+        public static func viewInjectRay3d(_ view: UInt64, _ uv_x: Double, _ uv_y: Double, _ kind: Int32, _ button: Int32, _ modifiers: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_ray3d", (@convention(c) (UInt64, Double, Double, Int32, Int32, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_ray3d") }
+            return fn(view, uv_x, uv_y, kind, button, modifiers)
+        }
     }
     public enum Images {
         public static func bufferLock(_ object: UInt64, _ access: Int32, _ buffer: UnsafeMutableRawPointer?) throws -> Int64 {
@@ -3149,6 +3264,16 @@ public enum FerroConstants {
     public static let FERRO_DRAG_COPY: Int64 = 1
     public static let FERRO_DRAG_LINK: Int64 = 4
     public static let FERRO_DRAG_MOVE: Int64 = 2
+    public static let FERRO_ENGINE_BACKEND_DX12: Int64 = 1
+    public static let FERRO_ENGINE_BACKEND_METAL: Int64 = 3
+    public static let FERRO_ENGINE_BACKEND_OFFSCREEN_RGBA: Int64 = 0
+    public static let FERRO_ENGINE_BACKEND_VULKAN: Int64 = 2
+    public static let FERRO_ENGINE_BACKEND_WGPU: Int64 = 4
+    public static let FERRO_ENGINE_POINTER_DOWN: Int64 = 1
+    public static let FERRO_ENGINE_POINTER_EXIT: Int64 = 4
+    public static let FERRO_ENGINE_POINTER_MOVE: Int64 = 0
+    public static let FERRO_ENGINE_POINTER_UP: Int64 = 2
+    public static let FERRO_ENGINE_POINTER_WHEEL: Int64 = 3
     public static let FERRO_ERROR: Int64 = -1
     public static let FERRO_EVENT_ANGLE: Int64 = 23
     public static let FERRO_EVENT_ANGLE_DELTA: Int64 = 24
@@ -3223,9 +3348,15 @@ public enum FerroConstants {
     public static let FERRO_HOSTED_GLIB: Int64 = 1
     public static let FERRO_INPUT_CAPTURE_LOST: Int64 = 5
     public static let FERRO_INPUT_COMPOSITION: Int64 = 12
+    public static let FERRO_INPUT_CONSUMED_GAMEPAD: Int64 = 8
+    public static let FERRO_INPUT_CONSUMED_KEY: Int64 = 2
+    public static let FERRO_INPUT_CONSUMED_MODAL: Int64 = 16
+    public static let FERRO_INPUT_CONSUMED_POINTER: Int64 = 1
+    public static let FERRO_INPUT_CONSUMED_TEXT: Int64 = 4
     public static let FERRO_INPUT_DOUBLE_TAPPED: Int64 = 9
     public static let FERRO_INPUT_GOT_FOCUS: Int64 = 3
     public static let FERRO_INPUT_HOLDING: Int64 = 11
+    public static let FERRO_INPUT_IGNORED: Int64 = 0
     public static let FERRO_INPUT_LOST_FOCUS: Int64 = 4
     public static let FERRO_INPUT_POINTER_ENTERED: Int64 = 6
     public static let FERRO_INPUT_POINTER_EXITED: Int64 = 7
