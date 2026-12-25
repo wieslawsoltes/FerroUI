@@ -222,6 +222,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, long, void> Render;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, FerroRect*, void> BoundsChanged;
     public delegate* unmanaged[Cdecl]<void*, void> MeasureInvalidated;
+    public delegate* unmanaged[Cdecl]<void*, void> Moved;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;

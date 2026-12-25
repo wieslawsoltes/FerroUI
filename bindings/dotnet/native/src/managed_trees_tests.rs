@@ -7,6 +7,7 @@ use crate::shared::ways;
 use ferroui_capi::{ferro_init, FERRO_OK};
 use ferroui_controls::{Border, Window};
 use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// What `tree` was told: the .NET object, what happened, and the objects at the addresses.
 type Told = (usize, i32, [usize; 3]);
@@ -25,6 +26,16 @@ struct Follower {
 ferroui_base::ferro_thread_local! {
     static TOLD: RefCell<Vec<Told>> = const { RefCell::new(Vec::new()) };
     static FOLLOWER: RefCell<Option<Follower>> = const { RefCell::new(None) };
+    /// What .NET has found above its objects (`_visualParent` and `_parent` of `TreesRuntime.cs`), 0 where it has not, and how often it was told to forget it.
+    static ABOVE: RefCell<(HashMap<usize, [usize; 2]>, usize)> = RefCell::default();
+}
+
+unsafe extern "C" fn forget_above(data: *mut c_void) {
+    ABOVE.with(|above| {
+        let mut above = above.borrow_mut();
+        above.1 += 1;
+        assert!(above.0.remove(&(data as usize)).is_some(), "only what .NET has it is told of");
+    });
 }
 
 unsafe extern "C" fn tell_tree(data: *mut c_void, what: i32, one: *const c_void, other: *const c_void, source: *const c_void) {
@@ -54,7 +65,7 @@ unsafe extern "C" fn tell_children(_: *mut c_void, _: i32, at: i32, removed: i32
 
 pub(crate) fn start() {
     assert_eq!(ferro_init(), FERRO_OK);
-    let calls = ManagedCallbacks { tree: tell_tree, children_changed: tell_children, ..ManagedCallbacks::none() };
+    let calls = ManagedCallbacks { tree: tell_tree, children_changed: tell_children, moved: forget_above, ..ManagedCallbacks::none() };
     // SAFETY: the table lives through the call.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     TOLD.with(|told| told.borrow_mut().clear());
@@ -588,6 +599,22 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
             // SAFETY: an element has a flag at the place.
             assert_eq!(unsafe { *at.cast::<bool>().add(AT.is_effectively_visible as usize) }, visual.is_effectively_visible());
         }
+        // What .NET has found above an element it takes from there, until it is told that there is another one.
+        for element in &made {
+            let (at, data) = (element.at(), element.data as usize);
+            let now = [AT.visual_parent, AT.parent].map(|place| held(at, place));
+            ABOVE.with(|above| {
+                let known = &mut above.borrow_mut().0;
+                let all = known.get(&data).copied().unwrap_or_default();
+                assert!(all.iter().zip(now).all(|(known, now)| *known == 0 || *known == now), "step {step}: {all:x?} {now:x?}");
+                let asked = next(&chance, 5);
+                if asked < 2 && now[asked] != 0 {
+                    // SAFETY: the address is that of an element.
+                    unsafe { ways::know(at.cast::<u8>().cast_mut()) };
+                    known.entry(data).or_default()[asked] = now[asked];
+                }
+            });
+        }
         // What is above two elements, and how far: as the ways up say it, which end at a window for .NET.
         let address = |visual: &Ref<Visual>| std::ptr::from_ref::<FerroObject>((**visual).upcast());
         let above = |at: &Ref<Visual>| at.visual_parent().filter(|_| !at.is::<TopLevel>());
@@ -609,6 +636,7 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
     }
     all.iter().for_each(|one| one.visual_children().clear());
     all.iter().for_each(|one| one.set_parent(None));
+    assert!(ABOVE.with(|above| above.borrow().0.is_empty() && above.borrow().1 > 300), "all of it has gone");
     made.iter().chain([&window]).for_each(Element::release);
 }
 

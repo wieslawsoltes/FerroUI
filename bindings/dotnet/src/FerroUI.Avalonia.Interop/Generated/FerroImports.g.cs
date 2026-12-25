@@ -1325,6 +1325,10 @@ public unsafe partial struct TreePlaces
     public uint IsFocused;
     public uint IsKeyboardFocusWithin;
     public uint IsPointerOver;
+    /// <summary>The binding writes 1 there when it has a reference of its own to what is above the element
+    /// in one of the two trees, which it takes without a look at the words from then on. FerroUI writes 0
+    /// there when either is another one, and says so (<c>set_moved</c>).</summary>
+    public uint IsAboveKnown;
     /// <summary>Whether the element is the root of what is below it, which it stays when it is
     /// closed.</summary>
     public uint IsRoot;

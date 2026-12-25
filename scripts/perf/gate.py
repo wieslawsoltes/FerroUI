@@ -198,6 +198,7 @@ FRAMEWORK_PACKAGE = "ferroui-benchmarks"
 FRAMEWORK_CRATE = Path("tests/FerroUI.Benchmarks")
 FRAMEWORK_FILTER = (
     "trees::,layout_subsystem::,styling_subsystem::,property_subsystem::,declarative::,"
+    "animations::KeyframeAnimationBenchmark,"
     "layout::ElementConstructionBenchmark,"
     "text::TextBlockConstraintBenchmark,text::TextBlockChangingTextBenchmark,"
     "text::BidiScalingBenchmark,"

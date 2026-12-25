@@ -3,7 +3,7 @@ use crate::animation::{Animatable, DoubleTransition, Transitions};
 use crate::data::BindingPriority;
 use crate::input::InputElement;
 use crate::property_store::StoreLayout;
-use crate::styling::test_support::{set_child, Class1, TestRoot};
+use crate::styling::test_support::{remove_child, set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
 use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, Ref, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
@@ -1273,4 +1273,50 @@ fn a_class_knows_the_size_of_its_virtual_table() {
     }
     // One made at run time has the table of the class it derives from.
     assert_eq!(crate::TypeInfo::new("Made", Some(Layoutable::TYPE)).table_size(), None);
+}
+
+/// The binding has a reference to what is above an element until it is told: once for the first change of either tree after it said so, before anybody else
+/// hears of it, and not for a change that leaves what is there.
+#[test]
+fn the_binding_hears_first_that_another_element_is_above() {
+    thread_local! {
+        static HEARD: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    }
+    fn heard() -> Vec<&'static str> {
+        HEARD.with(|heard| std::mem::take(&mut *heard.borrow_mut()))
+    }
+    set_moved(|element| {
+        let what = if element.parent().is_some() { "below" } else { "alone" };
+        HEARD.with(|heard| heard.borrow_mut().push(what));
+    });
+    let (one, other, child) = (TestRoot::new(), TestRoot::new(), Class1::new());
+    let element: &StyledElement = (*child).upcast();
+    let know = |element: &StyledElement| {
+        // SAFETY: the element has the word.
+        unsafe { std::ptr::from_ref(element).byte_add(TreePlaces::ALL.is_above_known as usize).cast::<bool>().cast_mut().write(true) };
+    };
+    let object: &FerroObject = element.upcast();
+    let _parent = object.property_changed(|change| {
+        if change.property().id() == StyledElement::parent_property().id() {
+            HEARD.with(|heard| heard.borrow_mut().push("told"));
+        }
+    });
+    set_child(&one, &child);
+    assert_eq!(heard(), ["told"], "the binding had nothing of it");
+    know(element);
+    remove_child(&one, &child);
+    assert_eq!(heard(), ["alone", "told"], "both trees changed, and the binding was told once");
+    know(element);
+    set_child(&other, &child);
+    assert_eq!((heard(), element.is_above_known.get()), (vec!["below", "told"], false));
+    // The visual tree alone: its change is told too, and one that leaves what is there is none.
+    let visual: Ref<Visual> = child.clone().upcast();
+    let above: Ref<Visual> = other.clone().upcast();
+    know(element);
+    above.visual_children().move_item(0, 0);
+    assert!(heard().is_empty() && element.is_above_known.get());
+    above.visual_children().remove(&visual);
+    assert_eq!((heard(), element.is_above_known.get()), (vec!["below"], false));
+    above.visual_children().add(visual);
+    assert!(heard().is_empty());
 }
