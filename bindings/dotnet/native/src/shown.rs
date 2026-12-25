@@ -340,8 +340,10 @@ fn state_told(going: usize) {
     let mut next = NOTES.with(|notes| notes.borrow().first_above(going)).unwrap_or(u64::MAX);
     while let Some((number, mut note)) = NOTES.with(|notes| notes.borrow_mut().take_from(next, |note| note.going > going)) {
         next = number + 1;
-        let Some((this, at)) = note.object.upgrade().zip(note.at.upgrade()) else { continue };
-        if going > 0 && (is_to_come(&at, note.net.as_property()) || is_to_come(&at, note.own)) {
+        let Some(this) = note.object.upgrade() else { continue };
+        // The object it waits for may be gone: then nothing comes, and what is shown now is told.
+        let is_to_come = |at: Ref<FerroObject>| is_to_come(&at, note.net.as_property()) || is_to_come(&at, note.own);
+        if going > 0 && note.at.upgrade().is_some_and(is_to_come) {
             note.going = going;
             drop(NOTES.with(|notes| notes.borrow_mut().add(note)));
         } else {
