@@ -104,20 +104,27 @@ pub(crate) fn net_hears_what_a_property_shows() {
     clear(above);
     all_heard(both, of_ferro(green));
 
-    // A handler of the first change gives the same object, or one further down, another value: each one hears what it shows without a gap, and nothing waits after it.
+    // A handler of the first change gives the same object, or one further down, another value. Who is below it hears of that, and then of the first change: from what was shown
+    // before that to what the object has by then. A program with the official packages hears the same. Nobody below was asked when the handler runs, so nothing waits then.
     for at in [0, 30] {
         let changed = all[at].object.clone();
-        THEN.with(|then| *then.borrow_mut() = Some(Box::new(move || give_to(&*changed, other))));
+        THEN.with(|then| {
+            *then.borrow_mut() = Some(Box::new(move || {
+                assert!(NOTES.with(|notes| notes.borrow().all.is_empty()));
+                give_to(&*changed, other);
+            }));
+        });
         give_both(both, red);
-        let heard = HEARD.with(RefCell::take);
-        for (number, element) in all.iter().enumerate() {
-            let mut shows = of_ferro(green);
-            for (_, [before, after]) in heard.iter().filter(|(data, _)| *data == element.data) {
-                assert_eq!(*before, shows, "{number} of {at}: {heard:?}");
-                shows = *after;
-            }
-            assert_eq!(shows, if at == 0 || at == number { other } else { both }, "{number} of {at}: {heard:?}");
+        let to = |one: &Element, before: Value, after: Value| (one.data, [before, after]);
+        let mut expected = vec![to(above, of_ferro(green), both)];
+        if at == 0 {
+            expected.extend(all.iter().map(|one| to(one, both, other)));
+            expected.extend(all.iter().skip(1).map(|one| to(one, of_ferro(green), other)));
+        } else {
+            expected.push(to(&all[at], both, other));
+            expected.extend(all.iter().enumerate().filter(|(one, _)| *one > 0 && *one != at).map(|(_, one)| to(one, of_ferro(green), both)));
         }
+        assert_eq!(HEARD.with(RefCell::take), expected, "{at}");
         assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
         clear(&all[at]);
         clear(above);
