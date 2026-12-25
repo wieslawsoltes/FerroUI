@@ -22,6 +22,7 @@ impl Direct2DRegionImpl {
     }
 
     /// Borrows the canonical [`PixelRegion`] backing this region.
+    #[allow(dead_code)]
     #[inline]
     pub fn with_pixel_region<R>(&self, f: impl FnOnce(&PixelRegion) -> R) -> R {
         self.inner.with_pixel_region(f)
@@ -84,5 +85,24 @@ impl IPlatformRenderInterfaceRegion for Direct2DRegionImpl {
     #[inline]
     fn to_pixel_region(&self) -> PixelRegion {
         self.inner.to_pixel_region()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct2d_region_debands_and_queries_via_pixel_region() {
+        let region = Direct2DRegionImpl::new();
+        assert!(region.is_empty());
+        region.add_rect(LtrbPixelRect::new(0, 0, 40, 20));
+        region.add_rect(LtrbPixelRect::new(40, 0, 80, 20));
+        assert_eq!(region.rects(), vec![LtrbPixelRect::new(0, 0, 80, 20)]);
+        assert!(region.contains(Point::new(50.0, 10.0)));
+        assert!(!region.contains(Point::new(f64::NAN, 10.0)));
+        assert!(!region.intersects(LtrbRect::new(10.5, 10.5, 10.5, 10.5)));
+        region.reset();
+        assert!(region.is_empty());
     }
 }

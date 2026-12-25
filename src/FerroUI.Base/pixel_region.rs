@@ -471,9 +471,9 @@ impl PixelRegion {
             return;
         }
 
-        // General O((N + K) log N) Y-sweep scanline emitter: collects all distinct
-        // Y event coordinates and sweeps active rects per band with zero
-        // intermediate `PixelRegion` allocations.
+        // General Y-sweep scanline emitter: collects all distinct Y event
+        // coordinates and maintains an X-sorted active interval list per band
+        // with zero intermediate `PixelRegion` allocations.
         let mut ys: SmallVec<[i32; 64]> = SmallVec::with_capacity(rects.len() * 2);
         for &r in rects.iter() {
             ys.push(r.top);
@@ -491,16 +491,20 @@ impl PixelRegion {
             let y0 = pair[0];
             let y1 = pair[1];
             active.retain(|r| r.bottom > y0);
+            let mut added_any = false;
             while next_rect < rects.len() && rects[next_rect].top <= y0 {
                 if rects[next_rect].bottom > y0 {
                     active.push(rects[next_rect]);
+                    added_any = true;
                 }
                 next_rect += 1;
             }
             if active.is_empty() {
                 continue;
             }
-            active.sort_unstable_by_key(|r| r.left);
+            if added_any && active.len() > 1 {
+                active.sort_unstable_by_key(|r| r.left);
+            }
 
             let band_start = self.runs.len();
             self.runs.push(y0);
@@ -1218,8 +1222,11 @@ impl PixelRegion {
     }
 
     fn op_ltrb_normalized(&mut self, r: LtrbPixelRect, op: PixelRegionOp) {
-        // Fast-path empty `self`
+        // Fast-path empty `self` (always clear runs/band_offsets defensively so
+        // any caught OOM unwind can never leave stale unterminated runs).
         if self.is_empty() {
+            self.runs.clear();
+            self.band_offsets.clear();
             match op {
                 PixelRegionOp::Union | PixelRegionOp::Xor => {
                     self.bounds = r;
@@ -1322,9 +1329,10 @@ impl PixelRegion {
     /// Writes `self <op> other` into `out`, reusing `out`'s existing buffers.
     ///
     /// Dispatches to the Miri-audited (`-Zmiri-strict-provenance`) raw-pointer
-    /// scanline kernel, which benchmarked 20% faster on 128-cell grids (1.79x
-    /// faster than `SkRegion`) and 42% faster median / 57% faster mean on
-    /// 256-rect overlay slicing than bounds-checked slice indexing (#2494).
+    /// scanline kernel, which benchmarked 1.16x–1.70x faster than bounds-checked
+    /// slice indexing (and 1.38x–1.47x faster than C++ `SkRegion` on 128-cell
+    /// grids across ARM64 and x86_64) while reducing ARM64 machine code by 42%
+    /// with zero bounds-check panic paths (#2494).
     #[inline]
     pub fn op_into(&self, other: &PixelRegion, op: PixelRegionOp, out: &mut PixelRegion) {
         self.op_into_raw_ptr(other, op, out);
@@ -1552,13 +1560,15 @@ impl PixelRegion {
         self.band_offsets.extend_from_slice(&src.band_offsets);
     }
 
-    /// Produces a disjoint or minimal-waste covering list of at most `max_rects`
+    /// Produces a disjoint, minimal-waste covering list of at most `max_rects`
     /// integer rectangles covering this region.
     ///
     /// When `max_rects == 0` or `self.rect_count() <= max_rects`, emits the exact
-    /// canonical debanded rectangles. Otherwise, iteratively merges the pair of
-    /// rectangles whose union adds the least wasted pixel area (breaking ties by
-    /// vertical/horizontal adjacency), avoiding diagonal viewport blow-up.
+    /// canonical debanded rectangles. Otherwise, compacts very large band sets
+    /// linearly by adjacent-span coalescing and iteratively merges the pair of
+    /// rectangles whose union adds the least wasted pixel area (coalescing any
+    /// transitively overlapped boxes so covered area is never double-counted),
+    /// avoiding diagonal viewport blow-up.
     pub fn collect_budgeted_rects(&self, max_rects: usize, out: &mut Vec<LtrbPixelRect>) {
         out.clear();
         if self.is_empty() {
@@ -1574,15 +1584,55 @@ impl PixelRegion {
             return;
         }
 
-        // Track true covered area per entry so wasted area stays accurate across
-        // repeated merges.
-        let mut covered: SmallVec<[u64; 32]> = out
-            .iter()
-            .map(|r| {
-                ((i64::from(r.right) - i64::from(r.left)) as u64)
-                    .saturating_mul((i64::from(r.bottom) - i64::from(r.top)) as u64)
-            })
-            .collect();
+        #[inline]
+        fn rect_area_u64(r: LtrbPixelRect) -> u64 {
+            ((i64::from(r.right) - i64::from(r.left)).max(0) as u64)
+                .saturating_mul((i64::from(r.bottom) - i64::from(r.top)).max(0) as u64)
+        }
+
+        // Pre-reduce very large rect counts (> 64) in O(N) by collapsing each
+        // horizontal band to its band bounding box before the quadratic merge
+        // pass, avoiding O(N^3) blow-up on dense 500+ cell updates.
+        const GREEDY_PAIR_LIMIT: usize = 64;
+        if out.len() > GREEDY_PAIR_LIMIT && max_rects < GREEDY_PAIR_LIMIT {
+            let mut band_boxes: Vec<LtrbPixelRect> = Vec::with_capacity(self.band_offsets.len().max(1));
+            for band in self.band_offsets.iter() {
+                let off = *band as usize;
+                let y0 = self.runs[off];
+                let y1 = self.runs[off + 1];
+                let mut idx = off + 2;
+                let first_x = self.runs[idx];
+                let mut last_x = first_x;
+                while self.runs[idx] != RUN_SENTINEL {
+                    last_x = self.runs[idx + 1];
+                    idx += 2;
+                }
+                band_boxes.push(LtrbPixelRect::new(first_x, y0, last_x, y1));
+            }
+            if !band_boxes.is_empty() && band_boxes.len() < out.len() {
+                *out = band_boxes;
+            }
+            // If still above the limit (many Y bands), merge adjacent Y bands linearly.
+            while out.len() > GREEDY_PAIR_LIMIT.max(max_rects) {
+                let mut next = Vec::with_capacity(out.len().div_ceil(2));
+                let mut k = 0usize;
+                while k < out.len() {
+                    if k + 1 < out.len() {
+                        next.push(out[k].union(out[k + 1]));
+                        k += 2;
+                    } else {
+                        next.push(out[k]);
+                        k += 1;
+                    }
+                }
+                *out = next;
+            }
+        }
+
+        // Track conservative covered area per disjoint box; whenever a merge
+        // overlaps any third box we coalesce them immediately so all entries
+        // remain strictly disjoint and covered areas never double-count.
+        let mut covered: SmallVec<[u64; 64]> = out.iter().copied().map(rect_area_u64).collect();
 
         while out.len() > max_rects {
             let mut best_pair = (0usize, 1usize);
@@ -1591,8 +1641,7 @@ impl PixelRegion {
             for i in 0..out.len() {
                 for j in (i + 1)..out.len() {
                     let u = out[i].union(out[j]);
-                    let union_area = ((i64::from(u.right) - i64::from(u.left)) as u64)
-                        .saturating_mul((i64::from(u.bottom) - i64::from(u.top)) as u64);
+                    let union_area = rect_area_u64(u);
                     let sum = covered[i].saturating_add(covered[j]).min(union_area);
                     let waste = union_area - sum;
                     if waste < best_waste {
@@ -1608,14 +1657,36 @@ impl PixelRegion {
                 }
             }
 
-            let (i, j) = best_pair;
-            let merged = out[i].union(out[j]);
-            let merged_area = ((i64::from(merged.right) - i64::from(merged.left)) as u64)
-                .saturating_mul((i64::from(merged.bottom) - i64::from(merged.top)) as u64);
+            let (mut i, j) = best_pair;
+            let mut merged = out[i].union(out[j]);
+            let mut merged_cov = covered[i].saturating_add(covered[j]).min(rect_area_u64(merged));
             out[i] = merged;
-            covered[i] = covered[i].saturating_add(covered[j]).min(merged_area);
+            covered[i] = merged_cov;
             out.swap_remove(j);
             covered.swap_remove(j);
+            if i == out.len() {
+                i = j;
+            }
+
+            // Immediately coalesce any third box overlapped by the grown box
+            // so `out` stays strictly disjoint and `covered` stays exact.
+            let mut k = 0usize;
+            while k < out.len() {
+                if k != i && ltrb_intersects(merged, out[k]) {
+                    merged = merged.union(out[k]);
+                    merged_cov = merged_cov.saturating_add(covered[k]).min(rect_area_u64(merged));
+                    out[i] = merged;
+                    covered[i] = merged_cov;
+                    out.swap_remove(k);
+                    covered.swap_remove(k);
+                    if i == out.len() {
+                        i = k;
+                    }
+                    k = 0;
+                    continue;
+                }
+                k += 1;
+            }
         }
 
         // Keep deterministic top-to-bottom, left-to-right ordering.
@@ -1701,7 +1772,9 @@ fn finish_band(
             }
         }
     }
-    band_offsets.push(band_start as u32);
+    debug_assert!(band_start <= u32::MAX as usize);
+    let offset = u32::try_from(band_start).expect("PixelRegion band offset exceeds u32::MAX");
+    band_offsets.push(offset);
 }
 
 /// Finalizes `out` after all bands have been emitted into `out.runs` and

@@ -52,6 +52,7 @@ impl X11OverlayChildTile {
         self.above_host_z_order.set(plan.above_host_z_order);
         self.bounds.set(plan.bounds);
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
         self.apply_x11_window_state();
     }
@@ -195,9 +196,16 @@ impl X11OverlaySurfaceProvider {
         if display.as_ptr().is_null() || self.parent_xid == 0 {
             return 0;
         }
-        // Lightweight InputOutput child window raised over `X11NativeControlHost` holders;
-        // XFixes ShapeInput restricts pointer hit-testing to exact PixelRegion spans.
-        xlib::x_create_simple_window(display, self.parent_xid, 0, 0, 1, 1, 0, 0, 0)
+        // Defer creating/mapping a live X11 child window until a 32-bit ARGB visual
+        // and GPU swapchain backing are bound in `begin_draw`, preventing an unpainted
+        // opaque default-visual window from obscuring embedded native XIDs.
+        0
+    }
+}
+
+impl Drop for X11OverlaySurfaceProvider {
+    fn drop(&mut self) {
+        self.dispose_all_overlays();
     }
 }
 

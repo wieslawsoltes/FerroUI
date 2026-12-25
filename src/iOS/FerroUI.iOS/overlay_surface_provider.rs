@@ -43,7 +43,7 @@ pub fn ios_overlay_view_metrics(
     has_hit_test_region: bool,
 ) -> IosOverlayViewMetrics {
     let scale = if render_scaling.is_finite() && render_scaling > 0.0 {
-        render_scaling
+        render_scaling.max(0.25)
     } else {
         1.0
     };
@@ -95,11 +95,17 @@ impl FerroOverlayUIViewSlot {
 
     fn apply_plan(&self, plan: &OverlayTilePlan, render_scaling: f64) {
         let was_visible = self.visible.get();
+        let scale = if render_scaling.is_finite() && render_scaling > 0.0 {
+            render_scaling.max(0.25)
+        } else {
+            1.0
+        };
         self.tile_index.set(plan.tile_index);
         self.above_host_z_order.set(plan.above_host_z_order);
         self.bounds.set(plan.bounds);
-        self.render_scaling.set(render_scaling.max(0.25));
+        self.render_scaling.set(scale);
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
         if was_visible {
             self.recycle_count.set(self.recycle_count.get() + 1);
@@ -128,13 +134,13 @@ impl FerroOverlayUIViewSlot {
 
     /// Mirrors `UIView::pointInside:withEvent:` in view-local UIKit points.
     pub fn point_inside_local_points(&self, local_x_pts: f64, local_y_pts: f64) -> bool {
-        if !self.is_visible() {
+        if !self.is_visible() || !local_x_pts.is_finite() || !local_y_pts.is_finite() {
             return false;
         }
         let scale = self.render_scaling.get();
         let b = self.bounds.get();
-        let win_x = b.x + (local_x_pts * scale).floor() as i32;
-        let win_y = b.y + (local_y_pts * scale).floor() as i32;
+        let win_x = b.x.saturating_add((local_x_pts * scale).floor() as i32);
+        let win_y = b.y.saturating_add((local_y_pts * scale).floor() as i32);
         self.hit_test_region.borrow().contains_xy(win_x, win_y)
     }
 
@@ -208,6 +214,9 @@ impl IosOverlaySurfaceProvider {
 
     /// Queries UIKit `hitTest:withEvent:` in top-level logical points.
     pub fn hit_test_points(&self, x_pts: f64, y_pts: f64) -> bool {
+        if !x_pts.is_finite() || !y_pts.is_finite() {
+            return false;
+        }
         let scale = self.render_scaling.get();
         self.overlay_contains_point(PixelPoint::new(
             (x_pts * scale).floor() as i32,
@@ -227,7 +236,7 @@ impl INativeOverlaySurfaceProvider for IosOverlaySurfaceProvider {
 
     fn sync_overlay_tiles(&self, tiles: &[OverlayTilePlan], render_scaling: f64) {
         let scale = if render_scaling.is_finite() && render_scaling > 0.0 {
-            render_scaling
+            render_scaling.max(0.25)
         } else {
             1.0
         };

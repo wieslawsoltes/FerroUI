@@ -14,6 +14,41 @@ use ferroui_base::{PixelRect, PixelRegion};
 /// Tile edge length in device pixels matching Vello's 16×16 compute tile grid.
 pub const VELLO_TILE_SIZE: i32 = 16;
 
+/// Inline word buffer holding up to 32 `u64` words (2,048 tiles) on the stack
+/// with zero heap allocation, spilling to `Vec<u64>` for larger viewports.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum TileWords {
+    Inline { buf: [u64; 32], len: usize },
+    Heap(Vec<u64>),
+}
+
+impl TileWords {
+    #[inline]
+    fn zeroes(word_count: usize) -> Self {
+        if word_count <= 32 {
+            Self::Inline { buf: [0u64; 32], len: word_count }
+        } else {
+            Self::Heap(vec![0u64; word_count])
+        }
+    }
+
+    #[inline]
+    fn as_slice(&self) -> &[u64] {
+        match self {
+            Self::Inline { buf, len } => &buf[..*len],
+            Self::Heap(v) => v.as_slice(),
+        }
+    }
+
+    #[inline]
+    fn as_mut_slice(&mut self) -> &mut [u64] {
+        match self {
+            Self::Inline { buf, len } => &mut buf[..*len],
+            Self::Heap(v) => v.as_mut_slice(),
+        }
+    }
+}
+
 /// Compact 16×16 active-tile bitmask derived directly from canonical
 /// [`PixelRegion`] bands.
 ///
@@ -23,7 +58,7 @@ pub const VELLO_TILE_SIZE: i32 = 16;
 pub struct VelloActiveTileMask {
     tiles_x: u16,
     tiles_y: u16,
-    words: Vec<u64>,
+    words: TileWords,
     active_tiles: usize,
 }
 
@@ -35,7 +70,7 @@ impl VelloActiveTileMask {
         let tiles_y = height.div_ceil(VELLO_TILE_SIZE as u16);
         let total_tiles = usize::from(tiles_x) * usize::from(tiles_y);
         let word_count = total_tiles.div_ceil(64);
-        let mut words = vec![0u64; word_count];
+        let mut words = TileWords::zeroes(word_count);
 
         if region.is_empty() || total_tiles == 0 {
             return Self {
@@ -49,6 +84,7 @@ impl VelloActiveTileMask {
         let max_w = i32::from(width);
         let max_h = i32::from(height);
         let tx_max = usize::from(tiles_x);
+        let word_slice = words.as_mut_slice();
 
         region.for_each_band(|y_top, y_bot, spans| {
             let cy0 = y_top.clamp(0, max_h);
@@ -69,12 +105,12 @@ impl VelloActiveTileMask {
                 let tx1 = ((cx1 + VELLO_TILE_SIZE - 1) / VELLO_TILE_SIZE) as usize;
                 for ty in ty0..ty1 {
                     let row_base = ty * tx_max;
-                    set_bit_range(&mut words, row_base + tx0, row_base + tx1);
+                    set_bit_range(word_slice, row_base + tx0, row_base + tx1);
                 }
             }
         });
 
-        let active_tiles = words.iter().map(|w| w.count_ones() as usize).sum();
+        let active_tiles = words.as_slice().iter().map(|w| w.count_ones() as usize).sum();
         Self {
             tiles_x,
             tiles_y,
@@ -132,13 +168,13 @@ impl VelloActiveTileMask {
             return false;
         }
         let bit = usize::from(ty) * usize::from(self.tiles_x) + usize::from(tx);
-        ((self.words[bit >> 6] >> (bit & 63)) & 1) != 0
+        ((self.words.as_slice()[bit >> 6] >> (bit & 63)) & 1) != 0
     }
 
     /// Returns the raw packed 64-bit tile-mask words (row-major by tile row).
     #[inline]
     pub fn words(&self) -> &[u64] {
-        &self.words
+        self.words.as_slice()
     }
 }
 

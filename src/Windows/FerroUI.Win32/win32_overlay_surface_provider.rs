@@ -75,6 +75,7 @@ impl Win32OverlayTile {
         self.above_host_z_order.set(plan.above_host_z_order);
         self.bounds.set(plan.bounds);
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
         self.dcomp_commit_generation.set(self.dcomp_commit_generation.get() + 1);
     }

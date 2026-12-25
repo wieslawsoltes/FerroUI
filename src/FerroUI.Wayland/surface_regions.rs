@@ -35,11 +35,21 @@ pub fn build_csd_input_region(
         return PixelRegion::new();
     }
     let border = resize_border.max(0);
-    let left = ((shadow_extents.left.floor() as i32) - border).clamp(0, surface_size.width);
-    let top = ((shadow_extents.top.floor() as i32) - border).clamp(0, surface_size.height);
-    let right = (surface_size.width - ((shadow_extents.right.floor() as i32) - border).max(0))
+    let left = (shadow_extents.left.floor() as i32)
+        .saturating_sub(border)
+        .clamp(0, surface_size.width);
+    let top = (shadow_extents.top.floor() as i32)
+        .saturating_sub(border)
+        .clamp(0, surface_size.height);
+    let right_inset = (shadow_extents.right.floor() as i32).saturating_sub(border).max(0);
+    let bottom_inset = (shadow_extents.bottom.floor() as i32).saturating_sub(border).max(0);
+    let right = surface_size
+        .width
+        .saturating_sub(right_inset)
         .clamp(left, surface_size.width);
-    let bottom = (surface_size.height - ((shadow_extents.bottom.floor() as i32) - border).max(0))
+    let bottom = surface_size
+        .height
+        .saturating_sub(bottom_inset)
         .clamp(top, surface_size.height);
 
     if left >= right || top >= bottom {
@@ -63,9 +73,15 @@ pub fn build_csd_opaque_region(
     }
     let left = (shadow_extents.left.ceil() as i32).clamp(0, surface_size.width);
     let top = (shadow_extents.top.ceil() as i32).clamp(0, surface_size.height);
-    let right = (surface_size.width - (shadow_extents.right.ceil() as i32).max(0))
+    let right_inset = (shadow_extents.right.ceil() as i32).max(0);
+    let bottom_inset = (shadow_extents.bottom.ceil() as i32).max(0);
+    let right = surface_size
+        .width
+        .saturating_sub(right_inset)
         .clamp(left, surface_size.width);
-    let bottom = (surface_size.height - (shadow_extents.bottom.ceil() as i32).max(0))
+    let bottom = surface_size
+        .height
+        .saturating_sub(bottom_inset)
         .clamp(top, surface_size.height);
 
     let width = right - left;

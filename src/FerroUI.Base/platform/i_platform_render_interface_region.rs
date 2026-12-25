@@ -111,10 +111,24 @@ impl IPlatformRenderInterfaceRegion for PlatformPixelRegion {
 
     #[inline]
     fn intersects(&self, rect: LtrbRect) -> bool {
-        let left = rect.left.floor() as i32;
-        let top = rect.top.floor() as i32;
-        let right = rect.right.ceil() as i32;
-        let bottom = rect.bottom.ceil() as i32;
+        if !rect.left.is_finite()
+            || !rect.top.is_finite()
+            || !rect.right.is_finite()
+            || !rect.bottom.is_finite()
+            || rect.left >= rect.right
+            || rect.top >= rect.bottom
+        {
+            return false;
+        }
+        let min_f = f64::from(PixelRegion::MIN_COORD);
+        let max_f = f64::from(PixelRegion::MAX_COORD);
+        if rect.right <= min_f || rect.bottom <= min_f || rect.left >= max_f || rect.top >= max_f {
+            return false;
+        }
+        let left = rect.left.floor().clamp(min_f, max_f) as i32;
+        let top = rect.top.floor().clamp(min_f, max_f) as i32;
+        let right = rect.right.ceil().clamp(min_f, max_f) as i32;
+        let bottom = rect.bottom.ceil().clamp(min_f, max_f) as i32;
         if left >= right || top >= bottom {
             return false;
         }
@@ -125,9 +139,17 @@ impl IPlatformRenderInterfaceRegion for PlatformPixelRegion {
 
     #[inline]
     fn contains(&self, pt: Point) -> bool {
-        let x = pt.x.floor() as i32;
-        let y = pt.y.floor() as i32;
-        self.with_pixel_region(|region| region.contains_xy(x, y))
+        if !pt.x.is_finite() || !pt.y.is_finite() {
+            return false;
+        }
+        let fx = pt.x.floor();
+        let fy = pt.y.floor();
+        let min_f = f64::from(PixelRegion::MIN_COORD);
+        let max_f = f64::from(PixelRegion::MAX_COORD);
+        if fx < min_f || fx >= max_f || fy < min_f || fy >= max_f {
+            return false;
+        }
+        self.with_pixel_region(|region| region.contains_xy(fx as i32, fy as i32))
     }
 
     #[inline]
@@ -143,5 +165,31 @@ impl IPlatformRenderInterfaceRegion for PlatformPixelRegion {
     #[inline]
     fn to_pixel_region(&self) -> PixelRegion {
         self.with_pixel_region(Clone::clone)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn platform_pixel_region_rejects_empty_inverted_and_nan_queries() {
+        let region = PlatformPixelRegion::new();
+        region.add_rect(LtrbPixelRect::new(0, 0, 20, 20));
+
+        // Empty fractional and inverted rects must never falsely intersect.
+        assert!(!region.intersects(LtrbRect::new(0.5, 0.5, 0.5, 0.5)));
+        assert!(!region.intersects(LtrbRect::new(0.6, 0.6, 0.4, 0.4)));
+        assert!(!region.intersects(LtrbRect::new(f64::NAN, 0.0, 10.0, 10.0)));
+        assert!(!region.intersects(LtrbRect::new(0.0, f64::INFINITY, 10.0, 10.0)));
+
+        // Non-finite points must never falsely hit (0, 0).
+        assert!(!region.contains(Point::new(f64::NAN, f64::NAN)));
+        assert!(!region.contains(Point::new(f64::NEG_INFINITY, 5.0)));
+        assert!(!region.contains(Point::new(f64::INFINITY, 5.0)));
+
+        // Valid fractional points & rects work accurately.
+        assert!(region.contains(Point::new(0.5, 0.5)));
+        assert!(region.intersects(LtrbRect::new(19.2, 19.2, 25.0, 25.0)));
     }
 }

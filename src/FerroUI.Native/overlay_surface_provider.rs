@@ -98,6 +98,7 @@ impl MacOverlayTile {
         self.bounds.set(plan.bounds);
         self.render_scaling.set(render_scaling.max(0.25));
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
         if was_visible {
             self.recycle_count.set(self.recycle_count.get() + 1);
@@ -133,6 +134,9 @@ impl MacOverlayTile {
     /// Evaluates AppKit `NSView::hitTest:` in top-level logical points.
     #[inline]
     pub fn hit_test_point(&self, x_pts: f64, y_pts: f64) -> bool {
+        if !x_pts.is_finite() || !y_pts.is_finite() {
+            return false;
+        }
         let scale = self.render_scaling.get();
         self.hit_test_pixel(PixelPoint::new(
             (x_pts * scale).floor() as i32,
@@ -215,6 +219,9 @@ impl MacOverlaySurfaceProvider {
 
     /// Synchronous AppKit point-coordinate hit-test for `NSView::hitTest:`.
     pub fn hit_test_points(&self, x_pts: f64, y_pts: f64) -> bool {
+        if !x_pts.is_finite() || !y_pts.is_finite() {
+            return false;
+        }
         let scale = self.render_scaling.get();
         self.overlay_contains_point(PixelPoint::new(
             (x_pts * scale).floor() as i32,
@@ -234,7 +241,7 @@ impl INativeOverlaySurfaceProvider for MacOverlaySurfaceProvider {
 
     fn sync_overlay_tiles(&self, tiles: &[OverlayTilePlan], render_scaling: f64) {
         let scale = if render_scaling.is_finite() && render_scaling > 0.0 {
-            render_scaling
+            render_scaling.max(0.25)
         } else {
             1.0
         };

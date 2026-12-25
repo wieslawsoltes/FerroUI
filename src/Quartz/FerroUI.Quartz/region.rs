@@ -22,6 +22,7 @@ impl QuartzRegionImpl {
     }
 
     /// Borrows the canonical [`PixelRegion`] backing this region.
+    #[allow(dead_code)]
     #[inline]
     pub fn with_pixel_region<R>(&self, f: impl FnOnce(&PixelRegion) -> R) -> R {
         self.inner.with_pixel_region(f)

@@ -21,16 +21,16 @@
 namespace FerroLean.Src.FerroUIBase.PixelRegionAndOverlaySlicing
 
 /-- Exact truth-table nibble encoding for `PixelRegionOp` (`pixel_region.rs`):
-    bit 0 = `(false, false)`, bit 1 = `(false, true)`,
-    bit 2 = `(true, false)`, bit 3 = `(true, true)`. -/
+    bit 0 = `(false, false)`, bit 1 = `(true, false)`,
+    bit 2 = `(false, true)`, bit 3 = `(true, true)`. -/
 def opMask : Nat → Bool → Bool → Bool
   | mask, inA, inB =>
-    let idx := (if inA then 2 else 0) + (if inB then 1 else 0)
+    let idx := (if inA then 1 else 0) + (if inB then 2 else 0)
     ((mask / (2 ^ idx)) % 2) == 1
 
 def MASK_UNION : Nat := 14       -- 0b1110
 def MASK_INTERSECT : Nat := 8    -- 0b1000
-def MASK_DIFFERENCE : Nat := 4   -- 0b0100
+def MASK_DIFFERENCE : Nat := 2   -- 0b0010
 def MASK_XOR : Nat := 6          -- 0b0110
 def REGION_SENTINEL : Int := 2147483647
 

@@ -719,7 +719,23 @@ impl IVelloSceneSink for VelloHybridSceneSink {
 
     fn retain_target(&mut self, cleared: &[VelloScenePixelRect]) {
         let (width, height) = (self.scene.width(), self.scene.height());
-        // Canonicalize and deband cleared rectangles through `PixelRegion` so
+        // Zero-allocation fast path for the common 1-rect frame.
+        if self.retained.as_ref().is_none_or(Vec::is_empty) && cleared.len() == 1 {
+            let r = cleared[0];
+            let rect = RectU16 {
+                x0: r.x0.min(width),
+                y0: r.y0.min(height),
+                x1: r.x1.min(width),
+                y1: r.y1.min(height),
+            };
+            let retained = self.retained.get_or_insert_with(Vec::new);
+            retained.clear();
+            if rect.x0 < rect.x1 && rect.y0 < rect.y1 {
+                retained.push(rect);
+            }
+            return;
+        }
+        // Canonicalize and deband multi-rect frames through `PixelRegion` so
         // `vello_gpu`'s `ClearSettings::Rects` receives minimal disjoint bands
         // without overlapping clear passes (#2496).
         let mut combined: Vec<VelloScenePixelRect> = self

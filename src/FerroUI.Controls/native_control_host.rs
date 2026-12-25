@@ -19,16 +19,17 @@ use ferroui_base::{
 };
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_NATIVE_HOST_SLICE_ID: AtomicU64 = AtomicU64::new(1);
 
 ferroui_base::ferro_thread_local! {
-    /// Demand-rooted map from `PresentationSource` pointer to its active
-    /// `OverlayTargetCoordinator`. Only populated when a `NativeControlHost`
-    /// attaches to a visual tree, keeping `samples/HelloWorld` at +0 B (#2499).
-    static OVERLAY_COORDINATORS: RefCell<FxHashMap<usize, Rc<OverlayTargetCoordinator>>> =
+    /// Demand-rooted map from `PresentationSource` pointer to `(Weak<PresentationSource>,
+    /// Rc<OverlayTargetCoordinator>)`. Weak ownership prevents ABA pointer-reuse collisions
+    /// across closed windows and is only populated when a `NativeControlHost` attaches,
+    /// keeping `samples/HelloWorld` at +0 B for overlay planning/routing (#2499).
+    static OVERLAY_COORDINATORS: RefCell<FxHashMap<usize, (Weak<PresentationSource>, Rc<OverlayTargetCoordinator>)>> =
         RefCell::new(FxHashMap::default());
 }
 
@@ -216,7 +217,12 @@ impl NativeControlHost {
         if root_key == 0 {
             return None;
         }
-        OVERLAY_COORDINATORS.with(|map| map.borrow().get(&root_key).cloned())
+        OVERLAY_COORDINATORS.with(|map| {
+            map.borrow()
+                .get(&root_key)
+                .filter(|(weak, _)| weak.strong_count() > 0)
+                .map(|(_, coord)| coord.clone())
+        })
     }
 
     fn ensure_overlay_coordinator(&self) -> Option<Rc<OverlayTargetCoordinator>> {
@@ -224,29 +230,59 @@ impl NativeControlHost {
         let root_key = Rc::as_ptr(&root) as usize;
         let prev_key = self.registered_coordinator_root.replace(root_key);
         if prev_key != 0 && prev_key != root_key {
-            OVERLAY_COORDINATORS.with(|map| {
-                if let Some(prev) = map.borrow().get(&prev_key) {
-                    prev.remove_host(self.slice_host_id);
-                }
-            });
+            self.detach_from_coordinator_key(prev_key);
         }
-        let coordinator = OVERLAY_COORDINATORS.with(|map| {
-            map.borrow_mut()
-                .entry(root_key)
-                .or_insert_with(|| {
-                    let coord = Rc::new(OverlayTargetCoordinator::default());
-                    if let Some(platform_impl) = root.platform_impl() {
-                        let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
-                        if let Some(overlay_provider) = provider.try_get::<dyn INativeOverlaySurfaceProvider>() {
-                            coord.set_provider(Some(overlay_provider));
-                        }
-                    }
-                    coord
-                })
-                .clone()
+
+        // Fast lookup without holding borrow across `platform_impl()` / `try_get`.
+        let existing = OVERLAY_COORDINATORS.with(|map| {
+            let mut map = map.borrow_mut();
+            map.retain(|_, (weak, _)| weak.strong_count() > 0);
+            map.get(&root_key).map(|(_, coord)| coord.clone())
         });
+        let coordinator = if let Some(coord) = existing {
+            coord
+        } else {
+            let coord = Rc::new(OverlayTargetCoordinator::default());
+            if let Some(platform_impl) = root.platform_impl() {
+                let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
+                if let Some(overlay_provider) = provider.try_get::<dyn INativeOverlaySurfaceProvider>() {
+                    coord.set_provider(Some(overlay_provider));
+                }
+            }
+            let weak_root = Rc::downgrade(&root);
+            OVERLAY_COORDINATORS.with(|map| {
+                map.borrow_mut()
+                    .entry(root_key)
+                    .or_insert_with(|| (weak_root, coord))
+                    .1
+                    .clone()
+            })
+        };
         coordinator.set_mode(self.overlay_mode.get());
         Some(coordinator)
+    }
+
+    fn detach_from_coordinator_key(&self, root_key: usize) {
+        let coord = OVERLAY_COORDINATORS.with(|map| map.borrow().get(&root_key).map(|(_, c)| c.clone()));
+        if let Some(coord) = coord {
+            coord.remove_host(self.slice_host_id);
+            if coord.hosts().is_empty() {
+                let removed = OVERLAY_COORDINATORS.with(|map| {
+                    let mut map = map.borrow_mut();
+                    let should_remove = map
+                        .get(&root_key)
+                        .is_some_and(|(_, c)| Rc::ptr_eq(c, &coord) && c.hosts().is_empty());
+                    if should_remove {
+                        map.remove(&root_key).map(|(_, c)| c)
+                    } else {
+                        None
+                    }
+                });
+                if let Some(removed) = removed {
+                    removed.dispose();
+                }
+            }
+        }
     }
 
     fn unregister_overlay_slice(&self) {
@@ -254,18 +290,7 @@ impl NativeControlHost {
         if root_key == 0 {
             return;
         }
-        OVERLAY_COORDINATORS.with(|map| {
-            let mut map = map.borrow_mut();
-            let remove_entry = if let Some(coord) = map.get(&root_key) {
-                coord.remove_host(self.slice_host_id);
-                coord.hosts().is_empty()
-            } else {
-                false
-            };
-            if remove_entry {
-                map.remove(&root_key);
-            }
-        });
+        self.detach_from_coordinator_key(root_key);
     }
 
     /// The handle of the native control, once it has been created
@@ -492,16 +517,21 @@ impl NativeControlHost {
                 }
                 if let Some(coordinator) = self.ensure_overlay_coordinator() {
                     let scale = LayoutHelper::get_layout_scale(self);
+                    let left = (bounds.x * scale).floor() as i32;
+                    let top = (bounds.y * scale).floor() as i32;
+                    let right = ((bounds.x + bounds.width) * scale).ceil() as i32;
+                    let bottom = ((bounds.y + bounds.height) * scale).ceil() as i32;
                     let px = PixelRect::new(
-                        (bounds.x * scale).floor() as i32,
-                        (bounds.y * scale).floor() as i32,
-                        (bounds.width * scale).ceil().max(1.0) as i32,
-                        (bounds.height * scale).ceil().max(1.0) as i32,
+                        left,
+                        top,
+                        right.saturating_sub(left).max(1),
+                        bottom.saturating_sub(top).max(1),
                     );
+                    let ordered_z = (i64::from(self.z_index()) - i64::from(i32::MIN)) as u32;
                     coordinator.upsert_host(NativeHostSliceEntry {
                         host_id: self.slice_host_id,
                         bounds: px,
-                        z_order: self.z_index().max(0) as u32,
+                        z_order: ordered_z,
                         visible: true,
                     });
                 }
@@ -511,10 +541,11 @@ impl NativeControlHost {
                     attachment.hide_with_size(self.bounds().size());
                 }
                 if let Some(coordinator) = self.overlay_coordinator() {
+                    let ordered_z = (i64::from(self.z_index()) - i64::from(i32::MIN)) as u32;
                     coordinator.upsert_host(NativeHostSliceEntry {
                         host_id: self.slice_host_id,
                         bounds: PixelRect::default(),
-                        z_order: self.z_index().max(0) as u32,
+                        z_order: ordered_z,
                         visible: false,
                     });
                 }
@@ -540,5 +571,11 @@ impl NativeControlHost {
             self.destroy_native_control_core(native_control_handle);
             self.set_native_control_handle(None);
         }
+    }
+}
+
+impl Drop for NativeControlHost {
+    fn drop(&mut self) {
+        self.unregister_overlay_slice();
     }
 }

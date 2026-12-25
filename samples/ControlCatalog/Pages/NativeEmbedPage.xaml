@@ -129,7 +129,7 @@
                    VerticalAlignment="Top"
                    HorizontalAlignment="Center"
                    Margin="0,56,0,0"
-                   IsOpen="{Binding #OverlayInfoBarToggle.IsChecked}"
+                   IsOpen="{Binding #OverlayInfoBarToggle.IsChecked, Mode=TwoWay}"
                    Severity="Informational"
                    Title="Sliced GPU Overlay Active"
                    Message="Clicks outside painted FerroUI widgets pass straight through to the hosted OS view." />
@@ -145,8 +145,9 @@
                     Background="#F0FFFFFF"
                     MaxWidth="340">
               <StackPanel Spacing="8">
-                <TextBlock FontWeight="Bold" Text="Modal Scrim Overlay" />
+                <TextBlock FontWeight="Bold" Foreground="#1A1A1A" Text="Modal Scrim Overlay" />
                 <TextBlock TextWrapping="Wrap"
+                           Foreground="#333333"
                            Text="The scrim PixelRegion intercepts all pointer and touch events across the underlying NativeControlHost." />
               </StackPanel>
             </Border>

@@ -88,11 +88,12 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
         let px_reg = self.pixel_region.borrow();
         if px_reg.rect_count() > SEPARATE_RECTS {
-            // Exact PixelRegion mode (#2496): when a high-rect-count frame
+            // Budgeted PixelRegion mode (#2496): when a high-rect-count frame
             // exceeds `SEPARATE_RECTS` (e.g. scattered TreeDataGrid cells),
-            // emit exact non-overlapping debanded bands rather than collapsing
-            // diagonally into a fullscreen AABB.
-            separate_pixel_region_rects(&px_reg, 0, rects);
+            // merge lowest-area-waste adjacent bands down to `SEPARATE_RECTS`
+            // so `draws_rects_apart` backends avoid both diagonal fullscreen
+            // AABB collapse AND unbounded N-pass tree walks.
+            separate_pixel_region_rects(&px_reg, SEPARATE_RECTS, rects);
             return;
         }
         drop(px_reg);
@@ -343,11 +344,16 @@ mod tests {
 
         let mut separate = Vec::new();
         tracker.separate_rects(&mut separate);
-        assert_eq!(separate.len(), 20, "exact PixelRegion mode must not collapse diagonally");
+        assert!(
+            separate.len() <= SEPARATE_RECTS && separate.len() >= 2,
+            "budgeted PixelRegion mode must stay bounded <= {SEPARATE_RECTS} without diagonal collapse, got {}",
+            separate.len()
+        );
         let drawn_area: f64 = separate
             .iter()
             .map(|r| (r.right - r.left) * (r.bottom - r.top))
             .sum();
-        assert_eq!(drawn_area as u64, 20 * 18 * 18);
+        // Merging only 4 adjacent 40px-spaced corner pairs keeps drawn area < 1% of the 1920x1080 viewport.
+        assert!(drawn_area < 20_000.0, "drawn area must stay localized (got {drawn_area})");
     }
 }

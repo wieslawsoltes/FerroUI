@@ -60,12 +60,13 @@ pub fn browser_overlay_canvas_style(
     visible: bool,
 ) -> BrowserOverlayCanvasStyle {
     let dpr = if device_pixel_ratio.is_finite() && device_pixel_ratio > 0.0 {
-        device_pixel_ratio
+        device_pixel_ratio.max(0.25)
     } else {
         1.0
     };
     let bw = bounds.width.max(1) as u32;
     let bh = bounds.height.max(1) as u32;
+    let z_offset = (above_host_z_order.min(i32::MAX as u32 - 1) as i32) + 1;
     BrowserOverlayCanvasStyle {
         css_left: f64::from(bounds.x) / dpr,
         css_top: f64::from(bounds.y) / dpr,
@@ -73,7 +74,7 @@ pub fn browser_overlay_canvas_style(
         css_height: f64::from(bh) / dpr,
         backing_width: bw,
         backing_height: bh,
-        z_index: BROWSER_OVERLAY_BASE_Z_INDEX.saturating_add(above_host_z_order as i32 + 1),
+        z_index: BROWSER_OVERLAY_BASE_Z_INDEX.saturating_add(z_offset),
         container_pointer_events_none: true,
         visible,
     }
@@ -108,11 +109,17 @@ impl BrowserOverlayCanvasTile {
     }
 
     fn apply_plan(&self, plan: &OverlayTilePlan, dpr: f64) {
+        let clamped_dpr = if dpr.is_finite() && dpr > 0.0 {
+            dpr.max(0.25)
+        } else {
+            1.0
+        };
         self.tile_index.set(plan.tile_index);
         self.above_host_z_order.set(plan.above_host_z_order);
         self.bounds.set(plan.bounds);
-        self.dpr.set(dpr.max(0.25));
+        self.dpr.set(clamped_dpr);
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
     }
 
@@ -204,6 +211,9 @@ impl BrowserOverlaySurfaceProvider {
     /// should be captured by an overlay canvas (`pointer-events: auto`) or
     /// passed through (`pointer-events: none`) to hosted `<iframe>` / DOM views.
     pub fn should_capture_css_pointer(&self, css_x: f64, css_y: f64) -> bool {
+        if !css_x.is_finite() || !css_y.is_finite() {
+            return false;
+        }
         let dpr = self.dpr.get();
         self.overlay_contains_point(PixelPoint::new(
             (css_x * dpr).floor() as i32,
@@ -223,7 +233,7 @@ impl INativeOverlaySurfaceProvider for BrowserOverlaySurfaceProvider {
 
     fn sync_overlay_tiles(&self, tiles: &[OverlayTilePlan], render_scaling: f64) {
         let dpr = if render_scaling.is_finite() && render_scaling > 0.0 {
-            render_scaling
+            render_scaling.max(0.25)
         } else {
             1.0
         };

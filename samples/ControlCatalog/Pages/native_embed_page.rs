@@ -18,7 +18,7 @@ use ferroui_base::{
 use ferroui_controls::platform::IPlatformHandle;
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{
-    CheckBox, ContentPage, ContextMenu, Control, ControlImpl, DockPanel, MenuItem, NativeControlHost,
+    CheckBox, ContentPage, ContextMenu, Control, ControlImpl, DockPanel, Grid, MenuItem, NativeControlHost,
     NativeControlHostImpl, NativeControlHostImplExt, PageImpl, TextBlock,
 };
 use std::cell::{Cell, RefCell};
@@ -82,6 +82,18 @@ impl NativeEmbedPage {
     pub fn new() -> Ref<Self> {
         let this = instantiate(Self::construct());
         this.initialize_component();
+        if let Some(stage) = this.find_control::<Grid>("OverlayStage") {
+            let weak = this.downgrade();
+            stage
+                .property_changed(move |e| {
+                    if e.property() == ferroui_base::Visual::bounds_property().as_property() {
+                        if let Some(page) = weak.upgrade() {
+                            page.refresh_overlay_diagnostics();
+                        }
+                    }
+                })
+                .detach();
+        }
         this.refresh_overlay_diagnostics();
         this
     }
@@ -101,16 +113,13 @@ impl NativeEmbedPage {
             .and_then(|cb| cb.is_checked())
             .unwrap_or(false);
 
-        let stage_bounds = self.bounds();
+        let stage_bounds = self
+            .find_control::<Grid>("OverlayStage")
+            .map(|g| g.bounds())
+            .unwrap_or_else(|| self.bounds());
         let w = (stage_bounds.width.round() as i32).max(800);
         let h = (stage_bounds.height.round() as i32).max(480);
 
-        let host = NativeHostSliceEntry {
-            host_id: 1,
-            bounds: PixelRect::new(0, 0, w, h),
-            z_order: 1,
-            visible: true,
-        };
         let mut candidates = vec![
             OverlayVisualCandidate {
                 visual_id: 10,
@@ -146,8 +155,23 @@ impl NativeEmbedPage {
             });
         }
 
-        let planner = OverlaySlicePlanner::new(4);
-        let plan = planner.plan_frame(&[host], &candidates);
+        // Prefer the attached `NativeControlHost`'s live `OverlayTargetCoordinator`
+        // when mounted in a top-level; fall back to a local planner prior to layout.
+        let plan = if let Some(coordinator) = self
+            .find_control::<NativeControlHost>("OverlayHostSample")
+            .and_then(|host| host.overlay_coordinator())
+        {
+            coordinator.plan_and_sync(PixelRect::new(0, 0, w, h), &candidates, 1.0)
+        } else {
+            let host = NativeHostSliceEntry {
+                host_id: 1,
+                bounds: PixelRect::new(0, 0, w, h),
+                z_order: 1,
+                visible: true,
+            };
+            let planner = OverlaySlicePlanner::new(4);
+            planner.plan_frame(&[host], &candidates)
+        };
         let mut union_region = PixelRegion::new();
         for tile in &plan.tiles {
             union_region.union_with(&tile.painted_region);

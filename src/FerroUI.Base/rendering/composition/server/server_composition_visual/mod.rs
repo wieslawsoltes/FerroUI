@@ -226,6 +226,11 @@ impl ServerCompositionVisual {
         readback: Arc<VisualReadback>,
         content: Box<dyn IServerVisualContent>,
     ) -> Rc<ServerCompositionVisual> {
+        if content.as_any().is::<super::ServerSpriteVisual>()
+            || content.as_any().is::<super::ServerCompositionSolidColorVisual>()
+        {
+            compositor.note_opaque_occluder_visual();
+        }
         Rc::new_cyclic(|this: &Weak<ServerCompositionVisual>| {
             let owner: Weak<dyn IAnimatedServerObject> = this.clone();
             ServerCompositionVisual {

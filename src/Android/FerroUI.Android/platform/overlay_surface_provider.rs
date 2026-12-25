@@ -2,7 +2,7 @@
 //! `TextureView` fallback GPU overlay surface provider above hosted Android
 //! `View`s (#2502).
 //!
-//! Aligned with the 0.8.0 VROOOM Android `AHardwareBuffer` pipeline, pooled
+//! Aligned with the FerroUI Android `AHardwareBuffer` pipeline, pooled
 //! transparent overlay surfaces stack above hosted Android views inside
 //! `FerroView`'s root `FrameLayout`, forwarding `dispatchTouchEvent` straight
 //! to the underlying Android `View` wherever the exact slice [`PixelRegion`]
@@ -85,18 +85,20 @@ impl AndroidOverlaySurfaceTile {
         self.above_host_z_order.set(plan.above_host_z_order);
         self.bounds.set(plan.bounds);
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
         self.transaction_generation.set(self.transaction_generation.get() + 1);
     }
 
     pub fn layout_params(&self) -> AndroidOverlayLayoutParams {
         let b = self.bounds.get();
+        let z_clamped = self.above_host_z_order.get().min(i32::MAX as u32 - 1) as i32;
         AndroidOverlayLayoutParams {
             left_margin: b.x,
             top_margin: b.y,
             width: b.width.max(1),
             height: b.height.max(1),
-            z_order: self.above_host_z_order.get() as i32 + 1,
+            z_order: z_clamped + 1,
             visible: self.is_visible(),
             backend: self.backend,
         }
@@ -178,6 +180,9 @@ impl AndroidOverlaySurfaceProvider {
     /// pass straight through to the underlying native Android `View`.
     #[inline]
     pub fn should_intercept_touch(&self, x_px: f32, y_px: f32) -> bool {
+        if !x_px.is_finite() || !y_px.is_finite() {
+            return false;
+        }
         self.overlay_contains_point(PixelPoint::new(x_px.floor() as i32, y_px.floor() as i32))
     }
 }

@@ -81,6 +81,7 @@ impl<'a> RenderContext<'a> {
         render_children: bool,
         skip_root_visual_transform: bool,
         rendering_to_bitmap_cache: bool,
+        stop_at: Option<*const ServerCompositionVisual>,
     ) -> Self {
         let mut dirty_world_rects = SmallVec::new();
         if let Some(tracker) = &dirty_rects {
@@ -123,10 +124,13 @@ impl<'a> RenderContext<'a> {
                 (None, None, 1.0, PixelSize::default())
             };
 
-        let occlusion_plan = if !rendering_to_bitmap_cache
+        let occlusion_plan = if stop_at.is_none()
+            && !rendering_to_bitmap_cache
             && render_children
             && root_visual.children().is_some_and(|c| c.count() > 0)
-            && root_visual.compositor().is_some_and(|c| c.options().opaque_occlusion_culling())
+            && root_visual
+                .compositor()
+                .is_some_and(|c| c.options().opaque_occlusion_culling() && c.has_opaque_occluder_visuals())
         {
             let initial_dirty = if let Some(tracker) = &dirty_rects {
                 tracker.dirty_pixel_region()
@@ -181,7 +185,7 @@ impl<'a> RenderContext<'a> {
             rendering_to_bitmap_cache,
             adorner_pushed_clip_stack: None,
             current_adorner_layer: None,
-            stop_at: None,
+            stop_at,
             stopped: false,
         }
     }
@@ -802,11 +806,8 @@ impl ServerCompositionVisual {
                 render_children,
                 skip_root_visual_transform,
                 rendering_to_bitmap_cache,
+                stop_at,
             );
-            render_context.stop_at = stop_at;
-            if stop_at.is_some() {
-                render_context.occlusion_plan = None;
-            }
             walk(&mut render_context, self, pools);
             let result = (render_context.visited_visuals, render_context.rendered_visuals);
             {

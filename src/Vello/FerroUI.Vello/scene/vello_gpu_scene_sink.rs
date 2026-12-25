@@ -1154,19 +1154,36 @@ impl VelloGpuSceneSink {
             x1: self.origin.0 + self.width,
             y1: self.origin.1 + self.height,
         };
-        let cleared_region =
-            crate::active_tile_region::pixel_region_from_scene_rects(cleared, self.target_size.0, self.target_size.1);
-        let debanded = crate::active_tile_region::debanded_clear_rects(
-            &cleared_region,
-            self.target_size.0,
-            self.target_size.1,
-        );
-        let covered = cleared_region.contains_ltrb(ferroui_base::platform::LtrbPixelRect::new(
-            i32::from(region.x0),
-            i32::from(region.y0),
-            i32::from(region.x1),
-            i32::from(region.y1),
-        ));
+        // Fast path for the common single-rect clear: check full coverage with
+        // zero allocations before building a PixelRegion.
+        let (covered, cleared_region) = if cleared.len() == 1 {
+            let r = cleared[0];
+            if r.x0 <= region.x0 && r.y0 <= region.y0 && r.x1 >= region.x1 && r.y1 >= region.y1 {
+                (true, None)
+            } else {
+                (
+                    false,
+                    Some(crate::active_tile_region::pixel_region_from_scene_rects(
+                        cleared,
+                        self.target_size.0,
+                        self.target_size.1,
+                    )),
+                )
+            }
+        } else {
+            let cr = crate::active_tile_region::pixel_region_from_scene_rects(
+                cleared,
+                self.target_size.0,
+                self.target_size.1,
+            );
+            let cov = cr.contains_ltrb(ferroui_base::platform::LtrbPixelRect::new(
+                i32::from(region.x0),
+                i32::from(region.y0),
+                i32::from(region.x1),
+                i32::from(region.y1),
+            ));
+            (cov, Some(cr))
+        };
 
         let prefix = if covered {
             None
@@ -1214,6 +1231,10 @@ impl VelloGpuSceneSink {
             let mut combined = Scene::new();
             combined.fill(Fill::NonZero, Affine::IDENTITY, &brush, None, &area);
             let take_out = BlendMode::new(Mix::Normal, Compose::DestOut);
+            let debanded = cleared_region
+                .as_ref()
+                .map(|cr| crate::active_tile_region::debanded_clear_rects(cr, self.target_size.0, self.target_size.1))
+                .unwrap_or_default();
             for rect in &debanded {
                 let rect = Rect::new(
                     f64::from(rect.x0) - f64::from(region.x0),

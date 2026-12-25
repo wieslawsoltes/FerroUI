@@ -1,6 +1,6 @@
 # Y-X Banded Integer Regions, Compositor Occlusion, and NativeControlHost Overlay Slicing
 
-Tracking meta epic: **#2489** (Milestone `0.8.0`).
+Tracking meta epic: **#2489** (Milestone `0.7.0`).
 Epics: **#2490** (Region core & backend unification), **#2491** (Compositor dirty regions, opaque occlusion & Linux surface regions), **#2492** (NativeControlHost overlay slicing & platform GPU overlay providers).
 
 ---
@@ -29,7 +29,7 @@ Both `PixelRegion::op_into_safe` (bounds-check-elided safe Rust) and `PixelRegio
 
 1. A deterministic **800-case 64×64 bitmap reference oracle** covering all four boolean ops (`Union`, `Intersect`, `Difference`, `Xor`) and chained multi-op expressions.
 2. A **150-case coordinate-compressed `i32::MIN` / `i32::MAX` / negative coordinate oracle** verifying exact edge clamping and `op_into_safe == op_into_raw_ptr`.
-3. **`MIRIFLAGS="-Zmiri-strict-provenance" cargo +nightly miri test -p ferroui-base --lib pixel_region`** (9/9 passing, 0 UB, 0 memory leaks, 0 provenance violations).
+3. **`MIRIFLAGS="-Zmiri-strict-provenance" cargo +nightly miri test -p ferroui-base --lib pixel_region`** (10/10 passing, 0 UB, 0 memory leaks, 0 provenance violations).
 
 ### Measured Release Throughput (`tests/FerroUI.Benchmarks/base/pixel_region_benchmark.rs`)
 
@@ -61,9 +61,10 @@ Final release measurements (15 iterations after 3 warm-up, with the direct `O((N
   - `PixelRegion::op_into_safe`: **1,126** assembly lines (**1.73× larger**), **2** `core::slice::index::slice_end_index_len_fail` panic calls.
 - **`samples/HelloWorld` release audit (`python3 scripts/symsize.py`)**:
   - `OverlaySlicePlanner`, `OverlayTargetCoordinator`, `OverlayInputRouter`, `op_into_safe`, and unselected C ABI `ferro_pixel_region` exports: **0 B (`+0 B`)** linked.
+  - Platform `MacOverlaySurfaceProvider` window hook (exposed via `TopLevelImpl` feature query on macOS): **~3.2 kB**.
   - Entire core `PixelRegion` implementation in `hello-world` (`set_ltrb_rects` 7.2 kB, `op_into_raw_ptr` 3.3 kB, `collect_budgeted_rects` 2.4 kB, `op_ltrb_normalized` 1.4 kB, etc.): **~17.5 kB total** (`0.10%` of the 16.32 MB attributed binary), with `__gcc_except_tab` at `0.05 MB`.
 
-Because `combine_runs_raw_ptr` delivers a reproducible **1.16×–1.70× speedup** (and outperforms C++ `SkRegion` on both x86_64 and ARM64), shrinks machine code by **42.2%**, passes strict-provenance Miri checks (`9/9`), and eliminates all bounds-check panic landing pads in the inner scanline sweep, `PixelRegion::op_into` dispatches directly to `op_into_raw_ptr`.
+Because `combine_runs_raw_ptr` delivers a reproducible **1.16×–1.70× speedup** (and outperforms C++ `SkRegion` on both x86_64 and ARM64), shrinks machine code by **42.2%**, passes strict-provenance Miri checks (`10/10`), and eliminates all bounds-check panic landing pads in the inner scanline sweep, `PixelRegion::op_into` dispatches directly to `op_into_raw_ptr`.
 
 ---
 
@@ -98,13 +99,13 @@ Before forward draw recording in `ServerCompositionVisual::render`, `compute_opa
    - No effect, opacity mask, backdrop effect, geometry clip, or WinUI composition clip shape.
    - Opaque solid content (`ServerSpriteVisual` with opaque `ServerCompositionSolidColorBrush` or `ServerCompositionSimpleSolidColorBrush` at `alpha == 255`, `opacity >= 1.0`, or `ServerCompositionSolidColorVisual` at `alpha == 255`).
    - Rounded corners inset by max corner radius per edge and snapped **inward** (`ceil` left/top, `floor` right/bottom) via `inscribed_opaque_pixel_rect` so antialiased boundary fringes are never treated as opaque.
-2. **Backdrop Safety Bail-out**: Encountering a visible backdrop-reading visual (`backdrop_effect().is_some()`, e.g. Acrylic/Mica) or adorned subtree conservatively aborts culling for the frame so Gaussian blurs always sample behind them cleanly.
+2. **Backdrop Safety Bail-out**: Encountering a visible backdrop-reading visual (`backdrop_effect().is_some()`, `ServerCompositionExperimentalAcrylicVisual`, `ServerRedirectVisual`, `ServerLayerVisual` with an effect, `ServerSpriteVisual` with `ServerCompositionBackdropBrush` or `ServerCompositionEffectBrush`) or an adorned subtree conservatively aborts culling for the frame so blurs/effects always sample behind them cleanly. Any ancestor clip, composition clip shape, opacity mask, effect, layer visual, non-axis-aligned transform, or non-`SourceOver` blend also blocks descendants from claiming opaque occlusion.
 3. **Early Termination**: As soon as `visible_dirty.is_empty()`, remaining background visuals are marked occluded and emit zero GPU draw calls.
 
 ### 4.3 Wayland & X11 Debanded Surface Regions (#2498)
 
 - **`ferroui-wayland`** (`surface_regions.rs`, `w_surface.rs`, `wayland_framebuffer.rs`, `wayland_egl_dma_buf_surface.rs`): feeds minimal debanded `PixelRegion` rectangles into `wl_surface.damage_buffer`, `wl_surface.set_opaque_region` (opaque client area minus CSD shadows/rounded corners), and `wl_surface.set_input_region` (client + resize border minus decorative outer shadow).
-- **`ferroui-x11`** (`x11_region.rs`, `xlib.rs`, `x11_window.rs`): uses a 16-rect stack buffer (`SmallVec<[XRectangle; 16]>`) for zero-allocation `XFixesCreateRegion` / `XFixesSetWindowShapeRegion(..., ShapeInput)` and per-band dirty presentation.
+- **`ferroui-x11`** (`x11_region.rs`, `xlib.rs`, `x11_window.rs`): uses a 16-rect stack buffer (`[WireXRect; 16]` / `[XRectangle; 16]`) for zero-allocation `XFixesCreateRegion` / `XFixesSetWindowShapeRegion(..., ShapeInput)` and per-band dirty presentation.
 
 ---
 
@@ -122,7 +123,7 @@ Before forward draw recording in `ServerCompositionVisual::render`, `compute_opa
 - **Stage 1 (Slice pruning & Z-merging)**: Post-host visuals whose `PixelRegion` does not intersect any preceding visible native host fold back onto the base GPU surface (0 overlay pass). Non-conflicting slices across interleaved native hosts merge into shared Z-layers.
 - **Stage 2 (Tile minimization)**: Widely separated clusters (e.g. top-left badge + bottom-right FAB over a fullscreen map) split into up to `K` (default 4) disjoint tight GPU overlay tiles whenever splitting saves **> 50%** transparent pixel area over a single AABB.
 - **Demand-rooting**: `OverlayTargetCoordinator`, `OverlaySlicePlanner`, and `OverlayInputRouter` are instantiated exclusively inside `NativeControlHost`. `ServerCompositionTarget` holds only `Option<Rc<dyn Any>>`, so applications that never instantiate `NativeControlHost` (`samples/HelloWorld`) link **+0 B** of overlay slicing planner/router code.
-- **Platform `INativeOverlaySurfaceProvider` Backends**:
+- **Platform `INativeOverlaySurfaceProvider` Backends** (pooled tile lifecycle, exact `PixelRegion` hit-test routing, and OS window/layer geometry sync, with GPU drawable rendering wired via `INativeOverlaySurface::begin_draw`):
   - **macOS (`ferroui-native`)**: `MacOverlaySurfaceProvider` — pooled `CAMetalLayer` / `CALayer` layer-hosting `NSView` tiles synchronized in `CATransaction` batches with `PixelRegion` `hitTest:` pass-through.
   - **iOS (`ferroui-ios`)**: `IosOverlaySurfaceProvider` — pooled `FerroOverlayUIViewSlot` (`CAMetalLayer` / `CALayer`, `contentsScale = render_scaling`) with `pointInside:withEvent:` `PixelRegion` routing.
   - **Android (`ferroui-android`)**: `AndroidOverlaySurfaceProvider` — `ASurfaceControl` / `AHardwareBuffer` on API 29+ (translucent `TextureView` fallback on API < 29) with `dispatchTouchEvent` `PixelRegion` routing.

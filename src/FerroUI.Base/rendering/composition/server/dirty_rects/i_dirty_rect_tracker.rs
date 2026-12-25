@@ -173,19 +173,25 @@ fn covered_area(rects: &[LtrbRect]) -> f64 {
     if rects.is_empty() {
         return 0.0;
     }
+    let min_i = (i32::MIN + 2) as f64;
+    let max_i = (i32::MAX - 2) as f64;
     let all_integral = rects.iter().all(|r| {
-        r.left.fract() == 0.0
-            && r.top.fract() == 0.0
-            && r.right.fract() == 0.0
-            && r.bottom.fract() == 0.0
-            && r.left.is_finite()
+        r.left.is_finite()
             && r.top.is_finite()
             && r.right.is_finite()
             && r.bottom.is_finite()
-            && r.left >= (i32::MIN + 2) as f64
-            && r.top >= (i32::MIN + 2) as f64
-            && r.right <= (i32::MAX - 2) as f64
-            && r.bottom <= (i32::MAX - 2) as f64
+            && r.left.fract() == 0.0
+            && r.top.fract() == 0.0
+            && r.right.fract() == 0.0
+            && r.bottom.fract() == 0.0
+            && r.left >= min_i
+            && r.left <= max_i
+            && r.top >= min_i
+            && r.top <= max_i
+            && r.right >= min_i
+            && r.right <= max_i
+            && r.bottom >= min_i
+            && r.bottom <= max_i
     });
     if all_integral {
         let mut px: SmallVec<[LtrbPixelRect; 16]> = SmallVec::with_capacity(rects.len());

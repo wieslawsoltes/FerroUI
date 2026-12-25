@@ -666,11 +666,26 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         let (width, height) = self.target_size;
         {
             let retained = self.retained.get_or_insert_with(Vec::new);
-            retained.extend_from_slice(cleared);
-            let region = crate::active_tile_region::pixel_region_from_scene_rects(retained, width, height);
-            let debanded = crate::active_tile_region::debanded_clear_rects(&region, width, height);
-            retained.clear();
-            retained.extend_from_slice(&debanded);
+            if retained.is_empty() && cleared.len() == 1 {
+                let r = cleared[0];
+                let clipped = VelloScenePixelRect {
+                    x0: r.x0.min(width),
+                    y0: r.y0.min(height),
+                    x1: r.x1.min(width),
+                    y1: r.y1.min(height),
+                };
+                if clipped.x0 < clipped.x1 && clipped.y0 < clipped.y1 {
+                    retained.push(clipped);
+                }
+            } else {
+                retained.extend_from_slice(cleared);
+                if retained.len() > 1 {
+                    let region = crate::active_tile_region::pixel_region_from_scene_rects(retained, width, height);
+                    let debanded = crate::active_tile_region::debanded_clear_rects(&region, width, height);
+                    retained.clear();
+                    retained.extend_from_slice(&debanded);
+                }
+            }
         }
         if !first || cleared.is_empty() {
             return;

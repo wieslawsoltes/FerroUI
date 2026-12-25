@@ -61,6 +61,9 @@ pub struct OverlayTilePlan {
     /// Exact debanded hit-testable coverage inside `bounds` for pointer/touch
     /// pass-through (#2500).
     pub hit_test_region: PixelRegion,
+    /// Exact debanded coverage of modal scrim visuals inside this tile (only
+    /// points inside `scrim_region` return `ModalScrimBlocked`).
+    pub scrim_region: PixelRegion,
     /// Ordered IDs of visuals drawn into this tile.
     pub visual_ids: Vec<u64>,
     /// True if this tile includes an active modal scrim blocking underlying
@@ -191,11 +194,16 @@ impl OverlaySlicePlanner {
             max_visual_z: u32,
             painted_region: PixelRegion,
             hit_test_region: PixelRegion,
+            scrim_region: PixelRegion,
             entries: Vec<(u64, PixelRegion, bool, bool)>,
             blocks_native_input: bool,
         }
 
         let mut layers: Vec<LayerAccum> = Vec::new();
+        // Union of every visual already promoted to an overlay layer in lower Z-order.
+        // Any later higher-Z visual overlapping an already-promoted overlay visual
+        // MUST also promote so it never folds behind the overlay onto the base surface.
+        let mut promoted_overlay_region = PixelRegion::new();
 
         // Stage 1: Slice pruning & Z-merging.
         for vis in visuals {
@@ -207,51 +215,70 @@ impl OverlaySlicePlanner {
 
             // Find all hosts strictly below `vis.z_order`.
             let preceding_idx = prefix_host_regions.partition_point(|(hz, _)| *hz < vis.z_order);
-            if preceding_idx == 0 {
+            let intersects_preceding_host = if preceding_idx > 0 {
+                let (_, ref preceding_region) = prefix_host_regions[preceding_idx - 1];
+                vis_region.intersects_region(preceding_region)
+            } else {
+                false
+            };
+            let intersects_promoted_overlay =
+                !promoted_overlay_region.is_empty() && vis_region.intersects_region(&promoted_overlay_region);
+
+            // Prune: fold back onto base GPU surface ONLY when `vis_region`
+            // intersects neither a preceding native host nor a lower-Z promoted overlay.
+            if !intersects_preceding_host && !intersects_promoted_overlay {
                 plan.base_folded_visual_ids.push(vis.visual_id);
                 continue;
             }
-            let (highest_preceding_host_z, ref preceding_region) =
-                prefix_host_regions[preceding_idx - 1];
 
-            // Prune: if `vis_region` does NOT intersect any preceding native
-            // host, fold it back onto the base GPU surface!
-            if !vis_region.intersects_region(preceding_region) {
-                plan.base_folded_visual_ids.push(vis.visual_id);
-                continue;
-            }
-
-            // Determine the highest preceding native host that `vis_region`
-            // actually intersects — that is our minimum required stack Z.
-            let mut required_host_z = highest_preceding_host_z;
+            // Determine the minimum required host stack Z: highest preceding
+            // intersected host, or the highest overlapping promoted layer's host Z.
+            let mut required_host_z = 0u32;
             for host in visible_hosts.iter().rev() {
                 if host.z_order < vis.z_order && vis_region.intersects_rect(host.bounds) {
                     required_host_z = host.z_order;
                     break;
                 }
             }
+            for layer in &layers {
+                if vis_region.intersects_region(&layer.painted_region) {
+                    required_host_z = required_host_z.max(layer.above_host_z);
+                }
+            }
 
-            // Try to merge into an existing overlay layer whenever no
-            // intermediate native host (`layer.above_host_z < h.z < vis.z`)
-            // creates a Z-order conflict with either the layer or this visual.
+            // Try to merge into an existing overlay layer whenever neither an
+            // intermediate native host nor a higher-Z overlapping overlay layer
+            // creates a Z-order conflict.
             let mut merged_into = None;
-            for (idx, layer) in layers.iter_mut().enumerate() {
+            for idx in 0..layers.len() {
+                let layer_above = layers[idx].above_host_z;
                 let conflict_with_later_host = visible_hosts.iter().any(|h| {
-                    h.z_order > layer.above_host_z
+                    h.z_order > layer_above
                         && h.z_order <= required_host_z
-                        && layer.painted_region.intersects_rect(h.bounds)
+                        && layers[idx].painted_region.intersects_rect(h.bounds)
                 });
                 let conflict_with_vis_below = visible_hosts.iter().any(|h| {
                     h.z_order > required_host_z
-                        && h.z_order <= layer.above_host_z
+                        && h.z_order <= layer_above
                         && vis_region.intersects_rect(h.bounds)
                 });
-                if !conflict_with_later_host && !conflict_with_vis_below {
-                    layer.above_host_z = layer.above_host_z.max(required_host_z);
+                let target_host_z = layer_above.max(required_host_z);
+                let conflict_with_higher_layer = layers.iter().enumerate().any(|(other_idx, other)| {
+                    other_idx != idx
+                        && (other.above_host_z > target_host_z
+                            || (other.above_host_z == target_host_z && other_idx > idx))
+                        && vis_region.intersects_region(&other.painted_region)
+                });
+                if !conflict_with_later_host && !conflict_with_vis_below && !conflict_with_higher_layer {
+                    let layer = &mut layers[idx];
+                    layer.above_host_z = target_host_z;
                     layer.max_visual_z = layer.max_visual_z.max(vis.z_order);
                     layer.painted_region.union_with(&vis_region);
                     if vis.hit_test_visible || vis.is_modal_scrim {
                         layer.hit_test_region.union_with(&vis_region);
+                    }
+                    if vis.is_modal_scrim {
+                        layer.scrim_region.union_with(&vis_region);
                     }
                     layer.blocks_native_input |= vis.is_modal_scrim;
                     layer.entries.push((
@@ -271,41 +298,59 @@ impl OverlaySlicePlanner {
                 } else {
                     PixelRegion::new()
                 };
+                let scrim_region = if vis.is_modal_scrim {
+                    vis_region.clone()
+                } else {
+                    PixelRegion::new()
+                };
                 layers.push(LayerAccum {
                     above_host_z: required_host_z,
                     max_visual_z: vis.z_order,
                     painted_region: vis_region.clone(),
                     hit_test_region,
+                    scrim_region,
                     entries: vec![(
                         vis.visual_id,
-                        vis_region,
+                        vis_region.clone(),
                         vis.hit_test_visible,
                         vis.is_modal_scrim,
                     )],
                     blocks_native_input: vis.is_modal_scrim,
                 });
             }
+            promoted_overlay_region.union_with(&vis_region);
         }
 
         // Keep layers ordered bottom-to-top by the native host Z they stack above.
         layers.sort_by_key(|l| (l.above_host_z, l.max_visual_z));
 
         // Stage 2: Overlay layer minimization (split widely separated clusters
-        // into up to K tight disjoint sub-surface tiles whenever splitting
-        // saves >50% transparent pixel area over a single AABB).
+        // into tight disjoint sub-surface tiles whenever splitting saves >50%
+        // transparent pixel area over a single AABB, respecting the global tile
+        // budget across Z-layers so providers never silently drop tiles).
+        let layer_count = layers.len();
+        let total_budget = self.max_tiles_per_layer.max(layer_count);
+        let mut remaining_budget = total_budget;
         let mut next_tile_index = 0u32;
         for (layer_idx, layer) in layers.into_iter().enumerate() {
             let full_bounds = layer.painted_region.bounds();
             let aabb_area = rect_area_u64(full_bounds);
             plan.unminimized_aabb_pixels = plan.unminimized_aabb_pixels.saturating_add(aabb_area);
 
-            let tile_rects = minimize_layer_tiles(
-                &layer.painted_region,
-                self.max_tiles_per_layer,
-            );
+            let layers_after = layer_count - layer_idx - 1;
+            let layer_cap = remaining_budget
+                .saturating_sub(layers_after)
+                .clamp(1, self.max_tiles_per_layer);
+            let tile_rects = minimize_layer_tiles(&layer.painted_region, layer_cap);
+            remaining_budget = remaining_budget.saturating_sub(tile_rects.len());
 
             for tile_ltrb in tile_rects {
-                let tile_bounds = tile_ltrb.to_pixel_rect();
+                let tile_bounds = PixelRect::new(
+                    tile_ltrb.left,
+                    tile_ltrb.top,
+                    tile_ltrb.right.saturating_sub(tile_ltrb.left).max(0),
+                    tile_ltrb.bottom.saturating_sub(tile_ltrb.top).max(0),
+                );
                 plan.minimized_tile_pixels = plan
                     .minimized_tile_pixels
                     .saturating_add(rect_area_u64(tile_ltrb));
@@ -314,15 +359,16 @@ impl OverlaySlicePlanner {
                 tile_painted.intersect_rect(tile_bounds);
                 let mut tile_hit = layer.hit_test_region.clone();
                 tile_hit.intersect_rect(tile_bounds);
+                let mut tile_scrim = layer.scrim_region.clone();
+                tile_scrim.intersect_rect(tile_bounds);
 
                 let mut visual_ids = Vec::new();
-                let mut blocks_native = false;
-                for (vid, vreg, _, is_scrim) in &layer.entries {
+                for (vid, vreg, _, _) in &layer.entries {
                     if vreg.intersects_rect(tile_bounds) {
                         visual_ids.push(*vid);
-                        blocks_native |= *is_scrim;
                     }
                 }
+                let blocks_native = !tile_scrim.is_empty();
 
                 plan.tiles.push(OverlayTilePlan {
                     tile_index: next_tile_index,
@@ -331,6 +377,7 @@ impl OverlaySlicePlanner {
                     bounds: tile_bounds,
                     painted_region: tile_painted,
                     hit_test_region: tile_hit,
+                    scrim_region: tile_scrim,
                     visual_ids,
                     blocks_native_input: blocks_native,
                 });
@@ -394,7 +441,10 @@ fn minimize_layer_tiles(region: &PixelRegion, max_tiles: usize) -> Vec<LtrbPixel
         return vec![full];
     }
 
-    let split_area: u64 = clusters.iter().map(|r| rect_area_u64(*r)).sum();
+    let split_area: u64 = clusters
+        .iter()
+        .map(|r| rect_area_u64(*r))
+        .fold(0u64, u64::saturating_add);
     // Keep split tiles only when splitting saves >50% transparent pixel area
     // compared to a single full AABB surface (#2499 Stage 2).
     if split_area.saturating_mul(2) < full_area {
@@ -562,16 +612,17 @@ impl OverlayInputRouter {
     }
 
     /// Evaluates exact [`PixelRegion`] hit-testing top-to-bottom across active
-    /// overlay tiles, honoring modal scrims and optional visual-tree refinement.
+    /// overlay tiles, honoring per-scrim regions and optional visual-tree refinement
+    /// without holding any `RefCell` borrow across user callbacks.
     pub fn hit_test_point(&self, window_pixel_point: PixelPoint) -> OverlayHitTestResult {
-        let tiles = self.committed_tiles.borrow();
+        let tiles = self.committed_tiles.borrow().clone();
         let refiner = self.visual_hit_refiner.borrow().clone();
         // Walk top-to-bottom (reverse tile order).
         for tile in tiles.iter().rev() {
             if !tile.hit_test_region.contains_point(window_pixel_point) {
                 continue;
             }
-            if tile.blocks_native_input {
+            if tile.scrim_region.contains_point(window_pixel_point) {
                 return OverlayHitTestResult::ModalScrimBlocked {
                     tile_index: tile.tile_index,
                     layer_index: tile.layer_index,
@@ -720,12 +771,18 @@ impl OverlayTargetCoordinator {
     pub fn set_provider(&self, provider: Option<Rc<dyn INativeOverlaySurfaceProvider>>) {
         if let Some(ref p) = provider {
             let max_tiles = p.max_overlay_tiles().max(1);
-            let mode = self.planner.borrow().mode();
+            let mut planner = self.planner.borrow_mut();
+            let mode = planner.mode();
+            let viewport = planner.viewport_bounds;
             let mut next = OverlaySlicePlanner::new(max_tiles);
             next.set_mode(mode);
-            *self.planner.borrow_mut() = next;
+            next.set_viewport_bounds(viewport);
+            *planner = next;
         }
-        *self.provider.borrow_mut() = provider;
+        let previous = self.provider.replace(provider);
+        if let Some(old_provider) = previous {
+            old_provider.dispose_all_overlays();
+        }
     }
 
     pub fn provider(&self) -> Option<Rc<dyn INativeOverlaySurfaceProvider>> {
@@ -754,14 +811,19 @@ impl OverlayTargetCoordinator {
         }
     }
 
-    /// Removes a detached native host entry.
+    /// Removes a detached native host entry without holding `RefCell` borrows
+    /// across platform provider calls.
     pub fn remove_host(&self, host_id: u64) {
-        let mut hosts = self.hosts.borrow_mut();
-        hosts.retain(|h| h.host_id != host_id);
-        if hosts.is_empty() {
+        let empty = {
+            let mut hosts = self.hosts.borrow_mut();
+            hosts.retain(|h| h.host_id != host_id);
+            hosts.is_empty()
+        };
+        if empty {
             self.input_router.clear();
             *self.last_plan.borrow_mut() = OverlayFramePlan::default();
-            if let Some(provider) = self.provider.borrow().as_ref() {
+            let provider = self.provider.borrow().clone();
+            if let Some(provider) = provider {
                 provider.sync_overlay_tiles(&[], 1.0);
             }
         }
@@ -781,14 +843,18 @@ impl OverlayTargetCoordinator {
         post_host_visuals: &[OverlayVisualCandidate],
         render_scaling: f64,
     ) -> OverlayFramePlan {
-        self.planner.borrow_mut().set_viewport_bounds(viewport);
-        let hosts = self.hosts.borrow();
-        let plan = self.planner.borrow().plan_frame(&hosts, post_host_visuals);
+        let plan = {
+            let mut planner = self.planner.borrow_mut();
+            planner.set_viewport_bounds(viewport);
+            let hosts = self.hosts.borrow().clone();
+            planner.plan_frame(&hosts, post_host_visuals)
+        };
         self.input_router.commit_tiles(&plan.tiles);
-        if let Some(provider) = self.provider.borrow().as_ref() {
+        *self.last_plan.borrow_mut() = plan.clone();
+        let provider = self.provider.borrow().clone();
+        if let Some(provider) = provider {
             provider.sync_overlay_tiles(&plan.tiles, render_scaling);
         }
-        *self.last_plan.borrow_mut() = plan.clone();
         plan
     }
 
@@ -1053,5 +1119,209 @@ mod tests {
         assert!(ordered[0].is_native_host);
         assert!(!ordered[1].is_native_host);
         assert_eq!(ordered[1].id, 20);
+    }
+
+    #[test]
+    fn base_folding_promotes_higher_z_visual_overlapping_promoted_overlay() {
+        let planner = OverlaySlicePlanner::new(4);
+        let host = NativeHostSliceEntry {
+            host_id: 1,
+            bounds: PixelRect::new(0, 0, 100, 100),
+            z_order: 1,
+            visible: true,
+        };
+        // Vis A (z=5) overlaps the native host on [50..150] -> promoted to overlay.
+        let vis_a = OverlayVisualCandidate {
+            visual_id: 10,
+            z_order: 5,
+            painted_region: PixelRegion::from_rect(PixelRect::new(50, 0, 100, 100)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        // Vis B (z=10) does NOT touch the host, only [110..150] which overlaps Vis A!
+        // Folding Vis B back to the base surface would paint it underneath Vis A.
+        let vis_b = OverlayVisualCandidate {
+            visual_id: 11,
+            z_order: 10,
+            painted_region: PixelRegion::from_rect(PixelRect::new(110, 0, 40, 100)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        let plan = planner.plan_frame(&[host], &[vis_a, vis_b]);
+        assert!(
+            plan.base_folded_visual_ids.is_empty(),
+            "higher-Z visual overlapping a promoted overlay must also promote: {:?}",
+            plan.base_folded_visual_ids
+        );
+        let all_ids: Vec<u64> = plan
+            .tiles
+            .iter()
+            .flat_map(|t| t.visual_ids.iter().copied())
+            .collect();
+        assert!(all_ids.contains(&10) && all_ids.contains(&11));
+    }
+
+    #[test]
+    fn layer_merging_preserves_z_order_across_overlapping_layers() {
+        let planner = OverlaySlicePlanner::new(4);
+        // Host 1 (z=1) at [0..200], Host 2 (z=10) at [100..300].
+        let hosts = [
+            NativeHostSliceEntry {
+                host_id: 1,
+                bounds: PixelRect::new(0, 0, 200, 200),
+                z_order: 1,
+                visible: true,
+            },
+            NativeHostSliceEntry {
+                host_id: 2,
+                bounds: PixelRect::new(100, 0, 200, 200),
+                z_order: 10,
+                visible: true,
+            },
+        ];
+        // Vis A (z=5) over Host 1, overlaps Host 2 at [120..180] -> Layer 0 (between Host 1 and Host 2).
+        let vis_a = OverlayVisualCandidate {
+            visual_id: 1,
+            z_order: 5,
+            painted_region: PixelRegion::from_rect(PixelRect::new(120, 0, 60, 60)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        // Vis B (z=15) over Host 2 at [120..220] -> must sit above Host 2 -> Layer 1.
+        let vis_b = OverlayVisualCandidate {
+            visual_id: 2,
+            z_order: 15,
+            painted_region: PixelRegion::from_rect(PixelRect::new(120, 0, 100, 60)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        // Vis C (z=20) at [180..220] overlaps Vis B (Layer 1) but not Host 2's lower overlap with Layer 0.
+        // It must NOT merge down into Layer 0 beneath Vis B!
+        let vis_c = OverlayVisualCandidate {
+            visual_id: 3,
+            z_order: 20,
+            painted_region: PixelRegion::from_rect(PixelRect::new(180, 0, 40, 60)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        let plan = planner.plan_frame(&hosts, &[vis_a, vis_b, vis_c]);
+        let layer_of = |vid: u64| {
+            plan.tiles
+                .iter()
+                .find(|t| t.visual_ids.contains(&vid))
+                .expect("visual must be assigned to a tile")
+                .layer_index
+        };
+        assert!(
+            layer_of(3) >= layer_of(2),
+            "Vis C (z=20) must not merge below Vis B (z=15): layer(C)={}, layer(B)={}",
+            layer_of(3),
+            layer_of(2)
+        );
+    }
+
+    #[test]
+    fn global_tile_budget_caps_total_tiles_across_multiple_z_layers() {
+        let planner = OverlaySlicePlanner::new(2);
+        let hosts = [
+            NativeHostSliceEntry {
+                host_id: 1,
+                bounds: PixelRect::new(0, 0, 1000, 1000),
+                z_order: 1,
+                visible: true,
+            },
+            NativeHostSliceEntry {
+                host_id: 2,
+                bounds: PixelRect::new(0, 0, 1000, 1000),
+                z_order: 10,
+                visible: true,
+            },
+        ];
+        // Two distant corners in Layer 0 (between Host 1 and Host 2) and two distant corners in Layer 1 (above Host 2).
+        let visuals = [
+            OverlayVisualCandidate {
+                visual_id: 1,
+                z_order: 5,
+                painted_region: PixelRegion::from_rect(PixelRect::new(0, 0, 40, 40)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            },
+            OverlayVisualCandidate {
+                visual_id: 2,
+                z_order: 6,
+                painted_region: PixelRegion::from_rect(PixelRect::new(900, 900, 40, 40)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            },
+            OverlayVisualCandidate {
+                visual_id: 3,
+                z_order: 15,
+                painted_region: PixelRegion::from_rect(PixelRect::new(0, 900, 40, 40)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            },
+            OverlayVisualCandidate {
+                visual_id: 4,
+                z_order: 16,
+                painted_region: PixelRegion::from_rect(PixelRect::new(900, 0, 40, 40)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            },
+        ];
+        let plan = planner.plan_frame(&hosts, &visuals);
+        assert!(
+            plan.tiles.len() <= 2,
+            "total tiles across all layers must not exceed global max_tiles=2, got {}",
+            plan.tiles.len()
+        );
+    }
+
+    #[test]
+    fn partial_modal_scrim_preserves_hit_refinement_for_sibling_widget_in_same_tile() {
+        let planner = OverlaySlicePlanner::new(1);
+        let router = OverlayInputRouter::new();
+        let host = NativeHostSliceEntry {
+            host_id: 1,
+            bounds: PixelRect::new(0, 0, 500, 500),
+            z_order: 1,
+            visible: true,
+        };
+        // Partial scrim on left half [0..100, 0..100], rounded button on right [120..200, 0..100].
+        // With max_tiles=1 they share one tile.
+        let scrim = OverlayVisualCandidate {
+            visual_id: 1,
+            z_order: 5,
+            painted_region: PixelRegion::from_rect(PixelRect::new(0, 0, 100, 100)),
+            hit_test_visible: true,
+            is_modal_scrim: true,
+        };
+        let button = OverlayVisualCandidate {
+            visual_id: 2,
+            z_order: 6,
+            painted_region: PixelRegion::from_rect(PixelRect::new(120, 0, 80, 100)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        let plan = planner.plan_frame(&[host], &[scrim, button]);
+        assert_eq!(plan.tiles.len(), 1);
+        router.commit_tiles(&plan.tiles);
+        // Transparent corner of button at x < 125 passes through.
+        router.set_visual_hit_refiner(Some(Rc::new(|pt| pt.x >= 125)));
+
+        // Inside scrim -> ModalScrimBlocked!
+        assert!(matches!(
+            router.hit_test_point(PixelPoint::new(50, 50)),
+            OverlayHitTestResult::ModalScrimBlocked { .. }
+        ));
+        // Inside button's transparent corner -> refiner passes through!
+        assert_eq!(
+            router.hit_test_point(PixelPoint::new(122, 50)),
+            OverlayHitTestResult::PassThroughToNative
+        );
+        // Inside button's solid body -> OverlayWidget!
+        assert!(matches!(
+            router.hit_test_point(PixelPoint::new(150, 50)),
+            OverlayHitTestResult::OverlayWidget { .. }
+        ));
     }
 }

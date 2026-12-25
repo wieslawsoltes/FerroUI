@@ -21,20 +21,29 @@ pub struct WireXRect {
 }
 
 impl WireXRect {
-    /// Clamps a [`PixelRect`] into X11 protocol 16-bit coordinate limits.
+    /// Clamps a [`PixelRect`] into X11 protocol 16-bit coordinate limits,
+    /// discarding rectangles completely outside the 16-bit protocol plane.
     #[inline]
     pub fn from_pixel_rect(rect: PixelRect) -> Option<Self> {
         if rect.width <= 0 || rect.height <= 0 {
             return None;
         }
-        let x0 = rect.x.clamp(i32::from(i16::MIN), i32::from(i16::MAX));
-        let y0 = rect.y.clamp(i32::from(i16::MIN), i32::from(i16::MAX));
-        let x1 = (i64::from(rect.x) + i64::from(rect.width))
-            .clamp(i64::from(i16::MIN), i64::from(i16::MAX) + i64::from(u16::MAX)) as i64;
-        let y1 = (i64::from(rect.y) + i64::from(rect.height))
-            .clamp(i64::from(i16::MIN), i64::from(i16::MAX) + i64::from(u16::MAX)) as i64;
-        let w = (x1 - i64::from(x0)).clamp(0, i64::from(u16::MAX)) as u16;
-        let h = (y1 - i64::from(y0)).clamp(0, i64::from(u16::MAX)) as u16;
+        let min_coord = i64::from(i16::MIN);
+        let max_origin = i64::from(i16::MAX);
+        let max_end = max_origin + i64::from(u16::MAX);
+        let raw_x0 = i64::from(rect.x);
+        let raw_y0 = i64::from(rect.y);
+        let raw_x1 = raw_x0 + i64::from(rect.width);
+        let raw_y1 = raw_y0 + i64::from(rect.height);
+        if raw_x0 > max_origin || raw_y0 > max_origin || raw_x1 <= min_coord || raw_y1 <= min_coord {
+            return None;
+        }
+        let x0 = raw_x0.clamp(min_coord, max_origin);
+        let y0 = raw_y0.clamp(min_coord, max_origin);
+        let x1 = raw_x1.clamp(x0, max_end);
+        let y1 = raw_y1.clamp(y0, max_end);
+        let w = (x1 - x0).clamp(0, i64::from(u16::MAX)) as u16;
+        let h = (y1 - y0).clamp(0, i64::from(u16::MAX)) as u16;
         (w > 0 && h > 0).then_some(Self {
             x: x0 as i16,
             y: y0 as i16,
@@ -82,11 +91,21 @@ pub fn build_csd_input_region(
         return PixelRegion::new();
     }
     let border = resize_border_px.max(0);
-    let left = ((shadow_extents.left.floor() as i32) - border).clamp(0, window_size.width);
-    let top = ((shadow_extents.top.floor() as i32) - border).clamp(0, window_size.height);
-    let right = (window_size.width - ((shadow_extents.right.floor() as i32) - border).max(0))
+    let left = (shadow_extents.left.floor() as i32)
+        .saturating_sub(border)
+        .clamp(0, window_size.width);
+    let top = (shadow_extents.top.floor() as i32)
+        .saturating_sub(border)
+        .clamp(0, window_size.height);
+    let right_inset = (shadow_extents.right.floor() as i32).saturating_sub(border).max(0);
+    let bottom_inset = (shadow_extents.bottom.floor() as i32).saturating_sub(border).max(0);
+    let right = window_size
+        .width
+        .saturating_sub(right_inset)
         .clamp(left, window_size.width);
-    let bottom = (window_size.height - ((shadow_extents.bottom.floor() as i32) - border).max(0))
+    let bottom = window_size
+        .height
+        .saturating_sub(bottom_inset)
         .clamp(top, window_size.height);
     if left >= right || top >= bottom {
         return PixelRegion::new();
@@ -164,5 +183,22 @@ mod tests {
         );
         assert!(!region.contains_xy(4, 4));
         assert!(region.contains_xy(14, 14));
+    }
+
+    #[test]
+    fn offscreen_coordinates_outside_i16_are_rejected_without_clamping() {
+        assert_eq!(
+            WireXRect::from_pixel_rect(PixelRect::new(100_000, 100_000, 50, 50)),
+            None
+        );
+        assert_eq!(
+            WireXRect::from_pixel_rect(PixelRect::new(-100_000, 0, 50, 50)),
+            None
+        );
+        // Partially intersecting the i16 range clips cleanly instead of wrapping.
+        let clipped = WireXRect::from_pixel_rect(PixelRect::new(-40_000, 10, 40_050, 20)).unwrap();
+        assert_eq!(clipped.x, i16::MIN);
+        assert_eq!(clipped.y, 10);
+        assert_eq!(clipped.height, 20);
     }
 }

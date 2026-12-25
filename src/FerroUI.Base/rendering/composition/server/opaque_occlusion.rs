@@ -15,7 +15,9 @@
 //! - Traversal terminates early as soon as `visible_dirty_region.is_empty()`.
 
 use super::{
-    ServerCompositionSolidColorBrush, ServerCompositionSolidColorVisual, ServerCompositionVisual, ServerSpriteVisual,
+    ServerCompositionBackdropBrush, ServerCompositionEffectBrush, ServerCompositionExperimentalAcrylicVisual,
+    ServerCompositionSolidColorBrush, ServerCompositionSolidColorVisual, ServerCompositionVisual, ServerLayerVisual,
+    ServerRedirectVisual, ServerSpriteVisual,
 };
 use crate::media::{IBrush, ISolidColorBrush};
 use crate::platform::{LtrbPixelRect, LtrbRect};
@@ -141,6 +143,36 @@ fn outward_pixel_rect(rect: LtrbRect) -> Option<LtrbPixelRect> {
     (left < right && top < bottom).then_some(LtrbPixelRect::new(left, top, right, bottom))
 }
 
+/// Returns `true` if `visual` reads pixels behind it (Acrylic/Mica/backdrop/
+/// effect brushes, redirect visuals, adorners) so opaque occlusion culling must
+/// conservatively abort for the frame.
+fn visual_requires_backdrop_or_out_of_order_read(visual: &ServerCompositionVisual) -> bool {
+    if visual.backdrop_effect().is_some() || visual.adorned_visual().is_some() {
+        return true;
+    }
+    if visual
+        .content_as::<ServerCompositionExperimentalAcrylicVisual>()
+        .is_some()
+        || visual.content_as::<ServerRedirectVisual>().is_some()
+    {
+        return true;
+    }
+    if let Some(layer) = visual.content_as::<ServerLayerVisual>() {
+        if layer.props().effect_brush().is_some() {
+            return true;
+        }
+    }
+    if let Some(sprite) = visual.content_as::<ServerSpriteVisual>() {
+        if let Some(brush) = sprite.brush() {
+            let any = brush.as_any();
+            if any.is::<ServerCompositionBackdropBrush>() || any.is::<ServerCompositionEffectBrush>() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Returns the conservatively opaque [`LtrbPixelRect`] covered by `visual`'s own
 /// content in device pixels, or `None` if the visual is not provably opaque.
 fn visual_opaque_occluder_rect(
@@ -148,8 +180,9 @@ fn visual_opaque_occluder_rect(
     effective_opacity: f64,
     world_transform: Matrix,
     world_clip: LtrbRect,
+    ancestor_blocks_occlusion: bool,
 ) -> Option<LtrbPixelRect> {
-    if effective_opacity < 1.0 {
+    if ancestor_blocks_occlusion || !effective_opacity.is_finite() || effective_opacity < 1.0 {
         return None;
     }
     if visual.effect().is_some()
@@ -157,6 +190,7 @@ fn visual_opaque_occluder_rect(
         || visual.backdrop_effect().is_some()
         || visual.clip().is_some()
         || visual.composition_clip_shape().is_some()
+        || visual.content().has_effect(visual)
     {
         return None;
     }
@@ -235,25 +269,35 @@ pub(crate) fn compute_opaque_occlusion_plan(
         root_clip,
         1.0,
         skip_root_visual_transform,
+        false,
+        false,
         &mut visible_dirty,
         &mut plan,
     );
     plan
 }
 
+#[allow(clippy::too_many_arguments)]
 fn walk_front_to_back(
     visual: &Rc<ServerCompositionVisual>,
     parent_transform: Matrix,
     parent_clip: LtrbRect,
     parent_opacity: f64,
     skip_transform: bool,
+    ancestor_blocks_occlusion: bool,
+    ancestor_in_effect: bool,
     visible_dirty: &mut PixelRegion,
     plan: &mut OpaqueOcclusionPlan,
 ) {
+    if plan.aborted_for_backdrop {
+        return;
+    }
     if visible_dirty.is_empty() {
         plan.terminated_early = true;
-        plan.occluded.insert(Rc::as_ptr(visual));
-        plan.culled_visual_count += 1;
+        if plan.occluder_count > 0 && !ancestor_in_effect {
+            plan.occluded.insert(Rc::as_ptr(visual));
+            plan.culled_visual_count += 1;
+        }
         return;
     }
     if !visual.visible() {
@@ -263,7 +307,7 @@ fn walk_front_to_back(
         return;
     };
     let effective_opacity = parent_opacity * f64::from(visual.opacity());
-    if effective_opacity <= 0.003 {
+    if !effective_opacity.is_finite() || effective_opacity <= 0.003 {
         return;
     }
 
@@ -274,6 +318,7 @@ fn walk_front_to_back(
         }
     }
 
+    let axis_aligned = is_axis_aligned_transform(world_transform);
     let mut world_clip = parent_clip;
     if let Some(own_clip) = visual.own_clip_rect.get() {
         world_clip = world_clip.intersect_or_empty(own_clip.transform_to_aabb(world_transform));
@@ -282,8 +327,22 @@ fn walk_front_to_back(
         return;
     }
 
-    // Check whether ANY part of this subtree's world bounds still intersects
-    // the remaining unoccluded dirty PixelRegion.
+    // Backdrops (Acrylic / Mica / BackdropBrush / EffectBrush / RedirectVisual)
+    // sample pixels behind them across blur radii, and adorned subtrees may paint
+    // out-of-order; conservatively abort culling for the entire frame.
+    if visual_requires_backdrop_or_out_of_order_read(visual) {
+        plan.aborted_for_backdrop = true;
+        plan.occluded.clear();
+        plan.culled_visual_count = 0;
+        return;
+    }
+
+    // Check whether ANY part of this subtree's world bounds (which already
+    // includes `effect_output_padding` and `sub_tree_bounds_padding`) still
+    // intersects the remaining unoccluded dirty PixelRegion.
+    // Only mark as occluded once at least one foreground opaque occluder has
+    // subtracted area (off-dirty-rect visuals are already skipped by the normal
+    // forward walk without building a HashSet).
     let sub_tree_world = transformed_sub_tree_bounds
         .transform_to_aabb(parent_transform)
         .intersect_or_empty(world_clip);
@@ -291,23 +350,30 @@ fn walk_front_to_back(
         return;
     };
     if !visible_dirty.intersects_ltrb(sub_tree_px) {
-        plan.occluded.insert(Rc::as_ptr(visual));
-        plan.culled_visual_count += 1;
+        if plan.occluder_count > 0 && !ancestor_in_effect {
+            plan.occluded.insert(Rc::as_ptr(visual));
+            plan.culled_visual_count += 1;
+        }
         return;
     }
 
-    if plan.aborted_for_backdrop {
-        return;
-    }
-    // Backdrops (Acrylic / Mica) sample pixels behind them across blur radii,
-    // and adorned subtrees may paint out-of-order relative to their target;
-    // conservatively disable culling for this frame when encountered.
-    if visual.backdrop_effect().is_some() || visual.adorned_visual().is_some() {
-        plan.aborted_for_backdrop = true;
-        plan.occluded.clear();
-        plan.culled_visual_count = 0;
-        return;
-    }
+    // Any ancestor with a non-rectangular/rotated clip, opacity mask, effect,
+    // layer visual, or non-SourceOver blend prevents descendants from claiming
+    // full rectangular opaque coverage over background visuals.
+    let child_in_effect = ancestor_in_effect
+        || visual.effect().is_some()
+        || visual.content().has_effect(visual)
+        || visual.content_as::<ServerLayerVisual>().is_some();
+    let child_blocks_occlusion = ancestor_blocks_occlusion
+        || child_in_effect
+        || !axis_aligned
+        || visual.clip().is_some()
+        || visual.composition_clip_shape().is_some()
+        || visual.opacity_mask_brush().is_some()
+        || !matches!(
+            visual.composite_mode(),
+            CompositionCompositeMode::Inherit | CompositionCompositeMode::SourceOver
+        );
 
     // Children paint ON TOP OF this visual in index order `0..count`, so visit
     // them in reverse (`count - 1 ..= 0`) first!
@@ -320,26 +386,13 @@ fn walk_front_to_back(
                 world_clip,
                 effective_opacity,
                 false,
+                child_blocks_occlusion,
+                child_in_effect,
                 visible_dirty,
                 plan,
             );
-        }
-    }
-
-    // Now test this visual's own content against whatever remains visible.
-    if let Some(own_bounds) = visual.own_content_bounds.get() {
-        let own_world = own_bounds
-            .transform_to_aabb(world_transform)
-            .intersect_or_empty(world_clip);
-        if let Some(own_px) = outward_pixel_rect(own_world) {
-            if !visible_dirty.intersects_ltrb(own_px) {
-                // Only mark the node occluded if it has no unoccluded children
-                // (we mark leaf visuals or skip own content cleanly).
-                if visual.children().is_none_or(|c| c.count() == 0) {
-                    plan.occluded.insert(Rc::as_ptr(visual));
-                    plan.culled_visual_count += 1;
-                    return;
-                }
+            if plan.aborted_for_backdrop {
+                return;
             }
         }
     }
@@ -352,6 +405,7 @@ fn walk_front_to_back(
         effective_opacity,
         world_transform,
         world_clip,
+        ancestor_blocks_occlusion,
     ) {
         visible_dirty.difference_ltrb(opaque_rect);
         plan.occluder_count += 1;
@@ -493,5 +547,107 @@ mod tests {
             ctx_culled.log
         );
         assert!(rendered_culled >= 2);
+    }
+
+    #[test]
+    fn ancestor_clip_mask_backdrop_brush_and_nan_opacity_never_falsely_cull() {
+        use crate::media::immutable::ImmutableSolidColorBrush;
+        use crate::media::Colors;
+        use crate::rendering::composition::server::IDirtyRectTracker;
+        use crate::rendering::composition::test_compositor::TestCompositor;
+        use crate::{Matrix, Vector, Vector3D};
+
+        let tc = TestCompositor::new();
+        let root = tc.compositor.create_container_visual();
+        root.set_size(Vector::new(200.0, 200.0));
+
+        // Zero SpriteVisual/SolidColorVisual -> zero-walk fast path flag stays false.
+        tc.run_jobs();
+        let server_root = tc.server::<ServerCompositionVisual>(root.server());
+        assert!(
+            !server_root
+                .compositor()
+                .expect("server compositor")
+                .has_opaque_occluder_visuals()
+        );
+
+        // Translucent background visual at [20, 20, 120, 120] (not an occluder itself).
+        let bg = tc.compositor.create_solid_color_visual();
+        bg.set_color(crate::media::Color::new(200, 255, 0, 0));
+        bg.set_offset(Vector3D::new(20.0, 20.0, 0.0));
+        bg.set_size(Vector::new(100.0, 100.0));
+
+        // Ancestor container with an opacity mask wraps an opaque foreground visual.
+        let masked_parent = tc.compositor.create_container_visual();
+        masked_parent.set_size(Vector::new(200.0, 200.0));
+        masked_parent.set_opacity_mask(Some(Rc::new(ImmutableSolidColorBrush::new(
+            Colors::WHITE,
+        ))));
+        let masked_fg = tc.compositor.create_solid_color_visual();
+        masked_fg.set_color(Colors::BLUE);
+        masked_fg.set_size(Vector::new(200.0, 200.0));
+        masked_parent.children().add((*masked_fg).clone());
+
+        // Foreground visual with NaN opacity must never act as an occluder.
+        let nan_fg = tc.compositor.create_solid_color_visual();
+        nan_fg.set_color(Colors::GREEN);
+        nan_fg.set_opacity(f32::NAN);
+        nan_fg.set_size(Vector::new(200.0, 200.0));
+
+        root.children().add((*bg).clone());
+        root.children().add(masked_parent.clone());
+        root.children().add((*nan_fg).clone());
+        tc.run_jobs();
+
+        assert!(
+            server_root
+                .compositor()
+                .expect("server compositor")
+                .has_opaque_occluder_visuals()
+        );
+        let server_bg = tc.server::<ServerCompositionVisual>(bg.server());
+        let bounds = LtrbRect::new(0.0, 0.0, 200.0, 200.0);
+        let dirty_tracker = Rc::new(super::super::SingleDirtyRectTracker::new());
+        dirty_tracker.initialize(bounds);
+        server_root.update_root(dirty_tracker.clone(), Matrix::IDENTITY, bounds);
+        dirty_tracker.finalize_frame(bounds);
+
+        let plan = compute_opaque_occlusion_plan(
+            &server_root,
+            Matrix::IDENTITY,
+            bounds,
+            &dirty_tracker.dirty_pixel_region(),
+            false,
+        );
+        assert_eq!(plan.occluder_count, 0, "masked and NaN visuals must not occlude");
+        assert!(!plan.is_occluded(&server_bg));
+
+        // Now add an opaque foreground occluder PLUS a SpriteVisual with a backdrop brush:
+        // backdrop brush must abort occlusion culling for the entire frame!
+        let opaque_fg = tc.compositor.create_solid_color_visual();
+        opaque_fg.set_color(Colors::BLACK);
+        opaque_fg.set_size(Vector::new(200.0, 200.0));
+        let backdrop_sprite = tc.compositor.create_sprite_visual();
+        backdrop_sprite.set_size(Vector::new(200.0, 200.0));
+        let backdrop_brush = tc.compositor.create_backdrop_brush();
+        backdrop_sprite.set_brush(Some((*backdrop_brush).clone()));
+        root.children().add((*opaque_fg).clone());
+        root.children().add((*backdrop_sprite).clone());
+        tc.run_jobs();
+
+        server_root.update_root(dirty_tracker.clone(), Matrix::IDENTITY, bounds);
+        dirty_tracker.finalize_frame(bounds);
+        let backdrop_plan = compute_opaque_occlusion_plan(
+            &server_root,
+            Matrix::IDENTITY,
+            bounds,
+            &dirty_tracker.dirty_pixel_region(),
+            false,
+        );
+        assert!(
+            backdrop_plan.aborted_for_backdrop,
+            "SpriteVisual with CompositionBackdropBrush must abort occlusion culling"
+        );
+        assert!(!backdrop_plan.is_occluded(&server_bg));
     }
 }

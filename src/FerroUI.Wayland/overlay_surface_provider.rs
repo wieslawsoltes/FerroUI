@@ -62,9 +62,15 @@ impl WaylandOverlaySubsurfaceTile {
         self.tile_index.set(plan.tile_index);
         self.above_host_z_order.set(plan.above_host_z_order);
         self.bounds.set(plan.bounds);
-        self.render_scaling.set(render_scaling.max(0.25));
+        let safe_scale = if render_scaling.is_finite() {
+            render_scaling.max(0.25)
+        } else {
+            1.0
+        };
+        self.render_scaling.set(safe_scale);
         self.sync_mode.set(sync_mode);
         *self.hit_test_region.borrow_mut() = plan.hit_test_region.clone();
+        self.disposed.set(false);
         self.visible.set(true);
     }
 
@@ -76,17 +82,33 @@ impl WaylandOverlaySubsurfaceTile {
         self.visible.get() && !self.disposed.get()
     }
 
-    /// Surface-local debanded `wl_region` rectangles for `wl_surface.set_input_region`.
+    /// Surface-local debanded `wl_region` rectangles in **logical surface
+    /// coordinates** (dividing device pixels by `render_scaling`) for
+    /// `wl_surface.set_input_region`.
     pub fn subsurface_local_input_rects(&self) -> Vec<PixelRect> {
         if !self.is_visible() {
             return Vec::new();
         }
         let b = self.bounds.get();
+        let scale = self.render_scaling.get().max(0.25);
         let local = self
             .hit_test_region
             .borrow()
             .translated(PixelVector::new(-b.x, -b.y));
-        local.rects().collect()
+        if (scale - 1.0).abs() <= f64::EPSILON {
+            return local.rects().collect();
+        }
+        let mut logical_rects = Vec::new();
+        for r in local.rects() {
+            let x0 = (f64::from(r.x) / scale).floor() as i32;
+            let y0 = (f64::from(r.y) / scale).floor() as i32;
+            let x1 = (f64::from(r.x.saturating_add(r.width)) / scale).ceil() as i32;
+            let y1 = (f64::from(r.y.saturating_add(r.height)) / scale).ceil() as i32;
+            if x1 > x0 && y1 > y0 {
+                logical_rects.push(PixelRect::new(x0, y0, x1 - x0, y1 - y0));
+            }
+        }
+        PixelRegion::from_rects(&logical_rects).rects().collect()
     }
 
     /// Buffer-local debanded `wl_surface.damage_buffer` rectangles for the last draw.
@@ -275,5 +297,33 @@ mod tests {
 
         provider.set_resizing(false);
         assert_eq!(tile.sync_mode(), WaylandSubsurfaceSyncMode::Desynchronized);
+    }
+
+    #[test]
+    fn wayland_overlay_subsurface_scales_local_input_rects_for_hidpi() {
+        let provider = WaylandOverlaySurfaceProvider::new();
+        let planner = OverlaySlicePlanner::new(4);
+        let host = NativeHostSliceEntry {
+            host_id: 1,
+            bounds: PixelRect::new(0, 0, 2560, 1440),
+            z_order: 1,
+            visible: true,
+        };
+        let pill = OverlayVisualCandidate {
+            visual_id: 12,
+            z_order: 6,
+            painted_region: PixelRegion::from_rect(PixelRect::new(200, 100, 240, 80)),
+            hit_test_visible: true,
+            is_modal_scrim: false,
+        };
+        let plan = planner.plan_frame(&[host], &[pill]);
+        provider.sync_overlay_tiles(&plan.tiles, 2.0);
+
+        let tile = provider.tile_slot(0).unwrap();
+        // Device-pixel (240x80) divided by scale 2.0 yields logical surface (120x40).
+        assert_eq!(
+            tile.subsurface_local_input_rects(),
+            vec![PixelRect::new(0, 0, 120, 40)]
+        );
     }
 }

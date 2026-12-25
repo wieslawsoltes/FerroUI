@@ -2563,6 +2563,10 @@ pub fn x_fixes_set_input_pixel_region(
                 // `XFixesCreateRegion` before `XFixesDestroyRegion`.
                 unsafe {
                     let xregion = (fixes.XFixesCreateRegion)(display.raw(), xrects.as_mut_ptr(), count);
+                    if xregion == 0 {
+                        // Fail closed rather than passing 0, which resets the input shape to full window.
+                        return;
+                    }
                     for window in windows {
                         (fixes.XFixesSetWindowShapeRegion)(
                             display.raw(),
@@ -2573,9 +2577,7 @@ pub fn x_fixes_set_input_pixel_region(
                             xregion,
                         );
                     }
-                    if xregion != 0 {
-                        (fixes.XFixesDestroyRegion)(display.raw(), xregion);
-                    }
+                    (fixes.XFixesDestroyRegion)(display.raw(), xregion);
                 }
             });
         }

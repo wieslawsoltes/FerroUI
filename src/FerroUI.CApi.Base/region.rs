@@ -91,6 +91,24 @@ pub unsafe extern "C" fn ferro_pixel_region_from_rects(
         if rects.is_null() {
             return Err(shim::fault(FERRO_NULL_POINTER, "rects pointer is NULL"));
         }
+        if (rects as usize) % std::mem::align_of::<FerroRegionPixelRect>() != 0 {
+            return Err(shim::fault(
+                FERRO_INVALID_ARGUMENT,
+                "rects pointer is not aligned for FerroRegionPixelRect",
+            ));
+        }
+        let Some(byte_len) = count.checked_mul(std::mem::size_of::<FerroRegionPixelRect>()) else {
+            return Err(shim::fault(
+                FERRO_INVALID_ARGUMENT,
+                "rects byte length overflows usize",
+            ));
+        };
+        if byte_len > isize::MAX as usize {
+            return Err(shim::fault(
+                FERRO_INVALID_ARGUMENT,
+                "rects byte length exceeds isize::MAX",
+            ));
+        }
         let slice = unsafe { std::slice::from_raw_parts(rects, count) };
         let mut converted = Vec::with_capacity(count);
         for &r in slice {
@@ -248,10 +266,18 @@ pub unsafe extern "C" fn ferro_pixel_region_rects_view(
     })
 }
 
-/// Releases a [`PixelRegion`] opaque handle.
+/// Releases a [`PixelRegion`] opaque handle, rejecting handles of other types.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pixel_region_release(handle: FerroHandle) -> FerroStatus {
-    opaque::ferro_opaque_release(handle)
+    shim::run(|| {
+        opaque::with::<PixelRegion, _>(handle, |_| Ok(()))?;
+        let status = opaque::ferro_opaque_release(handle);
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(shim::fault(status, "failed to release PixelRegion handle"))
+        }
+    })
 }
 
 #[cfg(test)]
