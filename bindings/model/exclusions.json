@@ -109,6 +109,14 @@
     {
       "crate": "ferroui_gaming_bevy",
       "reason": "Zero-FFI native Rust Bevy ECS / Render-World adapter crate added for #1731 (Epic E4.5); consumed directly from Rust Bevy apps rather than across the C ABI."
+    },
+    {
+      "crate": "ferroui_audio",
+      "reason": "Opt-in cross-platform UI spatial audio subsystem (ElementSoundPlayer, Wwise/FMOD sink, procedural PCM bank) added for #1731 (Epic E6.1); tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_audio_windows",
+      "reason": "Opt-in Windows/Xbox XAudio2 + X3DAudio spatial UI audio backend crate added for #1731 (Epic E6.2); plugs into ferroui_audio::IAudioFeedbackSink."
     }
   ],
   "rules": [

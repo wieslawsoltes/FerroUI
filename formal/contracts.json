@@ -63925,6 +63925,55 @@
       "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_surface_input_flags_and_uv_bounds",
       "pattern": "pub struct InputConsumption[\\s\\S]*?pub struct FerroUiDiegeticSurface",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.lib_exports_contract",
+      "file": "src/FerroUI.Audio/lib.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_lib_exports_complete",
+      "pattern": "pub mod backends;[\\s\\S]*?pub mod synth_bank;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.player_mode_and_cues_contract",
+      "file": "src/FerroUI.Audio/player.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_player_mode_and_seven_cues_sound",
+      "pattern": "pub enum ElementSoundKind[\\s\\S]*?pub trait IAudioFeedbackSink",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.synth_bank_sample_rate_contract",
+      "file": "src/FerroUI.Audio/synth_bank.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_synth_bank_sample_rate_clamped",
+      "pattern": "sample_rate_hz\\.clamp\\(8_000, 192_000\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.backends_sinks_contract",
+      "file": "src/FerroUI.Audio/backends.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_backends_distinct_and_volume_bounded",
+      "pattern": "pub struct CoreAudioSink[\\s\\S]*?pub struct WebAudioSink",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio_windows.lib_exports_contract",
+      "file": "src/FerroUI.Audio.Windows/lib.rs",
+      "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_lib_exports_complete",
+      "pattern": "pub mod spatial;[\\s\\S]*?pub mod xaudio2;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio_windows.spatial_profiles_contract",
+      "file": "src/FerroUI.Audio.Windows/spatial.rs",
+      "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_spatial_profiles_valid",
+      "pattern": "pub enum SpatialAudioProfile[\\s\\S]*?pub fn compute_x3daudio_matrix",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio_windows.xaudio2_pool_latency_contract",
+      "file": "src/FerroUI.Audio.Windows/xaudio2.rs",
+      "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds",
+      "pattern": "max_voices\\.clamp\\(4, 64\\)[\\s\\S]*?quantum_frames\\.clamp\\(32, 240\\)",
+      "dotall": true
     }
   ]
 }
