@@ -354,7 +354,7 @@ theme variant where it was found, is not looked up again when the element is att
   found, as the expression does. The element tells its store when its resources or theme variant
   change (`style_resources_changed`); no expression and no handler per setter. The setters hear it in the
   order in which they began to give their values, as expressions that begin to listen then
-  (`ResourceEntry::began`). An element that inherits
+  (`ResourceEntry::began`; with a language binding a setter keeps the place of its first value). An element that inherits
   its theme variant is told of another one where it has such a value (`style_hears_resources`).
 - **Values looked up by key, shared** (`engine/found.rs`, feature `language-binding`): elements with the
   same rules that find the same resources have the state of a set with those resources, where such a
