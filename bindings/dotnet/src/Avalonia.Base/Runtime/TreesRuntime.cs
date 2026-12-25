@@ -302,18 +302,16 @@ namespace Avalonia
             return found;
         }
 
-        private bool IsInLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
         internal virtual bool IsOfTemplate => _isOfFerro || _address != 0 && FerroTrees.TemplatedParent(_address) != 0;
-        bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
+        bool ILogical.IsAttachedToLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
 
-        internal void SetLogicalParent(StyledElement? parent)
+        void ISetLogicalParent.SetParent(ILogical? parent)
         {
-            if (parent != null && Parent is { } before && before != parent) throw new InvalidOperationException("The Control already has a parent.");
-            PutBelow(FerroTree.Parent, parent);
+            if (parent is StyledElement && Parent is { } before && before != parent) throw new InvalidOperationException("The Control already has a parent.");
+            PutBelow(FerroTree.Parent, parent as StyledElement);
         }
 
-        void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
         void ILogical.NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(true, e);
         void ILogical.NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(false, e);
         private void Notify(bool isAttached, LogicalTreeAttachmentEventArgs e)
@@ -373,7 +371,7 @@ namespace Avalonia
         public virtual void EndInit()
         {
             if (InitCount == 0) throw new InvalidOperationException("BeginInit was not called.");
-            if (--InitCount != 0 || !IsInLogicalTree) return;
+            if (--InitCount != 0 || !((ILogical)this).IsAttachedToLogicalTree) return;
             ApplyStyling();
             InitializeIfNeeded();
         }

@@ -61381,7 +61381,7 @@
     {
       "id": "dotnet.sources.given_at_a_priority",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "_number = number != 0 \\? number : FerroImports\\.StoreOpen\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority\\);",
+      "pattern": "if \\(number == 0\\) number = FerroImports\\.StoreOpen\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority, &form\\);",
       "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61669,7 +61669,7 @@
     {
       "id": "dotnet.sources.an_entry_takes_its_values",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
-      "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.state\\.go_on\\(\\) \\};",
+      "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.go_on\\(\\) \\};",
       "law": "FerroLean.Src.FerroUIBase.GivenValues.same_answers"
     },
     {

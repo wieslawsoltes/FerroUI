@@ -296,13 +296,13 @@ A direct property has its value in a field of its class. A dictionary in .NET an
 
 ### Sources
 
-An observable or a style of .NET gives a property one value after another at a priority. The store of the object has an entry for them, which takes each value itself, tells nobody of one while another value hides it, and goes with the object.
+An observable or a style of .NET gives a property one value after another at a priority. The store of the object has an entry for them, which takes each value itself and goes with the object. While another value hides it nobody follows the observable or the binding: FerroUI says so, and asks for the value there is when the other one goes.
 
 - **Who has it:** FerroUI. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** its owner in FerroUI.
 - **Form:** in the store of the object, a table has weak references under numbers.
 - **Laws:** [`same_answers`](../formal/FerroLean/Src/FerroUIBase/GivenValues.lean), [`same_told`](../formal/FerroLean/Src/FerroUIBase/GivenValues.lean), [`nobody_hears_what_rests`](../formal/FerroLean/Src/FerroUIBase/GivenValues.lean), [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/DotNet/SourceTable.lean), [`full_table_is_swept_for_each_add`](../formal/FerroLean/Bindings/DotNet/SourceTable.lean), [`table_that_grows_is_swept_rarely`](../formal/FerroLean/Bindings/DotNet/SourceTable.lean).
-- **Code:** [`ferro_avalonia_store_open`](../bindings/dotnet/native/src/store.rs), [`GivenValues`](../src/FerroUI.Base/language_binding.rs), [`ValueSource`](../bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
-- **Tests:** [`TestDataBinding`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestPropertySystem`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs).
+- **Code:** [`ferro_avalonia_store_open`](../bindings/dotnet/native/src/store.rs), [`KeptCalls`](../bindings/dotnet/native/src/managed_styles.rs), [`GivenValues`](../src/FerroUI.Base/language_binding.rs), [`ValueSource`](../bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Tests:** [`TestDataBinding`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestPropertySystem`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestHiddenSourcesRest`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/StateTests.cs).
 - **Source contracts:** `dotnet.sources.given_at_a_priority`, `dotnet.sources.an_entry_takes_its_values`, `dotnet.sources.nobody_is_told_while_it_rests`, `dotnet.sources.number_has_uses`, `dotnet.sources.swept_when_full`, `dotnet.sources.grows_when_little_is_found`, `dotnet.sources.refused_value_is_emptied` in [contracts.json](../formal/contracts.json).
 
 ### Bindings

@@ -58,8 +58,8 @@ def placesOf : Area → Places
         ⟨"bindings/dotnet/tools/FerroUI.Avalonia.Generator/ElementBinder.cs", "Direct"⟩]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
-      code := [native "store" "ferro_avalonia_store_open", ⟨"src/FerroUI.Base/language_binding.rs", "GivenValues"⟩, base "AvaloniaObject" "ValueSource"]
-      tests := ["TestDataBinding", "TestPropertySystem"]
+      code := [native "store" "ferro_avalonia_store_open", native "managed_styles" "KeptCalls", ⟨"src/FerroUI.Base/language_binding.rs", "GivenValues"⟩, base "AvaloniaObject" "ValueSource"]
+      tests := ["TestDataBinding", "TestPropertySystem", "TestHiddenSourcesRest"]
       laws := [``FerroLean.Src.FerroUIBase.GivenValues.same_answers, ``FerroLean.Src.FerroUIBase.GivenValues.same_told, ``FerroLean.Src.FerroUIBase.GivenValues.nobody_hears_what_rests,
         ``SourceTable.an_old_number_finds_no_other_source]
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]

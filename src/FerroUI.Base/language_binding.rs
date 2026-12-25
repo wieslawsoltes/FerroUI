@@ -865,6 +865,20 @@ impl GivenValues {
     }
 }
 
+static ASK: OnceLock<fn(i64, bool)> = OnceLock::new();
+
+/// Gives what the store calls with the number of a source ([`GivenThere::follow`]) when it wants the values of that, which are given before the call ends,
+/// and with `false` when it does not any more. The first one stays. UI thread only.
+pub fn ask_by(ask: fn(i64, bool)) {
+    let _ = ASK.set(ask);
+}
+
+pub(crate) fn ask(number: i64, is_wanted: bool) {
+    if let Some(ask) = ASK.get() {
+        ask(number, is_wanted);
+    }
+}
+
 /// [`GivenValues`] the store has.
 pub struct GivenThere {
     object: Ref<FerroObject>,
@@ -882,10 +896,21 @@ impl GivenThere {
         self.entry.property()
     }
 
+    /// Whether the store looks for the value right now: it tells what becomes of that when it has it.
+    pub fn is_asked(&self) -> bool {
+        self.entry.is_asked()
+    }
+
     /// The next value, in a box nobody else has; `None` for the default value of the property, which a value has too that the property does not
     /// take. A box comes back that is not used any more, with the value before, or with this one where they are the same.
     pub fn give(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
         self.entry.give(value)
+    }
+
+    /// Has the store ask for the values by `number` from now on, with [`ask_by`]: whether it wants them now. It asks when a stronger value goes that hid
+    /// them, and says so when one comes.
+    pub fn follow(&self, number: i64) -> bool {
+        self.entry.follow(number)
     }
 
     /// There are no more, and the property is as it was without them.

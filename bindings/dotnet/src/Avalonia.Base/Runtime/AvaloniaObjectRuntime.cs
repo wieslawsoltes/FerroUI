@@ -26,7 +26,7 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return;
             var taken = FerroObjects.IsTaking ? FerroObjects.ForThis() : null;
-            ref readonly var made = ref taken != null ? ref *taken : ref Make();
+            ref readonly var made = ref taken != null ? ref *taken : ref FerroClasses.Make(this);
             (_ferroHandle, _address) = (made.Handle, (nint)made.Object);
             if (taken == null) { _record = (nint)made.Record; return; }
             _isOfFerro = true;
@@ -40,13 +40,6 @@ namespace Avalonia
             var weak = FerroWeak.For(this);
             (_ferroHandle, _address) = (handle, FerroElements.Add(GCHandle.ToIntPtr(weak), handle));
             FerroElementBridge.Attach(handle, weak, 0);
-        }
-
-        /// <summary>Makes the object of FerroUI, of the type there is for each class of .NET. No class has a part in it, as one that stands in for another in a test would.</summary>
-        private ref readonly FerroMade Make()
-        {
-            FerroNative.EnsureUiInitialized();
-            return ref FerroClasses.Make(this);
         }
 
         /// <summary>FerroUI has this object from now on for one it made, and gives it again for the same handle.</summary>
@@ -374,12 +367,12 @@ namespace Avalonia
         {
             OnChangedForHearers(property);
             if (_rare?.Hearers.Of(property.Id) is not { } hearers) return;
-            var args = property.TakeArgs() ?? new(this, property, default, default, priority);
+            var args = Interlocked.Exchange(ref property.Args, null) ?? new(this, property, default, default, priority);
             args.SetSender(this);
             (args.OldValue, args.NewValue, args.Priority) = (old, value, priority);
             hearers(this, args);
             (args.OldValue, args.NewValue) = (default, default);
-            property.GiveArgs(args);
+            property.Args = args;
         }
 
         // ---- The property of FerroUI beside one of .NET ------------------------------------------------------------------
@@ -506,14 +499,13 @@ namespace Avalonia
         /// <summary>Has a property follow an expression, whose values are local ones, which this object has it for, or come at another priority.</summary>
         internal BindingExpressionBase Bind(AvaloniaProperty property, BindingExpressionBase expression, BindingPriority priority)
         {
-            if (priority == BindingPriority.LocalValue) Begin(property, expression);
-            else if (expression is not FollowedExpression)
+            if (priority != BindingPriority.LocalValue && expression is not FollowedExpression) property.Follow(this, expression, priority, 0, null);
+            else
             {
-                property.Follow(this, expression, priority, 0, null);
-                return expression;
+                if (priority == BindingPriority.LocalValue) Begin(property, expression);
+                expression.Attach(this, null, this, property, priority);
+                expression.Start(produceValue: true);
             }
-            expression.Attach(this, null, this, property, priority);
-            expression.Start(produceValue: true);
             return expression;
         }
 
@@ -541,20 +533,6 @@ namespace Avalonia
             ClearValue(property);
         }
 
-        /// <summary>Has a property follow a binding at a priority. Where FerroUI asked for it, it has the <paramref name="number"/> for the values, and gets with the
-        /// answer the form of the expression, which this object keeps as long as the store has the source, and the value there is at once.</summary>
-        internal void Follow<T>(StyledProperty<T> property, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer)
-        {
-            var source = new ValueSource<T>(this, property, priority, number) { Expression = KeepValue(expression), Answer = answer };
-            if (answer != null) answer->Expression = source.Expression;
-            try
-            {
-                expression.Attach(source, null, this, property, priority);
-                expression.Start(produceValue: true);
-            }
-            finally { source.Answer = null; }
-        }
-
         /// <summary>A value at a priority, or a source of values for what follows an observable or a binding: what FerroUI has from it goes when it is disposed.</summary>
         internal sealed class ValueSource<T> : IDisposable, Data.Core.IBindingExpressionSink
         {
@@ -563,16 +541,21 @@ namespace Avalonia
             private readonly bool _validates;
             private FerroObjectForm _kept;
             private long _number;
-            public FerroObjectForm Expression;
+            public readonly FerroObjectForm Expression;
+            /// <summary>Whether FerroUI wants the values from the start, which a stronger one hides otherwise. It says when that changes (<see cref="KeptValues"/>).</summary>
+            public readonly bool IsWanted;
             /// <summary>Where the values go while FerroUI waits for the answer.</summary>
             public Followed* Answer;
 
-            /// <summary>What takes the values, by the <paramref name="number"/> FerroUI has for them where it asked. A single value has no errors.</summary>
-            public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority, long number = 0, bool isSingle = false)
+            /// <summary>What takes the values <paramref name="from"/> something, by the <paramref name="number"/> FerroUI has for them where it asked. A single value has no errors.</summary>
+            public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority, object? from = null, long number = 0)
             {
                 (_owner, _property) = (new(owner), property);
-                _validates = !isSingle && property.GetMetadata(owner).EnableDataValidation == true;
-                _number = number != 0 ? number : FerroImports.StoreOpen(owner.There, property.Slot.Address, property.Slot.Kind, (int)priority);
+                _validates = from != null && property.GetMetadata(owner).EnableDataValidation == true;
+                if (from != null) KeptValues.Start();
+                var form = Expression = from != null ? owner.KeepValue(from) : default;
+                if (number == 0) number = FerroImports.StoreOpen(owner.There, property.Slot.Address, property.Slot.Kind, (int)priority, &form);
+                (_number, IsWanted) = (Math.Abs(number), number >= 0);
             }
 
             private void ToForm(AvaloniaObject owner, T value, ulong* room)
@@ -631,20 +614,29 @@ namespace Avalonia
         }
 
         /// <summary>A source of the application, whose values a property has on the UI thread: as its local one, or at another priority.</summary>
-        internal sealed class Observed<T, TFrom> : IObserver<TFrom>, IDisposable
+        internal sealed class Observed<T, TFrom> : IObserver<TFrom>, IObserved
         {
             private readonly WeakObject _target;
             private readonly AvaloniaProperty<T> _property;
             private readonly ValueSource<T>? _to;
+            private readonly IObservable<TFrom> _source;
             private readonly bool _validates;
+            private bool _isWanted;
             private IDisposable? _subscription;
 
             public Observed(AvaloniaObject target, AvaloniaProperty<T> property, IObservable<TFrom> source, BindingPriority priority)
             {
-                (_target, _property, _validates) = (new(target), property, property.GetMetadata(target).EnableDataValidation == true);
+                (_target, _property, _source, _validates) = (new(target), property, source, property.GetMetadata(target).EnableDataValidation == true);
                 if (priority == BindingPriority.LocalValue) target.Begin(property, this);
-                else _to = new(target, (StyledProperty<T>)property, priority) { Expression = target.KeepValue(this) };
-                _subscription = source.Subscribe(this);
+                else _to = new(target, (StyledProperty<T>)property, priority, this);
+                if (_to is not { IsWanted: false }) Go(true);
+            }
+
+            public void Go(bool isWanted)
+            {
+                _isWanted = isWanted;
+                if (isWanted) _subscription = _source.Subscribe(this);
+                if (!_isWanted) Interlocked.Exchange(ref _subscription, null)?.Dispose();
             }
 
             /// <summary>A value of the type of the property, one that says what it is, or any other, which is converted.</summary>
@@ -671,20 +663,19 @@ namespace Avalonia
             }
 
             public void OnError(Exception error) => OnCompleted();
+            public void Dispose() => OnCompleted();
 
             public void OnCompleted()
             {
+                Go(false);
                 if (_to != null) _to.Dispose();
                 else if (_target.TryGetTarget(out var target)) target.End(_property, this, _validates);
             }
-
-            public void Dispose()
-            {
-                Interlocked.Exchange(ref _subscription, null)?.Dispose();
-                OnCompleted();
-            }
         }
     }
+
+    /// <summary>What follows an observable while its values are wanted. The first one, which comes before there is a subscription, may end that already.</summary>
+    internal interface IObserved : IDisposable { void Go(bool isWanted); }
 
     /// <summary>An object somebody does not keep: the weak handle FerroUI knows it by. That stands for another object once this one is gone, whose handle in
     /// FerroUI is another one.</summary>
@@ -804,7 +795,7 @@ namespace Avalonia.PropertyStore
         public IDisposable? SetValue<T>(StyledProperty<T> property, T value, BindingPriority priority)
         {
             if (property.ValidateValue?.Invoke(value) == false) throw new ArgumentException($"{value} is not a valid value for '{property.Name}.");
-            var source = priority != BindingPriority.LocalValue ? new AvaloniaObject.ValueSource<T>(owner, property, priority, isSingle: true) : null;
+            var source = priority != BindingPriority.LocalValue ? new AvaloniaObject.ValueSource<T>(owner, property, priority) : null;
             if (source is null) owner.Write(property, value);
             else source.Give(owner, true, value);
             return source;

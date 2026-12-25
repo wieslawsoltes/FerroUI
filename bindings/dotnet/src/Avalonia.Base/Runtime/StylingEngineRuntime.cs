@@ -13,6 +13,14 @@ namespace Avalonia
         /// <summary>An element FerroUI made has its object now, which keeps what a template of a style makes for it.</summary>
         private static void Known(AvaloniaObject element) { }
 
+        /// <summary>FerroUI wants the values of a source from now on, the one there is at once, or a stronger one hides them: nobody follows it until then.</summary>
+        private static void Go(object source, bool isWanted)
+        {
+            if (source is IObserved observed) observed.Go(isWanted);
+            else if (isWanted) ((BindingExpressionBase)source).Start(produceValue: true);
+            else ((PropertyStore.IValueEntry)source).Unsubscribe();
+        }
+
         private static bool IsEqual(object? one, object? other, AvaloniaObject? element, int property) => Equals(property == 0 ? one : element?.GetValue(AvaloniaProperty.OfNumber(property)), other);
     }
 }
@@ -95,9 +103,7 @@ namespace Avalonia.Styling
 
         /// <summary>Gives FerroUI the animations. It is known once somebody asks a style for them: a program without any has nothing that runs them.</summary>
         private Action<nint>? _giveAnimations;
-
         private AvaloniaList<IAnimation> WatchedAnimations() { _giveAnimations = GiveAnimations; return Watched<IAnimation>(); }
-
         private unsafe void GiveAnimations(nint there)
         {
             NativeAnimations.Start();
