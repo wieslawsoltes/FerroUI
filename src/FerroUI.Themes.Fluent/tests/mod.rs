@@ -10,5 +10,6 @@ mod public_api_tests;
 mod resource_dictionary_tests;
 mod support;
 mod theme_class_tests;
+mod theme_menus;
 mod theme_tables;
 mod typed_keys_tests;

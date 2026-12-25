@@ -1,6 +1,7 @@
 //! Templates: the objects that build controls on demand for templated
 //! controls and for data.
 
+mod content_on_demand;
 mod data_template_extensions;
 mod data_template_selector;
 mod data_templates;
@@ -20,6 +21,7 @@ mod i_typed_data_template;
 mod template_extensions;
 mod template_result;
 
+pub use content_on_demand::{ContentOnDemand, ContentOwner, IContentOnDemand};
 pub use data_template_selector::{
     select_data_template, DataTemplateSelector, DataTemplateSelectorImpl, IDataTemplateSelector,
     TemplateSelectionError,

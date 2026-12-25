@@ -186,18 +186,24 @@ impl Setter {
     }
 
     /// The property value.
+    #[inline]
     pub fn value(&self) -> Option<SetterValue> {
-        self.with_value_now(Clone::clone)
+        if let Held::Value(value) = &*self.value.borrow() {
+            return value.clone();
+        }
+        self.make_binding()
     }
 
-    fn with_value_now<R>(&self, read: impl FnOnce(&Option<SetterValue>) -> R) -> R {
+    /// The binding of the resource the setter refers to, which is its value from now on.
+    #[cold]
+    fn make_binding(&self) -> Option<SetterValue> {
         let resource = match &*self.value.borrow() {
-            Held::Value(value) => return read(value),
+            Held::Value(value) => return value.clone(),
             Held::Resource(resource) => *resource,
         };
         let value = Some(SetterValue::BindingBase(resource.binding()));
         *self.value.borrow_mut() = Held::Value(value.clone());
-        read(&value)
+        value
     }
 
     /// Whether the value is one for all elements: none, or a plain one.
@@ -434,13 +440,13 @@ impl IValueEntry for Setter {
 impl fmt::Display for Setter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let property = self.property.get().map(|p| p.name().to_string()).unwrap_or_default();
-        self.with_value_now(|value| match value {
-            Some(SetterValue::Value(value)) => write!(f, "Setter: {property} = {:?}", &**value),
+        match self.value() {
+            Some(SetterValue::Value(value)) => write!(f, "Setter: {property} = {:?}", &*value),
             Some(SetterValue::Binding(_)) | Some(SetterValue::BindingBase(_)) => {
                 write!(f, "Setter: {property} = (binding)")
             }
             Some(SetterValue::Template(_)) => write!(f, "Setter: {property} = (template)"),
             None => write!(f, "Setter: {property} = "),
-        })
+        }
     }
 }

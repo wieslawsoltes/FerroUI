@@ -13197,6 +13197,24 @@
       "pattern": "pub\\ enum\\ FlyoutShowMode\\ \\{"
     },
     {
+      "id": "controls.templates.items_that_wait_are_added_once",
+      "file": "src/FerroUI.Controls/templates/content_on_demand.rs",
+      "pattern": "let Some\\(content\\) = owner\\.content_on_demand\\(\\)\\.waiting\\.borrow_mut\\(\\)\\.take\\(\\) else \\{ return \\};",
+      "law": "FerroLean.Src.FerroUIControls.ContentOnDemand.the_second_reader_adds_nothing"
+    },
+    {
+      "id": "controls.templates.documents_keep_their_order",
+      "file": "src/FerroUI.Controls/templates/content_on_demand.rs",
+      "pattern": "Self::add_to\\(owner\\);\\s*\\*owner\\.content_on_demand\\(\\)\\.waiting\\.borrow_mut\\(\\) = Some\\(content\\);",
+      "law": "FerroLean.Src.FerroUIControls.ContentOnDemand.documents_keep_their_order"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.on_demand_last_elements",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/on_demand.rs",
+      "pattern": "additions\\.iter\\(\\)\\.rev\\(\\)\\.fold\\(end,",
+      "law": "FerroLean.Src.FerroUIControls.ContentOnDemand.the_last_elements_can_wait"
+    },
+    {
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
       "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
       "law": "FerroLean.Src.FerroUIControls.FlyoutsFiles.flyouts_menu_flyout_property_slot_precedence",

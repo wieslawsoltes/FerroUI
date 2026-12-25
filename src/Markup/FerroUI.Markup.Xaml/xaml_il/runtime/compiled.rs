@@ -16,7 +16,9 @@ use std::fmt::Display;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
-use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey};
+use ferroui_base::controls::{
+    IDeferredContent, INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey,
+};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
     from_markup_value, into_markup_value, service, IServiceProvider, MarkupAssembly, MarkupInvokeError, MarkupValue,
@@ -36,6 +38,7 @@ use ferroui_base::metadata::typed_path::{TypedPathGetter, TypedPathProbe, TypedP
 use ferroui_base::AnyValue;
 use ferroui_base::styling::{Setter, SetterBase, StyleBase};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo, UnsetValueType, Visual};
+use ferroui_controls::templates::{ContentOnDemand, ContentOwner, IContentOnDemand};
 
 use super::{
     DeferredContent, DeferredContentBuilder, FerroXamlIlXmlNamespaceInfo, FrameworkContextServices,
@@ -1789,6 +1792,68 @@ pub fn defer(
     position: i32,
 ) -> Result<Rc<DeferredContent>, XamlLoadError> {
     deferred_content(result_type, context, DeferredContentBuilder::try_new(build), line, position)
+}
+
+/// Leaves the elements a document adds to a collection property of `owner` for the first reader of the property
+/// ([`IContentOnDemand`], docs/xaml-themes.md 2.7): `build` adds them to the object that [`content_owner`] gives it.
+///
+/// `resources` are the keys the elements name with `{StaticResource}`. They are looked up here, where the content is
+/// declared, and the content finds what this gave, whatever became of the resources until then. If there is none for
+/// one of them, the content is built here and now, so that its error is the error of the document that is loaded.
+pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
+    context: &Rc<XamlIlContext>,
+    owner: &Ref<T>,
+    resources: &[&str],
+    build: DeferredBuild,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    match content_with_resources(context, resources, build, line, position)? {
+        Some(content) => ContentOnDemand::leave(&**owner, content as Rc<dyn IDeferredContent>),
+        None => {
+            let content = defer(ValueType::object(), context, build, line, position)?;
+            let owner: Rc<dyn IServiceProvider> = Rc::new(ContentOwner(owner.clone().upcast::<FerroObject>()));
+            content.try_build_with(Some(&owner))?;
+        }
+    }
+    Ok(())
+}
+
+/// The content that `build` builds, with the static resources it names; `None` if one of them is not there.
+fn content_with_resources(
+    context: &Rc<XamlIlContext>,
+    resources: &[&str],
+    build: DeferredBuild,
+    line: i32,
+    position: i32,
+) -> Result<Option<Rc<DeferredContent>>, XamlLoadError> {
+    let mut capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
+    let builder = match resources {
+        [] => DeferredContentBuilder::try_new(build),
+        _ => {
+            let found = ResourceDictionary::new();
+            for key in resources {
+                let key = ResourceKey::from(*key);
+                let Some(value) = capture.find_resource(&key) else { return Ok(None) };
+                found.set(key, value);
+            }
+            capture = capture.with_nearest(to_value(found.clone()).as_ref());
+            // The content holds the objects around it weakly; these resources are its own.
+            DeferredContentBuilder::try_new(move |services| {
+                let _own = &found;
+                build(services)
+            })
+        }
+    };
+    Ok(Some(XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context)))
+}
+
+/// The object whose content is built with `service_provider` ([`content_on_demand`]).
+pub fn content_owner<T: ObjectType>(service_provider: &Rc<dyn IServiceProvider>) -> Ref<T> {
+    service_provider
+        .get_service_of::<ContentOwner>()
+        .and_then(|owner| owner.0.cast::<T>())
+        .expect("content that waits is built for the object it was left with")
 }
 
 /// The context of `Populate` of a root object of `document`:
