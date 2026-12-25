@@ -1030,12 +1030,14 @@ impl Executor {
             depthFailOp: WGPUStencilOperation_Keep,
             passOp: WGPUStencilOperation_Keep,
         };
-        let depth_compare = match (key.reverse_z, key.depth_write) {
-            (true, true) => WGPUCompareFunction_Greater,
-            (true, false) => WGPUCompareFunction_GreaterEqual,
-            (false, true) => WGPUCompareFunction_Less,
-            (false, false) => WGPUCompareFunction_LessEqual,
-        };
+        let depth_compare = Scene3DHostDepthInterop {
+            external_depth_handle: 0,
+            width_px: 0,
+            height_px: 0,
+            reverse_z: key.reverse_z,
+            clear_depth: true,
+        }
+        .depth_compare(key.depth_write);
         let depth = WGPUDepthStencilState {
             nextInChain: ptr::null_mut(),
             format: DEPTH_FORMAT,
@@ -1051,7 +1053,11 @@ impl Executor {
         };
         let color = WGPUColorTargetState {
             nextInChain: ptr::null_mut(),
-            format: if key.hdr_16f { HDR_COLOR_FORMAT } else { COLOR_FORMAT },
+            format: if key.hdr_16f {
+                Scene3DOutputFormat::HdrRgba16Float.wgpu_format()
+            } else {
+                Scene3DOutputFormat::SdrRgba8.wgpu_format()
+            },
             blend: &blend,
             writeMask: WGPUColorWriteMask_All,
         };

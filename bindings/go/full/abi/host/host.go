@@ -174,8 +174,8 @@ static int32_t ferroui_go_abi_ferro_view_inject_key(FerroHandle p_0, bool p_1, i
     if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_key");
     if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2, p_3, p_4);
 }
-static int32_t ferroui_go_abi_ferro_view_inject_text(FerroHandle p_0, void* p_1, int32_t p_2, int* missing) {
-    typedef int32_t (*fn_t)(FerroHandle, void*, int32_t); static fn_t f = NULL;
+static int32_t ferroui_go_abi_ferro_view_inject_text(FerroHandle p_0, void* p_1, int64_t p_2, int* missing) {
+    typedef int32_t (*fn_t)(FerroHandle, void*, int64_t); static fn_t f = NULL;
     if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_view_inject_text");
     if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2);
 }
@@ -397,9 +397,9 @@ func ViewInjectKey(view uint64, _is_down bool, _key_code int32, _scan_code int32
 	return int32(res), nil
 }
 
-func ViewInjectText(view uint64, text_utf8 unsafe.Pointer, len int32) (int32, error) {
+func ViewInjectText(view uint64, text_utf8 unsafe.Pointer, len int64) (int32, error) {
 	var missing C.int
-	res := C.ferroui_go_abi_ferro_view_inject_text(C.FerroHandle(view), text_utf8, C.int32_t(len), &missing)
+	res := C.ferroui_go_abi_ferro_view_inject_text(C.FerroHandle(view), text_utf8, C.int64_t(len), &missing)
 	if missing != 0 { return 0, notSupported("ferro_view_inject_text") }
 	return int32(res), nil
 }

@@ -2371,9 +2371,9 @@ pub const abi = struct {
             const fn_ptr = try requireSymbolCached(*const fn (Handle, bool, i32, i32, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_key");
             return fn_ptr(p_view, p__is_down, p__key_code, p__scan_code, p__modifiers);
         }
-        pub fn view_inject_text(p_view: Handle, p_text_utf8: ?[*:0]const u8, p_len: i32) Error!i32 {
-            const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i32) callconv(.c) i32 = null; };
-            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*:0]const u8, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_text");
+        pub fn view_inject_text(p_view: Handle, p_text_utf8: ?[*:0]const u8, p_len: i64) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) i32, &S.ptr, "ferro_view_inject_text");
             return fn_ptr(p_view, p_text_utf8, p_len);
         }
         pub fn view_inject_gamepad_state(p_view: Handle, p_packet: ?*anyopaque) Error!i32 {

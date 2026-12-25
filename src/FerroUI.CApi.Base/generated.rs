@@ -5898,9 +5898,9 @@ pub mod enums {
             0 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Srgb),
             1 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Rec709Limited),
             2 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Rec709Full),
-            3 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqLimited),
-            4 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqFull),
-            5 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Unsupported),
+            3 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Unsupported),
+            4 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqLimited),
+            5 => Ok(::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqFull),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -5911,9 +5911,9 @@ pub mod enums {
             ::ferroui_base::rendering::composition::frames::FrameColor::Srgb => 0,
             ::ferroui_base::rendering::composition::frames::FrameColor::Rec709Limited => 1,
             ::ferroui_base::rendering::composition::frames::FrameColor::Rec709Full => 2,
-            ::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqLimited => 3,
-            ::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqFull => 4,
-            ::ferroui_base::rendering::composition::frames::FrameColor::Unsupported => 5,
+            ::ferroui_base::rendering::composition::frames::FrameColor::Unsupported => 3,
+            ::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqLimited => 4,
+            ::ferroui_base::rendering::composition::frames::FrameColor::Bt2020PqFull => 5,
         }
     }
 
