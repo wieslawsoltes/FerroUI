@@ -9140,3 +9140,12 @@ On dense multi-band workloads (`patchwork:17` and `patchwork:20`), per-band spat
 dramatically relieves `progpu-rust` CPU/memory pressure (**+21.7% to +42.0% FPS** and up to **-26.0%
 CPU** on M3 Pro; eliminating `CAMetalLayer::nextDrawable` drawable starvation on M1 Air for
 **+21.0% to +293.9% FPS** and **-276 to -411 MB RSS**), while keeping `wall:20` pinned at 60.0 FPS.
+
+## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
+
+Milestone `0.8.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.79×** on 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
+
+- **Exact Dirty Regions & Vello 16×16 Active Tiles (#2496)**: `IDirtyRectTracker::dirty_pixel_region()`, non-diagonal high-rect-count decomposition in `RegionDirtyRectTracker` / `MultiDirtyRectTracker`, and `VelloActiveTileMask` + `debanded_clear_rects` across Vello GPU, Hybrid, and CPU sinks prevent scattered opposite-corner cell updates from inflating to fullscreen clears.
+- **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
+- **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
+- **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.

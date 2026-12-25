@@ -1,61 +1,81 @@
-//! The region of the backend: a list of pixel rectangles. The backend does not draw with regions
-//! (`supports_regions` is false); the type serves the callers that ask for one regardless.
+//! The region of the backend backed by [`PlatformPixelRegion`] (#2495).
 
-use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect};
-use ferroui_base::Point;
+use ferroui_base::platform::{
+    IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect, PlatformPixelRegion,
+};
+use ferroui_base::{PixelRegion, Point};
 use std::any::Any;
-use std::cell::RefCell;
 
-/// A list of pixel rectangles.
+/// Canonical Y-X banded pixel region for the ProGPU backend.
 #[derive(Default)]
 pub struct ProGpuRegion {
-    rects: RefCell<Vec<LtrbPixelRect>>,
+    inner: PlatformPixelRegion,
 }
 
-impl IPlatformRenderInterfaceRegion for ProGpuRegion {
-    fn add_rect(&self, rect: LtrbPixelRect) {
-        if rect.right > rect.left && rect.bottom > rect.top {
-            self.rects.borrow_mut().push(rect);
+impl ProGpuRegion {
+    /// Creates an empty region.
+    #[inline]
+    pub fn new() -> Self {
+        Self {
+            inner: PlatformPixelRegion::new(),
         }
     }
 
+    /// Borrows the canonical [`PixelRegion`] backing this region.
+    #[inline]
+    pub fn with_pixel_region<R>(&self, f: impl FnOnce(&PixelRegion) -> R) -> R {
+        self.inner.with_pixel_region(f)
+    }
+}
+
+impl IPlatformRenderInterfaceRegion for ProGpuRegion {
+    #[inline]
+    fn add_rect(&self, rect: LtrbPixelRect) {
+        self.inner.add_rect(rect);
+    }
+
+    #[inline]
     fn reset(&self) {
-        self.rects.borrow_mut().clear();
+        self.inner.reset();
     }
 
+    #[inline]
     fn is_empty(&self) -> bool {
-        self.rects.borrow().is_empty()
+        self.inner.is_empty()
     }
 
+    #[inline]
     fn bounds(&self) -> LtrbPixelRect {
-        let rects = self.rects.borrow();
-        let Some(first) = rects.first() else { return LtrbPixelRect::new(0, 0, 0, 0) };
-        rects.iter().skip(1).fold(*first, |bounds, rect| {
-            LtrbPixelRect::new(bounds.left.min(rect.left), bounds.top.min(rect.top), bounds.right.max(rect.right), bounds.bottom.max(rect.bottom))
-        })
+        self.inner.bounds()
     }
 
+    #[inline]
     fn rects(&self) -> Vec<LtrbPixelRect> {
-        self.rects.borrow().clone()
+        self.inner.rects()
     }
 
+    #[inline]
     fn intersects(&self, rect: LtrbRect) -> bool {
-        self.rects.borrow().iter().any(|own| {
-            (own.left as f64) < rect.right && rect.left < own.right as f64 && (own.top as f64) < rect.bottom && rect.top < own.bottom as f64
-        })
+        self.inner.intersects(rect)
     }
 
+    #[inline]
     fn contains(&self, point: Point) -> bool {
-        self.rects.borrow().iter().any(|own| {
-            point.x >= own.left as f64 && point.x < own.right as f64 && point.y >= own.top as f64 && point.y < own.bottom as f64
-        })
+        self.inner.contains(point)
     }
 
+    #[inline]
     fn dispose(&self) {
-        self.reset();
+        self.inner.reset();
     }
 
+    #[inline]
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    #[inline]
+    fn to_pixel_region(&self) -> PixelRegion {
+        self.inner.to_pixel_region()
     }
 }

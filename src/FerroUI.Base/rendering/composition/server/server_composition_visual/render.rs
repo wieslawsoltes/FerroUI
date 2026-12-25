@@ -4,11 +4,14 @@ use super::ServerCompositionVisual;
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
 use crate::platform::{IDrawingContextImpl, IPlatformRenderInterfaceContext, LtrbRect};
 use crate::rendering::composition::effects::{pop_custom_effect_graph_with, push_custom_effect_graph_with};
+use crate::rendering::composition::server::opaque_occlusion::{
+    compute_opaque_occlusion_plan, OpaqueOcclusionPlan,
+};
 use crate::rendering::composition::server::{
     render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerCompositionTarget, ServerDrawItems,
     ServerVisualRenderContext,
 };
-use crate::{Matrix, PixelSize, Vector};
+use crate::{Matrix, PixelRegion, PixelSize, Vector};
 use smallvec::SmallVec;
 use std::rc::Rc;
 
@@ -62,6 +65,8 @@ pub(super) struct RenderContext<'a> {
     kept_max_size: PixelSize,
     draws_replayed: u32,
     kept_stack: Vec<KeptTrackFrame>,
+    /// Render-thread front-to-back opaque occlusion culling plan (#2497).
+    occlusion_plan: Option<OpaqueOcclusionPlan>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -118,6 +123,32 @@ impl<'a> RenderContext<'a> {
                 (None, None, 1.0, PixelSize::default())
             };
 
+        let occlusion_plan = if !rendering_to_bitmap_cache
+            && render_children
+            && root_visual.children().is_some_and(|c| c.count() > 0)
+            && root_visual.compositor().is_some_and(|c| c.options().opaque_occlusion_culling())
+        {
+            let initial_dirty = if let Some(tracker) = &dirty_rects {
+                tracker.dirty_pixel_region()
+            } else {
+                let left = clip.left.floor() as i32;
+                let top = clip.top.floor() as i32;
+                let right = clip.right.ceil() as i32;
+                let bottom = clip.bottom.ceil() as i32;
+                PixelRegion::from_ltrb(crate::platform::LtrbPixelRect::new(left, top, right, bottom))
+            };
+            let plan = compute_opaque_occlusion_plan(
+                &root_visual,
+                matrix,
+                clip,
+                &initial_dirty,
+                skip_root_visual_transform,
+            );
+            plan.has_culled_visuals().then_some(plan)
+        } else {
+            None
+        };
+
         Self {
             canvas,
             dirty_rects,
@@ -138,6 +169,7 @@ impl<'a> RenderContext<'a> {
             kept_max_size,
             draws_replayed: 0,
             kept_stack: Vec::new(),
+            occlusion_plan,
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),
@@ -155,6 +187,9 @@ impl<'a> RenderContext<'a> {
     }
 
     fn handle_pre_graph_transform_clip_opacity(&mut self, visual: &ServerCompositionVisual) -> bool {
+        if self.occlusion_plan.as_ref().is_some_and(|plan| plan.is_occluded(visual)) {
+            return false;
+        }
         let Some(transformed_sub_tree_bounds) = visual.transformed_sub_tree_bounds.get() else { return false };
         if !visual.visible() {
             return false;
@@ -769,6 +804,9 @@ impl ServerCompositionVisual {
                 rendering_to_bitmap_cache,
             );
             render_context.stop_at = stop_at;
+            if stop_at.is_some() {
+                render_context.occlusion_plan = None;
+            }
             walk(&mut render_context, self, pools);
             let result = (render_context.visited_visuals, render_context.rendered_visuals);
             {

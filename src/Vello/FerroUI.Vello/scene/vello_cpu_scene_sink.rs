@@ -663,12 +663,19 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         } else if self.exited_retained_clip {
             self.drew_outside_retained = true;
         }
-        self.retained.get_or_insert_with(Vec::new).extend_from_slice(cleared);
+        let (width, height) = self.target_size;
+        {
+            let retained = self.retained.get_or_insert_with(Vec::new);
+            retained.extend_from_slice(cleared);
+            let region = crate::active_tile_region::pixel_region_from_scene_rects(retained, width, height);
+            let debanded = crate::active_tile_region::debanded_clear_rects(&region, width, height);
+            retained.clear();
+            retained.extend_from_slice(&debanded);
+        }
         if !first || cleared.is_empty() {
             return;
         }
 
-        let (width, height) = self.target_size;
         let bounds = cleared.iter().fold(None::<VelloScenePixelRect>, |bounds, rect| {
             let rect = VelloScenePixelRect {
                 x0: rect.x0.min(width),
@@ -698,6 +705,15 @@ impl IVelloSceneSink for VelloCpuSceneSink {
             return;
         }
         self.place_context((bounds.x0, bounds.y0), size);
+    }
+
+    fn active_tile_mask(&self) -> Option<crate::active_tile_region::VelloActiveTileMask> {
+        let retained = self.retained.as_deref()?;
+        Some(crate::active_tile_region::VelloActiveTileMask::from_scene_rects(
+            retained,
+            self.target_size.0,
+            self.target_size.1,
+        ))
     }
 
     fn rendered_rect(&self) -> Option<VelloScenePixelRect> {

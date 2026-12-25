@@ -1154,9 +1154,19 @@ impl VelloGpuSceneSink {
             x1: self.origin.0 + self.width,
             y1: self.origin.1 + self.height,
         };
-        let covered = cleared.iter().any(|rect| {
-            rect.x0 <= region.x0 && rect.y0 <= region.y0 && rect.x1 >= region.x1 && rect.y1 >= region.y1
-        });
+        let cleared_region =
+            crate::active_tile_region::pixel_region_from_scene_rects(cleared, self.target_size.0, self.target_size.1);
+        let debanded = crate::active_tile_region::debanded_clear_rects(
+            &cleared_region,
+            self.target_size.0,
+            self.target_size.1,
+        );
+        let covered = cleared_region.contains_ltrb(ferroui_base::platform::LtrbPixelRect::new(
+            i32::from(region.x0),
+            i32::from(region.y0),
+            i32::from(region.x1),
+            i32::from(region.y1),
+        ));
 
         let prefix = if covered {
             None
@@ -1204,7 +1214,7 @@ impl VelloGpuSceneSink {
             let mut combined = Scene::new();
             combined.fill(Fill::NonZero, Affine::IDENTITY, &brush, None, &area);
             let take_out = BlendMode::new(Mix::Normal, Compose::DestOut);
-            for rect in cleared {
+            for rect in &debanded {
                 let rect = Rect::new(
                     f64::from(rect.x0) - f64::from(region.x0),
                     f64::from(rect.y0) - f64::from(region.y0),
@@ -1453,6 +1463,15 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         }
         self.bounding_clips = clips.len();
         self.first_clips = Some(clips);
+    }
+
+    fn active_tile_mask(&self) -> Option<crate::active_tile_region::VelloActiveTileMask> {
+        let retained = self.retained.as_deref()?;
+        Some(crate::active_tile_region::VelloActiveTileMask::from_scene_rects(
+            retained,
+            self.target_size.0,
+            self.target_size.1,
+        ))
     }
 
     fn reset(&mut self) {

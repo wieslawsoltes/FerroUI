@@ -32,6 +32,7 @@ pub mod insets_manager;
 #[cfg(feature = "passkeys")]
 pub mod ios_credentials;
 pub mod native_control_host_impl;
+pub mod overlay_surface_provider;
 #[cfg(feature = "alerts")]
 pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
@@ -92,6 +93,10 @@ pub mod single_view_lifetime;
 mod spell_checker;
 
 pub use ferro_app_delegate::{FerroApplicationDelegate, IFerroAppDelegate};
+pub use overlay_surface_provider::{
+    ios_overlay_view_metrics, FerroOverlayUIViewSlot, IosOverlayLayerKind, IosOverlaySurfaceProvider,
+    IosOverlayViewMetrics,
+};
 pub use platform::{IosPlatformOptions, IosRenderingMode};
 #[cfg(feature = "dawn")]
 pub use dawn::{

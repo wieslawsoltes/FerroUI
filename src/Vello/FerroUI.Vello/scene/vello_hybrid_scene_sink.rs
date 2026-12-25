@@ -719,10 +719,39 @@ impl IVelloSceneSink for VelloHybridSceneSink {
 
     fn retain_target(&mut self, cleared: &[VelloScenePixelRect]) {
         let (width, height) = (self.scene.width(), self.scene.height());
-        self.retained.get_or_insert_with(Vec::new).extend(cleared.iter().filter_map(|rect| {
-            let rect = RectU16 { x0: rect.x0.min(width), y0: rect.y0.min(height), x1: rect.x1.min(width), y1: rect.y1.min(height) };
-            (rect.x0 < rect.x1 && rect.y0 < rect.y1).then_some(rect)
-        }));
+        // Canonicalize and deband cleared rectangles through `PixelRegion` so
+        // `vello_gpu`'s `ClearSettings::Rects` receives minimal disjoint bands
+        // without overlapping clear passes (#2496).
+        let mut combined: Vec<VelloScenePixelRect> = self
+            .retained
+            .as_deref()
+            .map(|existing| {
+                existing
+                    .iter()
+                    .map(|r| VelloScenePixelRect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 })
+                    .collect()
+            })
+            .unwrap_or_default();
+        combined.extend_from_slice(cleared);
+        let region = crate::active_tile_region::pixel_region_from_scene_rects(&combined, width, height);
+        let debanded: Vec<RectU16> = crate::active_tile_region::debanded_clear_rects(&region, width, height)
+            .into_iter()
+            .map(|r| RectU16 { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 })
+            .collect();
+        self.retained = Some(debanded);
+    }
+
+    fn active_tile_mask(&self) -> Option<crate::active_tile_region::VelloActiveTileMask> {
+        let retained = self.retained.as_deref()?;
+        let rects: Vec<VelloScenePixelRect> = retained
+            .iter()
+            .map(|r| VelloScenePixelRect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 })
+            .collect();
+        Some(crate::active_tile_region::VelloActiveTileMask::from_scene_rects(
+            &rects,
+            self.scene.width(),
+            self.scene.height(),
+        ))
     }
 
     fn width(&self) -> u16 {

@@ -1185,6 +1185,61 @@ pub unsafe fn x_put_image_32(
     (x().XFreeGC)(display.raw(), gc);
 }
 
+/// Sends only the debanded disjoint rectangles of `dirty` from a 32-bit image
+/// to a drawable with `XPutImage` (#2498).
+///
+/// # Safety
+/// `data` must point at `bytes_per_line * height` readable bytes for the
+/// duration of the call.
+pub unsafe fn x_put_image_32_region(
+    display: XDisplay,
+    drawable: XID,
+    depth: c_int,
+    data: *mut u8,
+    width: c_int,
+    height: c_int,
+    bytes_per_line: c_int,
+    dirty: &ferroui_base::PixelRegion,
+) {
+    if dirty.is_empty() || width <= 0 || height <= 0 {
+        return;
+    }
+    let bounds = ferroui_base::PixelRect::new(0, 0, width, height);
+    let bits_per_pixel = 32;
+    let mut image: XImage = std::mem::zeroed();
+    image.width = width;
+    image.height = height;
+    image.format = xl::ZPixmap;
+    image.data = data.cast();
+    image.byte_order = xl::LSBFirst;
+    image.bitmap_unit = bits_per_pixel;
+    image.bitmap_bit_order = xl::LSBFirst;
+    image.bitmap_pad = bits_per_pixel;
+    image.depth = depth;
+    image.bytes_per_line = bytes_per_line;
+    image.bits_per_pixel = bits_per_pixel;
+    (x().XInitImage)(&mut image);
+    let gc = (x().XCreateGC)(display.raw(), drawable, 0, ptr::null_mut());
+    for rect in dirty.rects() {
+        let clipped = rect.intersect(bounds);
+        if clipped.width > 0 && clipped.height > 0 {
+            (x().XPutImage)(
+                display.raw(),
+                drawable,
+                gc,
+                &mut image,
+                clipped.x,
+                clipped.y,
+                clipped.x,
+                clipped.y,
+                clipped.width as c_uint,
+                clipped.height as c_uint,
+            );
+        }
+    }
+    (x().XFreeGC)(display.raw(), gc);
+}
+
 /// Reads one pixel of a drawable with `XGetImage` (`ZPixmap`, all planes):
 /// the pixel value as the server stores it. `None` when the request fails
 /// (the point is outside the drawable, or the window is not viewable).
@@ -2437,6 +2492,92 @@ pub fn x_fixes_set_input_shape(display: XDisplay, windows: &[XID], empty: bool) 
         }
         if region != 0 {
             (fixes.XFixesDestroyRegion)(display.raw(), region);
+        }
+    }
+}
+
+/// Sets the XFixes `ShapeInput` region of `windows` directly from a debanded
+/// [`PixelRegion`](ferroui_base::PixelRegion), using a 16-entry stack buffer
+/// with zero heap allocation for `<= 16` rectangles (#2498).
+///
+/// Passing `None` restores the default full-window input shape (`region = 0`).
+/// Passing `Some(empty)` installs an empty region so pointer events pass
+/// through to underlying windows.
+pub fn x_fixes_set_input_pixel_region(
+    display: XDisplay,
+    windows: &[XID],
+    region: Option<&ferroui_base::PixelRegion>,
+) {
+    let Some(fixes) = libraries().xfixes.as_ref() else {
+        return;
+    };
+    match region {
+        None => {
+            // SAFETY: XID 0 restores the default full-window input shape.
+            unsafe {
+                for window in windows {
+                    (fixes.XFixesSetWindowShapeRegion)(
+                        display.raw(),
+                        *window,
+                        SHAPE_INPUT,
+                        0,
+                        0,
+                        0,
+                    );
+                }
+            }
+        }
+        Some(pixel_region) if pixel_region.is_empty() => {
+            x_fixes_set_input_shape(display, windows, true);
+        }
+        Some(pixel_region) => {
+            crate::x11_region::with_wire_x_rects(pixel_region, |wire_rects| {
+                let mut stack = [XRectangle { x: 0, y: 0, width: 0, height: 0 }; crate::x11_region::X11_STACK_RECTS];
+                let mut heap;
+                let xrects: &mut [XRectangle] = if wire_rects.len() <= stack.len() {
+                    for (dst, src) in stack.iter_mut().zip(wire_rects.iter()) {
+                        *dst = XRectangle {
+                            x: src.x,
+                            y: src.y,
+                            width: src.width,
+                            height: src.height,
+                        };
+                    }
+                    &mut stack[..wire_rects.len()]
+                } else {
+                    heap = wire_rects
+                        .iter()
+                        .map(|src| XRectangle {
+                            x: src.x,
+                            y: src.y,
+                            width: src.width,
+                            height: src.height,
+                        })
+                        .collect::<Vec<_>>();
+                    &mut heap
+                };
+                let Ok(count) = c_int::try_from(xrects.len()) else {
+                    return;
+                };
+                // SAFETY: `xrects` is valid for `count` elements and copied by
+                // `XFixesCreateRegion` before `XFixesDestroyRegion`.
+                unsafe {
+                    let xregion = (fixes.XFixesCreateRegion)(display.raw(), xrects.as_mut_ptr(), count);
+                    for window in windows {
+                        (fixes.XFixesSetWindowShapeRegion)(
+                            display.raw(),
+                            *window,
+                            SHAPE_INPUT,
+                            0,
+                            0,
+                            xregion,
+                        );
+                    }
+                    if xregion != 0 {
+                        (fixes.XFixesDestroyRegion)(display.raw(), xregion);
+                    }
+                }
+            });
         }
     }
 }

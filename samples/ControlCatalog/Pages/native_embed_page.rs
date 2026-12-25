@@ -7,16 +7,19 @@ use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{IRoutedEventArgs, InteractiveImpl, RoutedEventArgs};
 use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::rendering::composition::{
+    NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
+};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
-    FerroPropertyChangedEventArgs, Rect, Ref, StyledElementImpl, Visual, VisualImpl,
+    FerroPropertyChangedEventArgs, PixelRect, PixelRegion, Rect, Ref, StyledElementImpl, Visual, VisualImpl,
 };
 use ferroui_controls::platform::IPlatformHandle;
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{
-    ContentPage, ContextMenu, Control, ControlImpl, DockPanel, MenuItem, NativeControlHost, NativeControlHostImpl,
-    NativeControlHostImplExt, PageImpl,
+    CheckBox, ContentPage, ContextMenu, Control, ControlImpl, DockPanel, MenuItem, NativeControlHost,
+    NativeControlHostImpl, NativeControlHostImplExt, PageImpl, TextBlock,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -50,6 +53,10 @@ ferro_class_info!(NativeEmbedPage {
                 |this: &Ref<NativeEmbedPage>, sender: Option<BoxedValue>, args: Rc<dyn IRoutedEventArgs>| {
                     this.show_popup(&sender, args.as_routed_event_args())
                 },
+            fn RefreshOverlayDiagnostics(Option<BoxedValue>, Rc<dyn IRoutedEventArgs>) =>
+                |this: &Ref<NativeEmbedPage>, _sender: Option<BoxedValue>, _args: Rc<dyn IRoutedEventArgs>| {
+                    this.refresh_overlay_diagnostics()
+                },
         ],
     },
 });
@@ -75,7 +82,91 @@ impl NativeEmbedPage {
     pub fn new() -> Ref<Self> {
         let this = instantiate(Self::construct());
         this.initialize_component();
+        this.refresh_overlay_diagnostics();
         this
+    }
+
+    /// Recomputes live `PixelRegion` Y-X band and `OverlaySlicePlanner` tile
+    /// minimization diagnostics for the Overlay Slicing showcase HUD (#2504).
+    pub fn refresh_overlay_diagnostics(&self) {
+        let Some(hud_text) = self.find_control::<TextBlock>("OverlayHudText") else {
+            return;
+        };
+        let show_infobar = self
+            .find_control::<CheckBox>("OverlayInfoBarToggle")
+            .and_then(|cb| cb.is_checked())
+            .unwrap_or(false);
+        let show_scrim = self
+            .find_control::<CheckBox>("OverlayScrimToggle")
+            .and_then(|cb| cb.is_checked())
+            .unwrap_or(false);
+
+        let stage_bounds = self.bounds();
+        let w = (stage_bounds.width.round() as i32).max(800);
+        let h = (stage_bounds.height.round() as i32).max(480);
+
+        let host = NativeHostSliceEntry {
+            host_id: 1,
+            bounds: PixelRect::new(0, 0, w, h),
+            z_order: 1,
+            visible: true,
+        };
+        let mut candidates = vec![
+            OverlayVisualCandidate {
+                visual_id: 10,
+                z_order: 5,
+                painted_region: PixelRegion::from_rect(PixelRect::new(16, 16, 172, 32)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            },
+            OverlayVisualCandidate {
+                visual_id: 11,
+                z_order: 6,
+                painted_region: PixelRegion::from_rect(PixelRect::new(w - 156, h - 56, 140, 40)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            },
+        ];
+        if show_infobar {
+            candidates.push(OverlayVisualCandidate {
+                visual_id: 12,
+                z_order: 7,
+                painted_region: PixelRegion::from_rect(PixelRect::new((w - 420).max(0) / 2, 56, 420, 64)),
+                hit_test_visible: true,
+                is_modal_scrim: false,
+            });
+        }
+        if show_scrim {
+            candidates.push(OverlayVisualCandidate {
+                visual_id: 13,
+                z_order: 20,
+                painted_region: PixelRegion::from_rect(PixelRect::new(0, 0, w, h)),
+                hit_test_visible: true,
+                is_modal_scrim: true,
+            });
+        }
+
+        let planner = OverlaySlicePlanner::new(4);
+        let plan = planner.plan_frame(&[host], &candidates);
+        let mut union_region = PixelRegion::new();
+        for tile in &plan.tiles {
+            union_region.union_with(&tile.painted_region);
+        }
+        let tile_desc: String = plan
+            .tiles
+            .iter()
+            .map(|t| format!("[{},{} {}x{}]", t.bounds.x, t.bounds.y, t.bounds.width, t.bounds.height))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let summary = format!(
+            "PixelRegion Y-X bands: {} | Tiles: {} {} | Saved: {:.1}% | Scrim block: {}",
+            union_region.band_count(),
+            plan.tiles.len(),
+            tile_desc,
+            plan.saved_pixel_percent,
+            if show_scrim { "ON" } else { "OFF" },
+        );
+        hud_text.set_text(Some(&summary));
     }
 
     fn first_panel(&self) -> Ref<DockPanel> {

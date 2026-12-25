@@ -1,5 +1,5 @@
 use crate::platform::{IDrawingContextImpl, LtrbPixelRect, LtrbRect};
-use crate::PixelRect;
+use crate::{PixelRect, PixelRegion};
 use smallvec::SmallVec;
 use std::cell::Cell;
 use std::hash::{BuildHasher, Hasher};
@@ -85,6 +85,20 @@ pub trait IDirtyRectTracker: IDirtyRectCollector {
     fn is_single_dirty_rect_tracker(&self) -> bool {
         false
     }
+
+    /// Returns the finalized dirty area of the frame as a canonical,
+    /// non-overlapping [`PixelRegion`] (#2496).
+    fn dirty_pixel_region(&self) -> PixelRegion {
+        let mut rects = SmallVec::<[LtrbRect; 16]>::new();
+        self.collect_dirty_rects(&mut rects);
+        let mut px: SmallVec<[LtrbPixelRect; 16]> = SmallVec::with_capacity(rects.len());
+        for rect in rects {
+            if !rect.is_zero_size() {
+                px.push(pixel_rect_from_rect_unscaled(rect));
+            }
+        }
+        PixelRegion::from_ltrb_rects(&px)
+    }
 }
 
 /// Receives invalidated rectangles.
@@ -151,7 +165,37 @@ fn area(rect: LtrbRect) -> f64 {
 }
 
 /// The area the rectangles cover together, each point counted once.
+///
+/// Uses [`PixelRegion::pixel_area`] in `O(N log N)` for integer-aligned rects
+/// (typical post-snap dirty rects) and falls back to exact coordinate sweeps
+/// when any rectangle carries fractional coordinates.
 fn covered_area(rects: &[LtrbRect]) -> f64 {
+    if rects.is_empty() {
+        return 0.0;
+    }
+    let all_integral = rects.iter().all(|r| {
+        r.left.fract() == 0.0
+            && r.top.fract() == 0.0
+            && r.right.fract() == 0.0
+            && r.bottom.fract() == 0.0
+            && r.left.is_finite()
+            && r.top.is_finite()
+            && r.right.is_finite()
+            && r.bottom.is_finite()
+            && r.left >= (i32::MIN + 2) as f64
+            && r.top >= (i32::MIN + 2) as f64
+            && r.right <= (i32::MAX - 2) as f64
+            && r.bottom <= (i32::MAX - 2) as f64
+    });
+    if all_integral {
+        let mut px: SmallVec<[LtrbPixelRect; 16]> = SmallVec::with_capacity(rects.len());
+        for r in rects {
+            if !r.is_zero_size() {
+                px.push(LtrbPixelRect::new(r.left as i32, r.top as i32, r.right as i32, r.bottom as i32));
+            }
+        }
+        return PixelRegion::from_ltrb_rects(&px).pixel_area() as f64;
+    }
     let mut xs: SmallVec<[f64; 32]> = rects.iter().flat_map(|rect| [rect.left, rect.right]).collect();
     let mut ys: SmallVec<[f64; 32]> = rects.iter().flat_map(|rect| [rect.top, rect.bottom]).collect();
     xs.sort_by(f64::total_cmp);
@@ -166,6 +210,42 @@ fn covered_area(rects: &[LtrbRect]) -> f64 {
         }
     }
     covered
+}
+
+/// Decomposes a canonical [`PixelRegion`] into strictly non-overlapping whole-pixel
+/// rectangles, merging lowest-area-waste adjacent bands when `max_rects > 0` and
+/// the debanded rect count exceeds `max_rects` instead of collapsing diagonally
+/// across the viewport (#2496).
+pub(super) fn separate_pixel_region_rects(region: &PixelRegion, max_rects: usize, out: &mut Vec<LtrbRect>) {
+    out.clear();
+    if region.is_empty() {
+        return;
+    }
+    let mut px = Vec::new();
+    region.collect_budgeted_rects(max_rects, &mut px);
+    // Ensure budgeted boxes remain strictly disjoint after any area-waste merges.
+    if max_rects > 0 && px.len() > 1 {
+        loop {
+            let mut merged_any = false;
+            'overlap: for i in 0..px.len() {
+                for j in (i + 1)..px.len() {
+                    let a = px[i];
+                    let b = px[j];
+                    if a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom {
+                        px[i] = a.union(b);
+                        px.swap_remove(j);
+                        merged_any = true;
+                        break 'overlap;
+                    }
+                }
+            }
+            if !merged_any {
+                break;
+            }
+        }
+    }
+    out.extend(px.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
+    out.sort_by(|left, right| area(*right).total_cmp(&area(*left)));
 }
 
 /// What a frame draws for one dirty rectangle: the surface, when the

@@ -21,6 +21,7 @@ pub(crate) mod android_insets_manager;
 pub(crate) mod android_launcher;
 #[cfg(target_os = "android")]
 pub(crate) mod android_native_control_host_impl;
+pub mod overlay_surface_provider;
 #[cfg(feature = "alerts")]
 pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
@@ -63,6 +64,10 @@ pub use android_insets_manager::AndroidInsetsManager;
 #[cfg(target_os = "android")]
 pub use android_native_control_host_impl::AndroidNativeControlHostImpl;
 pub use android_platform_settings::AndroidPlatformSettings;
+pub use overlay_surface_provider::{
+    select_android_overlay_backend, AndroidOverlayBackend, AndroidOverlayLayoutParams,
+    AndroidOverlaySurfaceProvider, AndroidOverlaySurfaceTile, ANDROID_SURFACE_CONTROL_MIN_API,
+};
 pub use android_screens::{AndroidScreen, AndroidScreens};
 pub use android_system_navigation_manager::AndroidSystemNavigationManagerImpl;
 pub use input::android_keyboard_device::AndroidKeyboardDevice;

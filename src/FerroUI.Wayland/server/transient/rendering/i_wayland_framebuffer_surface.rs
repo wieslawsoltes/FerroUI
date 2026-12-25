@@ -50,5 +50,11 @@ pub trait IWaylandFramebufferSurface {
     /// A surface that creates a burst of buffers outside the throttled render loop (e.g. a
     /// one-shot cursor image) must enable this. Surfaces that attach one buffer per frame should
     /// leave it off — a blocking roundtrip there would stall the render loop.
+    /// Takes any staged per-frame debanded damage [`PixelRegion`](ferroui_base::PixelRegion)
+    /// for `wl_surface.damage_buffer` (#2498). `None` falls back to full buffer damage.
+    fn take_pending_damage_region(&self) -> Option<ferroui_base::PixelRegion> {
+        None
+    }
+
     fn enforce_buffer_creation_roundtrip(&self) -> bool;
 }
