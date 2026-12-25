@@ -962,16 +962,17 @@ fn the_bands_of_a_layer_are_disjoint_and_cover_it() {
     }
 }
 
-/// The scene, and over it six thousand small rectangles in the rows from 150 to 255: the lower band of two equal
-/// bands draws all of them. They lie on whole pixels and have square corners, so no pixel of them is
-/// antialiased: Skia draws the antialiased edges of thousands of small shapes that overlap a few levels
-/// differently from one run to the next (with rounded corners at fractions of a pixel, the ordinary layer
-/// against its own frame before in 4 of 64 runs, and the two layers in 6 of 39), and the layers are compared
-/// byte by byte.
+/// The scene, and over it 30,000 small rectangles in the rows from 150 to 254: the lower band of two equal
+/// bands draws all of them, and takes several times as long as the bands of a frame have to work to be moved
+/// (`MIN_BALANCED_COST`), on a fast machine with nothing else to do as well. They lie on whole pixels and have
+/// square corners, so no pixel of them is antialiased: Skia draws the antialiased edges of thousands of small
+/// shapes that overlap a few levels differently from one run to the next (with rounded corners at fractions of
+/// a pixel, the ordinary layer against its own frame before in 4 of 64 runs, and the two layers in 6 of 39),
+/// and the layers are compared byte by byte.
 fn draw_scene_with_a_heavy_lower_part(context: &mut dyn IDrawingContextImpl) {
     draw_scene(context);
-    for index in 0..6_000u32 {
-        let (column, row) = (f64::from(index % 60), f64::from(index / 60));
+    for index in 0..30_000u32 {
+        let (column, row) = (f64::from(index % 60), f64::from(index / 60 % 100));
         let bounds = Rect::new(column * 5.0, 150.0 + row, 6.0, 5.0);
         let color = 0xff00_0000 | (index.wrapping_mul(2_654_435_761) >> 8);
         let shape = RoundedRect::from_radius(bounds, 0.0);
