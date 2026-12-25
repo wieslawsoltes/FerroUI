@@ -42985,6 +42985,12 @@
       "pattern": "pub\\ struct\\ QuartzRegionImpl\\ \\{"
     },
     {
+      "id": "src.ferro_ui_quartz.scene3d_slot_pool_and_epoch_pending",
+      "file": "src/Quartz/FerroUI.Quartz/scene3d.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.scene3d_slot_pool_and_epoch_pending",
+      "pattern": "fn\\ is_pending\\(&self,\\ epoch:\\ u64\\)\\ ->\\ bool"
+    },
+    {
       "id": "src.ferro_ui_quartz.tiles_bounded_clamp_order_safe",
       "file": "src/Quartz/FerroUI.Quartz/tiles.rs",
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.tiles_bounded_clamp_order_safe",
@@ -44061,6 +44067,18 @@
       "file": "src/Windows/FerroUI.Direct2D/region.rs",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.region_direct2_dregion_impl_type_contract",
       "pattern": "pub\\ struct\\ Direct2DRegionImpl\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.scene3d_d3d11_slot_pool_and_brush_codes",
+      "file": "src/Windows/FerroUI.Direct2D/scene3d.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.scene3d_d3d11_slot_pool_and_brush_codes",
+      "pattern": "fn\\ is_pending\\(&self,\\ epoch:\\ u64\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.scene3d_d3d11_cbuffer_align16_and_offset256",
+      "file": "src/Windows/FerroUI.Direct2D/scene3d_d3d11.hpp",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.scene3d_d3d11_cbuffer_align16_and_offset256",
+      "pattern": "desc\\.ByteWidth\\ =\\ \\(\\(byteWidth\\ \\+\\ 15u\\)\\ /\\ 16u\\)\\ \\*\\ 16u;"
     },
     {
       "id": "src.ferro_ui_direct2_d.tiles_bounded_clamp_order_safe",
@@ -63692,6 +63710,32 @@
       "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
       "pattern": "pub\\(super\\) fn sync_capabilities_for\\([\\s\\S]*?DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?CompositionGpuImportedImageSynchronizationCapabilities::empty\\(\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_rendering3d.hlsl_sm50_build_lowering",
+      "file": "src/FerroUI.Rendering3D/build.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.hlsl_sm50_slot_bindings_distinct_and_complete",
+      "pattern": "fn lower_samplers_to_sm50\\([\\s\\S]*?ShaderModel::V5_0",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_rendering3d.hlsl_shader_module",
+      "file": "src/FerroUI.Rendering3D/shader.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.hlsl_sm50_slot_bindings_distinct_and_complete",
+      "pattern": "pub mod hlsl \\{[\\s\\S]*?pub fn fragment_function\\(shader: BrushShader\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_desktop.media3d_opt_in_backends",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_media3d_opt_in_propagates_to_enabled_backends",
+      "pattern": "media3d = \\[\"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-quartz\\?/media3d\", \"ferroui-direct2d\\?/media3d\"\\]"
+    },
+    {
+      "id": "src.ferro_ui.media3d_facade_propagation",
+      "file": "src/FerroUI/Cargo.toml",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_media3d_weak_backend_propagation",
+      "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
     }
   ]
 }
