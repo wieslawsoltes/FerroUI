@@ -353,11 +353,9 @@ impl TemplatedControlImpl for AutoSuggestBox {
         let mut subscriptions = Vec::new();
         if let Some(text_box) = &parts.text_box {
             let weak = this.to_ref().downgrade();
-            subscriptions.push(text_box.property_changed(move |change| {
-                if change.property() == TextBox::text_property().as_property() {
-                    if let Some(this) = weak.upgrade() {
-                        this.on_text_box_text_changed();
-                    }
+            subscriptions.push(text_box.property_changed_for(TextBox::text_property().as_property().id(), move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_text_box_text_changed();
                 }
             }));
         }

@@ -510,12 +510,13 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
         let items_control = this.items_control();
         if let Some(items_control) = &items_control {
             let weak = this.to_ref().downgrade();
-            let subscription = items_control.property_changed(move |e| {
+            let property = KeyboardNavigation::tab_once_active_element_property().as_property();
+            let subscription = items_control.property_changed_for(property.id(), move |e| {
                 if let Some(this) = weak.upgrade() {
-                    this.on_items_control_property_changed(e);
+                    this.on_tab_once_active_element_changed(e);
                 }
-            }).detach();
-            *this.state.items_control_property_changed.borrow_mut() = Some(Subscription::new(subscription));
+            });
+            *this.state.items_control_property_changed.borrow_mut() = Some(subscription);
         }
 
         let realized_elements = this.realized_elements.borrow().clone();
@@ -2101,13 +2102,11 @@ impl VirtualizingStackPanel {
         last >= last_item || estimate == state.measured_estimate.get()
     }
 
-    fn on_items_control_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+    fn on_tab_once_active_element_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let focused_element = self.state.focused_element.borrow().clone();
         let Some(focused_element) = focused_element else { return };
 
-        if e.property() == KeyboardNavigation::tab_once_active_element_property().as_property()
-            && e.get_old_value::<Option<Ref<InputElement>>>().flatten().is_some_and(|old| old == focused_element)
-        {
+        if e.get_old_value::<Option<Ref<InputElement>>>().flatten().is_some_and(|old| old == focused_element) {
             // The tab once active element has moved away from the focused
             // element so we can recycle it.
             self.recycle_element(&focused_element, self.state.focused_index.get());

@@ -140,6 +140,8 @@ impl LayoutableImpl for TemplatedControl {
 
 impl ControlImpl for TemplatedControl {
     fn get_template_focus_target(this: &Self) -> Option<Ref<Control>> {
+        #[cfg(test)]
+        FOCUS_TARGETS_LOOKED_FOR.set(FOCUS_TARGETS_LOOKED_FOR.get() + 1);
         for child in this.get_template_descendants() {
             if let Some(control) = child.cast::<Control>() {
                 if Self::get_is_template_focus_target(&control) {
@@ -150,6 +152,12 @@ impl ControlImpl for TemplatedControl {
 
         Some(this.to_ref().upcast())
     }
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How often a template was looked through for the element its focus visual adorns.
+    pub(crate) static FOCUS_TARGETS_LOOKED_FOR: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 impl TemplatedControlImpl for TemplatedControl {

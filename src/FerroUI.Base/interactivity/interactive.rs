@@ -287,6 +287,15 @@ impl Interactive {
             crate::refuse!(Argument, return, "Cannot raise an event whose RoutedEvent is null.");
         };
 
+        // Of a direct event without a handler here the classes hear, and nobody else: there is no route to build (not from upstream;
+        // desktop-performance.md, section 9.28).
+        if routed_event.routing_strategies() == RoutingStrategies::DIRECT
+            && routed_event.has_raised_subscriptions()
+            && !self.has_handler_for(&routed_event)
+        {
+            return EventRoute::raise_to_classes(&routed_event, self.to_ref(), e);
+        }
+
         let route = self.build_event_route(&routed_event);
         route.raise_event(&self.to_ref(), e);
     }

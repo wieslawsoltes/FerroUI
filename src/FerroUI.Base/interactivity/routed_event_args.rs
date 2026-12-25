@@ -175,6 +175,17 @@ impl RoutedEventArgs {
         drop(old);
     }
 
+    /// Makes the args those of the next object that is told the same, or gives `false` where somebody kept them: that object then
+    /// needs args of its own.
+    pub(crate) fn go_on_with(&self, source: impl Into<Nullable<FerroObject>>) -> bool {
+        let is_free = Rc::strong_count(&self.state) == 1;
+        if is_free {
+            self.set_source(source);
+            self.set_handled(false);
+        }
+        is_free
+    }
+
     /// Whether `object` is the source of the event (C# `e.Source == object`).
     #[inline]
     pub fn is_source(&self, object: &FerroObject) -> bool {

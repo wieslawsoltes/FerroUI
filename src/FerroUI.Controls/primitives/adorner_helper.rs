@@ -1,6 +1,7 @@
+use crate::utils::HeardProperties;
 use ferroui_base::media::{CombinedGeometry, Geometry, GeometryCombineMode, MatrixTransform, RectangleGeometry};
 use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::{FerroPropertyChangedEventArgs, Rect, Ref, Visual, WeakRef};
+use ferroui_base::{Rect, Ref, Visual, WeakRef};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -90,7 +91,7 @@ struct AncestorPropertyChangesSubscription {
     include_clip: bool,
     changed: Rc<dyn Fn()>,
     attachment_subscriptions: RefCell<Vec<Subscription>>,
-    subscriptions: RefCell<Vec<Subscription>>,
+    subscriptions: RefCell<Option<HeardProperties>>,
     is_disposed: Cell<bool>,
 }
 
@@ -101,7 +102,7 @@ impl AncestorPropertyChangesSubscription {
             include_clip,
             changed,
             attachment_subscriptions: RefCell::new(Vec::new()),
-            subscriptions: RefCell::new(Vec::new()),
+            subscriptions: RefCell::new(None),
             is_disposed: Cell::new(false),
         });
 
@@ -125,43 +126,21 @@ impl AncestorPropertyChangesSubscription {
     fn subscribe_to_ancestors(this: &Rc<Self>) {
         this.unsubscribe_from_ancestors();
 
-        // Subscribe to the visual's own Bounds property, then walk up the
-        // ancestor chain
-        let mut current = this.visual.upgrade();
-        while let Some(visual) = current {
-            let handler = this.clone();
-            let subscription = visual.property_changed(move |e| handler.on_property_changed(e)).detach();
-            this.subscriptions.borrow_mut().push(Subscription::new(subscription));
-            current = visual.visual_parent();
-        }
+        // The visual's own properties and those of its ancestors: where they are, and what they clip.
+        let properties = [
+            Visual::render_transform_property().as_property(),
+            Visual::bounds_property().as_property(),
+            Visual::clip_to_bounds_property().as_property(),
+            Visual::clip_property().as_property(),
+        ];
+        let properties = if this.include_clip { &properties[..] } else { &properties[..2] };
+        let handler = this.clone();
+        let heard = HeardProperties::of_visual_and_ancestors(this.visual.upgrade(), properties, move |_| (handler.changed)());
+        this.subscriptions.replace(Some(heard));
     }
 
     fn unsubscribe_from_ancestors(&self) {
         drop(self.subscriptions.take());
-    }
-
-    fn on_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if !e.is_effective_value_change() {
-            return;
-        }
-
-        let property = e.property();
-        let mut should_notify = false;
-
-        if property == Visual::render_transform_property().as_property()
-            || property == Visual::bounds_property().as_property()
-        {
-            should_notify = true;
-        } else if self.include_clip
-            && (property == Visual::clip_to_bounds_property().as_property()
-                || property == Visual::clip_property().as_property())
-        {
-            should_notify = true;
-        }
-
-        if should_notify {
-            (self.changed)();
-        }
     }
 
     fn on_attached_to_visual_tree(self: &Rc<Self>) {
