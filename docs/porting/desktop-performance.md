@@ -11060,7 +11060,7 @@ build: it gets faster by the second and the third section as well, so the last f
 What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
 the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.
 
-### 9.r8-motion-3 A value is validated in its write
+### 9.r8-motion-3 A value is validated in its write, and what rests on a clock is counted where it comes and goes
 
 **The validation.** The check of a value that an application sets was a function between the setter and the write, once for each type of values. For a property that refuses nothing it ran 17 instructions, nearly all of them its
 frame, before each write. The write itself (`ValueStore::set_local_stored_value`) asks the validation now, where there is one: it is made once for each type of values as well, and has a frame anyway. A binding has asked before,
@@ -11085,6 +11085,9 @@ style benchmarks 564.
 - A direct property costs more than on main, and is not repaired here. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
   (`FerroObject::tell_listeners`) are calls now, which save their registers before they find that nobody is there: about 30 instructions, read from the machine code, for each change of any property. The rest is the setter, which on
   main was a part of the loop of the program.
+
+**What rests.** `ClockRows::count_rest` had become a call: two for a transition that is replaced, one for each that ends. The part that always runs is in its callers again, and telling the clock, which is rare, is the call.
+A transition that is replaced costs 2,322 instructions, where it had 2,370.
 
 The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
 

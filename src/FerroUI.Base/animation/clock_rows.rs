@@ -196,7 +196,9 @@ impl ClockRows {
         let _ = TABLES.try_with(|tables| tables.borrow_mut().retain(|(_, rows)| !std::ptr::eq(rows.as_ptr(), self)));
     }
 
-    /// So many rows more rest. The clock is told when that makes all rest, or no longer all: what it says to that.
+    /// So many rows more rest. The clock is told when that makes all rest, or no longer all: what it says to that. A part of who comes and who goes, not a
+    /// call: it is asked with each of them, and seldom changes anything.
+    #[inline]
     fn count_rest(&self, more: isize) -> Option<SignedDuration> {
         let resting = self.resting.get().saturating_add_signed(more);
         self.resting.set(resting);
@@ -204,6 +206,12 @@ impl ClockRows {
         if self.rests.replace(rests) == rests {
             return None;
         }
+        self.tell_the_clock(rests)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn tell_the_clock(&self, rests: bool) -> Option<SignedDuration> {
         let clock = self.clock.upgrade()?;
         if rests {
             clock.subscriber_rests();
