@@ -20,7 +20,6 @@ use std::fmt;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::marker::PhantomData;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 /// The bounds every property value type must satisfy.
 pub trait PropertyValue: Clone + PartialEq + 'static {}
@@ -1195,7 +1194,30 @@ impl PropertyChangedObservable {
     }
 }
 
-static NEXT_ID: AtomicU32 = AtomicU32::new(0);
+crate::ferro_thread_local! {
+    static NEXT_ID: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The number of a new property. A property cannot leave the thread it is registered on, so each thread numbers its own from the start: the store of an
+/// object has 16 bits for the number of a property with a slot, and one counter for a process ran out of them where many threads had registered theirs.
+/// All crates of the framework together declare about 3,700.
+///
+/// The binding of .NET keeps these numbers once for a program (`PropertyPlace` in `bindings/dotnet/native/src/slots.rs`), not for each thread. That is
+/// sound because a process has one UI thread for the library, which is set once (`UI_THREAD` in `src/FerroUI.CApi/thread.rs`), and every other thread is
+/// refused. If the library ever gets a second UI thread, those places must not be shared between the two: two properties could have one number, and a slot
+/// would be read as a value of another type. With one counter for the process the number of another thread matched no property, and nothing was read.
+fn next_id() -> u32 {
+    let id = NEXT_ID.get();
+    debug_assert!(id < u32::from(u16::MAX), "a thread has more properties than the slots of an object tell apart");
+    NEXT_ID.set(id + 1);
+    id
+}
+
+/// As if the thread had registered `count` properties more.
+#[cfg(test)]
+pub(crate) fn skip_ids(count: u32) {
+    NEXT_ID.set(NEXT_ID.get() + count);
+}
 
 /// The state of a property that the properties added to other owners share with it.
 struct SharedState {
@@ -1283,7 +1305,7 @@ impl FerroProperty {
             property_type,
             property_type_name,
             owner_type,
-            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            id: next_id(),
             inherits: init.inherits,
             inherited_value_changed: Cell::new(None),
             shared: Rc::new(SharedState { holders: Cell::new(0), change_handlers: Cell::new(0) }),

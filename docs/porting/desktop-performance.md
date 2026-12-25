@@ -11152,3 +11152,17 @@ The same program and the same three states as in section 9.r8-motion-4. On an Ap
 
 Tests: `a_class_of_a_program_hears_every_change_at_every_level` (a class on each of the five levels, one that derives from it, and one that does not call its base class: who hears what, in which order, and what is done by then),
 `one_question_is_for_a_class_and_its_base_classes`.
+
+### 9.r8-motion-14 Each thread numbers its own properties
+
+A property has a number, and an object keeps the numbers of the values in its eight slots in 16 bits each. A property belongs to the thread that registers it, but one counter numbered those of the whole process. Each thread that uses controls registers
+several hundred of its own, so a process in which a few hundred threads had done so had no numbers left below 65,535: on every later thread no value had a slot, and each went into an effective value with a block of its own. Such a process is a test program
+with a thread for each test, or a benchmark that starts a thread for each operation. What a thread keeps for each property is a list by the number too, so it grew with what other threads had registered.
+
+Each thread counts from the start now. All crates together declare about 3,700 properties, and registration asserts, in a build with debug assertions, that a thread stays below 65,535. The binding of .NET keeps the numbers once for a program, which the comment at the counter
+says is sound as long as the library has one UI thread.
+
+What was measured or tested before on a late thread ran without slots. That is so for most tests of `ferroui-base`, and for the operations that a benchmark process counts after `first_animation_of_type`, which starts a thread each time: they are counted again with a process
+for each class.
+
+Test: `a_new_thread_has_slots_however_many_properties_the_others_have` lets one thread pass the limit and asks the store of the next one for the slot.
