@@ -1,4 +1,4 @@
-use crate::animation::animators::{run, StartRun};
+use crate::animation::animators::{run, ErasedAnimator};
 use crate::animation::{Animatable, Animation, IClock};
 use crate::reactive::{IDisposable, IObserver, ObservableError};
 use crate::{Ref, Visual, WeakRef};
@@ -9,7 +9,7 @@ use std::rc::Rc;
 /// of the match observable: runs the animation when the match becomes true
 /// and disposes it when the match becomes false.
 pub(crate) struct DisposeAnimationInstanceSubject {
-    animator: Rc<dyn StartRun>,
+    animator: Rc<dyn ErasedAnimator>,
     animation: Ref<Animation>,
     control: WeakRef<Animatable>,
     clock: Option<Rc<dyn IClock>>,
@@ -22,7 +22,7 @@ pub(crate) struct DisposeAnimationInstanceSubject {
 
 impl DisposeAnimationInstanceSubject {
     pub(crate) fn new(
-        animator: Rc<dyn StartRun>,
+        animator: Rc<dyn ErasedAnimator>,
         animation: Ref<Animation>,
         control: Ref<Animatable>,
         clock: Option<Rc<dyn IClock>>,

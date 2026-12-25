@@ -130,6 +130,17 @@ impl AnimatorKeyFrame {
         f(value.as_deref())
     }
 
+    /// Returns the boxed value of the key frame if it holds a value of `value_type`,
+    /// cloning only the handle without cloning the underlying value.
+    #[inline]
+    pub(crate) fn boxed_value_of_type(&self, value_type: TypeId) -> Option<BoxedValue> {
+        let value = self.value.borrow();
+        value
+            .as_ref()
+            .filter(|v| v.as_any().type_id() == value_type)
+            .cloned()
+    }
+
     /// Takes the property and the value from `setter`. When the setter's
     /// value is a source of values, the key frame's value follows it for as
     /// long as the returned handle is not disposed.
