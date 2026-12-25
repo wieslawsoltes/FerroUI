@@ -863,10 +863,10 @@ internal static partial class Program
         });
         ui.RunJobs();
         Assert(early == 0 && again.IsEnabled, $"A timer that another thread starts again has its whole time, got {early} ticks");
+        again.Tick += (_, _) => again.Stop();
         again.Interval = TimeSpan.Zero;
         ui.RunJobs();
         Assert(early == 0 && again.IsEnabled, $"It is due now, but there is no job after which anybody looks at the timers, got {early} ticks");
-        again.Tick += (_, _) => again.Stop();
         ui.Post(static () => { });
         ui.RunJobs();
         Assert(early == 1 && !again.IsEnabled, $"It ticks after the next job, got {early} ticks");

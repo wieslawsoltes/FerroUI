@@ -61273,7 +61273,7 @@
     {
       "id": "dotnet.dispatcher.next_one_at_once",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "if seen & 0xbfff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
+      "pattern": "if seen & 0x9fff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61749,6 +61749,18 @@
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TextRuntime.cs",
       "pattern": "FerroImports\\.TextCreate\\(text, what, of, CollectionsMarshal\\.AsSpan\\(_characters\\)",
       "law": "FerroLean.Bindings.DotNet.LifetimeRules.lifetime_breaches_are_the_named_debts"
+    },
+    {
+      "id": "dotnet.dispatcher.in_one_of_two_words",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "self\\.words\\.waiting\\.store\\(self\\.non_empty_chains \\| arrived, Ordering::Release\\);\\s*self\\.words\\.arrived\\.fetch_and\\(!arrived, Ordering::AcqRel\\);",
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.found_in_one_of_two_words"
+    },
+    {
+      "id": "dotnet.dispatcher.the_highest_first",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "let mut chains = arrived & !self\\.joined_turns;\\s*while chains != 0 \\{\\s*let chain = 31 - chains\\.leading_zeros\\(\\) as usize;",
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.found_in_one_of_two_words"
     },
     {
       "id": "dotnet.dispatcher.job_stays_in_net",
