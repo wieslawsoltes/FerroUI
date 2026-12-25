@@ -163,6 +163,10 @@ until_ok no_toast
 kill "$client"; wait "$client" 2>/dev/null || true; client=
 # Opening the center focuses its first control, Do Not Disturb.
 xdotool windowfocus --sync "$shell_window" key --clearmodifiers ctrl+n
+# The shell can take longer than any pause to get to the key. Space before the
+# center is open would press what had the focus: the launcher on the desktop.
+scene_is() { [[ $("$binary" --current-scene 2>/dev/null || :) == "$1" ]]; }
+until_ok scene_is notifications
 sleep .3; xdotool key space; sleep .2
 silent=$(notify 0 'New review requested' 'Desktop appearance and keyboard navigation' '[]' 0)
 calendar=$(notify 0 'Design review in 15 minutes' 'Studio · planning calendar' '[]' 0 'Calendar')
