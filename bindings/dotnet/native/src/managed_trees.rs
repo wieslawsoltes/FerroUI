@@ -2,7 +2,7 @@
 //! the elements ([`ferro_avalonia_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
-use crate::managed::{callbacks, class_of, leaf, managed_of, original_table, peer_data, status_of, Addresses, Made};
+use crate::managed::{callbacks, class_of, leaf, managed_of, original_table, peer_data, status_of, Made};
 use crate::managed_calls::{HOOK_PLACES, HOOK_ROOT};
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, ListView, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
@@ -16,7 +16,7 @@ use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FER
 use ferroui_controls::documents::{Inline, InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 
@@ -79,8 +79,6 @@ const UNKNOWN: isize = 1;
 ferroui_base::ferro_thread_local! {
     /// Whether an element that is no window is a root of its own.
     static HAS_ROOTS: Cell<bool> = const { Cell::new(false) };
-    /// The numbers of the types of the objects .NET took, by their addresses.
-    static NUMBERS: RefCell<Addresses<i64>> = RefCell::new(Addresses::default());
 }
 
 /// Where .NET reads how many elements wait for its collector, and behind it how many may until it asks for a collection: it writes the largest
@@ -279,16 +277,34 @@ pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> 
 }
 
 fn owner_of(object: &FerroObject) -> isize {
-    let mut at = object.to_ref();
-    loop {
-        let Some(element) = at.downcast_ref::<StyledElement>() else { return 0 };
-        // The host of a window is around it, and its logical parent is the window.
-        let around = element.templated_parent().or_else(|| at.downcast_ref::<Visual>().filter(|_| !at.is::<TopLevel>()).and_then(|visual| visual.visual_parent().map(Ref::upcast)));
-        let Some(next) = around.or_else(|| element.parent().map(Ref::upcast)) else { return 0 };
-        if is_of_net(&next) {
-            return data_or_unknown(&next);
+    const AT: TreePlaces = TreePlaces::ALL;
+    let mut at = object;
+    while at.is::<StyledElement>() {
+        // SAFETY: an element has the words, and a visual that of the visual tree. Nothing changes a tree meanwhile.
+        let next = unsafe {
+            // The host of a window is around it, and its logical parent is the window.
+            let is_in_visual = || at.is::<Visual>() && !at.is::<TopLevel>();
+            let around = word_above(at, AT.templated_parent).or_else(|| is_in_visual().then(|| word_above(at, AT.visual_parent)).flatten());
+            around.or_else(|| word_above(at, AT.parent))
+        };
+        let Some(next) = next else { return 0 };
+        if is_of_net(next) {
+            return data_or_unknown(next);
         }
         at = next;
+    }
+    0
+}
+
+/// What an element has above it by one of its words ([`TreePlaces`]), without a reference of its own: none for one that is gone.
+///
+/// # Safety
+/// The object has the word, and what it refers to is held as long as it is used.
+unsafe fn word_above(object: &FerroObject, place: u32) -> Option<&FerroObject> {
+    // SAFETY: the caller's. A weak reference keeps the counts, the first of which is 0 for an object that is gone.
+    unsafe {
+        let counts = std::ptr::from_ref(object).byte_add(place as usize).cast::<*const u8>().read();
+        (!counts.is_null() && counts.cast::<usize>().read() != 0).then(|| &*counts.byte_add(TreePlaces::ALL.object as usize).cast::<FerroObject>())
     }
 }
 
@@ -303,8 +319,7 @@ pub struct Taken {
 
 impl Taken {
     fn of(object: &FerroObject, handle: FerroHandle) -> Self {
-        let class = std::ptr::from_ref(object.get_type()).addr();
-        Self { class: NUMBERS.with(|numbers| *numbers.borrow_mut().entry(class).or_insert_with(|| ferroui_capi::ferro_type_of(handle))), owner: owner_of(object) }
+        Self { class: crate::managed::number_of(object, handle), owner: owner_of(object) }
     }
 }
 

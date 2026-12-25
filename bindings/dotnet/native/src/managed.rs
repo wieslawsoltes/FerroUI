@@ -92,6 +92,8 @@ struct PatchedHead {
     connects: bool,
     /// Its objects have the handlers that stay with them.
     is_connected: bool,
+    /// The number of the type of its objects, 0 until somebody asked ([`number_of`]).
+    number: Cell<i64>,
 }
 
 /// The bit beside those of `HOOK_…` for a table with [`PatchedHead::is_connected`].
@@ -249,6 +251,15 @@ fn head_of(object: &FerroObject) -> Option<&'static PatchedHead> {
     let is_patched = REGIONS.iter().map(|region| region.load(Ordering::Relaxed)).take_while(|start| *start != 0).any(|start| (table as usize).wrapping_sub(start) < REGION);
     // SAFETY: a table of this module follows its head, and stays as long as the process.
     is_patched.then(|| unsafe { &*table.cast::<PatchedHead>().sub(1) })
+}
+
+/// The number of the type of an object, as `ferro_type_of` gives it for its handle: it is asked once for each table.
+pub(crate) fn number_of(object: &FerroObject, handle: FerroHandle) -> i64 {
+    let Some(number) = head_of(object).map(|head| &head.number) else { return ferroui_capi::ferro_type_of(handle) };
+    if number.get() == 0 {
+        number.set(ferroui_capi::ferro_type_of(handle));
+    }
+    number.get()
 }
 
 /// The tables lie in regions of their own that are never given back: where each starts, 0 for none.
@@ -599,7 +610,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     // most-derived class of `object`, `size` bytes long (`TypeInfo::table_size`). A table is `#[repr(C)]` and starts
     // with the table of its base, so the part of a base class is written where the object derives from it.
     unsafe {
-        head.write(PatchedHead { magic: MAGIC, original, class, connects: needs_connection(object.get_type(), hooks), is_connected: hooks & CONNECTED != 0 });
+        head.write(PatchedHead { magic: MAGIC, original, class, connects: needs_connection(object.get_type(), hooks), is_connected: hooks & CONNECTED != 0, number: Cell::new(0) });
         let table = head.add(1) as *mut u8;
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
         (*(table as *mut FerroObjectVTable)).on_property_changed_core = if class.is_null() { crate::store::made_slot } else { crate::store::changed_slot };

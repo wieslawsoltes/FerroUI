@@ -54,8 +54,11 @@ public static unsafe class FerroClasses
         fixed (byte* name = FerroBound.Utf8(type.FullName ?? type.Name, stackalloc byte[256], out long length)) return (nint)FerroImports.Class(name, (int)length, (void*)parent);
     }
 
-    /// <summary>What the objects of a class override, for those that are made from now on: they need no call of their own.</summary>
-    public static void SetHooks(Type type, FerroHooks hooks) => FerroImports.ClassHooks((void*)s_made.GetOrAdd(type, MadeAs).Type, (uint)hooks);
+    /// <summary>What the objects of the class of one override; null until <see cref="SetHooks"/> tells it for the first one.</summary>
+    public static FerroHooks? HooksOf(object one) => KindOf(one).Hooks;
+
+    /// <summary>Those that are made from now on need no call of their own.</summary>
+    public static void SetHooks(object one, FerroHooks hooks) => FerroImports.ClassHooks((void*)KindOf(one).Type, (uint)(KindOf(one).Hooks = hooks)!);
 
     /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
     /// package is styled as the class of FerroUI of its name.</summary>
@@ -74,6 +77,7 @@ public static unsafe class FerroClasses
 
         public Type Of => of;
         public nint Type => type;
+        public FerroHooks? Hooks;
         public int Ready => _ready.Length - _next;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -149,15 +153,19 @@ public static unsafe class FerroClasses
     /// <summary>The classes objects were made of last, each at a place its number finds: most elements are of a few.</summary>
     private static readonly Kind?[] s_recent = new Kind?[64];
 
+    private static Kind KindOf(object one)
+    {
+        var type = one.GetType();
+        ref var recent = ref s_recent[(int)(type.TypeHandle.Value >> 6) & 63];
+        var kind = recent;
+        return kind?.Of == type ? kind : recent = s_made.GetOrAdd(type, MadeOf, one);
+    }
+
     /// <summary>The object of FerroUI for one of .NET, of the type there is for each class of .NET: its record has the weak handle FerroUI knows that by. The first one
     /// gives FerroUI its thread, on which all are made.</summary>
     public static ref readonly FerroMade Make(object target)
     {
         FerroNative.EnsureUiInitialized();
-        var type = target.GetType();
-        ref var recent = ref s_recent[(int)(type.TypeHandle.Value >> 6) & 63];
-        var kind = recent;
-        if (kind is null || kind.Of != type) recent = kind = s_made.GetOrAdd(type, MadeOf, target);
-        return ref kind.Take(target);
+        return ref KindOf(target).Take(target);
     }
 }

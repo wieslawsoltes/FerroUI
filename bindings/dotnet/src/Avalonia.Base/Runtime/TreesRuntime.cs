@@ -326,6 +326,7 @@ namespace Avalonia
         /// <summary>Whether another element of .NET is the nearest around this one, which keeps it then, or none: its template is gone. Its owner may be in no tree either.</summary>
         private bool LeavesFor(StyledElement owner)
         {
+            if (this is Visual && FerroWays.IsAround((byte*)owner._address, (byte*)_address)) return false;
             var around = FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
             if (around != owner) around?.Keep(this);
             return around is null ? !FerroTrees.IsInLogicalTree(_address) && !FerroTrees.IsInVisualTree(_address) : around != owner;

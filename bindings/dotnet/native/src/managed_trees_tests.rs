@@ -297,7 +297,13 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     let (outer, inner, other) = (make(border), make(border), make(border));
     let ferro: Vec<Ref<Border>> = (0..3).map(|_| of_ferro("Border").cast().unwrap()).collect();
     let at = |border: &Ref<Border>| std::ptr::from_ref::<FerroObject>((**border).upcast());
+    // As .NET does when it has made its objects.
+    let of_net = [&outer, &inner, &other];
+    of_net.iter().for_each(|one| record_of(&one.object).unwrap().class.set(1));
+    // SAFETY: the addresses are those of elements.
+    let is_found = |border: &Ref<Border>| of_net.map(|one| unsafe { ways::is_around(one.at().cast(), at(border).cast()) });
     assert_eq!(owner(at(&ferro[2])), 0);
+    assert_eq!(is_found(&ferro[2]), [false; 3]);
     // outer > inner > ferro 0 > ferro 1 > ferro 2
     assert_eq!(change(outer.at(), VISUAL_CHILDREN, 0, &[], &[inner.at()]), FERRO_OK);
     assert_eq!(change(inner.at(), VISUAL_CHILDREN, 0, &[], &[at(&ferro[0])]), FERRO_OK);
@@ -305,6 +311,15 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     ferro[1].set_child(Some(ferro[2].clone().upcast()));
     assert_eq!(ferro.iter().map(|border| owner(at(border))).collect::<Vec<_>>(), [inner.data; 3]);
     assert_eq!((owner(inner.at()), owner(outer.at())), (outer.data, 0));
+    assert!(ferro.iter().all(|border| is_found(border) == [false, true, false]), "the one farther out is not the nearest");
+    // What came from the template of a control is a part of it, wherever that has put it, also below another part.
+    ferro[1].set_templated_parent(Some(other.object.clone()));
+    assert_eq!((owner(at(&ferro[1])), owner(at(&ferro[2])), owner(at(&ferro[0]))), (other.data, other.data, inner.data));
+    assert!(is_found(&ferro[1]) == [false, false, true] && is_found(&ferro[2]) == [false, false, true] && is_found(&ferro[0]) == [false, true, false]);
+    // The way goes on from the element whose template it is, and past what is between.
+    ferro[2].set_templated_parent(Some(ferro[0].clone().upcast()));
+    assert_eq!((owner(at(&ferro[2])), is_found(&ferro[2])), (inner.data, [false, true, false]));
+    ferro[1..].iter().for_each(|border| border.set_templated_parent(None));
     // One FerroUI made with an object of .NET is no owner.
     let handle = handle_of(ferro[1].clone().upcast()).unwrap();
     assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
@@ -312,6 +327,7 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     // What is of a template belongs to the control it is of, wherever it is.
     ferro[2].set_templated_parent(Some(other.object.clone()));
     assert_eq!(owner(at(&ferro[2])), other.data);
+    assert_eq!([&ferro[1], &ferro[2]].map(is_found), [[false, true, false], [false, false, true]]);
     // SAFETY: one handle and its object.
     assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(8 as *mut c_void), 1) }, 1);
     // Where there is no object of .NET for what is above, the address tells that there is something.
@@ -650,6 +666,62 @@ fn take_down(object: *const FerroObject, below: *const FerroObject, from: u32, r
         taken.set_len(count);
     }
     made.into_iter().zip(taken).collect()
+}
+
+/// What FerroUI does for each element it made that .NET takes on its first way down, and when it lets go of it. It measures, and tests nothing: run it by
+/// name with `--ignored`.
+#[test]
+#[ignore = "it measures"]
+fn times_of_a_way_down() {
+    const PARTS: usize = 1024;
+    start();
+    let around = make(class("Border", 0));
+    let panel = Panel::new();
+    let list: &FerroObject = (*panel).upcast();
+    assert_eq!(change(around.at(), VISUAL_CHILDREN, 0, &[], &[list]), FERRO_OK);
+    let parts: Vec<Ref<Border>> = (0..PARTS / 2)
+        .flat_map(|_| {
+            let (outer, inner) = (Border::new(), Border::new());
+            outer.set_child(Some(inner.clone().upcast()));
+            panel.children().add(&outer);
+            [&outer, &inner].iter().for_each(|part| part.set_templated_parent(Some(around.object.clone())));
+            [outer, inner]
+        })
+        .collect();
+    let mut least = [f64::MAX; 3];
+    for _ in 0..500 {
+        let mut all = Vec::with_capacity(PARTS);
+        let mut took = [0.0; 3];
+        while all.len() < PARTS {
+            let (mut made, mut taken) = (Vec::<Made>::with_capacity(AT_ONCE), Vec::<Taken>::with_capacity(AT_ONCE));
+            let from = std::time::Instant::now();
+            // SAFETY: the addresses are those of objects, and there is room; as many as it says are written.
+            unsafe {
+                let first: &FerroObject = (*parts[all.len()]).upcast();
+                let count = ferro_avalonia_take(first, list, all.len() as u32 / 2, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), AT_ONCE as i32) as usize;
+                made.set_len(count);
+                taken.set_len(count);
+            }
+            took[0] += from.elapsed().as_nanos() as f64;
+            assert!(taken.iter().all(|one| one.owner as usize == around.data));
+            // SAFETY: a record lives as long as the process.
+            made.iter().enumerate().for_each(|(at, one)| unsafe { &*one.record }.data.set(((all.len() + at + 1) * 16) as *mut c_void));
+            let from = std::time::Instant::now();
+            // SAFETY: as many are there.
+            unsafe { crate::managed_collected::ferro_avalonia_elements_made(made.as_ptr(), made.len() as i32, true) };
+            took[1] += from.elapsed().as_nanos() as f64;
+            all.extend(made);
+        }
+        // As after a collection that took the objects of all.
+        crate::managed_collected::tests::look(false, &|_| crate::managed_collected::GONE);
+        let from = std::time::Instant::now();
+        crate::managed_released::ferro_avalonia_release_now();
+        took[2] = from.elapsed().as_nanos() as f64;
+        assert!(all.iter().all(|one| ferroui_capi::object_of(one.handle).is_none()));
+        least.iter_mut().zip(took).for_each(|(least, took)| *least = least.min(took / PARTS as f64));
+    }
+    println!("for each part: taken in {:.1} ns, noted in {:.1} ns, let go of in {:.1} ns", least[0], least[1], least[2]);
+    around.release();
 }
 
 /// Who walks down a tree gets the elements FerroUI made with those after them: each once, in the order of the way, and none that has an object of .NET.
