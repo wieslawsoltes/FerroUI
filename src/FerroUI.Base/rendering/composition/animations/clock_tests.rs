@@ -2,11 +2,14 @@
 
 use super::*;
 use crate::animation::easings::LinearEasing;
+use crate::animation::PlaybackDirection;
 use crate::media::MediaContext;
 use crate::reactive::IDisposable;
-use crate::rendering::composition::server::{IServerClockItem, ServerCompositionPropertySet, ServerCompositorAnimations};
+use crate::rendering::composition::server::{
+    IServerClockItem, ServerCompositionPropertySet, ServerCompositionVisual, ServerCompositorAnimations,
+};
 use crate::rendering::composition::{
-    AsCompositionObject, CompositionPropertySet, Compositor, ICompositionObjectAnimations,
+    AsCompositionObject, CompositionBatchTypes, CompositionPropertySet, CompositionVisual, Compositor, ICompositionObjectAnimations,
 };
 use crate::rendering::testing::{ManualRenderLoop, MockPlatformRenderInterface};
 use crate::threading::{Dispatcher, UnitTestDispatcherScope};
@@ -276,6 +279,175 @@ fn what_an_animation_moves_is_moved_in_the_same_tick() {
     moved.insert_scalar("A", 0.5);
     fixture.frame();
     assert_eq!((fixture.scalar(&twice, "A"), fixture.scalar(&sum, "A")), (1.0, 1.5));
+}
+
+/// A visual that turns from 0 to 1 in a hundred seconds, again and again, with two above it. Its animation is on the clock.
+struct Turning {
+    /// The one that turns, the one above it, and the one above that.
+    visuals: [Rc<CompositionVisual>; 3],
+    started: Duration,
+    fixture: Fixture,
+}
+
+impl Turning {
+    /// Each of the visuals that may be hidden, by its opacity or its visibility.
+    const HIDDEN: [(usize, bool); 6] = [(0, true), (0, false), (1, true), (1, false), (2, true), (2, false)];
+
+    fn new() -> Turning {
+        let fixture = Fixture::new();
+        let visuals = [(); 3].map(|_| fixture.compositor.create_container_visual());
+        visuals[2].children().insert_at_top(visuals[1].clone());
+        visuals[1].children().insert_at_top(visuals[0].clone());
+        fixture.frame();
+        visuals.iter().for_each(|visual| fixture.visual(visual).activate());
+        let turns = fixture.animation(100);
+        turns.set_iteration_behavior(AnimationIterationBehavior::Forever);
+        visuals[0].start_animation("RotationAngle", &*turns);
+        let started = fixture.now.get();
+        fixture.frame();
+        Turning { visuals, started, fixture }
+    }
+
+    /// The one that turns needs no ticks while one of the three is hidden or one of the two above it transparent. Its own opacity does not
+    /// count: another animation of the same visual may change it.
+    fn rests((who, by_opacity): (usize, bool)) -> bool {
+        who != 0 || !by_opacity
+    }
+
+    fn show(&self, (who, by_opacity): (usize, bool), is_shown: bool) {
+        show(&self.visuals[who], by_opacity, is_shown);
+        self.fixture.frame();
+    }
+
+    /// The last tick gave the one that turns the place of its time.
+    #[track_caller]
+    fn assert_turned(&self) {
+        let rounds = (self.fixture.now.get() - self.started).as_secs_f64() / 100.0;
+        assert_near(self.fixture.visual(&self.visuals[0]).rotation_angle(), rounds.fract() as f32, 0.0004);
+    }
+}
+
+impl Fixture {
+    fn visual(&self, visual: &CompositionVisual) -> Rc<ServerCompositionVisual> {
+        self.compositor.server().get::<ServerCompositionVisual>(visual.server()).expect("it was committed")
+    }
+}
+
+fn show(visual: &CompositionVisual, by_opacity: bool, is_shown: bool) {
+    if by_opacity {
+        visual.set_opacity(if is_shown { 1.0 } else { 0.0 });
+    } else {
+        visual.set_visible(is_shown);
+    }
+}
+
+#[test]
+fn what_shows_an_element_goes_on_by_itself_and_wakes_what_rests_below_it() {
+    let seconds = Duration::from_secs_f64;
+    for hidden in Turning::HIDDEN {
+        for is_endless in [false, true] {
+            let case = format!("{hidden:?} {is_endless}");
+            let turning = Turning::new();
+            let fixture = &turning.fixture;
+            turning.show(hidden, false);
+            let ticks = fixture.pass(seconds(10.0));
+            assert!(if Turning::rests(hidden) { ticks <= 2 } else { ticks >= 600 }, "{case}: {ticks}");
+
+            // Two seconds: hidden in the first one, seen in the second one. Without an end it goes back the same way, and again.
+            let (who, by_opacity) = hidden;
+            let visual = &turning.visuals[who];
+            let shows = fixture.compositor.create_scalar_key_frame_animation();
+            let is_shown = fixture.compositor.create_boolean_key_frame_animation();
+            for (key, value) in [(0.5, false), (0.6, true), (1.0, true)] {
+                shows.insert_key_frame(key, f32::from(u8::from(value)));
+                is_shown.insert_key_frame(key, value);
+            }
+            for animation in [&**shows, &**is_shown] {
+                animation.set_duration(seconds(2.0));
+                animation.set_direction(PlaybackDirection::Alternate);
+                if is_endless {
+                    animation.set_iteration_behavior(AnimationIterationBehavior::Forever);
+                }
+            }
+            if by_opacity {
+                visual.start_animation("Opacity", &*shows);
+            } else {
+                visual.start_animation("Visible", &*is_shown);
+            }
+            fixture.frame();
+            let visual = fixture.visual(visual);
+            let steps = [(0.8, false), (1.6, true), (2.0, !is_endless), (1.2, true), (9.0, true)];
+            for (time, is_seen) in steps {
+                let ticks = fixture.pass(seconds(time));
+                assert!(ticks as f64 >= time / 0.016 - 2.0, "{case}: {ticks} ticks in {time} s");
+                assert_eq!(visual.visible() && visual.opacity() > 0.5, is_seen, "{case}: {time}");
+                turning.assert_turned();
+            }
+        }
+    }
+}
+
+#[test]
+fn an_element_that_is_seen_again_shows_the_time_that_has_passed() {
+    for hidden in Turning::HIDDEN {
+        let turning = Turning::new();
+        let fixture = &turning.fixture;
+        // In the third time the turning one has begun again.
+        for time in [10, 30, 70] {
+            assert!(fixture.pass(Duration::from_secs(5)) >= 300, "it is seen");
+            turning.show(hidden, false);
+            let ticks = fixture.pass(Duration::from_secs(time));
+            assert!(!Turning::rests(hidden) || ticks <= 2, "{hidden:?}: {ticks}");
+            // At once, in the tick that shows it.
+            turning.show(hidden, true);
+            turning.assert_turned();
+        }
+    }
+}
+
+#[test]
+fn an_animation_with_an_end_ends_on_time_where_nobody_sees_it() {
+    for hidden in Turning::HIDDEN {
+        for count in [1, 3] {
+            let case = format!("{hidden:?} {count}");
+            let turning = Turning::new();
+            let fixture = &turning.fixture;
+            // Beside the one that turns.
+            let ends = fixture.compositor.create_container_visual();
+            turning.visuals[1].children().insert_at_top(ends.clone());
+            fixture.frame();
+            let server = fixture.visual(&ends);
+            server.activate();
+            if hidden.0 == 0 {
+                show(&ends, hidden.1, false);
+            }
+            turning.show(hidden, false);
+            fixture.pass(Duration::from_secs(10));
+
+            let batch = fixture.compositor.create_scoped_batch(CompositionBatchTypes::ANIMATION);
+            let animation = fixture.animation(2);
+            animation.set_iteration_count(count);
+            ends.start_animation("RotationAngle", &*animation);
+            batch.end();
+            let completed = Rc::new(Cell::new(0));
+            let told = completed.clone();
+            let _subscription = batch.completed(move |_| told.set(told.get() + 1)).detach();
+            fixture.frame();
+            let time = Duration::from_secs(2 * count as u64);
+            fixture.pass(time - Duration::from_millis(100));
+            assert_near(server.rotation_angle(), 0.955, 0.02);
+            assert_eq!(completed.get(), 0, "{case}: it runs");
+            let ticks = fixture.pass(Duration::from_millis(200));
+            assert!(ticks >= 5, "{case}: {ticks}");
+            assert_eq!((server.rotation_angle(), completed.get()), (1.0, 1), "{case}: it ended while it was hidden");
+            let ticks = fixture.pass(Duration::from_secs(10));
+            assert!(!Turning::rests(hidden) || ticks <= 2, "{case}: {ticks}");
+
+            turning.show(hidden, true);
+            fixture.pass(Duration::from_secs(1));
+            assert_eq!((server.rotation_angle(), completed.get()), (1.0, 1), "{case}");
+        }
+    }
 }
 
 /// An item of the clock that writes its number down, and does something once.
