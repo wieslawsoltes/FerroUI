@@ -63904,6 +63904,27 @@
       "law": "FerroLean.Bindings.CrossLanguageAbi.lua_binding_ffi_abi_version_and_engine_view_guard",
       "pattern": "M\\.ABI_VERSION = 1[\\s\\S]*?M\\.EngineView = EngineView",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_bevy.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Bevy/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_lib_exports_complete",
+      "pattern": "pub mod plugin;[\\s\\S]*?pub mod surface;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_bevy.plugin_hdr_and_schedule_contract",
+      "file": "src/FerroUI.Gaming.Bevy/plugin.rs",
+      "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound",
+      "pattern": "paper_white_nits\\.clamp\\(80\\.0, 1000\\.0\\)[\\s\\S]*?pub enum FerroUiEcsSchedule",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_bevy.surface_input_and_uv_contract",
+      "file": "src/FerroUI.Gaming.Bevy/surface.rs",
+      "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_surface_input_flags_and_uv_bounds",
+      "pattern": "pub struct InputConsumption[\\s\\S]*?pub struct FerroUiDiegeticSurface",
+      "dotall": true
     }
   ]
 }

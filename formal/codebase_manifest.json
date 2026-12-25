@@ -606,6 +606,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"
     },
     {
+      "path": "src/FerroUI.Gaming.Bevy",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound"
+    },
+    {
       "path": "src/FerroUI.Gaming.Input",
       "domain": "coreFramework",
       "fileCount": 9,
