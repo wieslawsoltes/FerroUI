@@ -187,6 +187,10 @@ FerroStatus ferro_i_web_view_frame_producer_frames(FerroHandle this, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_web_view_frame_producer_importer(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls_webview::IWebViewFrameProducer::configure_interop`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_view_frame_producer_configure_interop(FerroHandle this, FerroHandle interop);
+
 // Calls `ferroui_controls_webview::IWebViewFrameProducer::resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_web_view_frame_producer_resize(FerroHandle this, FerroWebviewWebViewViewport viewport);

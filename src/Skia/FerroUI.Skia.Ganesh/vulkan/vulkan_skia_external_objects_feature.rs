@@ -122,7 +122,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
-        self.feature.get_synchronization_capabilities(image_handle_type)
+        #[cfg(target_os = "linux")]
+        let has_dma_buf = self.dma_buf.is_some();
+        #[cfg(not(target_os = "linux"))]
+        let has_dma_buf = false;
+        sync_capabilities_for(has_dma_buf, image_handle_type, |kind| {
+            self.feature.get_synchronization_capabilities(kind)
+        })
     }
 
     fn device_uuid(&self) -> Option<Vec<u8>> {
@@ -273,5 +279,38 @@ impl IPlatformRenderInterfaceImportedImage for Image {
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
         panic!("Specified method is not supported.");
+    }
+}
+
+fn sync_capabilities_for(
+    has_dma_buf: bool,
+    image_handle_type: &str,
+    inner: impl FnOnce(&str) -> CompositionGpuImportedImageSynchronizationCapabilities,
+) -> CompositionGpuImportedImageSynchronizationCapabilities {
+    if has_dma_buf
+        && image_handle_type
+            == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+    {
+        return CompositionGpuImportedImageSynchronizationCapabilities::empty();
+    }
+    inner(image_handle_type)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+
+    #[test]
+    fn dma_buf_sync_capabilities_do_not_panic_when_advertised() {
+        let caps = sync_capabilities_for(true, Handles::DMA_BUF_FILE_DESCRIPTOR, |_| {
+            panic!("inner VulkanExternalObjectsFeature does not know DMA_BUF_FILE_DESCRIPTOR")
+        });
+        assert_eq!(caps, CompositionGpuImportedImageSynchronizationCapabilities::empty());
+
+        let opaque = sync_capabilities_for(true, Handles::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR, |_| {
+            CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
+        });
+        assert_eq!(opaque, CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES);
     }
 }

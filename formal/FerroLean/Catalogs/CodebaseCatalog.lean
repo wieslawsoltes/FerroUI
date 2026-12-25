@@ -245,7 +245,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 11, "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"⟩,
   ⟨"src/Skia/FerroUI.Skia.Core", .graphicsAndGpu, 115, "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"⟩,
   ⟨"src/Skia/FerroUI.Skia.Dawn", .graphicsAndGpu, 7, "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract"⟩,
-  ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 22, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 24, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
   ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 32, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
   ⟨"src/Skia/FerroUI.Skia.Svg", .graphicsAndGpu, 29, "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,

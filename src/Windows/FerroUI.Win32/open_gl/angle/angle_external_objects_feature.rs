@@ -179,11 +179,15 @@ impl IGlContextExternalObjectsFeature for AngleExternalObjectsFeature {
         } else {
             unsafe { devices.device1.open_shared_resource1(handle.handle(), &mut guid) }
         };
+        let frame = handle
+            .as_any()
+            .downcast_ref::<ferroui_base::platform::LeasedPlatformHandle>()
+            .map(|h| h.frame().clone());
         let result = opened
             .and_then(|opened| opened.ok_or(HResult::POINTER))
             .and_then(|opened| opened.cast::<ID3D11Texture2D>())
             .map_err(failure("ID3D11Device::OpenSharedResource"))
-            .and_then(|texture| AngleExternalMemoryD3D11Texture2D::new(&context, &texture, properties));
+            .and_then(|texture| AngleExternalMemoryD3D11Texture2D::new(&context, &texture, properties, frame));
         current.dispose();
 
         let texture: Rc<dyn IGlExternalImageTexture> = Rc::new(result?);

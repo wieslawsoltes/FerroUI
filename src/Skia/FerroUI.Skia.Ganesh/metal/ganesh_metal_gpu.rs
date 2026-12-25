@@ -62,6 +62,14 @@ impl GaneshMetalSkiaGpu {
             .map(GaneshGrContext::new)
             .unwrap_or_else(|| panic!("Unable to create GRContext from Metal device."));
         let context = Rc::new(context);
+        let queue = device.command_queue() as usize;
+        context.set_frame_completion_handler(Rc::new(move |completion| {
+            // SAFETY: the Metal GPU owns the device/queue through context submission.
+            // The native command buffer retains its queue until completion.
+            unsafe {
+                super::frame_completion::schedule(queue as *mut _, completion);
+            }
+        }));
         let shared: SharedContext = Rc::new(RefCell::new(Some(context.clone())));
 
         let features: &dyn IOptionalFeatureProvider = &*device;

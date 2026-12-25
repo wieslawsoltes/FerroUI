@@ -577,6 +577,8 @@ pub(crate) struct ViewFrames {
     exportable: AtomicUsize,
     /// Whether a completion of the frame is scheduled.
     completion_scheduled: AtomicBool,
+    /// Active renderer identity and generation from `ICompositionGpuInterop`.
+    interop_target: Mutex<(Option<ferroui_base::rendering::composition::frames::DeviceIdentity>, u64)>,
 }
 
 impl ViewFrames {
@@ -588,7 +590,19 @@ impl ViewFrames {
             active: AtomicBool::new(false),
             exportable: AtomicUsize::new(0),
             completion_scheduled: AtomicBool::new(false),
+            interop_target: Mutex::new((None, 0)),
         })
+    }
+
+    fn set_interop(&self, interop: &dyn ICompositionGpuInterop) {
+        use ferroui_base::rendering::composition::frames::DeviceIdentity;
+        let device = interop
+            .device_uuid()
+            .map(DeviceIdentity::Uuid)
+            .or_else(|| interop.device_luid().map(DeviceIdentity::Luid))
+            .or_else(|| interop.shared_context_id().map(DeviceIdentity::Context));
+        let generation = interop.shared_context_generation();
+        *self.interop_target.lock().unwrap_or_else(PoisonError::into_inner) = (device, generation);
     }
 
     /// Lets WebKit render the next frame after the frame interval (about 60 frames a second).
@@ -678,6 +692,11 @@ unsafe extern "C" fn on_export_dmabuf_resource(data: *mut c_void, resource: *con
         let stride = u64::from(resource.strides[0]).max(u64::from(width) * 4);
         let bytes = stride * u64::from(height);
         let sequence = frames.sequence.load(Ordering::Relaxed) + 1;
+        let (device, device_generation) = frames
+            .interop_target
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
         let metadata = FrameMetadata {
             identity: FrameIdentity { source: SOURCE, generation: 1, sequence },
             width,
@@ -690,8 +709,8 @@ unsafe extern "C" fn on_export_dmabuf_resource(data: *mut c_void, resource: *con
             mirrored: false,
             top_left_origin: true,
             timestamp: std::time::Duration::ZERO,
-            device: None,
-            device_generation: 0,
+            device,
+            device_generation,
             planes: vec![FramePlane { offset: 0, stride, length: bytes }],
             retained_bytes: bytes,
         };
@@ -765,7 +784,9 @@ unsafe extern "C" fn on_export_shm_buffer(data: *mut c_void, buffer: *mut c_void
 }
 
 /// Imports the frames of a WPE view: DMA-BUFs, on a renderer that takes them.
-struct WpeFrameImporter;
+struct WpeFrameImporter {
+    frames: Arc<ViewFrames>,
+}
 
 fn unsupported(message: &str) -> MediaError {
     MediaError::new(MediaErrorKind::Unsupported, message)
@@ -773,6 +794,7 @@ fn unsupported(message: &str) -> MediaError {
 
 impl TextureFrameImporter for WpeFrameImporter {
     fn import(&self, interop: &dyn ICompositionGpuInterop, frame: &FrameLease) -> Result<ImportedTextureFrame, MediaError> {
+        self.frames.set_interop(interop);
         let handle_type = KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR;
         if !interop.supported_image_handle_types().iter().any(|value| value == handle_type) {
             return Err(unsupported("the renderer takes no DMA-BUF"));
@@ -1732,7 +1754,18 @@ impl IWebViewFrameProducer for WpeFrameProducer {
     }
 
     fn importer(&self) -> Rc<dyn TextureFrameImporter> {
-        Rc::new(WpeFrameImporter)
+        let frames = self
+            .inner
+            .upgrade()
+            .map(|inner| inner.frames.clone())
+            .unwrap_or_else(ViewFrames::new);
+        Rc::new(WpeFrameImporter { frames })
+    }
+
+    fn configure_interop(&self, interop: &dyn ICompositionGpuInterop) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.frames.set_interop(interop);
+        }
     }
 
     fn resize(&self, viewport: WebViewViewport) {

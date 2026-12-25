@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 735305523546800741,
+ "model_fingerprint": 6568423813692282077,
  "generated_areas": [
   {
    "name": "base",
@@ -77520,6 +77520,7 @@
     "ferro_platform_graphics_external_image_dma_buf_properties_drm_modifier_invalid",
     "ferro_platform_graphics_drm_format_new",
     "ferro_known_platform_graphics_external_image_handle_types_shared_gl_texture",
+    "ferro_known_platform_graphics_external_image_handle_types_shared_d3_d11_texture",
     "ferro_known_platform_graphics_external_image_handle_types_browser_transferred_frame",
     "ferro_known_platform_graphics_external_image_handle_types_d3_d11_texture_global_shared_handle",
     "ferro_known_platform_graphics_external_image_handle_types_d3_d11_texture_nt_handle",
@@ -77528,6 +77529,7 @@
     "ferro_known_platform_graphics_external_image_handle_types_vulkan_opaque_kmt_handle",
     "ferro_known_platform_graphics_external_image_handle_types_io_surface_ref",
     "ferro_known_platform_graphics_external_image_handle_types_dma_buf_file_descriptor",
+    "ferro_known_platform_graphics_external_image_handle_types_android_hardware_buffer",
     "ferro_known_platform_graphics_external_semaphore_handle_types_vulkan_opaque_posix_file_descriptor",
     "ferro_known_platform_graphics_external_semaphore_handle_types_vulkan_opaque_nt_handle",
     "ferro_known_platform_graphics_external_semaphore_handle_types_vulkan_opaque_kmt_handle",
@@ -92683,6 +92685,7 @@
     "ferro_webview_default_factory",
     "ferro_i_web_view_frame_producer_frames",
     "ferro_i_web_view_frame_producer_importer",
+    "ferro_i_web_view_frame_producer_configure_interop",
     "ferro_i_web_view_frame_producer_resize",
     "ferro_i_web_view_frame_producer_set_active",
     "ferro_i_web_view_frame_producer_pointer_input",

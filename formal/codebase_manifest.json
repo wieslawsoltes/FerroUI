@@ -1166,7 +1166,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Ganesh",
       "domain": "graphicsAndGpu",
-      "fileCount": 22,
+      "fileCount": 24,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"
     },
     {

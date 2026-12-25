@@ -292,11 +292,28 @@ impl EglExternalObjectsFeature {
         }
 
         gl.bind_texture(GL_TEXTURE_2D, old_texture);
+        let frame = handle
+            .as_any()
+            .downcast_ref::<ferroui_base::platform::LeasedPlatformHandle>()
+            .map(|h| h.frame().clone());
+        let (image, frame_owner) = match (frame, context.shared_frame_retirement_queue()) {
+            (Some(frame), Some(queue)) => (
+                None,
+                Some(std::sync::Arc::new(DmaBufFrameOwner {
+                    queue,
+                    texture,
+                    image: Some(ferroui_base::utilities::ThreadBound::new(egl_image)),
+                    frame: Some(frame),
+                })),
+            ),
+            _ => (Some(egl_image), None),
+        };
         Ok(Rc::new(DmaBufImageTexture {
             context,
-            image: RefCell::new(Some(egl_image)),
+            image: RefCell::new(image),
             texture: Cell::new(texture),
             properties,
+            frame_owner: RefCell::new(frame_owner),
         }))
     }
 
@@ -351,16 +368,68 @@ impl EglExternalObjectsFeature {
     }
 }
 
+struct DmaBufFrameOwner {
+    queue: crate::SharedGlTextureRetirementQueue,
+    texture: i32,
+    image: Option<ferroui_base::utilities::ThreadBound<EglImage>>,
+    frame: Option<ferroui_base::rendering::composition::frames::FrameLease>,
+}
+
+impl Drop for DmaBufFrameOwner {
+    fn drop(&mut self) {
+        let texture = self.texture;
+        let image = self.image.take();
+        let frame = self.frame.take();
+        self.queue.retire_native(move |gl| {
+            if let Some(gl) = gl {
+                if texture != 0 {
+                    gl.delete_texture(texture);
+                }
+            }
+            if let Some(image) = image {
+                if image.is_on_thread() {
+                    image.into_inner().dispose();
+                }
+            }
+            drop(frame);
+        });
+    }
+}
+
 /// A texture of the context that samples an imported dma-buf image.
 struct DmaBufImageTexture {
     context: Rc<EglContext>,
     image: RefCell<Option<EglImage>>,
     texture: Cell<i32>,
     properties: PlatformGraphicsExternalImageProperties,
+    frame_owner: RefCell<Option<std::sync::Arc<DmaBufFrameOwner>>>,
 }
 
 impl IGlExternalImageTexture for DmaBufImageTexture {
+    fn acquire_frame_lease(
+        &self,
+        frame: ferroui_base::rendering::composition::frames::FrameLease,
+    ) -> Result<
+        ferroui_base::rendering::composition::frames::FrameLease,
+        ferroui_base::rendering::composition::frames::FrameError,
+    > {
+        use ferroui_base::rendering::composition::frames::FrameError;
+        let owner = self.frame_owner.borrow().clone().ok_or(FrameError::MissingImporter)?;
+        if !owner.frame.as_ref().is_some_and(|source| source.same_storage(&frame)) {
+            return Err(FrameError::DeviceMismatch);
+        }
+        if frame.metadata().device_generation != self.context.shared_frame_context_generation() || !frame.is_current() {
+            return Err(FrameError::StaleGeneration);
+        }
+        Ok(frame.with_keep_alive(owner))
+    }
+
     fn dispose(&self) {
+        if let Some(owner) = self.frame_owner.borrow_mut().take() {
+            self.texture.set(0);
+            drop(owner);
+            return;
+        }
         if !self.context.is_lost() {
             let current = self.context.ensure_current();
             if self.texture.get() != 0 {
@@ -989,6 +1058,74 @@ mod tests {
         assert_eq!(Some(&format!("glBindTexture({GL_TEXTURE_2D},5)")), calls.iter().rev().nth(1));
         assert!(calls.last().expect("a call").starts_with("glDeleteTextures("));
         assert!(!calls.iter().any(|call| call.starts_with("glTexParameteri")));
+        assert_eq!(vec![77], with(|egl| egl.destroyed_images.clone()));
+    }
+
+    #[test]
+    fn leased_dma_buf_texture_retires_after_dispose_through_queue() {
+        use ferroui_base::platform::LeasedPlatformHandle;
+        use ferroui_base::rendering::composition::frames::*;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        use std::time::Duration;
+
+        struct DropFlag(Arc<AtomicUsize>);
+        impl Drop for DropFlag {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let setup = setup(IMPORT, "GL_OES_EGL_image");
+        let drops = Arc::new(AtomicUsize::new(0));
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let frame = budget
+            .lease(
+                FrameMetadata {
+                    identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+                    width: 640,
+                    height: 480,
+                    visible: FrameRegion { x: 0, y: 0, width: 640, height: 480 },
+                    format: FrameFormat::Bgra8,
+                    color: FrameColor::Srgb,
+                    alpha: FrameAlpha::Opaque,
+                    rotation: FrameRotation::None,
+                    mirrored: false,
+                    top_left_origin: true,
+                    timestamp: Duration::ZERO,
+                    device: None,
+                    device_generation: setup.context.shared_frame_context_generation(),
+                    planes: vec![FramePlane { offset: 0, stride: 640 * 4, length: 640 * 480 * 4 }],
+                    retained_bytes: 640 * 480 * 4,
+                },
+                DropFlag(drops.clone()),
+            )
+            .unwrap();
+        let handle: Rc<dyn IPlatformHandle> = Rc::new(LeasedPlatformHandle::new(
+            7,
+            Some(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR),
+            frame.clone(),
+        ));
+        let dma_buf = PlatformGraphicsExternalImageDmaBufProperties::default();
+        let texture = setup
+            .feature()
+            .expect("the feature")
+            .import_image(handle, properties(Some(dma_buf)))
+            .expect("leased dma-buf texture");
+
+        let kept = texture.acquire_frame_lease(frame).expect("acquire_frame_lease succeeds");
+        texture.dispose();
+        drop(texture);
+
+        // Must stay alive while the acquired frame lease is still held.
+        assert_eq!(0, drops.load(Ordering::SeqCst));
+        assert!(with(|egl| egl.destroyed_images.is_empty()));
+
+        drop(kept);
+        // Retirement is queued on the owning GL context until poll_pending_gpu_work runs.
+        assert_eq!(0, drops.load(Ordering::SeqCst));
+        setup.context.poll_pending_gpu_work();
+        assert_eq!(1, drops.load(Ordering::SeqCst));
         assert_eq!(vec![77], with(|egl| egl.destroyed_images.clone()));
     }
 }

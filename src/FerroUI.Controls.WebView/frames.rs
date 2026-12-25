@@ -104,6 +104,10 @@ pub trait IWebViewFrameProducer {
     /// Imports a frame of the engine into the renderer of the window (the handle type of the
     /// platform: an IOSurface, a D3D11 texture, a DMA-BUF, an external GLES texture).
     fn importer(&self) -> Rc<dyn TextureFrameImporter>;
+    /// Binds the active compositor GPU interop identity and generation so published frames carry
+    /// the renderer's expected device identity and context generation. Called once interop is
+    /// available and after renderer context recovery.
+    fn configure_interop(&self, _interop: &dyn ferroui_base::rendering::composition::ICompositionGpuInterop) {}
     /// The page has a new size (layout, DPI). The engine renders at that size from now on and
     /// publishes the frame when it is ready; until then the control shows the last frame at its
     /// own size, never stretched.
