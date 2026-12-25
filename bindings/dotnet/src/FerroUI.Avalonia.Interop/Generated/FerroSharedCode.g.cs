@@ -310,22 +310,29 @@ public static unsafe class FerroAnswers
 /// (<c>managed_jobs.rs</c>).</summary>
 public static unsafe class FerroTurns
 {
-    /// <summary>The highest priority a job waits with.</summary>
+    /// <summary>The highest priority a job waits with. A turn FerroUI has not looked at yet is in the first
+    /// of the two words until it is in the second.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Highest(in JobPlaces places) => places.First + 31 - (int)BitOperations.LeadingZeroCount(Math.Max(Volatile.Read(ref *places.Waiting), 1u));
+    public static int Highest(in JobPlaces places)
+    {
+        uint arrived = Volatile.Read(ref *places.Arrived);
+        return places.First + 31 - (int)BitOperations.LeadingZeroCount(Math.Max(arrived | Volatile.Read(ref *places.Waiting), 1u));
+    }
 
-    /// <summary>Gives a job its turn. Where the last thing FerroUI has to do at this priority is a turn, and
-    /// nothing but turns came after it, it is one more of those, and the platform is asked to call unless
-    /// somebody has since it last did. Any thread.</summary>
+    /// <summary>Gives a job its turn, behind all that was queued with its priority before: it is one more in
+    /// the number of them, and the platform is asked to call unless somebody has since it last did. FerroUI
+    /// has a place for the turns of a priority when it has looked at the queue, and is told of those without
+    /// one. Any thread.</summary>
     public static void Add(in JobPlaces places, int priority)
     {
         int at = priority - places.First;
         ref uint turns = ref *(places.Turns + (nint)at);
         var seen = Volatile.Read(ref turns);
-        while (seen != 0 && (seen & 0x3fff_ffff) != 0x3fff_ffff)
+        while ((seen & 0x1fff_ffff) != 0x1fff_ffff)
         {
             if (Interlocked.CompareExchange(ref turns, seen + 1, seen) == seen)
             {
+                if ((seen & 0x2000_0000) == 0) Interlocked.Or(ref *places.Arrived, 1u << (int)at);
                 if ((Volatile.Read(ref *places.Calls) & 1u << (int)at) == 0) FerroNative.Check(FerroImports.JobsWake(places.Jobs));
                 return;
             }
@@ -339,7 +346,7 @@ public static unsafe class FerroTurns
     public static uint Following(in JobPlaces places, int priority)
     {
         var seen = Volatile.Read(ref *(places.Turns + (nint)(priority - places.First)));
-        return (seen & 0xbfff_ffff) > 0x8000_0000u && *places.GoesOn != 0 && Highest(in places) == priority ? seen : 0;
+        return (seen & 0x9fff_ffff) > 0x8000_0000u && *places.GoesOn != 0 && Highest(in places) == priority ? seen : 0;
     }
 
     /// <summary>Takes one of the turns <c>following</c> found, where they are the same yet.</summary>

@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13052,
-  "total_public_functions": 75111,
+  "total_public_types": 13055,
+  "total_public_functions": 75125,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -944,10 +944,10 @@
         "ui-profiling",
         "values-on-any-thread"
       ],
-      "rs_files": 1841,
-      "source_lines": 525466,
-      "public_type_count": 2546,
-      "public_fn_count": 5400,
+      "rs_files": 1844,
+      "source_lines": 527058,
+      "public_type_count": 2551,
+      "public_fn_count": 5410,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1603,9 +1603,9 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 172806,
+      "source_lines": 172852,
       "public_type_count": 208,
-      "public_fn_count": 11873,
+      "public_fn_count": 11876,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -6221,9 +6221,9 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 29113,
-      "public_type_count": 157,
-      "public_fn_count": 424,
+      "source_lines": 29486,
+      "public_type_count": 155,
+      "public_fn_count": 425,
       "sample_types": [
         "AddChildOfOn",
         "BindingPathImport",
@@ -12352,5 +12352,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "1c5a95c6d6e281df"
+  "catalog_fingerprint": "88a6dc70eb77d7e7"
 }

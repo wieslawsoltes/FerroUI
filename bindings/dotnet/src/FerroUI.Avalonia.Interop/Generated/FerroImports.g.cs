@@ -1109,11 +1109,12 @@ public unsafe partial struct JobPlaces
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
     /// <summary>A word for each priority from <c>first</c> on: the number of the turns of .NET another one
-    /// joins, with bit 31 where no other item of this priority is before them and bit 30 after one was
-    /// taken; 0 where the next turn needs a call.</summary>
+    /// joins, with bit 29 where they have their place in the queue, bit 31 where nothing else of this
+    /// priority is before it, and bit 30 after one was taken.</summary>
     public uint* Turns;
-    /// <summary>1 while a turn runs that another one of the same item may follow without a return to
-    /// FerroUI.</summary>
+    /// <summary>Not 0 while a turn runs that another one of the same item may follow without a return to
+    /// FerroUI: 1 as long as the clock shows the same time, for a timer may be due after that, and 2 where
+    /// none runs.</summary>
     public uint* GoesOn;
     public int First;
     /// <summary>The highest priority.</summary>
@@ -1123,6 +1124,9 @@ public unsafe partial struct JobPlaces
     /// <summary>A bit for each priority whose jobs the platform is asked to call for, the lowest for
     /// <c>first</c>.</summary>
     public uint* Calls;
+    /// <summary>A bit for each priority with turns that have no place in the queue yet, the lowest for
+    /// <c>first</c>: <c>waiting</c> has them when FerroUI has looked.</summary>
+    public uint* Arrived;
 }
 
 /// <summary>A timer that runs on the UI thread.</summary>
@@ -4607,7 +4611,7 @@ public static unsafe partial class FerroImports
     public static partial nint JobsFree(void* jobs);
 
     /// <summary>Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before
-    /// are done. Where the queue has turns another one joins, .NET adds it itself (<c>JobPlaces::turns</c>),
+    /// are done. .NET does it without this where the number of the turns has room (<c>JobPlaces::turns</c>),
     /// and has the platform called with <c>ferro_avalonia_jobs_wake</c> where nobody has. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_post")]

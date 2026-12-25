@@ -1205,7 +1205,9 @@ namespace Avalonia.Animation
         internal ulong _value;
         public IterationCount(ulong value) { global::Avalonia.Animation.IterationCount __result; FerroAbi.Check(FerroAbi.ferro_iteration_count_new_by_value(value, &__result)); this = __result; }
         public IterationCount(ulong value, global::Avalonia.Animation.IterationType type) { global::Avalonia.Animation.IterationCount __result; FerroAbi.CheckArgument(FerroAbi.ferro_iteration_count_with_type_by_value(value, (int)type, &__result)); this = __result; }
-        public static global::Avalonia.Animation.IterationCount Infinite { get { global::Avalonia.Animation.IterationCount __result; FerroAbi.Check(FerroAbi.ferro_iteration_count_infinite_by_value(&__result)); return __result; } }
+        private static readonly global::Avalonia.Animation.IterationCount s_infinite = ReadInfinite();
+        private static global::Avalonia.Animation.IterationCount ReadInfinite() { global::Avalonia.Animation.IterationCount __result; FerroAbi.Check(FerroAbi.ferro_iteration_count_infinite_by_value(&__result)); return __result; }
+        public static global::Avalonia.Animation.IterationCount Infinite { get => s_infinite; }
         public bool IsInfinite { get { byte __result; fixed (global::Avalonia.Animation.IterationCount* __self = &this) FerroAbi.Check(FerroAbi.ferro_iteration_count_is_infinite_by_value(__self, &__result)); return __result != 0; } }
         public global::Avalonia.Animation.IterationType RepeatType { get { int __result; fixed (global::Avalonia.Animation.IterationCount* __self = &this) FerroAbi.Check(FerroAbi.ferro_iteration_count_repeat_type_by_value(__self, &__result)); return (global::Avalonia.Animation.IterationType)__result; } }
         public ulong Value { get => _value; }
@@ -4201,7 +4203,9 @@ namespace Avalonia.Input
         public float XTilt { get => _x_tilt; }
         public float YTilt { get => _y_tilt; }
         public global::Avalonia.Input.PointerUpdateKind PointerUpdateKind { get => _pointer_update_kind; }
-        public static global::Avalonia.Input.PointerPointProperties None { get { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_none(&__result)); return __result; } }
+        private static readonly global::Avalonia.Input.PointerPointProperties s_none = ReadNone();
+        private static global::Avalonia.Input.PointerPointProperties ReadNone() { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_none(&__result)); return __result; }
+        public static global::Avalonia.Input.PointerPointProperties None { get => s_none; }
     }
     public partial class PointerPressedEventArgs : global::Avalonia.Input.PointerEventArgs
     {
@@ -8832,7 +8836,9 @@ namespace Avalonia.Media.TextFormatting.Unicode
         public bool IsWhiteSpace { get { byte __result; fixed (global::Avalonia.Media.TextFormatting.Unicode.Codepoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_codepoint_is_white_space_by_value(__self, &__result)); return __result != 0; } }
         public global::Avalonia.Media.TextFormatting.Unicode.LineBreakClass LineBreakClass { get { int __result; fixed (global::Avalonia.Media.TextFormatting.Unicode.Codepoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_codepoint_line_break_class_by_value(__self, &__result)); return (global::Avalonia.Media.TextFormatting.Unicode.LineBreakClass)__result; } }
         public global::Avalonia.Media.TextFormatting.Unicode.BidiPairedBracketType PairedBracketType { get { int __result; fixed (global::Avalonia.Media.TextFormatting.Unicode.Codepoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_codepoint_paired_bracket_type_by_value(__self, &__result)); return (global::Avalonia.Media.TextFormatting.Unicode.BidiPairedBracketType)__result; } }
-        public static global::Avalonia.Media.TextFormatting.Unicode.Codepoint ReplacementCodepoint { get { global::Avalonia.Media.TextFormatting.Unicode.Codepoint __result; FerroAbi.Check(FerroAbi.ferro_codepoint_replacement_codepoint_by_value(&__result)); return __result; } }
+        private static readonly global::Avalonia.Media.TextFormatting.Unicode.Codepoint s_replacement_codepoint = ReadReplacementCodepoint();
+        private static global::Avalonia.Media.TextFormatting.Unicode.Codepoint ReadReplacementCodepoint() { global::Avalonia.Media.TextFormatting.Unicode.Codepoint __result; FerroAbi.Check(FerroAbi.ferro_codepoint_replacement_codepoint_by_value(&__result)); return __result; }
+        public static global::Avalonia.Media.TextFormatting.Unicode.Codepoint ReplacementCodepoint { get => s_replacement_codepoint; }
         public global::Avalonia.Media.TextFormatting.Unicode.Script Script { get { int __result; fixed (global::Avalonia.Media.TextFormatting.Unicode.Codepoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_codepoint_script_by_value(__self, &__result)); return (global::Avalonia.Media.TextFormatting.Unicode.Script)__result; } }
         public global::Avalonia.Media.TextFormatting.Unicode.SentenceBreakClass SentenceBreakClass { get { int __result; fixed (global::Avalonia.Media.TextFormatting.Unicode.Codepoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_codepoint_sentence_break_class_by_value(__self, &__result)); return (global::Avalonia.Media.TextFormatting.Unicode.SentenceBreakClass)__result; } }
         public uint Value { get => _value; }
@@ -10084,11 +10090,19 @@ namespace Avalonia.Platform
     public unsafe partial struct PixelFormat : global::System.IEquatable<global::Avalonia.Platform.PixelFormat>
     {
         internal int _format;
-        public static global::Avalonia.Platform.PixelFormat Bgra8888 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_bgra8888_by_value(&__result)); return __result; } }
+        private static readonly global::Avalonia.Platform.PixelFormat s_bgra8888 = ReadBgra8888();
+        private static global::Avalonia.Platform.PixelFormat ReadBgra8888() { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_bgra8888_by_value(&__result)); return __result; }
+        public static global::Avalonia.Platform.PixelFormat Bgra8888 { get => s_bgra8888; }
         public int BitsPerPixel { get { uint __result; fixed (global::Avalonia.Platform.PixelFormat* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_format_bits_per_pixel_by_value(__self, &__result)); return (int)__result; } }
-        public static global::Avalonia.Platform.PixelFormat Rgb32 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgb32_by_value(&__result)); return __result; } }
-        public static global::Avalonia.Platform.PixelFormat Rgb565 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgb565_by_value(&__result)); return __result; } }
-        public static global::Avalonia.Platform.PixelFormat Rgba8888 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgba8888_by_value(&__result)); return __result; } }
+        private static readonly global::Avalonia.Platform.PixelFormat s_rgb32 = ReadRgb32();
+        private static global::Avalonia.Platform.PixelFormat ReadRgb32() { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgb32_by_value(&__result)); return __result; }
+        public static global::Avalonia.Platform.PixelFormat Rgb32 { get => s_rgb32; }
+        private static readonly global::Avalonia.Platform.PixelFormat s_rgb565 = ReadRgb565();
+        private static global::Avalonia.Platform.PixelFormat ReadRgb565() { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgb565_by_value(&__result)); return __result; }
+        public static global::Avalonia.Platform.PixelFormat Rgb565 { get => s_rgb565; }
+        private static readonly global::Avalonia.Platform.PixelFormat s_rgba8888 = ReadRgba8888();
+        private static global::Avalonia.Platform.PixelFormat ReadRgba8888() { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgba8888_by_value(&__result)); return __result; }
+        public static global::Avalonia.Platform.PixelFormat Rgba8888 { get => s_rgba8888; }
         public override bool Equals(object obj) => obj is global::Avalonia.Platform.PixelFormat other && Equals(other);
         public bool Equals(global::Avalonia.Platform.PixelFormat other) => _format.Equals(other._format);
         public override int GetHashCode() => global::System.HashCode.Combine(_format);
@@ -10194,13 +10208,23 @@ namespace Avalonia.Platform
         internal readonly bool _is_ready;
         internal readonly bool _will_wake_up_render_loop_when_ready;
         internal readonly bool _is_corrupted;
-        public static global::Avalonia.Platform.PlatformRenderTargetState Corrupted { get { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_corrupted(&__result)); return __result; } }
-        public static global::Avalonia.Platform.PlatformRenderTargetState Disposed { get { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_disposed(&__result)); return __result; } }
+        private static readonly global::Avalonia.Platform.PlatformRenderTargetState s_corrupted = ReadCorrupted();
+        private static global::Avalonia.Platform.PlatformRenderTargetState ReadCorrupted() { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_corrupted(&__result)); return __result; }
+        public static global::Avalonia.Platform.PlatformRenderTargetState Corrupted { get => s_corrupted; }
+        private static readonly global::Avalonia.Platform.PlatformRenderTargetState s_disposed = ReadDisposed();
+        private static global::Avalonia.Platform.PlatformRenderTargetState ReadDisposed() { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_disposed(&__result)); return __result; }
+        public static global::Avalonia.Platform.PlatformRenderTargetState Disposed { get => s_disposed; }
         public bool IsCorrupted { get => _is_corrupted; init => _is_corrupted = value; }
         public bool IsReady { get => _is_ready; init => _is_ready = value; }
-        public static global::Avalonia.Platform.PlatformRenderTargetState NotReadyTryLater { get { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_not_ready_try_later(&__result)); return __result; } }
-        public static global::Avalonia.Platform.PlatformRenderTargetState NotReadyWillWakeupRenderLoop { get { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_not_ready_will_wakeup_render_loop(&__result)); return __result; } }
-        public static global::Avalonia.Platform.PlatformRenderTargetState Ready { get { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_ready(&__result)); return __result; } }
+        private static readonly global::Avalonia.Platform.PlatformRenderTargetState s_not_ready_try_later = ReadNotReadyTryLater();
+        private static global::Avalonia.Platform.PlatformRenderTargetState ReadNotReadyTryLater() { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_not_ready_try_later(&__result)); return __result; }
+        public static global::Avalonia.Platform.PlatformRenderTargetState NotReadyTryLater { get => s_not_ready_try_later; }
+        private static readonly global::Avalonia.Platform.PlatformRenderTargetState s_not_ready_will_wakeup_render_loop = ReadNotReadyWillWakeupRenderLoop();
+        private static global::Avalonia.Platform.PlatformRenderTargetState ReadNotReadyWillWakeupRenderLoop() { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_not_ready_will_wakeup_render_loop(&__result)); return __result; }
+        public static global::Avalonia.Platform.PlatformRenderTargetState NotReadyWillWakeupRenderLoop { get => s_not_ready_will_wakeup_render_loop; }
+        private static readonly global::Avalonia.Platform.PlatformRenderTargetState s_ready = ReadReady();
+        private static global::Avalonia.Platform.PlatformRenderTargetState ReadReady() { global::Avalonia.Platform.PlatformRenderTargetState __result; FerroAbi.Check(FerroAbi.ferro_platform_render_target_state_ready(&__result)); return __result; }
+        public static global::Avalonia.Platform.PlatformRenderTargetState Ready { get => s_ready; }
         public bool WillWakeUpRenderLoopWhenReady { get => _will_wake_up_render_loop_when_ready; init => _will_wake_up_render_loop_when_ready = value; }
     }
     public enum PlatformThemeVariant : int
@@ -11744,7 +11768,7 @@ namespace Avalonia.Threading
         public static global::Avalonia.Threading.DispatcherPriority FromValue(int value) { global::Avalonia.Threading.DispatcherPriority __result; FerroAbi.Check(FerroAbi.ferro_dispatcher_priority_from_value_by_value(value, &__result)); return __result; }
         public override int GetHashCode() => _value.GetHashCode();
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (global::Avalonia.Threading.DispatcherPriority* __self = &this) do __status = FerroAbi.ferro_dispatcher_priority_to_string_by_value(__self, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
-        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static void Validate(global::Avalonia.Threading.DispatcherPriority priority, string parameterName) { global::System.ArgumentNullException.ThrowIfNull(parameterName); fixed (byte* parameterName_0 = FerroBound.Utf8(parameterName, stackalloc byte[256], out long parameterName_0_length)) FerroAbi.Check(FerroAbi.ferro_dispatcher_priority_validate_by_value(priority, parameterName_0, parameterName_0_length)); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static void Validate(global::Avalonia.Threading.DispatcherPriority priority, string parameterName) { if (priority >= Inactive && priority <= MaxValue) return; global::System.ArgumentNullException.ThrowIfNull(parameterName); fixed (byte* parameterName_0 = FerroBound.Utf8(parameterName, stackalloc byte[256], out long parameterName_0_length)) FerroAbi.Check(FerroAbi.ferro_dispatcher_priority_validate_by_value(priority, parameterName_0, parameterName_0_length)); }
         public static bool operator ==(global::Avalonia.Threading.DispatcherPriority left, global::Avalonia.Threading.DispatcherPriority right) => left.Equals(right);
         public static bool operator >(global::Avalonia.Threading.DispatcherPriority left, global::Avalonia.Threading.DispatcherPriority right) => left._value > right._value;
         public static bool operator >=(global::Avalonia.Threading.DispatcherPriority left, global::Avalonia.Threading.DispatcherPriority right) => left._value >= right._value;

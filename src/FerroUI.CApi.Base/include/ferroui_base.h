@@ -45010,6 +45010,18 @@ FerroStatus ferro_style_query_to_string_with_owner(FerroHandle this, FerroHandle
 // ferro_last_error(). Any thread.
 FerroStatus ferro_style_query_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::styling::StyleTable::nest`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_table_nest(FerroHandle this, FerroHandle row, uint32_t* out);
+
+// Calls `ferroui_base::styling::StyleTable::style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_table_style(FerroHandle this, FerroHandle theme, uint32_t number, FerroHandle* out);
+
+// Calls `ferroui_base::styling::StyleTable::add_setter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_table_add_setter(FerroHandle this, uint32_t number, FerroHandle setter);
+
 // Calls `ferroui_base::styling::Styles::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_new(FerroHandle* out);

@@ -12746,3 +12746,10 @@
 12745	trait_method ferroui_base::platform::IRenderTarget::draws_rects_freely
 12746	trait_method ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects
 12747	method ferroui_base::platform::MovedPixels::kept
+12748	enum ferroui_base::styling::SelectorStep
+12749	trait ferroui_base::styling::StyleData
+12750	struct ferroui_base::styling::StyleRow
+12751	struct ferroui_base::styling::StyleTable
+12752	method ferroui_base::styling::StyleTable::nest
+12753	method ferroui_base::styling::StyleTable::style
+12754	method ferroui_base::styling::StyleTable::add_setter
