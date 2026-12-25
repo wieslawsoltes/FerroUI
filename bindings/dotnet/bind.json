@@ -127,7 +127,7 @@
     "Avalonia.Controls.NativeMenu.Add(NativeMenuItemBase)": "=> Items.Add(item);",
     "Avalonia.Controls.NativeMenu.GetEnumerator()": "=> Items.GetEnumerator();",
     "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
-    "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
+    "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this) is { } tree ? field = tree : field;",
     "Avalonia.Input.Pointer.new(Int32,PointerType,Boolean)": "{ ulong made; FerroNative.Check(FerroImports.PointerNew(id, (int)type, isPrimary, GetType() == typeof(Pointer) ? null : &PlatformCaptureCalled, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(this)), &made)); _ferro = new(made); }",
     "Avalonia.Input.Cursor.new(Bitmap,PixelPoint)": "{ ulong made; FerroNative.Check(FerroAbi.ferro_avalonia_cursor_new_bitmap(FerroBound.NotNull(cursor).FerroHandle, hotSpot, &made)); GC.KeepAlive(cursor); _ferro = new(made); PlatformImpl = global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.CreateCursor(cursor, hotSpot); }",
     "Avalonia.Input.Cursor.PlatformImpl()": "=> field ??= global::System.Enum.TryParse<StandardCursorType>(ToString(), out var type) ? global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.GetCursor(type) : null;",

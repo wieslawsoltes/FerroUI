@@ -7,10 +7,12 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Headless;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -313,5 +315,67 @@ internal static partial class Program
         var box = Shown(new AutoCompleteBox { ItemsSource = new[] { "a" }, FilterMode = AutoCompleteFilterMode.Custom });
         Refuses<InvalidOperationException>(() => box.Text = "a", "A filter of its own is needed");
         Of(box).Close();
+    }
+
+    /// <summary>A node of a tree, which may be selected.</summary>
+    private sealed class TreeRow : INotifyPropertyChanged
+    {
+        public string Name { get; init; } = "";
+        public ObservableCollection<TreeRow> Children { get; init; } = [];
+        public bool IsSelected { get; set { field = value; PropertyChanged?.Invoke(this, new(nameof(IsSelected))); } }
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public override string ToString() => Name;
+    }
+
+    /// <summary>FerroUI selects in a tree, and .NET has the list of what is selected: also when all items of a row, or of the tree, are gone at once.</summary>
+    private static void TestSelectionOfATree()
+    {
+        static TreeRow[] Nodes(ObservableCollection<TreeRow> all) => [.. all.SelectMany(static one => Nodes(one.Children).Prepend(one))];
+        static (TreeView, ObservableCollection<TreeRow>) Shown(SelectionMode mode, params string[] selected)
+        {
+            ObservableCollection<TreeRow> all = [new() { Name = "root", Children = [new() { Name = "one" }, new() { Name = "two", Children = [new() { Name = "leaf" }] }] }, new() { Name = "other" }];
+            foreach (var node in Nodes(all)) node.IsSelected = selected.Contains(node.Name);
+            var tree = new TreeView { ItemsSource = all, SelectionMode = mode, ItemTemplate = new FuncTreeDataTemplate<TreeRow>(static (one, _) => new TextBlock { Text = one?.Name }, static one => one.Children) };
+            if (selected.Length > 0) tree.Styles.Add(new Style(static x => x.OfType<TreeViewItem>()) { Setters = { new Setter(TreeViewItem.IsSelectedProperty, new Binding(nameof(TreeRow.IsSelected))) } });
+            new Window { Width = 300, Height = 300, Content = tree }.Show();
+            foreach (var row in tree.GetRealizedTreeContainers().OfType<TreeViewItem>().ToArray()) tree.ExpandSubTree(row);
+            Dispatcher.UIThread.RunJobs();
+            return (tree, all);
+        }
+        static string Selected(TreeView tree) => $"{tree.SelectedItem}: {string.Join(" ", tree.SelectedItems.Cast<object>())}";
+        static void Close(TreeView tree) => ((Window)TopLevel.GetTopLevel(tree)!).Close();
+
+        // The items of a row go one by one, or all at once, and with them those that are selected; the others stay.
+        foreach (bool isOne in new[] { true, false })
+        {
+            var (tree, all) = Shown(SelectionMode.Multiple);
+            foreach (var item in new[] { all[1], all[0].Children[1] }) tree.SelectedItems.Add(item);
+            List<string> gone = [];
+            tree.SelectionChanged += (_, e) => gone.Add($"-{string.Join(" ", e.RemovedItems.Cast<object>())} +{string.Join(" ", e.AddedItems.Cast<object>())}");
+            if (isOne) all[0].Children.RemoveAt(1);
+            else all[0].Children.Clear();
+            Assert(Selected(tree) == "other: other" && string.Join("|", gone) == "-two +", $"Selected are {Selected(tree)} after {string.Join("|", gone)}");
+            all.Clear();
+            Assert(tree.SelectedItem is null && tree.SelectedItems.Count == 0 && gone[^1] == "-other +", $"Selected are {Selected(tree)} after {string.Join("|", gone)}");
+            Close(tree);
+        }
+
+        // A row below another that is marked by a style is selected as one of the tree itself is.
+        var (marked, _) = Shown(SelectionMode.Multiple, "root", "two");
+        Assert(Selected(marked) == "root: root two", $"Marked are {Selected(marked)}");
+        Close(marked);
+        var (single, nodes) = Shown(SelectionMode.Single, "root", "two");
+        Assert(Selected(single) == "two: two" && Nodes(nodes).Single(static one => one.IsSelected).Name == "two", $"The last one that is marked is selected: {Selected(single)}");
+        Close(single);
+
+        // A row that left the tree still makes rows for its items.
+        var (left, model) = Shown(SelectionMode.Single);
+        var two = model[0].Children[1];
+        model[0].Children.Remove(two);
+        two.Children.Add(new() { Name = "new" });
+        model[0].Children.Add(two);
+        Dispatcher.UIThread.RunJobs();
+        Assert(left.TreeContainerFromItem(two) is TreeViewItem { ItemCount: 2 }, "The row is there again with both items");
+        Close(left);
     }
 }

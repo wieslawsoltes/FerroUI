@@ -180,6 +180,7 @@ internal static partial class Program
         Run("138. The Platform of a Window Makes Its Popups", TestPopupsOfAPlatform);
         Run("139. Who Listens to a Property Is Told After FerroUI Did What It Does", TestHeardAfterFerro);
         Run("140. The Focus, the Selection and a Press That Is Held", TestFocusAndSelection);
+        Run("141. The Selection of a Tree Whose Items Go", TestSelectionOfATree);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

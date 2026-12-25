@@ -40,7 +40,7 @@ use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -469,10 +469,13 @@ fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &
 }
 
 fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
-    // An item of a tree passes this on to its tree, which is another object with another .NET one.
+    // A row of a tree passes this on to its tree, which selects the rows below it that are marked. The tree of .NET is not told by that: it would look
+    // for the item among its own.
     let object: &FerroObject = this.upcast();
-    if !object.is::<TreeViewItem>() {
-        (original_table(this).container_for_item_prepared_override)(this, container, item, index);
+    match object.downcast_ref::<TreeViewItem>().map(|row| row.find_logical_ancestor_of_type::<TreeView>(false)) {
+        None => (original_table(this).container_for_item_prepared_override)(this, container, item, index),
+        Some(Some(tree)) => (original::<ItemsControl>(&tree).container_for_item_prepared_override)(&tree, container, item, index),
+        Some(None) => {}
     }
     if let Some((peer, calls)) = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_PREPARED != 0) {
         // SAFETY: as in `measure_slot`.
@@ -1724,7 +1727,11 @@ pub extern "C" fn ferro_avalonia_items_changed(
         let was_ahead = ITEMS.with(|all| all.borrow_mut().get_mut(&key).is_some_and(|items| std::mem::replace(&mut items.is_ahead, is_ahead)));
         // The list says what was told ahead of it.
         let is_known = was_ahead && usize::try_from(count) == Ok(items.count());
-        return if is_known { FERRO_OK } else { change_list(key, &items, change) };
+        if is_known {
+            return FERRO_OK;
+        }
+        let status = change_list(key, &items, change);
+        return if status == FERRO_OK { status_of(|| unselect_gone(&object, key)) } else { status };
     }
     // The first items of a control are in a list of its own.
     let list = if is_change { LIST_OF_CONTROL } else { action };
@@ -1741,7 +1748,19 @@ pub extern "C" fn ferro_avalonia_items_changed(
         }
         // The property of .NET has the list an application gave, which is none where it puts the items into the control.
         crate::shown::kept_there(&object, place(), source.map(Some));
+        unselect_gone(&object, key);
     })
+}
+
+/// The selection of a tree loses the items a row has not any more, where all of them are others now: FerroUI finds those of a row by the data context of
+/// the rows below it, which is the object of .NET.
+fn unselect_gone(object: &FerroObject, key: usize) {
+    let Some(tree) = object.downcast_ref::<TreeViewItem>().and_then(|row| row.find_logical_ancestor_of_type::<TreeView>(false)) else { return };
+    let selected = tree.selected_items();
+    let is_gone = |item: &Option<BoxedValue>| item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).is_some_and(|item| item.owner == key && item.index().is_none());
+    for item in selected.snapshot().iter().filter(|item| is_gone(item)) {
+        selected.remove(item);
+    }
 }
 
 /// The places of the items that are elements marked as selected, where an application put the items into the control itself: each of them is a logical

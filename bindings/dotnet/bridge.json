@@ -4601,11 +4601,11 @@
       "args": [
         "owners objects(controls)",
         "controls i32",
-        "places ints((added + removed) * 2)",
+        "places ints((added + (removed < 0 ? -1 - removed : removed)) * 2)",
         "added i32",
         "removed i32"
       ],
-      "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."
+      "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index. With -1 - n removed, the n that follow are those that stay, and all others are not selected any more."
     },
     {
       "name": "class_changed",
