@@ -2172,6 +2172,46 @@
         "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.graph_mapper_curve_clamped_unit_interval"
       ],
       "reason": "The four controls are made where they stay (`instantiate!` with `#[ferroui_base::constructor]`) instead of on the stack and moved: the same constructor with the same values runs once."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Inking",
+      "files": [
+        "src/FerroUI.Controls.Inking/ink_toolbar_automation_peer.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsInking.Root.controls_inking_shortest_twist_delta_bounded"
+      ],
+      "reason": "A listener that compared the property of each change follows that one property instead (`property_changed_for`): the same handler runs for the same changes, with the same values."
+    },
+    {
+      "unit": "src/FerroUI.Edit",
+      "files": [
+        "src/FerroUI.Edit/text_editor_component.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIEdit.Root.edit_bracket_bitset_slot_in_bounds"
+      ],
+      "reason": "A listener that compared the property of each change follows that one property instead (`property_changed_for`): the same handler runs for the same changes, with the same values."
+    },
+    {
+      "unit": "src/FerroUI.Media.Video.Controls",
+      "files": [
+        "src/FerroUI.Media.Video.Controls/full_window.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaVideoControls.Root.media_seek_skip_in_bounds"
+      ],
+      "reason": "A listener that compared the property of each change follows that one property instead (`property_changed_for`): the same handler runs for the same changes, with the same values."
+    },
+    {
+      "unit": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
+      "files": [
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_automation_peer.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"
+      ],
+      "reason": "A listener that compared the property of each change follows that one property instead (`property_changed_for`): the same handler runs for the same changes, with the same values. The peer keeps the guard that comes with it."
     }
   ]
 }

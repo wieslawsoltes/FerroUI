@@ -23185,7 +23185,7 @@
       "id": "src.ferro_ui_base.metadata_receiver_buffer_capacity_and_subslice_safe",
       "file": "src/FerroUI.Base/metadata/receiver.rs",
       "law": "FerroLean.Src.FerroUIBase.MetadataFiles.metadata_receiver_buffer_capacity_and_subslice_safe",
-      "pattern": "fn\\ markup_receiver<'a>\\(\\&self,\\ arguments:\\ \\&mut\\ MarkupArguments<'a>\\)\\ \\->\\ Result<Cow<'a,\\ This>,\\ MarkupInvokeError>\\ \\{"
+      "pattern": "fn markup_receiver<'a>\\(&self, arguments: &mut MarkupArguments<'a>\\) -> Result<MarkupArgument<'a, This>, MarkupInvokeError> \\{"
     },
     {
       "id": "src.ferro_ui_base.metadata_service_provider_iservice_provider_type_contract",
@@ -53726,7 +53726,8 @@
       "id": "src.ferro_ui_base.tab_navigation_focused_element_dead_branch",
       "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
       "law": "FerroLean.Src.FerroUIBase.Input.tab_navigation_focused_element_dead_branch",
-      "pattern": "type\\ Element\\ =\\ Ref<InputElement>;"
+      "pattern": "fn child\\(&mut self, e: &Element, find: fn\\(&\\[Element\\]\\) -> Option<usize>\\) -> Option<Element> \\{\\s*if !TabNavigation::is_visible_and_enabled\\(e\\)",
+      "description": "A Tab key goes to the children of a focus scope in their order: the way of the original to the element that had the focus of the scope can never be taken, so FerroUI has none."
     },
     {
       "id": "src.ferro_ui_base.lca_from_paths_symm",
@@ -54509,13 +54510,6 @@
       "description": "BUG B8 fix (horizontal): regular snap point subtracts offset and floors before scaling."
     },
     {
-      "id": "src.ferro_ui_base.tab_navigation_focused_element_dead_branch_2",
-      "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
-      "pattern": "if\\s+!Self::is_focus_scope\\(&focused_element\\)\\s*&&\\s*focused_element\\s*!=\\s*\\*e",
-      "law": "FerroLean.Src.FerroUIBase.Input.tab_navigation_focused_element_dead_branch",
-      "description": "BUG B4 fix: check !Self::is_focus_scope(&focused_element) instead of unreachable !Self::is_focus_scope(e)."
-    },
-    {
       "id": "src.ferro_ui_remote_protocol.remote_bson_checked_advance_safe_2",
       "file": "src/FerroUI.Remote.Protocol/metsys_bson.rs",
       "pattern": "doc\\s*\\.digested\\s*\\.checked_add\\(read\\)",
@@ -54950,13 +54944,6 @@
       "pattern": "let reset = ResetReplay\\(self\\.history\\.clone\\(\\)\\);\\s*Self::flush_retired\\(&self\\.history\\);",
       "dotall": true,
       "law": "FerroLean.Performance.EditUndoAndRopeMemory.undo_stack_replay_limit_bug_witness_and_invariant"
-    },
-    {
-      "id": "src.ferro_ui_base.tab_navigation_focused_element_dead_branch_3",
-      "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
-      "pattern": "focused_element\\.is_effectively_visible\\(\\)\\s*&& focused_element\\.is_effectively_enabled\\(\\)",
-      "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.Input.tab_navigation_focused_element_dead_branch"
     },
     {
       "id": "src.ferro_ui_media_linux.media_linux_dmabuf_rejects_zero_height_2",
@@ -57001,9 +56988,9 @@
     {
       "id": "src.treedatagrid_ferroui_controls_treedatagrid.subscription_guard",
       "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_automation_peer.rs",
-      "pattern": "\\}\\)\\.detach\\(\\);",
+      "pattern": "\\*this\\.owner_subscription\\.borrow_mut\\(\\) = Some\\(subscription\\);",
       "law": "FerroLean.Src.FerroUISystem.SubscriptionGuards.subscription_guard_single_ending",
-      "description": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+      "description": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid: the peer keeps the guard of the one property it follows (#1911): dropping the guard disposes the handle once, detach disposes nothing."
     },
     {
       "id": "subscriptions.ferro_ui_system.guard_detach",
