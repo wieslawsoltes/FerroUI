@@ -45,6 +45,38 @@ struct ClassesData {
     told: OnceCell<Rc<dyn Fn(&str, bool)>>,
 }
 
+crate::ferro_thread_local! {
+    /// The texts of a few classes that went, for those that come next: a pointer that moves and a focus that goes on take their classes from one
+    /// element and give them to another.
+    static TEXTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// As many classes come and go together at most, most of the time.
+const KEPT_TEXTS: usize = 8;
+/// A longer text is not kept.
+const KEPT_LENGTH: usize = 32;
+
+/// The text of a class that comes.
+fn text_of(name: &str) -> String {
+    let mut text = TEXTS.with(|texts| texts.borrow_mut().pop()).unwrap_or_default();
+    text.push_str(name);
+    text
+}
+
+/// Keeps the text of a class that went.
+fn keep_text(mut text: String) {
+    if text.capacity() > KEPT_LENGTH {
+        return;
+    }
+    TEXTS.with(|texts| {
+        let mut texts = texts.borrow_mut();
+        if texts.len() < KEPT_TEXTS {
+            text.clear();
+            texts.push(text);
+        }
+    });
+}
+
 /// Internal interface for listening to changes in [`Classes`] in a more
 /// performant manner than subscribing to the collection changed event: the
 /// listener is the object that listens, with no closure between the two.
@@ -176,7 +208,7 @@ impl Classes {
     pub fn add(&self, name: &str) {
         crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
         if !self.contains(name) {
-            self.0.items.add(name.to_string());
+            self.0.items.add(text_of(name));
             self.notify_of(name, true);
         }
     }
@@ -242,7 +274,7 @@ impl Classes {
     fn take(&self, name: &str) -> bool {
         let index = self.0.items.snapshot().iter().position(|c| c == name);
         if let Some(index) = index {
-            self.0.items.remove_at(index);
+            keep_text(self.0.items.take_at(index));
             self.notify_of(name, false);
         }
         index.is_some()
@@ -268,7 +300,7 @@ impl Classes {
     #[cfg(feature = "language-binding")]
     #[doc(hidden)]
     pub fn add_given(&self, name: &str) {
-        self.0.items.add(name.to_string());
+        self.0.items.add(text_of(name));
         self.notify_here_of(name, true);
     }
 
@@ -278,6 +310,7 @@ impl Classes {
     pub fn take_given(&self, index: usize) {
         let name = self.0.items.take_at(index);
         self.notify_here_of(&name, false);
+        keep_text(name);
     }
 
     /// Removes style classes from the collection.
@@ -487,7 +520,7 @@ impl Classes {
 impl IPseudoClasses for Classes {
     fn add_pseudo(&self, name: &str) {
         if !Classes::contains(self, name) {
-            self.0.items.add(name.to_string());
+            self.0.items.add(text_of(name));
             self.notify_of(name, true);
         }
     }
@@ -557,6 +590,29 @@ mod tests {
         target.add_pseudo(":baz");
         target.replace(&["qux"]);
         assert_eq!(*target.snapshot(), vec![":baz".to_string(), "qux".to_string()]);
+    }
+
+    #[test]
+    fn the_text_of_a_class_that_went_is_used_for_one_that_comes() {
+        let (one, other) = (Classes::new(), Classes::new());
+        one.add_pseudo(":the-first-class");
+        let text = one.snapshot()[0].as_ptr();
+        assert!(one.remove_pseudo(":the-first-class"));
+        other.add_pseudo(":another");
+        assert_eq!(*other.snapshot(), vec![":another".to_string()]);
+        assert_eq!(other.snapshot()[0].as_ptr(), text, "a class that comes makes no text of its own");
+
+        // Nothing that is long is kept, and no more than a few.
+        other.remove_pseudo(":another");
+        one.add_pseudo(&format!(":{}", "long".repeat(KEPT_LENGTH)));
+        one.remove_pseudo(&format!(":{}", "long".repeat(KEPT_LENGTH)));
+        let names: Vec<String> = (0..2 * KEPT_TEXTS).map(|index| format!(":{index}")).collect();
+        names.iter().for_each(|name| one.add_pseudo(name));
+        names.iter().for_each(|name| assert!(one.remove_pseudo(name)));
+        TEXTS.with(|texts| {
+            assert_eq!(texts.borrow().len(), KEPT_TEXTS);
+            assert!(texts.borrow().iter().all(|text| text.is_empty() && text.capacity() <= KEPT_LENGTH));
+        });
     }
 
     #[cfg(feature = "language-binding")]
