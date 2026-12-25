@@ -113,7 +113,7 @@ impl Painted {
 /// How many listen to a brush that may change.
 fn listeners(brush: &Ref<crate::media::SolidColorBrush>) -> usize {
     let brush: &crate::media::Brush = (**brush).upcast();
-    brush.invalidated.len()
+    brush.visuals().len()
 }
 
 #[test]

@@ -15,6 +15,8 @@ use crate::{
     ferro_class, ferro_property, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, RelativePoint, StyledProperty, Upcast,
 };
+#[cfg(feature = "language-binding")]
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Describes how an area is painted. Abstract base class of the mutable
@@ -23,6 +25,9 @@ use std::rc::Rc;
 pub struct Brush {
     base: Animatable,
     pub(crate) invalidated: HandlerList<dyn Fn()>,
+    /// The visuals that paint with the brush ([`visuals`](Self::visuals)), and whether somebody read what it looks like since it told them the last time.
+    #[cfg(feature = "language-binding")]
+    painted: (HandlerList<dyn Fn()>, Cell<bool>),
     resource: CompositorResourceHolder,
 }
 
@@ -181,7 +186,13 @@ crate::ferro_properties! { impl Brush {
 impl Brush {
     /// Creates the class data; see [`FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Animatable::construct(), invalidated: HandlerList::new(), resource: CompositorResourceHolder::new() }
+        Self {
+            base: Animatable::construct(),
+            invalidated: HandlerList::new(),
+            #[cfg(feature = "language-binding")]
+            painted: (HandlerList::new(), Cell::new(false)),
+            resource: CompositorResourceHolder::new(),
+        }
     }
 
     /// The opacity of the brush.
@@ -276,12 +287,40 @@ impl Brush {
         }))
     }
 
+    /// The handlers of the visuals that paint with the brush: those of [`invalidated`](Self::invalidated).
+    ///
+    /// Where another language has the classes of the program they are apart. Its elements hear nothing of a brush: the object the brush has on the render
+    /// thread is told of the change, and has the areas painted with it drawn again. An element that draws with a copy of the brush would keep the old look,
+    /// so all of them are told as well when a copy was taken since the last time ([`is_read`](Self::is_read)).
+    pub(crate) fn visuals(&self) -> &HandlerList<dyn Fn()> {
+        #[cfg(feature = "language-binding")]
+        return &self.painted.0;
+        #[cfg(not(feature = "language-binding"))]
+        &self.invalidated
+    }
+
+    /// Somebody reads what the brush looks like now, and may draw with that.
+    #[inline]
+    pub(crate) fn is_read(&self) {
+        #[cfg(feature = "language-binding")]
+        self.painted.1.set(true);
+    }
+
     /// Raises the invalidated notification.
     pub(crate) fn raise_invalidated(&self) {
-        if self.invalidated.is_empty() {
+        // Who reads the brush while the others are told has the new look, and hears of the next one.
+        #[cfg(feature = "language-binding")]
+        if self.painted.1.take() || !crate::language_binding::is_there() {
+            Self::raise(&self.painted.0);
+        }
+        Self::raise(&self.invalidated);
+    }
+
+    fn raise(handlers: &HandlerList<dyn Fn()>) {
+        if handlers.is_empty() {
             return;
         }
-        for (_, handler) in self.invalidated.snapshot().iter() {
+        for (_, handler) in handlers.snapshot().iter() {
             handler();
         }
     }
