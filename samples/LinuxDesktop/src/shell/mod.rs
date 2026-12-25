@@ -87,6 +87,14 @@ impl Shell {
     }
 
     fn show(&self, target: Scene) {
+        // The sheet that closes takes the focused control with it, and the next one takes the
+        // focus when it is loaded. A key in between, as Escape, has to reach the shell.
+        let current = self.scene.get_untracked();
+        if current != Scene::Desktop && current != target {
+            if let Some(control) = self.desktop_focus.get_untracked() {
+                control.focus();
+            }
+        }
         if target == Scene::Applications {
             batch(|| {
                 self.cached_launcher
