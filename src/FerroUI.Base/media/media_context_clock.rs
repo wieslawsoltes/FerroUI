@@ -5,7 +5,6 @@ use crate::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use crate::reactive::{Disposable, IDisposable, IObservable, IObserver};
 use crate::utilities::HandlerList;
 use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
 
 type AnimationFrame = Box<dyn FnOnce(SignedDuration)>;
@@ -22,7 +21,9 @@ pub struct MediaContextClock {
     /// How many of the observers are paused: no frame is asked for on their behalf.
     resting: Cell<usize>,
     new_observers: RefCell<Vec<Rc<dyn IObserver<SignedDuration>>>>,
-    queued_animation_frames: RefCell<VecDeque<AnimationFrame>>,
+    queued_animation_frames: RefCell<Vec<AnimationFrame>>,
+    /// The room of the queue of the pulse before: what asks for a frame does so in each one.
+    spare_animation_frames: RefCell<Vec<AnimationFrame>>,
     current_animation_timestamp: Cell<SignedDuration>,
 }
 
@@ -34,7 +35,8 @@ impl MediaContextClock {
             observers: HandlerList::default(),
             resting: Cell::new(0),
             new_observers: RefCell::new(Vec::new()),
-            queued_animation_frames: RefCell::new(VecDeque::new()),
+            queued_animation_frames: RefCell::new(Vec::new()),
+            spare_animation_frames: RefCell::new(Vec::new()),
             current_animation_timestamp: Cell::new(SignedDuration::ZERO),
         })
     }
@@ -54,7 +56,7 @@ impl MediaContextClock {
         if let Some(parent) = self.parent.upgrade() {
             parent.schedule_render(false);
         }
-        self.queued_animation_frames.borrow_mut().push_back(Box::new(action));
+        self.queued_animation_frames.borrow_mut().push(Box::new(action));
     }
 
     pub(crate) fn pulse(&self, now: SignedDuration) {
@@ -63,9 +65,13 @@ impl MediaContextClock {
 
         // The queue is taken before it is run: frames requested by a
         // callback are for the next pulse.
-        let animation_frames = std::mem::take(&mut *self.queued_animation_frames.borrow_mut());
-        for callback in animation_frames {
+        let mut animation_frames = self.queued_animation_frames.replace(self.spare_animation_frames.take());
+        for callback in animation_frames.drain(..) {
             callback(now);
+        }
+        // The room for many is given back.
+        if animation_frames.capacity() <= 64 {
+            self.spare_animation_frames.replace(animation_frames);
         }
 
         // One that leaves meanwhile still gets this pulse, one that comes gets the next.

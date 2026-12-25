@@ -1,6 +1,7 @@
 //! Which unchanged content the compositor keeps in a surface of its own (docs/porting/desktop-performance.md,
 //! sections 8.6 and 9.155).
 
+use super::moved_pixels_tests::{own_drawing, taken};
 use super::*;
 use crate::media::{immutable::ImmutableSolidColorBrush, Color};
 use crate::platform::surfaces::IPlatformRenderSurface;
@@ -8,7 +9,7 @@ use crate::platform::{
     IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
     IRenderTarget,
 };
-use crate::rendering::composition::server::{KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES};
+use crate::rendering::composition::server::{KEPT_IDLE_EVICT_FRAMES, KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES};
 use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl, MockRenderTarget};
 use std::any::{Any, TypeId};
 
@@ -27,6 +28,7 @@ impl IPlatformRenderInterfaceContext for SurfacesContext {
     }
 
     fn create_offscreen_render_target(&self, size: PixelSize, _: Vector, _: bool) -> Rc<dyn IDrawingContextLayerImpl> {
+        self.0.push("Surface");
         Rc::new(MockDrawingContextLayerImpl::new(self.0.clone(), size))
     }
 
@@ -51,14 +53,7 @@ struct Glass {
 
 impl Glass {
     fn new() -> Self {
-        let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
-            render_interface.set_backend_context_factory(
-                |log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
-                    let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(SurfacesContext(log.clone()));
-                    context
-                },
-            );
-        });
+        let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), has_surfaces);
         let panel = layer(Rect::new(0.0, 0.0, 600.0, 100.0));
         let pane = layer(Rect::new(0.0, 0.0, 600.0, 100.0));
         pane.set_background(Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(40, 0, 0, 0)))));
@@ -83,6 +78,13 @@ impl Glass {
     }
 }
 
+fn has_surfaces(render_interface: &MockPlatformRenderInterface) {
+    render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+        let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(SurfacesContext(log.clone()));
+        context
+    });
+}
+
 /// A visual with a composition visual of its own.
 fn layer(bounds: Rect) -> Ref<TestBorder> {
     let visual = TestBorder::new();
@@ -102,6 +104,16 @@ fn add_tiles(to: &Ref<TestBorder>) {
     for i in 0..40 {
         to.add(&TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0));
     }
+}
+
+/// `count` tiles in rows of 40, on a card of the size `width`, `height`.
+fn card_of(count: usize, (width, height): (f64, f64)) -> Ref<TestBorder> {
+    let card = layer(Rect::new(0.0, 0.0, width, height));
+    let (across, down) = (width / 40.0, height / count.div_ceil(40) as f64);
+    for i in 0..count {
+        card.add(&TestBorder::filled((i % 40) as f64 * across, (i / 40) as f64 * down, across - 1.0, down - 1.0));
+    }
+    card
 }
 
 /// Section 9.155: the panel cannot be kept while a card of it is, and does not stand in the way of its other cards.
@@ -241,4 +253,116 @@ fn a_panel_is_kept_whole_when_nothing_in_it_is_kept_any_more() {
         glass.frame(600.0);
     }
     assert_eq!(0, glass.frame(600.0));
+}
+
+/// What an application draws by itself may be another picture in each frame and at each place, and nobody says so: it is drawn in each frame, at the place in the
+/// window where it is, and what is beside it is kept.
+#[test]
+fn what_an_application_draws_by_itself_is_not_kept() {
+    let glass = Glass::new();
+    let (first, second) = (card(0.0), card(300.0));
+    let (drawing, places) = own_drawing(Rect::new(20.0, 30.0, 30.0, 8.0));
+    first.add(&drawing);
+    glass.panel.add(&first);
+    glass.panel.add(&second);
+    glass.s.run_jobs();
+    for _ in 0..4 * KEPT_SETTLED_FRAMES {
+        glass.frame(600.0);
+    }
+    for x in [0.0, 0.0, 3.0, 5.0, 5.0] {
+        first.set_bounds(Rect::new(x, 0.0, 200.0, 100.0));
+        taken(&places);
+        assert_eq!(40, glass.frame(600.0), "the second card is kept, and the first one is not");
+        let places = taken(&places);
+        assert!(!places.is_empty() && places.iter().all(|at| *at == (20.0 + x, 30.0)), "drawn at {places:?} with the card at {x}");
+    }
+}
+
+/// Section 9.r8-frame-1: how soon a visual has its surface follows from how much of it is drawn again, not from a number of frames.
+#[test]
+fn a_card_with_many_tiles_is_drawn_whole_three_times_at_most() {
+    let glass = Glass::new();
+    glass.panel.add(&card_of(400, (600.0, 80.0)));
+    glass.s.render_interface.log().clear();
+    let first = glass.tiles_drawn();
+    let drawn: usize = (0..20).map(|_| glass.frame(600.0)).sum();
+    assert_eq!((400, 800), (first, drawn), "drawn, drawn again, and drawn into its surface");
+}
+
+/// A surface that is dropped before it was drawn from was made for nothing. A visual to which that happens is not kept so soon again.
+#[test]
+fn a_card_that_changes_whenever_it_has_a_surface_is_kept_less_and_less_often() {
+    let glass = Glass::new();
+    let card = card_of(400, (600.0, 80.0));
+    let live = TestBorder::filled(0.0, 81.0, 5.0, 5.0);
+    card.add(&live);
+    glass.panel.add(&card);
+    glass.s.run_jobs();
+    let log = glass.s.render_interface.log().clone();
+    let mut surfaces = 0;
+    for frame in 0..90 {
+        if frame % 3 == 0 {
+            live.set_background(Some(if frame % 2 == 0 { Brushes::blue() } else { Brushes::green() }));
+        }
+        assert_eq!(400, glass.frame(600.0));
+        surfaces += log.count("Surface");
+    }
+    assert!(surfaces <= 1, "{surfaces} surfaces were made for nothing");
+    // Without the changes it has one, which is of use, and has the next one as soon as any other.
+    for _ in 0..20 {
+        glass.frame(600.0);
+    }
+    assert_eq!(0, glass.frame(600.0));
+    live.set_background(Some(Brushes::blue()));
+    for _ in 0..3 {
+        glass.frame(600.0);
+    }
+    assert_eq!(0, glass.frame(600.0));
+}
+
+/// Where there is no room for the surfaces of all, those that are drawn from in each frame stay.
+#[test]
+fn a_surface_that_is_in_use_does_not_go_for_another_one() {
+    let glass = Glass::new();
+    // The panel is too wide to be kept whole. Four of the cards fill the room there is for surfaces.
+    glass.panel.add(&TestBorder::filled(5000.0, 0.0, 10.0, 10.0));
+    for _ in 0..6 {
+        let card = card_of(40, (1000.0, 1000.0));
+        glass.panel.add(&card);
+    }
+    glass.s.run_jobs();
+    for _ in 0..2 * KEPT_SETTLED_FRAMES {
+        glass.frame(1000.0);
+    }
+    for _ in 0..5 {
+        assert_eq!(2 * 40, glass.frame(1000.0), "the two there is no room for");
+    }
+}
+
+/// Section 9.r8-frame-7: a surface has the pixels of the window at the place it was made for. A visual that moves is drawn from it between
+/// the pixels, and exactly as soon as it rests.
+#[test]
+fn what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests() {
+    let glass = Glass::new();
+    add_tiles(&glass.panel);
+    let place = |x: f64| glass.panel.set_bounds(Rect::new(x, 0.0, 600.0, 100.0));
+    place(0.5);
+    for _ in 0..KEPT_SETTLED_FRAMES + 3 {
+        glass.frame(600.0);
+    }
+    let log = glass.s.render_interface.log();
+    assert_eq!(0, glass.frame(600.0), "the panel is kept");
+    let from_half_a_pixel = "DrawBitmap 1 0, 0, 179, 84 -0.5, 0, 179, 84";
+    assert_eq!(1, log.count(from_half_a_pixel), "with half a pixel at its edge, as in the window: {:?}", log.entries());
+
+    place(1.0);
+    assert_eq!(0, glass.tiles_drawn(), "it moves");
+    assert_eq!(1, log.count(from_half_a_pixel), "{:?}", log.entries());
+
+    std::thread::sleep(KEPT_MOVES_FOR);
+    glass.tiles_drawn();
+    assert_eq!(40, glass.tiles_drawn(), "it rests");
+    assert_eq!(1, log.count("DrawBitmap 1 0, 0, 178, 84 0, 0, 178, 84"), "{:?}", log.entries());
+    glass.tiles_drawn();
+    assert!(log.entries().is_empty(), "and is drawn no more: {:?}", log.entries());
 }

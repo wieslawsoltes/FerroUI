@@ -129,6 +129,7 @@ struct TestSource {
     root: Ref<Visual>,
     renderer: RefCell<Option<Rc<CompositingRenderer>>>,
     client_size: Cell<Size>,
+    scaling: Cell<f64>,
 }
 
 impl IPresentationSource for TestSource {
@@ -136,7 +137,7 @@ impl IPresentationSource for TestSource {
         Some(self.root.clone())
     }
     fn render_scaling(&self) -> f64 {
-        1.0
+        self.scaling.get()
     }
     fn renderer(&self) -> Rc<dyn IRenderer> {
         self.renderer.borrow().clone().expect("the renderer is created with the source")
@@ -250,6 +251,7 @@ impl CompositorCanvas {
             root: root.clone().upcast(),
             renderer: RefCell::new(None),
             client_size: Cell::new(size),
+            scaling: Cell::new(1.0),
         });
         let as_source: Rc<dyn IPresentationSource> = source.clone();
         let weak: Weak<dyn IPresentationSource> = Rc::downgrade(&as_source);
@@ -1355,6 +1357,38 @@ fn paint_renders_immediately() {
 
 // --- bitmap cache --------------------------------------------------------------------
 
+/// The layer holds what the root of the cache shows itself, and where a child was that left. A root that only moves keeps it.
+#[test]
+fn a_bitmap_cache_is_rendered_again_for_a_change_of_its_root() {
+    use crate::media::{BitmapCache, CacheMode};
+
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let control = TestBorder::filled(10.0, 10.0, 40.0, 30.0);
+    let (first, second) = (TestBorder::filled(2.0, 2.0, 5.0, 5.0), TestBorder::filled(20.0, 2.0, 5.0, 5.0));
+    [&first, &second].into_iter().for_each(|child| child.set_background(Some(Brushes::blue())));
+    [&first, &second].into_iter().for_each(|child| control.add(child));
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    s.canvas.add(&control);
+    s.run_jobs();
+    let drawn = |what: &str| {
+        log.clear();
+        s.run_jobs();
+        assert_ne!(0, log.count("DrawBitmap"), "{what}: the layer is drawn: {:?}", log.entries());
+        ["Red", "Green", "Blue"].map(|color| log.count(&format!("DrawRectangle {color}")))
+    };
+
+    control.set_background(Some(Brushes::green()));
+    assert_eq!([0, 1, 2], drawn("another background"));
+    control.set_bounds(Rect::new(30.0, 10.0, 40.0, 30.0));
+    assert_eq!([0, 0, 0], drawn("another place"));
+    control.remove(&second);
+    control.set_bounds(Rect::new(50.0, 10.0, 40.0, 30.0));
+    assert_eq!([0, 1, 1], drawn("another place and one child less"));
+    control.set_bounds(Rect::new(70.0, 10.0, 40.0, 30.0));
+    assert_eq!([0, 0, 0], drawn("another place again"));
+}
+
 #[test]
 fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     use crate::media::{BitmapCache, CacheMode};
@@ -1400,6 +1434,53 @@ fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     s.run_jobs();
     assert!(composition_visual.cache_mode().is_none());
     assert!(s.server_visual(&control).cache().is_none());
+}
+
+/// What a layer holds is of one scale and one origin. A frame that brings another pair and as many pixels draws all of it again, and
+/// not only what changed besides.
+#[test]
+fn a_bitmap_cache_is_rendered_again_for_another_scale_or_origin_of_the_same_pixels() {
+    use crate::media::{BitmapCache, CacheMode};
+
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let control = TestBorder::new();
+    control.set_bounds(Rect::new(100.0, 100.0, 80.0, 40.0));
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    // The corners give the content its bounds: 40 x 20 at first.
+    let corner = |x: f64, y: f64| {
+        let corner = TestBorder::filled(x, y, 1.0, 1.0);
+        corner.set_background(Some(Brushes::blue()));
+        control.add(&corner);
+        corner
+    };
+    let (first, last) = (corner(0.0, 0.0), corner(39.0, 19.0));
+    control.add(&TestBorder::filled(6.0, 2.0, 8.0, 6.0));
+    s.canvas.add(&control);
+    s.run_jobs();
+    let drawn = |what: &str| {
+        log.clear();
+        s.run_jobs();
+        let bitmap = log.entries().iter().any(|entry| entry.starts_with("DrawBitmap 1 0, 0, 40, 20"));
+        assert!(bitmap, "{what}: the layer has as many pixels as before: {:?}", log.entries());
+        log.count("DrawRectangle Red")
+    };
+
+    // The same bounds: only the corner is drawn again.
+    last.set_background(Some(Brushes::green()));
+    assert_eq!(0, drawn("a change"));
+
+    // Half the size at twice the scale.
+    last.set_bounds(Rect::new(19.0, 9.0, 1.0, 1.0));
+    s.source.scaling.set(2.0);
+    assert_eq!(1, drawn("another scale"));
+
+    // Another origin.
+    first.set_bounds(Rect::new(5.0, 0.0, 1.0, 1.0));
+    last.set_bounds(Rect::new(24.0, 9.0, 1.0, 1.0));
+    assert_eq!(1, drawn("another origin"));
+    last.set_background(Some(Brushes::blue()));
+    assert_eq!(0, drawn("a change after it"));
 }
 
 #[test]
@@ -1924,6 +2005,114 @@ fn expression_animation_requeues_target_when_another_animation_is_invalidated_du
     let server = s.compositor.server().get::<ServerCompositionVisual>(visual.server()).unwrap();
     assert_eq!(50.0, server.rotation_angle());
     assert_eq!(5.0, server.opacity());
+}
+
+/// Not from upstream: an animation without an end needs no ticks while its visual is hidden, by itself or by one above it, and has the
+/// value of its time when it is shown, by the application or by another animation (docs/porting/desktop-performance.md, 9.r8-frame-3).
+#[test]
+fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
+    use super::ICompositionObjectAnimations;
+    use crate::rendering::composition::animations::{AnimationIterationBehavior, ICompositionAnimation};
+
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::filled(0.0, 0.0, 100.0, 100.0);
+    let spinner = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    panel.add(&spinner);
+    s.canvas.add(&panel);
+    s.run_jobs();
+    let server = s.compositor.server();
+    let ticks = |most: usize| (0..most).take_while(|_| server.animations().need_next_tick()).map(|_| s.render_loop.tick()).count();
+
+    let turns = s.compositor.create_scalar_key_frame_animation();
+    turns.insert_key_frame(1.0, 6.0);
+    turns.set_duration(std::time::Duration::from_secs(1));
+    turns.set_iteration_behavior(AnimationIterationBehavior::Forever);
+    let visual = ElementComposition::get_element_visual(&spinner).unwrap();
+    visual.start_animation("RotationAngle", &*turns);
+    s.run_jobs();
+    assert_eq!(ticks(30), 30, "it is seen, and turns");
+
+    let show_spinner = |is_shown: bool| spinner.set_is_visible(is_shown);
+    let show_panel = |is_shown: bool| panel.set_is_visible(is_shown);
+    let fade_panel = |is_shown: bool| panel.set_opacity(if is_shown { 1.0 } else { 0.0 });
+    for show in [&show_spinner as &dyn Fn(bool), &show_panel, &fade_panel] {
+        show(false);
+        s.run_jobs();
+        assert!(ticks(30) <= 2, "nobody sees it turn");
+        assert_eq!(ticks(30), 0);
+        // What else is drawn meanwhile brings its own ticks, and no more.
+        s.canvas.invalidate_visual();
+        s.run_jobs();
+        assert!(ticks(30) <= 2);
+
+        show(true);
+        s.run_jobs();
+        s.events.reset();
+        assert_eq!(ticks(30), 30, "it is seen again");
+        assert!(!s.events.rects.borrow().is_empty(), "and drawn");
+    }
+
+    // Shown by an animation: the one that turns had its turn in that tick before the panel was shown.
+    let of_the_panel = ElementComposition::get_element_visual(&panel).unwrap();
+    s.run_jobs();
+    let short = std::time::Duration::from_millis(1);
+    let shows = s.compositor.create_boolean_key_frame_animation();
+    shows.insert_key_frame(0.5, false);
+    shows.insert_key_frame(1.0, true);
+    shows.set_duration(short);
+    let fades_in = s.compositor.create_scalar_key_frame_animation();
+    fades_in.insert_key_frame(0.99, 0.0);
+    fades_in.insert_key_frame(1.0, 1.0);
+    fades_in.set_duration(short);
+    let animations: [(&str, &dyn ICompositionAnimation); 2] = [("Visible", &*shows), ("Opacity", &*fades_in)];
+    for (property, animation) in animations {
+        if property == "Visible" {
+            of_the_panel.set_visible(false);
+        } else {
+            of_the_panel.set_opacity(0.0);
+        }
+        s.run_jobs();
+        ticks(30);
+        assert_eq!(ticks(30), 0, "{property}");
+        of_the_panel.start_animation(property, animation);
+        s.run_jobs();
+        std::thread::sleep(2 * short);
+        assert_eq!(ticks(30), 30, "{property}");
+    }
+}
+
+/// What changes below a visual that is hidden or transparent, or in it, is not drawn, and is there when the visual is seen again (section
+/// 9.r8-frame-3).
+#[test]
+fn what_changes_below_a_visual_that_shows_nothing_is_not_drawn_again() {
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::layer(0.0, 0.0, 100.0, 100.0);
+    let child = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    panel.add(&child);
+    s.canvas.add(&panel);
+    s.run_jobs();
+    s.events.reset();
+    let fade = |is_shown: bool| panel.set_opacity(if is_shown { 0.5 } else { 0.0 });
+    let show = |is_shown: bool| panel.set_is_visible(is_shown);
+    for shows in [&fade as &dyn Fn(bool), &show] {
+        shows(false);
+        s.assert_rects(&[Rect::new(0.0, 0.0, 100.0, 100.0)]);
+        child.set_background(Some(Brushes::green()));
+        s.assert_rects(&[]);
+        child.set_bounds(Rect::new(50.0, 50.0, 20.0, 20.0));
+        s.assert_rects(&[]);
+        panel.remove(&child);
+        s.assert_rects(&[]);
+        panel.add(&child);
+        s.assert_rects(&[]);
+        shows(true);
+        s.assert_rects(&[Rect::new(0.0, 0.0, 100.0, 100.0)]);
+        child.set_background(Some(Brushes::red()));
+        s.assert_rects(&[Rect::new(50.0, 50.0, 20.0, 20.0)]);
+        child.set_bounds(Rect::new(10.0, 10.0, 20.0, 20.0));
+        s.run_jobs();
+        s.events.reset();
+    }
 }
 
 /// Not from upstream: a custom visual receives the messages sent to it on
@@ -4656,6 +4845,41 @@ fn two_child_visuals_that_change_places_are_drawn_again() {
     }
 }
 
+/// Of two visuals with composition visuals that change places, only what is where both of them are is drawn again.
+#[test]
+fn what_two_child_visuals_that_change_places_do_not_both_cover_is_not_drawn_again() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    // Ten tiles in a row, of which the last one is where the first one of the next card is.
+    let card = |x: f64, brush: Rc<dyn IBrush>| {
+        let card = TestBorder::layer(x, 10.0, 200.0, 10.0);
+        card.set_background(None);
+        for index in 0..10 {
+            let tile = TestBorder::filled(f64::from(index) * 20.0, 0.0, 10.0, 10.0);
+            tile.set_background(Some(brush.clone()));
+            card.add(&tile);
+        }
+        s.canvas.add(&card);
+        card
+    };
+    card(10.0, Brushes::red());
+    let second = card(190.0, Brushes::blue());
+    s.run_jobs();
+    for (from, to, order) in [(0, 1, ["Blue", "Red"]), (1, 0, ["Red", "Blue"])] {
+        log.clear();
+        s.canvas.visual_children().move_item(from, to);
+        s.run_jobs();
+        assert_eq!(order.to_vec(), drawn(&log), "from {from} to {to}");
+    }
+    // Two that are nowhere both are not drawn at all.
+    second.set_bounds(Rect::new(300.0, 10.0, 200.0, 10.0));
+    s.run_jobs();
+    log.clear();
+    s.canvas.visual_children().move_item(0, 1);
+    s.run_jobs();
+    assert_eq!(Vec::<String>::new(), drawn(&log));
+}
+
 /// A visual with a composition visual goes below an item in the frame in which another one leaves: as many items are below the first child visual
 /// as were, and it is another one.
 #[test]
@@ -5023,6 +5247,44 @@ fn the_places_of_the_visuals_below_one_parent_are_found_with_one_search() {
     s.run_jobs();
     let holder: Ref<Visual> = group.clone().upcast();
     assert_eq!(Some((holder, (2.0, 1.0))), place_of(&children[2], &mut kept));
+}
+
+/// What is drawn again frame after frame, where nothing moves, has the place it had (section 9.r8-frame-6).
+#[test]
+fn what_is_drawn_again_where_nothing_moved_is_not_looked_for_again() {
+    let s = CompositorCanvas::new();
+    let (control, child) = decorator_with_child();
+    let sibling = TestBorder::filled(5.0, 15.0, 10.0, 10.0);
+    control.add(&sibling);
+    s.canvas.add(&control);
+    s.run_jobs();
+    let color = Cell::new(false);
+    let draw = |visual: &Ref<TestBorder>| {
+        let is_red = color.replace(!color.get());
+        visual.set_background(Some(if is_red { Brushes::red() } else { Brushes::green() }));
+        s.run_jobs();
+        s.renderer.item_placement_searches()
+    };
+    let searches = draw(&child);
+    for visual in [&child, &sibling, &child] {
+        assert_eq!(searches, draw(visual));
+    }
+    // What is around them moves, and they are found again.
+    let offset = |visual: &Ref<TestBorder>| visual.composition_item().unwrap().offset();
+    let before = offset(&child);
+    let bounds = control.bounds();
+    control.set_bounds(Rect::new(bounds.x + 7.0, bounds.y, bounds.width, bounds.height));
+    assert!(draw(&child) > searches);
+    assert_eq!((before.0 + 7.0, before.1), offset(&child));
+    let searches = draw(&sibling);
+    assert_eq!(searches, draw(&child));
+    // The one above them is on its own, and they are in it.
+    control.set_opacity(0.5);
+    draw(&child);
+    assert_eq!((child.bounds().x, child.bounds().y), offset(&child));
+    let searches = draw(&sibling);
+    assert_eq!(searches, draw(&child));
+    assert_eq!(0, s.renderer.kept_item_placements());
 }
 
 /// Emptying the map writes to all the room it has: it has an end, and the places are the same (section 9.129).

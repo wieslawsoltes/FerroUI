@@ -605,6 +605,11 @@ impl ServerDrawItems {
         visual.content_items_changed();
     }
 
+    /// Whether an item is, or was until the batch that is being read, painted after a child visual.
+    pub(super) fn are_between_children(&self) -> bool {
+        !self.child_positions.borrow().is_empty() || self.order.borrow().as_ref().is_some_and(|order| order.changed.is_some())
+    }
+
     /// Settles what a batch changed of the order, when it is read to its end. `children` are the child visuals where their list was read again and is
     /// another one. Whether something is drawn again for it.
     pub(super) fn settle_order(&self, children: Option<&ChildOrder>) -> bool {

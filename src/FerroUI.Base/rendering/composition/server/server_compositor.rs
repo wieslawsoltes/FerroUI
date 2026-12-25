@@ -392,6 +392,11 @@ impl ServerCompositor {
         &self.render_interface
     }
 
+    /// Whether a visual surface shows a visual, which may be one that is hidden in its own place.
+    pub(crate) fn has_visual_surfaces(&self) -> bool {
+        self.visual_surfaces.borrow().iter().any(|surface| surface.strong_count() != 0)
+    }
+
     /// The text renderer of the debug overlays, shared by the targets.
     ///
     /// It can only be created on a thread that has the font manager (the UI
@@ -1134,6 +1139,7 @@ impl ServerCompositor {
         let compositor_global_passes_started = self.clock_elapsed();
         self.apply_pending_batches();
         self.notify_batches_processed();
+        self.animations.scene_was_drawn(self.scene_was_drawn());
         self.animations.process();
         self.apply_enqueued_render_resource_changes_pass();
         self.visual_own_properties_update_pass();
@@ -1216,8 +1222,12 @@ impl ServerCompositor {
         // presentation. Retire submitted reads even after the last view detaches.
         let pending_gpu_work = self.render_interface.poll_pending_gpu_work();
 
+        // What was drawn between the pixels of its kept surface while it moved is drawn exactly once it rests.
+        let now = self.server_now();
+        let is_sharpened = targets.iter().fold(false, |any, target| target.kept_surfaces().sharpen_what_rests(now) | any);
+
         // Request a tick if we have active animations or if there are recent batches
-        if pending_gpu_work || self.animations.need_next_tick() || self.ticks_since_last_commit.get() < COMMIT_GRACE_TICKS {
+        if pending_gpu_work || is_sharpened || self.animations.need_next_tick() || self.ticks_since_last_commit.get() < COMMIT_GRACE_TICKS {
             return true;
         }
 
