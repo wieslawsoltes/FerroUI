@@ -12,6 +12,7 @@ use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
 use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
 use ferroui_base::data::core::ValueTypes;
+use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
@@ -327,6 +328,17 @@ fn before_own(change: &FerroPropertyChangedEventArgs<'_>, at: Option<&FerroObjec
     }
 }
 
+/// Whether .NET has the value it gives a property of FerroUI as a current one.
+pub(crate) fn is_current(this: &FerroObject, own: &FerroProperty) -> bool {
+    net_beside(own).is_some_and(|net| this.value_is_overridden(net))
+}
+
+/// Whether .NET's property has only a current value (`SetCurrentValue`) of an object, and who gives FerroUI's its value gave it another one: the current one is over
+/// then, as in one property.
+fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
+    this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
+}
+
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came
 /// before where a giver of .NET has given both.
 pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -345,6 +357,11 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
             }
         }
         return;
+    }
+    if at.is_some_and(|at| std::ptr::eq(at, this)) && is_over(this, net.as_property(), own) && !is_given_beside(this, own) && !is_to_come(this, net.as_property()) {
+        let before = take_note(this, net).unwrap_or_else(|| Shown::OfNet(this.with_value(net, ManagedObject::clone)));
+        taking(this, net.as_property(), || silently(this, net.as_property(), || this.clear_value(net)));
+        return tell_shown(this, net, own, before);
     }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
     if is_hidden && !is_alone {
@@ -541,3 +558,7 @@ pub unsafe extern "C" fn ferro_avalonia_told_value(number: u64, form: *mut Value
     let Some((object, property, value)) = known else { return false };
     status_of(|| crate::managed_content::read_told(object.upgrade().as_deref(), property, value, form)) == FERRO_OK
 }
+
+#[cfg(test)]
+#[path = "shown_tests.rs"]
+pub(crate) mod tests;

@@ -24,6 +24,7 @@ import FerroLean.Src.FerroUIBase.DataPart02
 import FerroLean.Src.FerroUIBase.Diagnostics
 import FerroLean.Src.FerroUIBase.DiagnosticsFiles
 import FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity
+import FerroLean.Src.FerroUIBase.AwaitedState
 import FerroLean.Src.FerroUIBase.FoundResources
 import FerroLean.Src.FerroUIBase.HearersBelow
 import FerroLean.Src.FerroUIBase.Ieee754AndConcurrency
@@ -187,3 +188,4 @@ import FerroLean.Src.FerroUIBase.ObservedMask
 import FerroLean.Src.FerroUIBase.WalkedPlaces
 import FerroLean.Src.FerroUIBase.MovedPixels
 import FerroLean.Src.FerroUIBase.StyleTables
+import FerroLean.Src.FerroUIBase.WaitingWords

@@ -85,10 +85,10 @@ browser-vello = ["dep:ferroui-browser", "ferroui-browser/vello", "dep:ferroui-ha
 vello = ["dep:ferroui-vello"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
-# WPF-style 3D (#608, docs/porting/media3d.md): Viewport3D and the Media3D scene model, and the 3D
-# scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
-# `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
-media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# WPF-style 3D (#608, #2327, docs/porting/media3d.md): Viewport3D and the Media3D scene model, and
+# the 3D scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia`,
+# `ferroui-vello`, `ferroui-quartz`, and `ferroui-direct2d` via `ferroui-desktop`).
+media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d", "ferroui-desktop?/media3d"]
 # Printing (docs/porting/printing.md): PrintDocument, PrintVisual, the print dialogs, the preview and
 # PDF output, and what it needs of the render backend (the path data of the Skia geometries for the
 # vector output of the pages, `ferroui-skia/printing`).

@@ -312,9 +312,9 @@ namespace Avalonia
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
             // One call gives both properties their value, unless somebody in FerroUI hears that of the first at once.
-            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how == 0 && record != null && !record->IsWatched(slot.Id)
+            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how != 2 && record != null && !record->IsWatched(slot.Id)
                 && (property.Place.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
-                && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null);
+                && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null, how == 1);
             if (!isBoth) WriteForm(property, room, how, told);
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
@@ -412,15 +412,15 @@ namespace Avalonia
 
         /// <summary>Gives the property of FerroUI beside one of .NET what a value is there, and <paramref name="kept"/> to the one of .NET, unless
         /// that has it: false for what FerroUI knows nothing of. <paramref name="told"/> has room for the change where somebody hears it.</summary>
-        private bool GivesBeside(AvaloniaProperty property, object? value, FerroObjectForm* kept = null, ulong* told = null)
+        private bool GivesBeside(AvaloniaProperty property, object? value, FerroObjectForm* kept = null, ulong* told = null, bool isCurrent = false)
         {
             var (kind, bits, text) = Beside(property, value);
             if (kind < 0) return false;
-            GivesBeside(property, kind, bits, text, value, kept, told);
+            GivesBeside(property, kind, bits, text, value, kept, told, isCurrent);
             return true;
         }
 
-        private void GivesBeside(AvaloniaProperty property, int kind, ulong bits, string? text, object? value, FerroObjectForm* kept, ulong* told)
+        private void GivesBeside(AvaloniaProperty property, int kind, ulong bits, string? text, object? value, FerroObjectForm* kept, ulong* told, bool isCurrent = false)
         {
             // None that an application gives is not what a theme gives.
             if (kind == 0 && value is null && (kept != null || IsSet(property))) kind = property.Place.OwnKind == 9 ? 9 : 2;
@@ -431,7 +431,7 @@ namespace Avalonia
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Place.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own, told), told);
+                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own, isCurrent, told), told);
             }
             GC.KeepAlive(value);
             FerroFreed.Take();

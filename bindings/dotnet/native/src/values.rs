@@ -11,6 +11,7 @@ use crate::slots::Counterpart;
 use crate::store::FERRO_AVALONIA_THROWN;
 use ferroui_base::animation::{IPageTransition, Transitions};
 use ferroui_base::data::converters::IValueConverter;
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{Cursor, ICommand};
 use ferroui_base::media::transformation::TransformOperations;
@@ -18,12 +19,14 @@ use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontVariationSettings, GlyphRun, IBrush, ITransform,
     MediaCollection, Points, TextTrimming,
 };
+use ferroui_base::metadata::MarkupType;
 use ferroui_base::refusal;
+use ferroui_base::type_names::value_type_of;
 use ferroui_base::utilities::{CultureInfo, SpanStringTokenizer};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledProperty, StyledValue};
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, shim,
-    FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
+    value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
 use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
@@ -33,13 +36,14 @@ use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
 
-/// Sets a property to the value `make` has for its type; `None` where it has none.
-fn set_made(object: FerroHandle, property: i64, make: impl FnOnce(TypeId) -> Option<BoxedValue>) -> Option<FerroStatus> {
+/// Sets a property to the value `make` has for its type; `None` where it has none. `is_current` says whether it is a current value.
+fn set_made(object: FerroHandle, property: i64, is_current: impl FnOnce(&FerroObject, &FerroProperty) -> bool, make: impl FnOnce(TypeId) -> Option<BoxedValue>) -> Option<FerroStatus> {
     let owner = object_of(object)?;
     let property = property_of(&owner, property)?;
     let made = make(property.property_type())?;
+    let giving = Giving { object: &owner, is_current: is_current(&owner, property) };
     Some(crate::store::taking(&owner, property, || guarded(FERRO_INVALID_VALUE, || {
-        owner.set_value_untyped(property, (*made).as_any(), BindingPriority::LocalValue);
+        giving.set_untyped(property, (*made).as_any());
         FERRO_OK
     })))
 }
@@ -80,11 +84,77 @@ pub(crate) unsafe fn has_text(object: &FerroObject, property: &'static FerroProp
     })
 }
 
+/// Writes a property of FerroUI for .NET. What is a current value there (`SetCurrentValue`) is one here too: who gives the property its value ends both with
+/// another one, where a local value would hide that for good.
+#[derive(Clone, Copy)]
+struct Giving<'a> {
+    object: &'a FerroObject,
+    is_current: bool,
+}
+
+impl Giving<'_> {
+    #[inline(always)]
+    fn set<T: StyledValue>(self, property: &'static StyledProperty<T>, value: T) {
+        if !self.is_current {
+            self.object.set_value(property, value);
+        } else if is_taken(property.as_property(), &value) {
+            self.object.set_current_value(property, value);
+        }
+    }
+
+    fn set_untyped(self, property: &'static FerroProperty, value: &dyn Any) {
+        if !self.is_current {
+            self.object.set_value_untyped(property, value, BindingPriority::LocalValue);
+        } else if is_taken(property, value) {
+            self.object.set_current_value_untyped(property, value);
+        }
+    }
+}
+
+/// Whether a property takes a current value: the store takes any.
+fn is_taken(property: &FerroProperty, value: &dyn Any) -> bool {
+    !property.is_read_only() && property.is_valid_value(value)
+}
+
+/// The value of a property a number, a state, a text, a matrix or a handle of .NET stands for, as the functions that set one have it: `None` for what is none.
+///
+/// # Safety
+/// As [`give_counterpart`].
+unsafe fn value_beside(object: &FerroObject, property: &'static FerroProperty, own: &Counterpart) -> Option<BoxedValue> {
+    let (of, number) = (property.property_type(), own.value as i64);
+    let plain: BoxedValue = match own.kind {
+        1 | 6 => return number_value(of, number).or_else(|| {
+            let kind = MarkupType::find_by_handle(of).or_else(|| MarkupType::find_by_nullable_handle(of));
+            let member = kind.and_then(|kind| kind.enum_from_value(number));
+            converted(property, member.unwrap_or_else(|| Rc::new(number)))
+        }),
+        2 if opaque::is_opaque(own.value) => return opaque_value(of, own.value),
+        2 => return value_of_object(property, own.value),
+        3 => {
+            // SAFETY: the caller's.
+            let text = text_of(unsafe { slice(own.value as *const u16, i64::from(own.length)) });
+            return text_value(object, of, &text).or_else(|| value_of_text(property, &text));
+        }
+        4 => Rc::new(f64::from_bits(own.value)),
+        5 => Rc::new(own.value != 0),
+        // SAFETY: the caller's.
+        7 => return matrix_value(of, unsafe { slice(own.value as *const f64, i64::from(own.length)) }),
+        _ => return None,
+    };
+    converted(property, plain)
+}
+
+fn converted(property: &'static FerroProperty, value: BoxedValue) -> Option<BoxedValue> {
+    ValueTypes::try_convert(Some(&value), value_type_of(property)).flatten()
+}
+
 /// Gives a property of FerroUI what a value of .NET is there. One the property does not take changes nothing: .NET has the value.
 ///
 /// # Safety
-/// `own` names a property of the classes of the object, and what it has the address of is there through the call.
-pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, given: Option<&'static FerroProperty>) -> FerroStatus {
+/// `own` names a property of the classes of the object, and what it has the address of is there through the call. `is_current` says that .NET has it as a
+/// current value.
+pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, given: Option<&'static FerroProperty>, is_current: bool) -> FerroStatus {
+    let giving = Giving { object, is_current };
     // SAFETY: the caller's; a property lives as long as the program.
     let property: Option<&'static FerroProperty> = unsafe { own.property.as_ref() };
     let (id, number) = (own.id, own.value as i64);
@@ -102,24 +172,24 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
         match (own.kind, property) {
             (1, Some(property)) => {
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
-                    return object.set_value(property, Some(cached_solid_brush(own.value as u32)));
+                    return giving.set(property, Some(cached_solid_brush(own.value as u32)));
                 }
             }
             (2, Some(property)) if own.value == 0 => {
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
-                    return object.set_value(property, None);
+                    return giving.set(property, None);
                 }
             }
             (3, Some(property)) => {
                 if let Some(property) = property.as_styled::<Option<String>>() {
-                    return object.set_value(property, Some(text_of(units())));
+                    return giving.set(property, Some(text_of(units())));
                 } else if let Some(property) = property.as_styled::<String>() {
-                    return object.set_value(property, text_of(units()));
+                    return giving.set(property, text_of(units()));
                 } else if let Some(property) = property.as_styled::<char>() {
                     // No letter is one without a text: a box shows its text again.
-                    return object.set_value(property, text_of(units()).chars().next().unwrap_or('\0'));
+                    return giving.set(property, text_of(units()).chars().next().unwrap_or('\0'));
                 } else if let Some(property) = property.as_styled::<Option<CultureInfo>>() {
-                    return object.set_value(property, Some(CultureInfo::get_culture_info(&text_of(units()))));
+                    return giving.set(property, Some(CultureInfo::get_culture_info(&text_of(units()))));
                 }
             }
             (8, Some(property)) => {
@@ -129,38 +199,38 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 let known = form.map(|form| ManagedObject::new(*form)).or_else(object_there);
                 let Some(known) = known else { return };
                 if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
-                    object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                    giving.set(property, Some(Rc::new(known) as BoxedValue));
                 } else if let Some(property) = property.as_styled::<Option<AssignedBinding>>() {
-                    object.set_value(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
+                    giving.set(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
-                    object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
+                    giving.set(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ICommand>>>() {
-                    object.set_value(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
+                    giving.set(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
                 } else if let Some(value) = match crate::class_parts::object_value(property.property_type()) {
                     Some(make) => Some(make(known)),
                     None => crate::beside::of_object(property.property_type(), known),
                 } {
-                    object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
+                    giving.set_untyped(property, (*value).as_any());
                 }
                 return;
             }
             (9, Some(property)) => {
                 let template = crate::managed::template_numbered(number);
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IDataTemplate>>>() {
-                    object.set_value(property, template.map(|template| template as Rc<dyn IDataTemplate>));
+                    giving.set(property, template.map(|template| template as Rc<dyn IDataTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IControlTemplate>>>() {
                     let template = crate::managed::control_template(number);
                     if template.is_some() {
                         crate::managed::hear_template(object);
                     }
-                    object.set_value(property, template);
+                    giving.set(property, template);
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                    giving.set(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn IWindowDrawnDecorationsTemplate>));
+                    giving.set(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn IWindowDrawnDecorationsTemplate>));
                 } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
                     match template {
-                        Some(template) => object.set_value(property, crate::managed::part_template(object, template)),
+                        Some(template) => giving.set(property, crate::managed::part_template(object, template)),
                         None => object.clear_value(property),
                     }
                 }
@@ -172,6 +242,15 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
         let Some(handle) = known_handle(object) else { return };
         let before = refusal::count();
         let answer = match own.kind {
+            1..=7 if is_current => call(|| {
+                let Some(property) = property else { return };
+                // SAFETY: the caller's.
+                match unsafe { value_beside(object, property, own) } {
+                    Some(value) => giving.set_untyped(property, (*value).as_any()),
+                    None if own.kind == 2 && own.value == 0 => object.clear_value_untyped(property),
+                    None => {}
+                }
+            }),
             1 | 6 => ferro_avalonia_set_number(handle, id, number),
             2 => match ferro_avalonia_set_handle(handle, id, own.value) {
                 // One that is never without a value has its default then.
@@ -201,16 +280,22 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
 /// [`ferro_set_i64`], where a number is the color (ARGB) of a brush or a color too. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_number(object: FerroHandle, property: i64, value: i64) -> FerroStatus {
-    let made = set_made(object, property, |of| {
-        if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
-            boxed(Some(cached_solid_brush(value as u32)))
-        } else if of == TypeId::of::<Color>() {
-            boxed(Color::from_uint32(value as u32))
-        } else {
-            None
-        }
-    });
-    made.unwrap_or_else(|| ferro_set_i64(object, property, value))
+    set_made(object, property, is_local, |of| number_value(of, value)).unwrap_or_else(|| ferro_set_i64(object, property, value))
+}
+
+/// What sets one value by itself sets a local one.
+fn is_local(_: &FerroObject, _: &FerroProperty) -> bool {
+    false
+}
+
+fn number_value(of: TypeId, value: i64) -> Option<BoxedValue> {
+    if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
+        boxed(Some(cached_solid_brush(value as u32)))
+    } else if of == TypeId::of::<Color>() {
+        boxed(Color::from_uint32(value as u32))
+    } else {
+        None
+    }
 }
 
 /// [`ferro_set_str16`], where a text is the name of a trimming or the lines of a transition between pages too. UI thread only.
@@ -220,18 +305,19 @@ pub extern "C" fn ferro_avalonia_set_number(object: FerroHandle, property: i64, 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_set_text(object: FerroHandle, property: i64, text: *const u16, units: i64) -> FerroStatus {
     // SAFETY: as the caller says.
-    let read = || String::from_utf16_lossy(unsafe { slice(text, units) });
-    let made = set_made(object, property, |of| {
-        if of == TypeId::of::<Rc<dyn TextTrimming>>() {
-            boxed(text_trimming_named(&read()).ok()?)
-        } else if of == TypeId::of::<Option<Rc<dyn IPageTransition>>>() {
-            boxed(crate::class_parts::page_transition(&*object_of(object)?, &read()))
-        } else {
-            None
-        }
-    });
+    let made = set_made(object, property, is_local, |of| text_value(&*object_of(object)?, of, &text_of(unsafe { slice(text, units) })));
     // SAFETY: as the caller says.
     made.unwrap_or_else(|| unsafe { ferro_set_str16(object, property, text, units) })
+}
+
+fn text_value(object: &FerroObject, of: TypeId, text: &str) -> Option<BoxedValue> {
+    if of == TypeId::of::<Rc<dyn TextTrimming>>() {
+        boxed(text_trimming_named(text).ok()?)
+    } else if of == TypeId::of::<Option<Rc<dyn IPageTransition>>>() {
+        boxed(crate::class_parts::page_transition(object, text))
+    } else {
+        None
+    }
 }
 
 /// What the opaque handle of a value stands for in a property with values of the type `of`.
@@ -283,16 +369,17 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
     if !opaque::is_opaque(value) {
         return ferro_set_handle(object, property, value);
     }
-    set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
+    set_made(object, property, is_local, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
 }
 
 /// Gives a property a matrix as its nine numbers. Lists of numbers are apart ([`ferro_avalonia_set_numbers`]): fewer programs have them.
 fn set_matrix(object: FerroHandle, property: i64, numbers: &[f64]) -> FerroStatus {
-    let made = set_made(object, property, |of| {
-        let m = numbers.first_chunk::<9>().filter(|_| of == TypeId::of::<Matrix>())?;
-        boxed(Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]))
-    });
-    made.unwrap_or(FERRO_INVALID_ARGUMENT)
+    set_made(object, property, is_local, |of| matrix_value(of, numbers)).unwrap_or(FERRO_INVALID_ARGUMENT)
+}
+
+fn matrix_value(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
+    let m = numbers.first_chunk::<9>().filter(|_| of == TypeId::of::<Matrix>())?;
+    boxed(Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]))
 }
 
 /// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each. With `is_change` the list
@@ -330,7 +417,8 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
             return FERRO_OK;
         }
     }
-    let made = set_made(object, property, |of| {
+    // The list of .NET changed by itself: whether it is a current value only the store knows.
+    let made = set_made(object, property, crate::shown::is_current, |of| {
         if of == TypeId::of::<Option<MediaCollection<f64>>>() {
             boxed(Some(MediaCollection::from_items(numbers.iter().copied())))
         } else if of == TypeId::of::<Option<Points>>() {
@@ -404,3 +492,7 @@ mod tests {
         assert_eq!(text_of(&[0x61, 0xd800, 0x62]), "a\u{fffd}b");
     }
 }
+
+#[cfg(test)]
+#[path = "values_tests.rs"]
+pub(crate) mod current_tests;

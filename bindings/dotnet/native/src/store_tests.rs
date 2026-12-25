@@ -120,7 +120,7 @@ impl Net {
         if property == PAINT && is_effective && flags & GIVEN as i32 == 0 {
             let form = [values[4], values[5], 0, 0];
             // SAFETY: the form and the colour live through the call.
-            let status = unsafe { ferro_avalonia_slot_write_both(self.elements[element].at(), std::ptr::null(), std::ptr::null(), &self.paint(&form), std::ptr::null_mut()) };
+            let status = unsafe { ferro_avalonia_slot_write_both(self.elements[element].at(), std::ptr::null(), std::ptr::null(), &self.paint(&form), false, std::ptr::null_mut()) };
             assert_eq!(status, FERRO_OK);
             self.empty();
         }
@@ -164,7 +164,8 @@ impl Net {
         // SAFETY: the values have the kind of their property, and all of it lives through the calls.
         unsafe {
             match step {
-                0..=3 if property == PAINT => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
+                0..=3 if property == PAINT => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), false, told), &room),
+                4 if property == PAINT && self.below(4) != 0 => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), true, told), &room),
                 0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 0, told), &room),
                 4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 1, told), &room),
                 5 => self.end(element, property, ferro_avalonia_slot_clear(at, of.address, told), &room),
@@ -417,7 +418,7 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
         let form = if color.is_some() { [number << PLACE_BITS | 1, number, 0, 0] } else { [0; 4] };
         let beside = Counterpart { property: own, id: 0, kind: if color.is_some() { 1 } else { 2 }, length: 0, value: color.unwrap_or(0).into() };
         // SAFETY: the addresses are those of an object, its property, a form and what it is in FerroUI.
-        assert_eq!(unsafe { ferro_avalonia_slot_write_both(element.at(), of.address, form.as_ptr().cast(), &beside, std::ptr::null_mut()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_avalonia_slot_write_both(element.at(), of.address, form.as_ptr().cast(), &beside, false, std::ptr::null_mut()) }, FERRO_OK);
         number
     };
     // SAFETY: the addresses are those of an object and a property.

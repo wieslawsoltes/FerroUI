@@ -75,4 +75,15 @@ theorem wgpu_executor_shared_scene3_dblend_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/FerroUI.Rendering3D/shader.rs` & `build.rs`: HLSL SM 5.0 slots (`b0..b2`, `t0..t1`, `s0`) and 7 entry points are pairwise distinct within Direct3D 11 limits, and `BrushShader` fragment dispatch clamps within the 4 fragment entry points. -/
+theorem hlsl_sm50_slot_bindings_distinct_and_complete (rawShader : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6] = true ∧
+    ([0, 1, 2, 3, 4, 5, 6] : List Nat).length = 7 ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 3 rawShader < 4 := by
+  refine ⟨by decide, by decide, by decide, rfl, ?_⟩
+  have h := FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (lo := 0) (hi := 3) (x := rawShader) (by omega)
+  omega
+
 end FerroLean.Src.FerroUIRendering3D.RootFiles

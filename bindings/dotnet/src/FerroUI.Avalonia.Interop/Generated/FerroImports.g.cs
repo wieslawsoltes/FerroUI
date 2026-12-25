@@ -4575,15 +4575,16 @@ public static unsafe partial class FerroImports
     public static partial int SlotOver(void* @object, void* property, uint kind, void* value);
 
     /// <summary>Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the
-    /// property of FerroUI beside it, when the object has the value now. With no <c>value</c> .NET has the
-    /// value already, and only FerroUI gets it. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>:
-    /// who hears the change hears it after both have the value, with room for the answer and without. UI
-    /// thread only.</summary>
+    /// property of FerroUI beside it, when the object has the value now: as the local value of both, or as
+    /// the current one (<c>is_current</c>). With no <c>value</c> .NET has the value already, and only
+    /// FerroUI gets it, as what it is there. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>: who
+    /// hears the change hears it after both have the value, with room for the answer and without. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write_both")]
-    public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, ulong* told);
+    public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, [MarshalAs(UnmanagedType.U1)] bool isCurrent, ulong* told);
 
     /// <summary>The same, which has every change told before it returns.</summary>
-    public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own) => SlotWriteBoth(@object, property, value, own, null);
+    public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, bool isCurrent) => SlotWriteBoth(@object, property, value, own, isCurrent, null);
 
     /// <summary>The value a property has, whatever gives it: 1 for the default of an inherited one, which is
     /// that of the class of the object, 2 where FerroUI gave the property beside it a value and .NET this
