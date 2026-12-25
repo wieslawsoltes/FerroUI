@@ -6350,17 +6350,10 @@ fn build_menu_flyout_resource_xaml_content_0(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
     rt::push_parent(&context, &menu_item_0);
     // menu_flyout_resource.xaml(5,14) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("Copy"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 5, 14)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 5, 14)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "Copy", 5, 14)?;
     // menu_flyout_resource.xaml(5,46) Foreground (setter chosen at run time)
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Mark", 5, 46)?;
-    rt::assign_resource_value(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), value_1, &rt::ResourceChoice { name: "Foreground", member: "FerroUI.Controls.Primitives.TemplatedControl.set_Foreground", index: 0, unset: true, instance: rt::ValueHandle::Markup(<dyn ::ferroui_base::media::IBrush as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 5, position: 46 }, ::core::option::Option::None)?;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Mark", 5, 46)?;
+    rt::assign_resource_value(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), value_0, &rt::ResourceChoice { name: "Foreground", member: "FerroUI.Controls.Primitives.TemplatedControl.set_Foreground", index: 0, unset: true, instance: rt::ValueHandle::Markup(<dyn ::ferroui_base::media::IBrush as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 5, position: 46 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &menu_item_0, 5, 5)?;
     // menu_flyout_resource.xaml(6,5) Items
     let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
@@ -6394,13 +6387,11 @@ fn build_menu_flyout_resource_xaml_content_0(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
     // menu_flyout_resource.xaml(7,53) Converter
-    let value_2 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 7, 53)?, rt::cast(::core::clone::Clone::clone(&value_2), 7, 53)?);
-    context.set_target_property(rt::property_value(::ferroui_base::input::InputElement::is_enabled_property()));
-    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let value_1 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_0, rt::cast(::core::clone::Clone::clone(&value_1), 7, 53)?);
+    let provided_2 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), provided_2, 7, 53)?;
     rt::pop_parent_end_init(&context, &menu_item_2, 7, 29)?;
     rt::pop_parent_end_init(&context, &menu_item_1, 7, 5)?;

@@ -11092,3 +11092,57 @@ A transition that is replaced costs 2,322 instructions, where it had 2,370.
 The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
 
 Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.
+
+### 9.r8-themes-5 The items of a menu are made when somebody first reads them
+
+A theme gives every text control a context menu as a resource, so the first text box of a window made each item of it with its bindings, for a menu that few people open. The items wait for their first reader now
+(`docs/xaml-themes.md`, 2.7). That is a property of the class, which `MenuFlyout` has, and not a list of menus.
+
+The first opening then does what the start did before, and at first it cost 1.04 to 1.08 times as much as before. Four repairs took that back. None of them knows a menu, so templates and resources gain as well:
+
+- **The error of a broken path.** An item is made before it has a parent, so most of its bindings find no source at first. Each wrote the description of its path and of the place in it. The expression keeps the message and the
+  number of the node now, and writes the texts when somebody asks for the error (`UntypedBindingExpressionBase::error`).
+- **The path of a binding** is built in one block instead of two (`CompiledBindingPathBuilder::build`).
+- **Static resources and what deferred content captures.** The context asked itself for its services, each in a block of its own, and put every parent into a box to see whether it has resources. It asks its parents directly now
+  (`XamlIlContext::resource_place`).
+- **Compiled bindings** of deferred content are described in the binding that the extension would provide, instead of in the extension, through casts, and copied from there. The header of a menu item, a dynamic resource of a property
+  of any type, is bound with one call like the others.
+
+Instructions, Apple M3 Pro, profile `dist`, one control of every kind, the lowest of the runs in turns. The state before the menus is an earlier one of all work, so what other sections gave in between is in these factors:
+
+| Case | Before the menus | Now | Factor | Blocks, before | Blocks, now | Original, now | Factor to the original |
+|---|---:|---:|---|---:|---:|---:|---|
+| First window, Fluent | 14,173,240 | 11,939,705 | 1.187x | 15,911 | 12,537 | 12,810,132 | 1.073x |
+| First window, Simple | 9,520,164 | 7,825,376 | 1.217x | 10,696 | 8,064 | 8,314,680 | 1.063x |
+| First window, WinUI | 18,321,689 | 15,964,323 | 1.148x | 19,310 | 16,509 | 17,577,150 | 1.101x |
+| Second window, Fluent | 6,608,108 | 6,188,898 | 1.068x | 6,052 | 5,613 | 8,049,453 | 1.301x |
+| Second window, Simple | 5,080,011 | 4,784,933 | 1.062x | 4,715 | 4,397 | 6,048,077 | 1.264x |
+| Second window, WinUI | 8,696,219 | 7,621,576 | 1.141x | 7,752 | 6,695 | 10,516,960 | 1.380x |
+| First opening of the menu of a text box, Fluent | 4,648,220 | 4,430,479 | 1.049x | 4,871 | 4,785 | | |
+| First opening of the menu of a text box, Simple | 3,393,493 | 3,291,803 | 1.031x | 3,528 | 3,556 | | |
+| First opening of the menu of a text box, WinUI | 10,600,841 | 9,979,147 | 1.062x | 10,018 | 9,808 | | |
+
+What the four repairs gave alone, against the state with the menus and without them:
+
+| Case | Before | Now | Factor |
+|---|---:|---:|---|
+| First window, Fluent | 12,750,916 | 11,939,705 | 1.068x |
+| First window, Simple | 8,354,222 | 7,825,376 | 1.068x |
+| First window, WinUI | 17,570,743 | 15,964,323 | 1.101x |
+| Second window, Fluent | 6,614,073 | 6,188,898 | 1.069x |
+| Second window, Simple | 5,069,494 | 4,784,933 | 1.059x |
+| Second window, WinUI | 8,688,547 | 7,621,576 | 1.140x |
+| A value by a binding | 4,958 | 4,931 | 1.005x |
+
+**What is worse.** The first opening makes more bytes than before, and in Simple 28 blocks more:
+
+| Bytes made | First opening, before | First opening, now | First window and first opening, before | First window and first opening, now |
+|---|---:|---:|---:|---:|
+| Fluent | 461,145 | 475,028 | 2,123,411 | 1,902,838 |
+| Simple | 333,993 | 351,744 | 1,418,473 | 1,250,683 |
+| WinUI | 931,146 | 977,986 | 2,945,476 | 2,845,882 |
+
+It is work that moved: the opening makes the items and their bindings, which the window made before, with the same statements. New is one context and one small object for the services for each menu that is filled, and nothing for each item.
+That is read from the generated code, not counted by itself.
+
+The engine of the original gains from all of this too, because the themes, the bindings and the markup are the same for both. The second window, which has its theme already, is the least that the first can reach.

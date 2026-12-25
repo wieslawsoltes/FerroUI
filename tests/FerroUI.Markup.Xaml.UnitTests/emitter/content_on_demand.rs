@@ -110,6 +110,15 @@ fn a_dynamic_resource_of_the_items_follows_the_resources() {
     assert_eq!(headers[0], headers[1]);
 }
 
+/// The header is a property of any type, for which generated code chooses the setter when it runs. A dynamic resource is a
+/// binding, so there is nothing to choose, and nothing to make the extension for.
+#[test]
+fn a_dynamic_resource_of_a_property_of_any_type_is_bound_directly() {
+    let generated = include_str!("generated.rs");
+    assert!(generated.contains("rt::bind_dynamic_resource(&context, menu_item_0."));
+    assert!(!generated.contains("DynamicResourceExtension::__markup_new_1("));
+}
+
 #[test]
 fn an_item_with_a_name_is_there_when_the_menu_is() {
     let _base = xaml_test_base();
