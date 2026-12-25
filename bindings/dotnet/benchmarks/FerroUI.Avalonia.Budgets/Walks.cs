@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
@@ -138,6 +139,12 @@ internal static partial class Operations
         new("walk: the pointer is over it", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.IsPointerOver) s_sink++; })),
         new("walk: whether the window is above", static n => InRows(n, static (window, borders) => () => { foreach (var b in borders) if (window.IsVisualAncestorOf(b)) s_sink++; })),
         new("walk: what has two elements in it", static n => InRows(n, static (_, borders) => () => { var last = borders[^1]; foreach (var b in borders) if (b.FindCommonVisualAncestor(last) != null) s_sink++; })),
+        new("items that are controls leave in another order than they came", static n =>
+        {
+            var (items, borders) = (new AvaloniaList<Border>(), Borders(n));
+            var (window, _) = Show([new ItemsControl { ItemsSource = items }]);
+            return new(() => { items.AddRange(borders[(n / 2)..]); items.InsertRange(0, borders[..(n / 2)]); items.RemoveRange(0, n); }, Close(window));
+        }),
         new("make a control", static n => New(n, static () => new Control())),
         new("make a text block", static n => New(n, static () => new TextBlock())),
         new("make a button", static n => New(n, static () => new Button())),
