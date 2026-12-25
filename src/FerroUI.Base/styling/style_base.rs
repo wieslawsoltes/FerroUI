@@ -64,6 +64,12 @@ pub(super) trait StyleSource {
         true
     }
 
+    /// What says whether a style has a setter or an animation without making them, where the source knows it.
+    #[cfg(feature = "language-binding")]
+    fn has_any(&self) -> Option<fn(&StyleBase) -> bool> {
+        None
+    }
+
     /// Whether the style asks the source again when it has its setters.
     fn stays(&self) -> bool {
         false
@@ -103,11 +109,20 @@ pub(super) trait StyleSource {
 pub(super) type Found<'a> = dyn FnMut(&Style, Result<Option<When>, Open>, bool) -> Result<(), Open> + 'a;
 
 /// A function that adds the setters and animations of a style.
-struct AddSetters(Rc<dyn Fn(&StyleBase)>);
+struct AddSetters {
+    add: Rc<dyn Fn(&StyleBase)>,
+    #[cfg(feature = "language-binding")]
+    has_any: Option<fn(&StyleBase) -> bool>,
+}
 
 impl StyleSource for AddSetters {
     fn load(&self, style: &StyleBase) {
-        (self.0)(style)
+        (self.add)(style)
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn has_any(&self) -> Option<fn(&StyleBase) -> bool> {
+        self.has_any
     }
 }
 
@@ -232,12 +247,27 @@ impl StyleBase {
     /// Has `source` add the setters and animations of the style when they are first needed: when the style matches an
     /// element, or when somebody asks for them. A style that never matches makes none.
     pub fn set_setters_source(&self, source: Rc<dyn Fn(&StyleBase)>) {
+        self.set_added(AddSetters {
+            add: source,
+            #[cfg(feature = "language-binding")]
+            has_any: None,
+        });
+    }
+
+    /// As [`set_setters_source`](Self::set_setters_source), for a source that says with `has_any` whether the style has a
+    /// setter or an animation, so that one without any changes nothing where it is added.
+    #[cfg(feature = "language-binding")]
+    pub fn set_known_setters_source(&self, source: Rc<dyn Fn(&StyleBase)>, has_any: fn(&StyleBase) -> bool) {
+        self.set_added(AddSetters { add: source, has_any: Some(has_any) });
+    }
+
+    fn set_added(&self, source: AddSetters) {
         if self.source().is_some() {
             // A table has more than setters, and stays. The style has its setters from now on, and these as well.
             self.load_setters();
-            return source(self);
+            return source.load(self);
         }
-        self.source.set(Some(Rc::new(AddSetters(source))));
+        self.source.set(Some(Rc::new(source)));
         // Setters made anew: the instance that elements share has those from before.
         *self.shared_instance.borrow_mut() = None;
         *self.shared_instances.borrow_mut() = None;
@@ -507,6 +537,16 @@ impl StyleBase {
         self.setters.get().is_some_and(|s| !s.is_empty())
             || self.animations.get().is_some_and(|a| !a.is_empty())
             || self.source.is_some() && self.source_has_setters()
+    }
+
+    /// Whether elements get something from the style, for one that is added: where a source has the setters it is asked
+    /// that alone, and they stay unmade. A style that may match an element has its setters made instead, and is told when they change.
+    pub(crate) fn has_any(&self) -> bool {
+        #[cfg(feature = "language-binding")]
+        if let Some(has_any) = self.source.with(|source| source.and_then(|source| source.has_any())) {
+            return has_any(self);
+        }
+        self.has_setters_or_animations()
     }
 
     fn source_has_setters(&self) -> bool {
