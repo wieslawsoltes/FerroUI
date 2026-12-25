@@ -100,12 +100,19 @@ namespace Avalonia
         /// <summary>The way up from an element, and who goes it for the first that asks. That one is where it is by now, so a step writes one reference.</summary>
         private sealed class Upward<T>(object from, FerroWalk how, bool andSelf) : IEnumerable<T>, IEnumerator<T> where T : class
         {
-            /// <summary>Null before the first step, and this one after the last.</summary>
+            /// <summary>Null before the first step. The last element stays after the end, as in an iterator the compiler makes.</summary>
             private object? _at;
-            private bool _isTaken;
+            private bool _isTaken, _isOver;
             public T Current => Unsafe.As<T>(_at!);
             object IEnumerator.Current => _at!;
-            public bool MoveNext() => (_at = (_at is null ? andSelf ? from : Over(from, how) : _at == this ? null : Over(_at, how)) ?? this) != this;
+            public bool MoveNext()
+            {
+                if (_isOver) return false;
+                var next = _at is null ? andSelf ? from : Over(from, how) : Over(_at, how);
+                if (next is null) return !(_isOver = true);
+                _at = next;
+                return true;
+            }
             public IEnumerator<T> GetEnumerator() => (_isTaken ? new(from, how, andSelf) : this).Take();
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
             private Upward<T> Take() { _isTaken = true; return this; }

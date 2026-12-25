@@ -663,13 +663,20 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     }
 }
 
-/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` for a type
-/// that has no table of its own.
+/// The size of the virtual table of the objects of a class. One made at run time, as by another language, has the table of the class it derives from.
+fn table_size(class: &'static TypeInfo) -> Option<usize> {
+    std::iter::successors(Some(class), |class| class.base_type()).find_map(|class| class.table_size())
+}
+
+/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` where no size of a table is
+/// known, which every class of objects has or one above it: the last error names the class.
 fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> bool {
     let original = head_of(object).map_or_else(|| std::ptr::from_ref(FerroObject::vtable_of::<FerroObject>(object)), |head| head.original);
     // SAFETY: a class lives as long as the process.
     let known = unsafe { class.as_ref() }.or_else(|| class_of(object));
-    let Some(size) = known.map_or_else(|| object.get_type().table_size(), |class| class.table_size) else {
+    let Some(size) = known.map_or_else(|| table_size(object.get_type()), |class| class.table_size) else {
+        let name = object.get_type().name();
+        ferroui_capi::shim::run(|| Err(ferroui_capi::shim::failed_display(&format_args!("the size of the virtual table of {name} is not known"))));
         return false;
     };
     let table = patched(original, size, hooks, class, object);
@@ -689,7 +696,7 @@ pub struct ManagedClass {
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.
     style_key: Cell<&'static TypeInfo>,
-    /// The size of the virtual table of `made_as`, none where this module does not know it.
+    /// The size of the virtual table of `made_as` ([`table_size`]).
     table_size: Option<usize>,
     /// What makes an object of the class and the table it gets, known from the first one.
     maker: Cell<Option<Maker>>,
@@ -774,7 +781,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None), interfaces: Cell::new(None) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as), maker: Cell::new(None), hooks: Cell::new(None), interfaces: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -823,8 +830,9 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
             class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
         }
-        _ if give_table(&object, 0, std::ptr::null()) => {}
-        _ => tell_by_handler(&object),
+        _ => {
+            give_table(&object, 0, std::ptr::null());
+        }
     }
     object
 }
@@ -987,16 +995,10 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
-    if attach(&object, data, hooks) { FERRO_OK } else { FERRO_TYPE_MISMATCH }
+    if attach(&object, data, hooks) { FERRO_OK } else { ferroui_capi::ferro_last_error_code() }
 }
 
-/// For an object of a class whose table is not known here, as one of another language: a handler tells its changes.
-#[cold]
-fn tell_by_handler(object: &FerroObject) {
-    let _ = object.add_property_changed_handler(Rc::new(crate::store::changed_made));
-}
-
-/// See [`ferro_avalonia_managed_attach`]; the object has a handle. `false` for one that can not call the members of `hooks`.
+/// See [`ferro_avalonia_managed_attach`]; the object has a handle. `false` for one without a table ([`give_table`]).
 pub(crate) fn attach(object: &FerroObject, data: *mut c_void, hooks: u32) -> bool {
     let known = know(object, data, hooks);
     if known.is_some_and(|(_, connects)| connects) {
@@ -1013,10 +1015,7 @@ pub(crate) fn know(object: &FerroObject, data: *mut c_void, hooks: u32) -> Optio
     // One FerroUI made gets a table that tells .NET its changes, which one of a class of .NET has since it was made.
     let is_new = before.is_none() && class.is_none();
     if (is_new || hooks != had) && !give_table(object, hooks, class.map_or(std::ptr::null(), |class| class)) {
-        if hooks != had {
-            return None;
-        }
-        tell_by_handler(object);
+        return None;
     }
     let record = give_record(object);
     record.data.set(data);

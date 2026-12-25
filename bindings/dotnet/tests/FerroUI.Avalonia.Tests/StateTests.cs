@@ -1200,6 +1200,28 @@ internal static partial class Program
         }
         Assert(found.SequenceEqual([first, late]) && root.GetVisualDescendants().SequenceEqual([first, second]), "What comes below an element is found when the walk goes on after it");
 
+        // Who reads on after the end still has the last element, as from an iterator the compiler makes of the same steps.
+        static IEnumerable<Visual> VisualUp(Visual one, bool andSelf) { for (var at = andSelf ? one : one.GetVisualParent(); at != null; at = at.GetVisualParent()) yield return at; }
+        static IEnumerable<ILogical> LogicalUp(ILogical one, bool andSelf) { for (var at = andSelf ? one : one.LogicalParent; at != null; at = at.LogicalParent) yield return at; }
+        static object?[] Steps(System.Collections.IEnumerable walk)
+        {
+            var (at, seen) = (walk.GetEnumerator(), new List<object?>());
+            for (int i = 0; i < 6; i++) { seen.Add(at.Current); seen.Add(at.MoveNext()); }
+            return [.. seen, at.Current];
+        }
+        first.Children.Add(late);
+        foreach (var one in new Visual[] { late, first, root })
+        {
+            Assert(Steps(one.GetVisualAncestors()).SequenceEqual(Steps(VisualUp(one, false))) && Steps(one.GetLogicalAncestors()).SequenceEqual(Steps(LogicalUp(one, false))), "The end of the ways up");
+            Assert(Steps(one.GetSelfAndVisualAncestors()).SequenceEqual(Steps(VisualUp(one, true))) && Steps(one.GetSelfAndLogicalAncestors()).SequenceEqual(Steps(LogicalUp(one, true))), "The end of the ways up from the element itself");
+        }
+        using (var walk = late.GetVisualAncestors().GetEnumerator())
+        {
+            while (walk.MoveNext()) { }
+            Assert(walk.Current == root && walk.Current.GetVisualChildren().First() == first, "What is there after the end is an element");
+        }
+        first.Children.Remove(late);
+
         // One of an application that is no element has a place on the way.
         var twig = new Twig { LogicalChildren = new global::Avalonia.Collections.AvaloniaList<ILogical> { new Twig() } };
         first.Logical.Add(twig);
