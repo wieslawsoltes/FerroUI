@@ -20,6 +20,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.Utilities;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
@@ -1285,6 +1286,67 @@ internal static partial class Program
 
             void Is(string when, T value, int ofFirst, int ofSecond)
                 => Assert(Equals(control.GetValue(property), value) && (first.Count, second.Count) == (ofFirst, ofSecond), $"{property}, {when}: {control.GetValue(property)} and not {value}, {first.Count} and {second.Count} follow");
+        }
+    }
+
+    /// <summary>A weak event tells each who hears it as often as it came. One that leaves while the event is raised is told still, and one that comes then is not. Who comes
+    /// takes the place of one that left, so coming and going makes nothing.</summary>
+    private static void TestWhoHearsAWeakEvent()
+    {
+        var (bell, heard, random) = (new Bell(), new List<Listener>(), new Random(1));
+        var (all, times) = (Enumerable.Range(0, 12).Select(_ => new Listener(heard.Add)).ToArray(), new int[12]);
+        for (int step = 0; step < 4000; step++)
+        {
+            int one = random.Next(all.Length);
+            // Now many come, and now many leave.
+            if (random.Next(10) < (step / 100 % 2 == 0 ? 7 : 2)) { Bell.Event.Subscribe(bell, all[one]); times[one]++; }
+            else { Bell.Event.Unsubscribe(bell, all[one]); times[one] = Math.Max(times[one] - 1, 0); }
+            heard.Clear();
+            bell.Ring();
+            Assert(all.Select((it, at) => heard.Count(known => known == it) == times[at]).All(static isRight => isRight) && bell.IsHeard == times.Any(static many => many > 0),
+                $"Step {step}: {string.Join(", ", times)} and {heard.Count} heard it, {bell.IsHeard}");
+        }
+        for (int one = 0; one < all.Length; one++) for (; times[one] > 0; times[one]--) Bell.Event.Unsubscribe(bell, all[one]);
+        Assert(!bell.IsHeard, "All left");
+
+        var (late, last) = (new Listener(heard.Add), new Listener(heard.Add));
+        var first = new Listener(it => { heard.Add(it); Bell.Event.Unsubscribe(bell, last); Bell.Event.Subscribe(bell, late); });
+        Bell.Event.Subscribe(bell, first);
+        Bell.Event.Subscribe(bell, last);
+        heard.Clear();
+        bell.Ring();
+        Assert(heard.SequenceEqual([first, last]), $"One that leaves is told still, and one that comes is not: {heard.Count}");
+        heard.Clear();
+        bell.Ring();
+        Assert(heard.SequenceEqual([first, late]), $"The next time it is the other way round: {heard.Count}");
+
+        // One that is gone without leaving counts until the event is raised.
+        Bell.Event.Unsubscribe(bell, first);
+        for (int left = 0; left < 2; left++) Bell.Event.Unsubscribe(bell, late);
+        Assert(!bell.IsHeard, "All left again");
+        Lose(bell, 3);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        bell.Ring();
+        Assert(!bell.IsHeard, "Those that are gone hear nothing");
+
+        foreach (var one in all) Bell.Event.Subscribe(bell, one);
+        ComeAndGo();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        ComeAndGo();
+        long made = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert(made < 1000, $"Coming and going makes nothing: {made} bytes for 1,200 that left and came");
+
+        void ComeAndGo()
+        {
+            for (int round = 0; round < 100; round++)
+                foreach (var one in all) { Bell.Event.Unsubscribe(bell, one); Bell.Event.Subscribe(bell, one); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Lose(Bell bell, int count)
+        {
+            for (int i = 0; i < count; i++) Bell.Event.Subscribe(bell, new Listener(static _ => Assert(false, "Nobody is there")));
         }
     }
 
