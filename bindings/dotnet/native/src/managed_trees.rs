@@ -2,7 +2,7 @@
 //! the elements ([`ferro_avalonia_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
-use crate::managed::{class_of, leaf, managed_of, original_table, status_of, Addresses, Made};
+use crate::managed::{callbacks, class_of, leaf, managed_of, original_table, peer_data, status_of, Addresses, Made};
 use crate::managed_calls::{HOOK_PLACES, HOOK_ROOT};
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, ListView, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
@@ -162,6 +162,14 @@ pub(crate) fn above_in_net(object: &FerroObject, what: i32) -> Option<Ref<FerroO
     // Most of what is above an element is of .NET, so that is asked first.
     let is_hidden = !is_of_net(&found) && matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object);
     (!is_hidden).then_some(found)
+}
+
+/// What the object of .NET has found above an element is not there any more.
+pub(crate) fn moved(element: &StyledElement) {
+    if let Some((data, calls)) = peer_data(element.upcast()).zip(callbacks()) {
+        // SAFETY: .NET gave the function and the data for this object.
+        unsafe { (calls.moved)(data) };
+    }
 }
 
 /// The .NET object of an object, `UNKNOWN` without one.

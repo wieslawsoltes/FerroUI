@@ -1322,6 +1322,23 @@ internal static partial class Program
         Assert(told.Count(static of => of == InputElement.IsEffectivelyEnabledProperty) == 1, $"A part hears once what FerroUI does with it: {string.Join(", ", told)}");
         page.Close();
 
+        // Who hears that another element is above one finds that one there, however often the one before was read.
+        var (moving, places) = (new Border(), new[] { new Branch(), new Branch() });
+        var heard = new List<bool>();
+        moving.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.VisualParentProperty) heard.Add(moving.GetVisualParent() == e.NewValue && moving.GetVisualParent() == e.NewValue);
+            if (e.Property == StyledElement.ParentProperty) heard.Add(moving.Parent == e.NewValue && moving.Parent == e.NewValue);
+        };
+        for (int turn = 0; turn < 6; turn++)
+        {
+            (moving.Parent as Panel)?.Children.Remove(moving);
+            for (int i = 0; i < 3; i++) Assert(moving.Parent is null && moving.GetVisualParent() is null, "Nothing is above it");
+            places[turn % 2].Children.Add(moving);
+            for (int i = 0; i < 3; i++) Assert(moving.Parent == places[turn % 2] && moving.GetVisualParent() == places[turn % 2], "It is in another place");
+        }
+        Assert(heard.Count == 22 && heard.All(static isThere => isThere), $"Each change is there when it is told: {string.Join(", ", heard)}");
+
         // A parent nobody holds goes, and its child has none, however often it was asked for before.
         var orphan = new Border();
         PutBelowAnother(orphan);
