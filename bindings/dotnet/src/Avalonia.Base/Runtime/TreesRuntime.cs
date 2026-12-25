@@ -285,7 +285,6 @@ namespace Avalonia
         /// <summary>What is above this element in the two trees, null where it is not known. FerroUI says when it is another one. It is kept from the second question after a
         /// collection to the next one: who looks from time to time whether a parent is still there does not keep it.</summary>
         private AvaloniaObject? _parent, _visualParent;
-        private bool _isAsked;
         void IFerroHolder.Forget() => (_parent, _visualParent, _isAsked) = (null, null, false);
         internal override void ElementMoved() => _parent = _visualParent = null;
 
