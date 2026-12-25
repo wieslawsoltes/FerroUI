@@ -276,12 +276,13 @@ fn graphite_offscreen_render_target_draws_and_reads_back() {
 /// A Metal surface that renders to a texture owned by the test.
 ///
 /// A surface is shared between the threads: the texture is kept as the
-/// value of its handle, and the count of presentations is atomic.
+/// value of its handle, and the count of presentations and the waits are atomic.
 #[derive(Clone)]
 struct TextureSurface {
     texture: usize,
     size: PixelSize,
     presented: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    waits: Waits,
 }
 
 impl IPlatformRenderSurface for TextureSurface {
@@ -300,7 +301,25 @@ impl IPlatformRenderSurface for TextureSurface {
 
 impl IMetalPlatformSurface for TextureSurface {
     fn create_metal_render_target(&self, _device: Rc<dyn IMetalDevice>) -> Rc<dyn IMetalPlatformSurfaceRenderTarget> {
-        Rc::new(TextureRenderTarget { texture: self.texture as Id, size: self.size, presented: self.presented.clone() })
+        Rc::new(TextureRenderTarget {
+            texture: self.texture as Id,
+            size: self.size,
+            presented: self.presented.clone(),
+            waits: self.waits.clone(),
+        })
+    }
+}
+
+/// How many microseconds the window waits when it is asked for the texture of a frame, and when it takes the frame.
+#[derive(Clone, Default)]
+struct Waits(std::sync::Arc<[std::sync::atomic::AtomicU64; 2]>);
+
+impl Waits {
+    fn wait(&self, place: usize) {
+        let micros = self.0[place].load(std::sync::atomic::Ordering::SeqCst);
+        if micros != 0 {
+            std::thread::sleep(std::time::Duration::from_micros(micros));
+        }
     }
 }
 
@@ -308,13 +327,20 @@ struct TextureRenderTarget {
     texture: Id,
     size: PixelSize,
     presented: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    waits: Waits,
 }
 
 impl IPlatformRenderSurfaceRenderTarget for TextureRenderTarget {}
 
 impl IMetalPlatformSurfaceRenderTarget for TextureRenderTarget {
     fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
-        Rc::new(TextureSession { texture: self.texture, size: self.size, presented: self.presented.clone() })
+        self.waits.wait(0);
+        Rc::new(TextureSession {
+            texture: self.texture,
+            size: self.size,
+            presented: self.presented.clone(),
+            waits: self.waits.clone(),
+        })
     }
     fn dispose(&self) {}
 }
@@ -323,6 +349,7 @@ struct TextureSession {
     texture: Id,
     size: PixelSize,
     presented: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    waits: Waits,
 }
 
 impl IMetalPlatformSurfaceRenderingSession for TextureSession {
@@ -339,6 +366,7 @@ impl IMetalPlatformSurfaceRenderingSession for TextureSession {
         false
     }
     fn dispose(&self) {
+        self.waits.wait(1);
         self.presented.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
 }
@@ -357,7 +385,7 @@ fn graphite_renders_to_a_metal_surface_texture() {
 
     let presented = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
     let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone() });
+        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone(), waits: Waits::default() });
 
     let gpu = super::SkiaMetalGpu::new(device.clone(), None, None);
     let gr_context = gpu.gr_context();
@@ -1779,7 +1807,7 @@ fn a_graphite_render_target_prewarms_off_its_frames() {
     assert!(!texture.is_null());
     let presented = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
     let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone() });
+        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone(), waits: Waits::default() });
     let context = ferroui_skia_core::SkiaContext::new(Some(super::SkiaMetalGpu::new(device.clone(), None, None)));
     let render_target = context.create_render_target(std::slice::from_ref(&surface));
 
@@ -2530,7 +2558,7 @@ mod custom_effect_validation {
         assert!(!texture.is_null());
         let presented = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-            std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone() });
+            std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone(), waits: Waits::default() });
         let context = ferroui_skia_core::SkiaContext::new(Some(super::super::SkiaMetalGpu::new(device.clone(), None, None)));
         let render_target = context.create_render_target(std::slice::from_ref(&surface));
         let scene_info = RenderTargetSceneInfo::new(size, scaling, CompositionTransparencyLevel::None);
