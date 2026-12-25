@@ -6,11 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
 using FerroUI.Avalonia.Budgets;
 
-// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] [--size N] | sample <file> [--size N] | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | parts [--drawn [--inter]] | report <files> | compiled <folder> | types     all take --only <part of a name>
-#if HEARS
-using var heard = args is ["compiled", ..] ? new Compiled() : null;
-using var loaded = args is ["types", ..] ? new Loaded() : null;
-#endif
+// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] [--size N] | sample <file> [--size N] | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | parts [--drawn [--inter]] | report <files>     all take --only <part of a name>
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;
 bool Has(string name) => args.Contains(name);
 if (Option("--size") is { } size) Times.Size = int.Parse(size);
@@ -33,10 +29,6 @@ return (args.Length > 0 ? args[0] : "") switch
     "budgets" => BudgetTests.Check(Path.Combine(folder, "budgets.json"), Option("--only"), Has("--write"), Has("--detail"), Option("--counts")),
     "lives" => Lives.Check(Option("--only")),
     "micro" => Times.Measure(Path.Combine(folder, "micro.json"), Option("--only"), Seconds(15), Has("--write")),
-#endif
-#if HEARS
-    "compiled" => heard!.Write(args[1], () => Start.Show(isDrawn)),
-    "types" => loaded!.Report(() => Start.Show(isDrawn)),
 #endif
     "start" => Start.Once(args[1], main, isDrawn),
     "parts" => Start.Parts(isDrawn),
