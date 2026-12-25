@@ -1,7 +1,7 @@
 //! What a window in memory shows after any history (`window_histories`): every byte is the one of a new window, but for a step where a
 //! part of what is seen through acrylic was drawn again.
 
-use super::window_histories::{check_window_histories, Backend, Screen, Tolerance};
+use super::window_histories::{check_window_histories, Backend, Screen, Tolerance, AT_THE_EDGE};
 use crate::{FontManagerImpl, PlatformRenderInterface};
 use ferroui_base::platform::surfaces::{
     FramebufferLockProperties, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
@@ -72,5 +72,6 @@ fn a_window_in_memory_shows_its_state_whatever_happened_before() {
         screen: || Rc::new(MemoryScreen::default()),
         corner_radius: 0.0,
         tolerance: Tolerance { unseen: 1, pixels: 0, steps: 1 },
+        lost_at_the_edge: [0; AT_THE_EDGE],
     });
 }

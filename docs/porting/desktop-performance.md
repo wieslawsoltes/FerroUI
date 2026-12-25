@@ -1507,8 +1507,8 @@ makes.
   - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
 - **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
   - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 3 bits of `draw_item_flags: Cell<u8>` that were free).
-  - Promotes subtrees after 8 frames that replay them unchanged (section 9.155 says which frames count, and what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction and 120-frame idle expiry.
-  - Snaps offscreen origins to `floor(bounds * scale)` to preserve subpixel phase, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
+  - Promotes a subtree when as much as its surface costs was replayed a second time, a small one after 8 frames and a large one after 2 (section 9.r8-frame-1; section 9.155 says what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction, never of a surface the last frame drew from, and 120-frame idle expiry.
+  - Makes the surface with the pixels of the window at the place of the visual, draws a visual that moves from it between the pixels and once more when it rests (section 9.r8-frame-7), immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
 - **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
 
 | Scene | Bands | `OFF` FPS / p95 / CPU / RSS | `KeptSurfacePool` FPS / p95 / CPU / RSS | Delta |
@@ -10565,7 +10565,7 @@ in each strip of the frame, for as long as it moved. The same holds for a panel 
 Now such a visual is noted as *divided* (`KeptSurfacePool::divide`): it is no candidate, and does not count as unchanged for what is below it. The note is a bit of the visual and an
 entry of a list with at most 128 places. It goes when nothing of the kind was drawn below the visual for 120 frames.
 
-**A frame that draws little began the count again.** A part gets its surface after 8 frames that replay it. A frame that moves its pixels (section 9.152) or changes something small beside
+**A frame that draws little began the count again.** A part got its surface after 8 frames that replay it (since section 9.r8-frame-1 the drawings are counted). A frame that moves its pixels (section 9.152) or changes something small beside
 it draws only a few of its commands, and that was taken for a change of the part. Now only another size or a change of the part begins the count again; a frame that draws little is not
 counted.
 
@@ -11092,3 +11092,232 @@ A transition that is replaced costs 2,322 instructions, where it had 2,370.
 The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
 
 Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.
+### 9.r8-frame-1 What touches a part that scrolls does not stop its pixels from being moved
+
+In `patchwork` most frames move the pixels of a list in the layer (section 9.152) and draw what came into view. 32 of 240 frames took three to ten times as long: they drew the whole list, about 10,000 drawings. In these frames
+a row of the panel above the list left through the lower edge of the panel, which is where the list begins.
+
+**The edge of a clip is an edge.** Before pixels are moved, the frame looks for what is seen in the same place and does not move (`Look`). A drawing may reach out of its bounds by a pixel, for its soft edges, so each was taken one
+pixel larger. But the clip of the panel cuts that pixel off. Each of the drawings at the lower end of the row counted as one thing over the list, a pixel high, that is not there. Now the pixel around a drawing ends where the clip of
+the drawing does.
+
+**Many things over a list are few rectangles.** More than 48 of them, and the list was drawn whole. The 49th is made one with the rectangle that grows least by it now. How much is drawn again for all of them decides, as
+before: up to three quarters of the list.
+
+**Many changes beside a list are few rectangles.** What changed over the list or came into it is drawn again there, so the frame keeps the places that changed elsewhere, up to 256 of them, and with one more the list was drawn whole.
+From there on there is one rectangle in each of 16 by 16 parts of the target, around all those whose middle is there (`Changed`): no more than 256 again, each about as large as what changed near it.
+
+**The price of a surface is one drawing.** Where pixels cannot be moved, a part gets a surface (section 8.6), and the rule asked for 8 frames that draw all of it. For a card of 4,700 drawings these are the heavy frames. A
+surface is made now when as much as it costs was drawn a second time (`KeptSurfaceEntry::needed`): whatever comes then, no more than twice of what had to be drawn was. What counts are the drawings that were replayed, not the
+frames: a part of 32 drawings still needs 8 frames, one of 4,700 needs two. A part whose surface went before it was drawn from, because something in it changed, has to wait twice as long the next time, up to 32 times. One
+that changes in every tenth frame is therefore drawn no more often than without surfaces, but for the first few.
+
+**A surface that is in use stays.** One went for another when the 16 MB were full, also when it was drawn from in each frame. With more parts than there is room for, all of them were made again in each frame. Only a
+surface that the last frame did not draw from goes now.
+
+`patchwork_tier_17` on Metal with three band threads, without a pace, 240 frames, the middle one of six runs in turns on an Apple M3 Pro, with the repairs up to section 9.r8-frame-8:
+
+| A frame | `main` | before | now | now against before |
+|---|---|---|---|---|
+| Instructions of all threads | 333.8 M | 57.2 M | 44.4 M | 1.29 times less |
+| Instructions of the render thread | 71.4 M | 15.0 M | 10.3 M | 1.45 times less |
+| Time, the middle frame | 12.60 ms | 2.25 ms | 2.19 ms | the same |
+| Time, 95 of 100 frames within | 18.93 ms | 8.12 ms | 4.39 ms | 1.85 times less |
+| Time, 99 of 100 frames within | 21.65 ms | 11.68 ms | 6.67 ms | 1.75 times less |
+| Time, the worst frame | 24.89 ms | 14.05 ms | 7.39 ms | 1.90 times less |
+
+Tests: `what_is_clipped_at_the_edge_of_a_scrolled_list_costs_nothing`, `many_things_over_a_scrolled_list_are_in_the_way_only_where_they_are`, `many_rectangles_are_held_by_few`, `many_things_that_change_beside_a_scrolled_list_do_not_have_it_drawn`, `many_changes_are_held_by_one_rectangle_in_each_part`,
+`a_card_with_many_tiles_is_drawn_whole_three_times_at_most`, `a_card_that_changes_whenever_it_has_a_surface_is_kept_less_and_less_often` and `a_surface_that_is_in_use_does_not_go_for_another_one`.
+
+### 9.r8-frame-2 Child visuals that pass each other are drawn again where they cover each other
+
+Another order of the children of a visual changes the picture only where a child covers one that it was under before, or the other way. The fewest children that explain the new order (section 9.136) were drawn again whole, with
+everything under them: two cards that swap places drew both cards, though they may not touch.
+
+The new order gives the pairs that are painted the other way round (`ChildOrder::passed`): for each child that moved, those between its old place and its new one. The update pass, which knows where each child is, adds what the
+two of a pair both cover. Where that is nothing, nothing is drawn. Where more than 1,024 children would have to be looked at (a long list that is sorted anew), or drawing items lie between the children, the
+children that moved are drawn again as before. Under a backdrop the whole of both is added, since it reads beyond its bounds.
+
+Tests: `what_two_child_visuals_that_change_places_do_not_both_cover_is_not_drawn_again`; `the_pairs_that_passed_each_other_are_those_in_the_other_order` compares the pairs with a search through all of them on 2,000 random changes.
+
+### 9.r8-frame-3 What nobody sees is not drawn, and an animation without an end rests there
+
+An animation of the compositor that repeats for ever asked for a tick of the render thread 60 times a second also when its visual, or one above it, was hidden. Nothing was drawn, but the thread never slept. Below a visual with an
+opacity of 0 the frame was drawn as well, with nothing new in it. The animations of styles were repaired before (section 9.132).
+
+It rests now, as a paused one does: it gets each tick that comes for another reason, and none is asked for on its behalf. Whether nobody sees it is asked only after a tick that drew nothing, so an animation that is seen costs no way
+up the tree. What shows it again is a batch, which brings a tick, or another animation, after which one more tick is asked for. Its value is that of its time, so it is where it would have been. It goes on where something can still see
+the value: another animation reads it, a visual elsewhere follows the visual, or a visual surface shows it. Only an animation without an end rests: one with an end tells the application when it is over.
+
+What changes in or below a visual that is hidden or transparent is not a place to be drawn again now. The visual is drawn again when it is shown or hidden: the update pass keeps whether it showed something when it was there last.
+
+An animation of the opacity or of the visibility says at each of its steps that what is below may be seen from now on, and one more tick is asked for. It does not say so where a visual above hides it all the same, and rests there as any other.
+
+An element outside of the view of a scroller is not hidden as far as this goes, since its own animation may bring it into view, nor is one that has the opacity of 0 itself.
+
+Tests: `an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it`, `what_shows_an_element_goes_on_by_itself_and_wakes_what_rests_below_it`, `an_element_that_is_seen_again_shows_the_time_that_has_passed`,
+`what_fades_or_blinks_below_something_hidden_rests`, `an_animation_with_an_end_ends_on_time_where_nobody_sees_it` and `what_changes_below_a_visual_that_shows_nothing_is_not_drawn_again`.
+
+### 9.r8-frame-4 What an application draws is not kept in a surface
+
+A drawing of an application (`ICustomDrawOperation`) may show another picture in each frame and at each place, and says nothing. It was drawn into a surface with all that is around it, and stood still there; on `main` as well. The
+same was repaired for pixels that are moved (section 9.152). A part of the page with such a drawing is divided now (section 9.155), as one with a backdrop is: what is beside the drawing can still be kept.
+
+Tests: `what_an_application_draws_by_itself_is_not_kept`, and `what_an_application_draws_beside_visuals_kept_in_surfaces_shows_its_place_in_any_history`, which changes random trees and compares each picture with one that keeps
+nothing.
+
+### 9.r8-frame-5 An operation and a batch make no lock of the system
+
+A frame makes three or four operations of the dispatcher and one batch of the compositor, and each of them had a `Mutex` and a `Condvar`, the batch three of both, so that another thread can wait for them. Next to nobody does. On
+macOS both are objects of the system: each is an allocation and two calls when it is first used, and two more and the end of the allocation when it is dropped. `main` does the same.
+
+What they hold is an `Awaited` now (`threading/awaited.rs`): the state behind a word that is locked for a moment, made of nothing but that word on every system, and a note that a thread waits. Threads that wait do so at one place of the
+process. Who changes a state that nobody waits for does not go there; who waits and is woken for another state looks at its own and waits on. On Linux and Windows, where a lock was a word already, this changes nothing that can
+be measured.
+
+The queue of the animation frames that are asked for keeps its room from one frame to the next as well.
+
+The numbers are with those of the next section.
+
+No wake-up is lost, and the two locks never hold each other up, in whatever order the steps of who waits and who tells come: this is proved in `formal/FerroLean/Src/FerroUIBase/AwaitedState.lean`, with the order in which one would be lost if
+who tells did not take the lock of the place where threads wait.
+
+Tests: `who_waits_is_woken_for_the_state_it_waits_for`, `a_wait_ends_with_its_limit`, `nobody_sleeps_through_what_is_told`, and the tests of the dispatcher that wait for an operation from another thread.
+
+### 9.r8-frame-6 What is drawn again where nothing moves has the place it had
+
+A visual without a composition visual is drawn by the nearest one above it that has one. Which one that is, and where in it, is found with a walk up the tree, once for the visuals of a frame that have the same parent (section 9.135), and
+whether it is far outside of a clip is asked of the clip around it (section 9.129). Both answers were forgotten at the end of each frame, as they hold on to visuals. A window where nothing moves and one element is drawn again
+in each frame (a caret, a bar of progress, a cell that changes its colour) made the same walk each time.
+
+The last place is known in the next frame now, without holding a visual. It counts for as long as nothing moved and no visual came, went or got a composition visual, which two numbers say, as within a frame. The rectangle around the clip
+that was asked for last is kept too, for one use only: what reaches into it is near enough to be drawn. That is right wherever the clip is by now; what seems to be outside is still decided with the clip itself.
+
+Instructions of the UI thread in a frame, millions, with the repairs of this section and the one before:
+
+| Scene | `main` | before | now | now against before |
+|---|---|---|---|---|
+| `pile` | 0.054 | 0.049 | 0.037 | 1.32 times less |
+| `wall` with the clock | 0.106 | 0.083 | 0.071 | 1.17 times less |
+| `wall` | 0.104 | 0.086 | 0.078 | 1.10 times less |
+| `wall` with the pointer | 0.132 | 0.096 | 0.087 | 1.10 times less |
+| `list` | 0.136 | 0.098 | 0.089 | 1.10 times less |
+| `grow` | 0.117 | 0.096 | 0.088 | 1.09 times less |
+
+Test: `what_is_drawn_again_where_nothing_moved_is_not_looked_for_again` counts the walks.
+
+### 9.r8-frame-7 A surface holds what it was drawn from, and nothing that comes from outside
+
+A picture that is kept is right for as long as everything it was drawn from is the same. Four things were not asked for, and `main` has all four faults. The clip is a fifth, which could be seen only when the fourth was
+repaired.
+
+**What is behind.** A backdrop shows what is behind it: the blur of a sheet of acrylic, a backdrop effect, a brush that lets the desktop through. While a part is drawn into a surface of its own nothing is behind it, so its backdrop is empty,
+and it stayed empty for as long as the surface was used. A visual with a backdrop effect got no surface; one that had the backdrop as a brush did, in a fill, a pen, a mask, a shadow or anywhere below. `main` keeps a part after eight
+frames in a row that draw it, which a sheet that opens seldom reaches, and so showed it seldom.
+
+There is no list of such brushes. All of them are drawn by one function, and that one says so (`note_shows_what_is_behind`); the two materials that take away what is behind them say it as well. Whoever draws a part to keep it reads
+the number before and after. A part that is only walked is known in the same way, with everything above it. One that was cut away in every frame until its surface is made is found there, and the surface is not used. A new kind of
+brush has nothing to declare.
+
+**The scale and the origin.** The layer of a `BitmapCache` was drawn again as a whole when it needed another number of pixels. A window that is turned or goes to another screen can need the same number at another scale (1280 x 960 at
+1 and 1024 x 768 at 1.25), and content that grows on one side and shrinks on the other has the same size at another place. The layer then kept what it had, and only what changed besides was drawn into it, at the new scale and place.
+The scale is part of the layer now, as its pixels are, and another origin draws all of it again.
+
+**What the root shows itself.** A visual with a `BitmapCache` that got another background kept its old one: the visual itself is dirty then, and its place was added to what the window draws again, but nothing to what its layer draws
+again. The same with a child that left while the root moved. The layer is drawn again now for a change of the content of its root, and for places of its root that the frame would have lost; a root that only moves keeps it.
+
+**The pixels.** A kept surface was made as if its visual stood on a whole pixel, and drawn wherever the visual was. Between two pixels, which every place can be at a scale of 1.25 and where a slide may end at any scale, its texts and
+edges were drawn from two pixels each: up to 120 steps of 255 beside the picture that is drawn directly, for as long as the visual rested there. The surface has the pixels of the window now, at the place its visual has when it is made,
+and is exact at every place that is whole pixels away. A visual that moves is still drawn from it between the pixels, since nobody sees that in something that is elsewhere in the next frame, and nothing of what such a card saves is
+lost. When it has been at one place for 100 ms, it is drawn once more, exactly. The render loop sleeps after that frame, not before.
+
+What the other things that are kept ask after a change of the scale: the target draws its whole frame and forgets what it wanted to move; a kept surface compares its scale, bounds, options and context.
+
+**The clip.** The clip of a visual to its bounds was put around its surface. Between two pixels, a clip cuts a picture in another way than it cuts the shapes in it: with Ganesh a tile that begins where the clip does lost its first
+row of pixels, 109 of them in the scene of the test. That clip is in the surface now, where it cuts what it cuts in the window, and the surface is drawn without it. Another size makes a new surface only where the clip is less than a
+pixel from what is shown.
+
+Tests: `what_shows_what_is_behind_it_is_not_kept` (four ways to draw a backdrop), `what_shows_what_is_behind_it_out_of_view_is_not_kept`,
+`a_bitmap_cache_is_rendered_again_for_another_scale_or_origin_of_the_same_pixels`, `a_bitmap_cache_is_rendered_again_for_a_change_of_its_root`,
+`what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests`, `what_is_kept_and_moves_by_whole_pixels_keeps_its_surface`, `what_is_kept_is_clipped_in_its_surface`. The first check that asks for the picture alone is `window_histories` (software Skia, Ganesh and Graphite on Metal): a window with a wallpaper in a
+`BitmapCache`, a sheet of acrylic, a scrolled part and texts goes through random steps (size, scale, both in one batch or in two, parts hidden and shown, opened, faded in and slid, notes that come and go, still frames, frames that draw everything
+again, with a render loop that sleeps when nobody wants a tick), and shows after each the picture of a new window in the same state, 300 courses of ten steps each on each of the three
+without a difference before the clip was moved into the surface, and the 60 of them that the test goes through each time after it.
+
+**What is left.** **The row of pixels at the edge of a clip that is between two pixels, with Ganesh.** Ganesh asks each shape whether the clip cuts it (`RawElement::contains` in its `ClipStack.cpp`, with the exact rectangles of both) and leaves the clip
+out if not. A tile that begins at the edge then covers a part of the row there. A shape that is cut is cut at whole pixels, and the row is gone. So it is there or not by what else is cut from the shape: with a part of the window that is
+drawn again, 30 pixels of the row are lost when notes come to a sheet over the end of the tile. `main` loses the same 30, with surfaces and without them, and none when the whole window is drawn anew. The other way is a list that is kept
+below the clip of its viewport: its picture is one shape, and is cut. A surface cannot repair that, since the list moves and the clip does not. Rounding each clip to whole pixels would make all of it the same, and take the row from every shape that has it today. Graphite and the software renderer cut the row always, so nothing is lost there. The window test has five
+histories for it, with the exact number of pixels that differ by more than 2 steps, and fails when one of them gets worse or better.
+
+What a scrolled list loses, for whoever draws one: a list of rows with four tiles each, below a clip that is between two pixels, at a scale of 1.25. Eleven histories of scrolling and resting; at the end of eight the list rests
+between the pixels, of three on whole ones. The pixels that differ by more than 2 steps of 255 from a new window in the same state:
+
+| Apple M1, Metal, 1.25 | `main` without kept surfaces | `main` | This |
+|---|---:|---:|---:|
+| Ganesh, the rows begin at the edge of the clip | 0 | 9,224 to 9,540 | 91 after a long scroll, else 0 |
+| Ganesh, the rows begin half a pixel inside | 0 | 10,017 to 10,223 | 0 |
+| Graphite, the rows begin at the edge of the clip | 0 | 9,241 to 9,465 | 0 |
+| Graphite, the rows begin half a pixel inside | 0 | 9,996 to 10,092 | 0 |
+
+`main` is `681fbd457e`, and its second column has the pictures at the end of the eight that rest between the pixels; at the end of the other three it is right. The other two columns are of every step of all eleven. In memory there is
+no difference in any of them. With `FERROUI_KEPT_SURFACE=off` a program can have the first column at the price of drawing the list in each frame. Ending the picture at the last whole pixel and drawing the row at the edge beside it would walk the list a second time in each frame, and would not bring the row: a clip
+around that row is joined with the clip of the viewport, and cuts the tile as the part that is drawn again does above.
+
+In memory, corners are drawn again with other bytes at their edges when a part of the window is drawn again: a frame with a backdrop in what it draws again is one rectangle around all of it, and Skia rounds a
+curved edge by the clip around the shape. The scene of the test has square corners there, and every other pixel counts; on the GPU they are round.
+
+### 9.r8-frame-8 The bands go to the GPU at once while it is behind
+
+The bands of a frame are inserted by threads after its flush, and the flush of the next frame sends them. Sending them when that frame begins costs a command buffer of its own, and gives the GPU the time the frame takes to be recorded.
+`main` always sends them then. The state before this section did so where the frame before took 4 ms or more to be recorded: short frames have less to gain. That holds only where the GPU has nothing to do. Where it is what the
+frames wait for, everything it gets later is waited for longer, however short the recording was.
+
+The question at the beginning of a frame is now whether the frame before took long, or whether the GPU is behind:
+
+- It is behind while work that was flushed before is not finished. The context is asked, without waiting for it.
+- It is also behind when the window took the frame before only 0.3 ms or more after its flush, where its device waits for nothing but the GPU (`note_frame_taken`). The work is finished by then, and the question comes too late.
+
+A window that is ahead of the display waits too, for its next texture. The GPU is done then, and no command buffer is added.
+
+Measured on 25 December 2026 on an Apple M3 Pro (Metal, three bands, 240 frames, the middle of six runs in turns without a pace and of three at 60 Hz). "Before" is the state before the saving of command buffers, "by time" the
+saving where the frame before took 4 ms:
+
+| | `main` | Before | By time | With the GPU |
+|---|---:|---:|---:|---:|
+| `gauntlet`, no pace: time of a frame, ms | 15.51 | 10.61 | 12.07 | 10.28 |
+| `gauntlet`, no pace: 95 of 100 frames within, ms | 21.97 | 15.14 | 18.33 | 14.77 |
+| `patchwork`, no pace: time of a frame, ms | 12.78 | 2.99 | 4.13 | 3.11 |
+| `patchwork`, no pace: 95 of 100 frames within, ms | 18.93 | 8.12 | 9.83 | 7.89 |
+| `rows`, no pace: time of a frame, ms | 38.12 | 2.43 | 2.76 | 2.57 |
+| `cards`, no pace: time of a frame, ms | 28.88 | 4.76 | 6.73 | 4.67 |
+| `gauntlet`, 60 Hz: command buffers a frame | 1.87 | 2.00 | 1.63 | 1.62 |
+| `patchwork`, 60 Hz: command buffers a frame | 1.87 | 2.17 | 1.13 | 1.13 |
+| `rows`, 60 Hz: command buffers a frame | 1.02 | 2.00 | 1.00 | 1.00 |
+| `cards`, 60 Hz: command buffers a drawn frame | 1.00 | 2.00 | 1.12 | 1.12 |
+
+Without a pace a frame waits for the GPU as long as before the saving (`gauntlet` 4.11 ms, 4.15 before, 6.04 by time), and has as many command buffers as then. The differences of `patchwork` and `rows` to the column "before" are
+within the runs (2.75 to 3.31 against 2.93 to 3.25, 2.19 to 3.27 against 2.25 to 2.60). At 60 Hz the question adds no command buffer in any of the four. `cards` has more than `main` there: about one
+frame in eight takes 4 ms or more to be recorded (calculated from the command buffers), and its bands are sent first for that reason, as before this section. `main` draws 34 frames a second in that scene, and this 60.
+
+Tried and not taken: one command buffer for each picture. The copy of a finished frame to the window and its bands went in one buffer, before the next frame was recorded ("first shown"). A second form also sent the bands
+of a frame that was not ready yet ("both"). Middle of four runs in turns without a pace; the last row is from three runs at 60 Hz, 744 pictures:
+
+| | `main` | Now | First shown | Both |
+|---|---:|---:|---:|---:|
+| `gauntlet`, no pace: time of a frame, ms | 14.62 | 9.71 | 12.84 | 10.76 |
+| `patchwork`, no pace: time of a frame, ms | 12.43 | 2.54 | 3.28 | 2.54 |
+| `cards`, no pace: time of a frame, ms | 28.13 | 4.56 | 5.80 | 4.72 |
+| `gauntlet`, no pace: command buffers a frame | 2.80 | 2.91 | 2.00 | 2.45 |
+| `patchwork`, no pace: command buffers a frame | 2.47 | 2.99 | 2.00 | 2.45 |
+| `cards`, no pace: command buffers a frame | 1.88 | 2.54 | 2.00 | 2.24 |
+| `gauntlet`, 60 Hz: pictures on the display three refreshes or more after their recording began | 26 % | 12 % | 36 % | 6 % |
+
+One of the command buffers of each frame without a pace is that of the benchmark, which waits for the GPU with it. With "first shown" the GPU begins later, and
+without a pace the frames wait for it. "Both" is not as clear: in three more runs `gauntlet` took the same time (10.34 ms now, 10.20 with both), but 95 of 100 frames within 15.4 ms and not 14.4 (in the four runs 16.7 and 14.6).
+
+All bands of a frame are often ready when the next one begins: without a pace in 96 % of the frames of `patchwork` and 56 % of those of `gauntlet` and `cards`, at 60 Hz in all of them (three traced runs each). "Both" has 2.45 command
+buffers in `patchwork` all the same, because in 44 to 46 % of the ticks the frame is drawn before the window is asked for its surface (`layer_to_draw_ahead`, for batches that miss frames of the display), and without the surface the
+frame before cannot be copied. At 60 Hz it has more than now since it sends bands early in those ticks without asking whether the GPU is behind.
+
+Test: `the_bands_go_to_the_gpu_at_once_while_it_is_behind` counts the command buffers of a frame: one after waiting for the display, two after waiting for the frame, two while the GPU is held back.
