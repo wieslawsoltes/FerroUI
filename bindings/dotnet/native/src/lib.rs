@@ -142,6 +142,8 @@ mod records;
 // What is for .NET alone is run by the tests of this package only.
 #[allow(dead_code)]
 pub(crate) mod shared;
+#[cfg(all(test, feature = "headless", feature = "skia"))]
+mod next_object_tests;
 #[cfg(test)]
 mod shared_tests;
 mod net_metadata;
@@ -301,6 +303,7 @@ mod tests {
         options::tests::options_of_net_are_what_ferroui_starts_with();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
+        managed::tests::an_element_is_connected_once();
         records::tests::a_record_goes_with_the_last_handle();
         shared_tests::what_dotnet_does_in_the_memory_is_what_ferroui_has();
         shared_tests::a_place_is_for_another_object_where_nobody_else_has_it();
@@ -391,6 +394,7 @@ mod tests {
             managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
             managed_hits::tests::a_window_has_the_tester_it_was_given();
             managed_resources::tests::an_application_begins_with_tool_tips_of_its_own();
+            next_object_tests::the_next_object_of_an_element_hears_what_the_first_did();
         }
     }
 

@@ -90,7 +90,12 @@ struct PatchedHead {
     class: *const ManagedClass,
     /// Whether its objects need something beyond the table ([`connect`]).
     connects: bool,
+    /// Its objects have the handlers that stay with them.
+    is_connected: bool,
 }
+
+/// The bit beside those of `HOOK_…` for a table with [`PatchedHead::is_connected`].
+const CONNECTED: u32 = 1 << 31;
 
 /// Its lower half on 32 bits.
 const MAGIC: usize = 0x4645_5252_4f4d_4754_u64 as usize;
@@ -591,7 +596,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     // most-derived class of `object`, `size` bytes long (`TypeInfo::table_size`). A table is `#[repr(C)]` and starts
     // with the table of its base, so the part of a base class is written where the object derives from it.
     unsafe {
-        head.write(PatchedHead { magic: MAGIC, original, class, connects: needs_connection(object.get_type(), hooks) });
+        head.write(PatchedHead { magic: MAGIC, original, class, connects: needs_connection(object.get_type(), hooks), is_connected: hooks & CONNECTED != 0 });
         let table = head.add(1) as *mut u8;
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
         (*(table as *mut FerroObjectVTable)).on_property_changed_core = if class.is_null() { crate::store::made_slot } else { crate::store::changed_slot };
@@ -671,7 +676,9 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
 /// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` where no size of a table is
 /// known, which every class of objects has or one above it: the last error names the class.
 fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> bool {
-    let original = head_of(object).map_or_else(|| std::ptr::from_ref(FerroObject::vtable_of::<FerroObject>(object)), |head| head.original);
+    let head = head_of(object);
+    let original = head.map_or_else(|| std::ptr::from_ref(FerroObject::vtable_of::<FerroObject>(object)), |head| head.original);
+    let hooks = if head.is_some_and(|head| head.is_connected) { hooks | CONNECTED } else { hooks };
     // SAFETY: a class lives as long as the process.
     let known = unsafe { class.as_ref() }.or_else(|| class_of(object));
     let Some(size) = known.map_or_else(|| table_size(object.get_type()), |class| class.table_size) else {
@@ -1041,19 +1048,26 @@ fn needs_connection(class: &TypeInfo, hooks: u32) -> bool {
     hooks & HOOK_SIGNALS != 0 || class.derives_from(TopLevel::IDENTITY) || class.derives_from(AutomationPeer::IDENTITY) || crate::class_parts::connects(class)
 }
 
-/// What an element FerroUI tells .NET of needs beyond its table. Some of it is told at once, so .NET has its object.
+/// What an element FerroUI tells .NET of needs beyond its table. Some of it is told at once, so .NET has its object. An element may have one object of
+/// .NET after another: the handlers that stay with the element are added for the first, and its table says so from then on.
 pub(crate) fn connect(object: &Ref<FerroObject>) {
-    if let Some(top_level) = object.cast::<TopLevel>() {
-        connect_top_level(&top_level);
+    if head_of(object).is_none_or(|head| !head.is_connected) {
+        let hooks = peer_of(object).map_or(0, |peer| peer.hooks);
+        give_table(object, hooks | CONNECTED, class_of(object).map_or(std::ptr::null(), |class| class));
+        if let Some(top_level) = object.cast::<TopLevel>() {
+            connect_top_level(&top_level);
+        }
         if let Some(window) = object.cast::<Window>() {
             connect_window(&window);
         }
-    } else if let Some(peer) = object.cast::<AutomationPeer>() {
+        crate::class_parts::connect(object);
+    }
+    if let Some(peer) = object.cast::<AutomationPeer>() {
         let told = crate::managed_automation::tell_changes(&peer);
         hold(object);
         SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address_of(object)).or_default().peer = Some(told));
     }
-    crate::class_parts::connect(object);
+    crate::class_parts::tell(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
         crate::managed_events::OVERRIDDEN_SIGNALS.iter().for_each(|member| hear_signal(object, *member));
     }
@@ -1948,7 +1962,40 @@ pub(crate) mod tests {
         assert!(record_of(&object).is_none());
     }
 
-    ferroui_base::ferro_thread_local! { static TOLD: RefCell<Vec<(usize, i32)>> = const { RefCell::new(Vec::new()) }; }
+    ferroui_base::ferro_thread_local! {
+        static TOLD: RefCell<Vec<(usize, i32)>> = const { RefCell::new(Vec::new()) };
+        static SCROLLED: RefCell<Vec<(usize, f64)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    unsafe extern "C" fn tell_scrolled(data: *mut c_void, _: f64, y: f64, _: f64, _: f64, _: f64, _: f64) {
+        SCROLLED.with(|scrolled| scrolled.borrow_mut().push((data as usize, y)));
+    }
+
+    /// The handlers that stay with an element are added once, however many objects of .NET it has one after another. Called by the test of what needs the UI thread.
+    pub(crate) fn an_element_is_connected_once() {
+        use ferroui_base::Vector;
+        use ferroui_controls::{ScrollChangedEventArgs, ScrollViewer};
+        assert_eq!(ferro_init(), FERRO_OK);
+        let calls = ManagedCallbacks { scroll_changed: tell_scrolled, ..ManagedCallbacks::none() };
+        // SAFETY: the table lives through the call.
+        assert_eq!(unsafe { ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        let viewer = ScrollViewer::new();
+        let scroll = || {
+            viewer.raise_event(&ScrollChangedEventArgs::new(Vector::default(), Vector::new(0.0, 1.0), Vector::default()));
+            SCROLLED.with(RefCell::take)
+        };
+        for data in [8_usize, 16, 24] {
+            let handle = ferroui_capi::handle_of(viewer.clone().upcast()).unwrap();
+            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, 0), FERRO_OK);
+            assert_eq!(scroll(), [(data, 1.0)]);
+            // More members are asked for later: it is still connected.
+            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_TREES), FERRO_OK);
+            assert_eq!(scroll(), [(data, 1.0)]);
+            // SAFETY: one handle and its object.
+            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
+            assert!(scroll().is_empty(), ".NET has no object for it");
+        }
+    }
 
     unsafe extern "C" fn tell_member(data: *mut c_void, member: i32) {
         TOLD.with(|told| told.borrow_mut().push((data as usize, member)));

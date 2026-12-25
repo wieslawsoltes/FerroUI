@@ -50,6 +50,8 @@ pub(crate) struct ClassPart {
     events: &'static [(&'static str, fn() -> RoutedEvent)],
     /// Has FerroUI tell .NET what an object of the class does.
     connect: Option<fn(&Ref<FerroObject>)>,
+    /// Tells an object of .NET what it has to know from the start.
+    tell: Option<fn(&FerroObject)>,
     /// Replaces members in a table of the class for the hooks given.
     ///
     /// # Safety
@@ -77,7 +79,7 @@ pub(crate) struct ClassPart {
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
+        Self { class, events: &[], connect: None, tell: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
     }
 }
 
@@ -97,7 +99,12 @@ pub(crate) fn connects(class: &TypeInfo) -> bool {
     PARTS.iter().any(|part| part.connect.is_some() && class.derives_from(part.class))
 }
 
-/// What an object needs that .NET knows from now on.
+/// Tells the object .NET made for one of FerroUI what it has to know from the start.
+pub(crate) fn tell(object: &FerroObject) {
+    PARTS.iter().filter_map(|part| part.tell.filter(|_| object.get_type().derives_from(part.class))).for_each(|tell| tell(object));
+}
+
+/// What an object needs from the first time on that .NET knows it.
 pub(crate) fn connect(object: &Ref<FerroObject>) {
     PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.connect).for_each(|connect| connect(object));
 }
@@ -249,6 +256,7 @@ class_parts! {
     ferro_avalonia_class_path_geometry: PathGeometry { parts: Some(object_parts::figures_of_path) }
     ferro_avalonia_class_pips_pager_template_settings: PipsPagerTemplateSettings {
         connect: Some(|object| if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() { crate::managed_made::connect(object, settings); }),
+        tell: Some(crate::managed_made::tell_pages),
     }
     ferro_avalonia_class_poly_bezier_segment: PolyBezierSegment { parts: Some(object_parts::points_of_curves) }
     ferro_avalonia_class_poly_line_segment: PolyLineSegment { parts: Some(object_parts::points_of_lines) }
