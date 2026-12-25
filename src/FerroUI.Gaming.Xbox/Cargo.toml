@@ -16,3 +16,6 @@ path = "lib.rs"
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"

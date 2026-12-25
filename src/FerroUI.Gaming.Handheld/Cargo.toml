@@ -17,3 +17,6 @@ path = "lib.rs"
 [dependencies]
 ferroui-gaming-console = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"
