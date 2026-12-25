@@ -10826,3 +10826,20 @@ one that is drawn in bands, since the copy has to come after the frame before an
 | Graphite, Vulkan: an ordinary layer, and one whose frames the threads draw | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-graphite`, feature `vulkan`) | any Vulkan device |
 
 Without a driver a test says why it does nothing and passes. `FERROUI_OPENGL_TEST_REQUIRE=1` and `FERROUI_VULKAN_TEST_REQUIRE=1` make it fail instead.
+
+### 9.r8-pixels-4 The memory of the still wall, and which number says it
+
+Apple M3 Pro, Metal, `wall/20`, 240 frames after the warm-up, five rounds in turns, each process read with `vmmap -summary` while it was held after its last frame. "This state" is `743f11c7e7`, the common state `9ad5fe42ee`.
+
+| MB, the mean of five rounds | Footprint, main | Common state | This state | Factor | Resident, main | Common state | This state | Factor |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Without band threads | 2,060 | 1,506 | 1,505 | 1.37x less | 1,870 | 1,333 | 1,333 | 1.40x less |
+| Three band threads asked for | 1,957 | 1,596 | 1,595 | 1.23x less | 1,786 | 1,410 | 1,411 | 1.27x less |
+
+There is no frame with a maximum: the 240 frames add 0.4 to 1.3 MB in 29 of the 30 runs, with the most in the last 60 frames, and in one run of `main` they gave back 6. The largest footprint since the start is 2.0 against 1.5 GB, with band threads 2.1 against 1.6. By kind, without band threads,
+the heap has 966 MB in use against 1,434 on `main`, and the textures 203 against 212. The 90 MB more with band threads are nearly all heap, 39 of them large blocks that were given back and that the allocator keeps; the common
+state has them, too.
+
+**What is resident cannot be compared between two runs.** The system compresses what a program does not touch when memory is short, and compressed memory is not resident. The same program of `main` had 1,870 MB resident here and
+963 when four scenes were counted at once, with a footprint of 2,060 and 2,065. In one of the five rounds 133 MB of `main` were compressed: 126 less were resident, and the footprint was the same. The footprint counts what is
+compressed and is the number to compare; what is resident says something only where nothing is compressed.
