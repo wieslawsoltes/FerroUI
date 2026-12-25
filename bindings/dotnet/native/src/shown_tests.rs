@@ -16,8 +16,9 @@ type Value = i64;
 
 ferroui_base::ferro_thread_local! {
     static HEARD: RefCell<Vec<(usize, [Value; 2])>> = const { RefCell::new(Vec::new()) };
-    /// What .NET does when it hears the next change.
+    /// What .NET does when it hears the next change, or a later one: how many come before that.
     static THEN: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
+    static LATER: Cell<usize> = const { Cell::new(0) };
 }
 
 unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
@@ -34,7 +35,9 @@ unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values:
         -(form.value as u32 as Value)
     });
     HEARD.with(|heard| heard.borrow_mut().push((data as usize, sides)));
-    if let Some(then) = THEN.with(RefCell::take) {
+    if LATER.get() > 0 {
+        LATER.set(LATER.get() - 1);
+    } else if let Some(then) = THEN.with(RefCell::take) {
         then();
     }
 }
@@ -130,6 +133,19 @@ pub(crate) fn net_hears_what_a_property_shows() {
         clear(above);
         is_quiet();
     }
+
+    // Who is below one with such a handler hears of its value, and then of the first change, whose value is hidden by now.
+    let middle = all[40].object.clone();
+    LATER.set(40);
+    THEN.with(|then| *then.borrow_mut() = Some(Box::new(move || give_to(&*middle, other))));
+    give_both(both, red);
+    let told = |of: std::ops::Range<usize>, sides: [Value; 2]| all[of].iter().map(move |one| (one.data, sides)).collect::<Vec<_>>();
+    let first = [of_ferro(green), both];
+    let expected = [told(0..41, first), told(40..60, [both, other]), told(41..60, first)].concat();
+    assert_eq!(HEARD.with(RefCell::take), expected);
+    clear(&all[40]);
+    clear(above);
+    is_quiet();
 
     give_net(one);
     all_heard(of_ferro(green), one);

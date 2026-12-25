@@ -554,7 +554,7 @@ impl Sides {
         let giver = giver(this, net.as_property(), own);
         let is_nearer = |holder: &FerroObject| at.is_some_and(|at| !std::ptr::eq(holder, at) && !is_above(holder, at));
         let waits = match &giver {
-            // A nearer one than the object whose value changed: nothing is other here.
+            // A nearer one than the object whose value changed.
             Some((holder, _)) if is_nearer(holder) => self.is_noted,
             _ => at.is_some_and(|at| !has_own(at, net.as_property()) && is_to_come(at, own)),
         };
@@ -564,7 +564,9 @@ impl Sides {
             return false;
         }
         match giver {
-            Some((holder, _)) if is_nearer(&holder) => false,
+            // It has the value of FerroUI's property: nothing is other here. One of .NET a handler of this change gave it, and those below it hear of both, as with the
+            // original.
+            Some((holder, true)) if is_nearer(&holder) => false,
             // It came elsewhere, where FerroUI has the value: its property tells that.
             Some((_, true)) if at.is_none() => false,
             Some((_, true)) => {
