@@ -350,4 +350,28 @@ extern "C" {
         b: f64,
         a: f64,
     ) -> i32;
+    #[cfg(feature = "media3d")]
+    pub fn qm_device() -> Ptr;
+    #[cfg(feature = "media3d")]
+    pub fn qm_queue() -> Ptr;
+    #[cfg(feature = "media3d")]
+    pub fn qm_flush_epoch() -> u64;
+    #[cfg(feature = "media3d")]
+    pub fn qm_flush_for_scene3d() -> u64;
+    #[cfg(feature = "media3d")]
+    pub fn qm_surface_texture(surface: Ptr) -> Ptr;
+    #[cfg(feature = "media3d")]
+    pub fn qm_draw_metal_texture(
+        surface: Ptr,
+        texture: Ptr,
+        sx: f64,
+        sy: f64,
+        sw: f64,
+        sh: f64,
+        dx: f64,
+        dy: f64,
+        dw: f64,
+        dh: f64,
+        alpha: f64,
+    );
 }
