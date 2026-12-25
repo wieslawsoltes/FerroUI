@@ -60,6 +60,7 @@ import FerroLean.Src.FerroUIFontsInter
 import FerroLean.Src.FerroUIFontsWeb
 import FerroLean.Src.FerroUIFontsWebCore
 import FerroLean.Src.FerroUIFreeDesktop
+import FerroLean.Src.FerroUIGamingInput
 import FerroLean.Src.FerroUIHotPatch
 import FerroLean.Src.FerroUIHotReload
 import FerroLean.Src.FerroUIIdentMacros
