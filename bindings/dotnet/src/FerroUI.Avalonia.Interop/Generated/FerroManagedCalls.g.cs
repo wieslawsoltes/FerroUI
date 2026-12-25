@@ -794,11 +794,6 @@ unsafe partial class FerroJobs
     /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
     public void Wake() { FerroNative.Check(FerroImports.JobsWake((void*)_places.Jobs)); GC.KeepAlive(this); }
 
-    /// <summary>Has the timer with a number of .NET tick each time after <c>ticks</c> of 100 nanoseconds
-    /// from now on, a tick being a job at <c>priority</c>, or no more where they are negative. Any thread:
-    /// that of the dispatcher does what was asked last.</summary>
-    public void SetTimer(long timer, int priority, long ticks) { FerroNative.Check(FerroImports.JobsTimer((void*)_places.Jobs, timer, priority, ticks)); GC.KeepAlive(this); }
-
     /// <summary>Has the timer with a number of <c>ferro_avalonia_timer_at</c> tick now, whatever time it has
     /// left, and runs the jobs of both sides. One that does not run any more is none. The thread of the
     /// dispatcher only.</summary>

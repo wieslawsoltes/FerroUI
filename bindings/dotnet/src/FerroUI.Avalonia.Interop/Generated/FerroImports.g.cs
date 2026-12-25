@@ -1075,6 +1075,32 @@ public unsafe partial struct Counterpart
     public ulong Value;
 }
 
+/// <summary>What a timer of .NET is from a time on.</summary>
+public unsafe partial struct TimerNote
+{
+    /// <summary>The number of the timer.</summary>
+    public long Number;
+    /// <summary>The time between two ticks in units of 100 nanoseconds, below 0 for a timer that has
+    /// ended.</summary>
+    public long Ticks;
+    /// <summary>What the clock of the platform showed when that time began.</summary>
+    public long Since;
+    public int Priority;
+    /// <summary>1 where the timer began again: a tick that waits is none any more.</summary>
+    public uint Begins;
+}
+
+/// <summary>What .NET noted of its timers, which FerroUI takes before it runs another job (<c>shared.rs</c>,
+/// <c>timers</c>): a timer that starts and stops in between costs nothing here.</summary>
+public unsafe partial struct TimerNotes
+{
+    public uint Count;
+    /// <summary>1 while a job that takes them waits for its turn: .NET asks for none then
+    /// (<c>ferro_avalonia_jobs_timers</c>).</summary>
+    public uint IsAwaited;
+    public TimerNote* All;
+}
+
 /// <summary>Where .NET reads what waits in a dispatcher, and adds turns for its jobs.</summary>
 public unsafe partial struct JobPlaces
 {
@@ -1082,16 +1108,21 @@ public unsafe partial struct JobPlaces
     public void* Jobs;
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
-    /// <summary>The number of the turns of .NET that the last item of the queue has, from bit 24 on their
-    /// priority, 1 for <c>first</c>, and bit 31 where no other item of this priority is before it; 0 where
-    /// it has none.</summary>
-    public uint* LastTurns;
+    /// <summary>A word for each priority from <c>first</c> on: the number of the turns of .NET another one
+    /// joins, with bit 31 where no other item of this priority is before them and bit 30 after one was
+    /// taken; 0 where the next turn needs a call.</summary>
+    public uint* Turns;
     /// <summary>1 while a turn runs that another one of the same item may follow without a return to
     /// FerroUI.</summary>
     public uint* GoesOn;
     public int First;
     /// <summary>The highest priority.</summary>
     public int Last;
+    /// <summary>Where .NET notes what becomes of its timers. The thread of the dispatcher only.</summary>
+    public TimerNotes* Timers;
+    /// <summary>A bit for each priority whose jobs the platform is asked to call for, the lowest for
+    /// <c>first</c>.</summary>
+    public uint* Calls;
 }
 
 /// <summary>A timer that runs on the UI thread.</summary>
@@ -4574,8 +4605,9 @@ public static unsafe partial class FerroImports
     public static partial nint JobsFree(void* jobs);
 
     /// <summary>Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before
-    /// are done. Where the last item of the queue has turns of this priority, .NET adds one itself
-    /// (<c>JobPlaces::last_turns</c>). Any thread.</summary>
+    /// are done. Where the queue has turns another one joins, .NET adds it itself (<c>JobPlaces::turns</c>),
+    /// and has the platform called with <c>ferro_avalonia_jobs_wake</c> where nobody has. Any
+    /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_post")]
     public static partial int JobsPost(void* jobs, int priority);
 
@@ -4588,18 +4620,18 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool JobsHasLoops(void* jobs);
 
-    /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
-    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
-    /// else. The thread of the dispatcher only.</summary>
+    /// <summary>Does what <c>how</c> says, one of <c>FERRO_RUN_*</c>: runs the jobs of both sides down to
+    /// the priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI
+    /// on this thread too, or ends the timers. All that runs ends with a job that fails or is the last one,
+    /// and a loop with nothing else. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
-    /// <summary>Has the timer with a number of .NET tick each time after <c>ticks</c> of 100 nanoseconds
-    /// from now on, a tick being a job at <c>priority</c>, or no more where they are negative. Any thread:
-    /// that of the dispatcher does what was asked last.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timer")]
-    public static partial int JobsTimer(void* jobs, long timer, int priority, long ticks);
+    /// <summary>Has FerroUI take what .NET noted of its timers (<c>TimerNotes</c>): before it runs another
+    /// job, and at once where there is no more room, or the platform is an object of .NET, which may look at
+    /// its clock before. The thread of the dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timers")]
+    public static partial int JobsTimers(void* jobs);
 
     /// <summary>The timer at a place among those that run on the UI thread, in the order they were started,
     /// for the tests of an application. A timer of FerroUI, as that of a press that is held or of a tool
@@ -5532,10 +5564,10 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
-    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
-    /// else. The thread of the dispatcher only.</summary>
+    /// <summary>Does what <c>how</c> says, one of <c>FERRO_RUN_*</c>: runs the jobs of both sides down to
+    /// the priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI
+    /// on this thread too, or ends the timers. All that runs ends with a job that fails or is the last one,
+    /// and a loop with nothing else. The thread of the dispatcher only.</summary>
     public static void JobsRun(void* jobs, int how, int least)
     {
         FerroElementBridge.Begin();
