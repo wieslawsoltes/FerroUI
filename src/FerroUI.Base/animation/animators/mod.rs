@@ -33,7 +33,7 @@ mod vector_animator;
 
 pub use animator::{Animator, AnimatorBase};
 pub(crate) use animator::{
-    apply_with_visual, boxed_interpolate, interpolate_erased, run, ErasedAnimator, NeutralKind,
+    apply_with_visual, boxed_interpolate, inline_interpolate, interpolate_erased, run, ErasedAnimator, NeutralKind,
     SimpleAnimator, SimpleAnimatorSpec,
 };
 pub use base_brush_animator::BaseBrushAnimator;

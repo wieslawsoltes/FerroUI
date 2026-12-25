@@ -15,7 +15,7 @@ mod value_frame;
 mod value_store;
 
 pub(crate) use binding_entry::{BindingEntry, BindingSource};
-pub(crate) use boxed_binding_entry::{AnimationBindingEntry, BoxedBindingEntry};
+pub(crate) use boxed_binding_entry::{AnimValue, AnimationBindingEntry, BoxedBindingEntry};
 pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 pub(crate) use frame_priority::{FramePriority, FrameType};

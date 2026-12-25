@@ -1,10 +1,11 @@
 use crate::animation::animators::{
-    boxed_interpolate, Animator, AnimatorBase, GradientBrushAnimator, ISolidColorBrushAnimator, NeutralKind,
+    inline_interpolate, Animator, AnimatorBase, GradientBrushAnimator, ISolidColorBrushAnimator, NeutralKind,
     SimpleAnimator, SimpleAnimatorSpec,
 };
 use crate::animation::{Animatable, Animation, AnimatorFactory, AnimatorKeyFrame, IAnimator, IClock};
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::media::IBrush;
+use crate::property_store::AnimValue;
 use crate::reactive::{IDisposable, IObservable};
 use crate::{BoxedValue, Ref};
 use std::any::TypeId;
@@ -68,9 +69,18 @@ impl BaseBrushAnimator {
         let first_gradient =
             key_frames.iter().filter_map(|k| Self::brush_of(k)).find(|brush| brush.as_gradient_brush().is_some())?;
 
-        let spec = SimpleAnimatorSpec::new::<GradientBrushAnimator, Option<Rc<dyn IBrush>>>(
+        let spec = SimpleAnimatorSpec::new_inline::<GradientBrushAnimator, Option<Rc<dyn IBrush>>>(
             NeutralKind::Unanimated,
-            |p, o, n| boxed_interpolate::<Option<Rc<dyn IBrush>>>(GradientBrushAnimator::interpolate_core, p, o, n),
+            || AnimValue::Brush(None),
+            |p, o, n| {
+                inline_interpolate::<Option<Rc<dyn IBrush>>>(
+                    GradientBrushAnimator::interpolate_core,
+                    AnimValue::Brush,
+                    p,
+                    o,
+                    n,
+                )
+            },
         );
         let gradient_animator = Rc::new(SimpleAnimator::new(spec));
         gradient_animator.set_property(self.base.property());
@@ -100,9 +110,18 @@ impl BaseBrushAnimator {
     }
 
     fn try_create_solid_color_brush_animator(&self) -> Option<Rc<dyn IAnimator>> {
-        let spec = SimpleAnimatorSpec::new::<ISolidColorBrushAnimator, Option<Rc<dyn IBrush>>>(
+        let spec = SimpleAnimatorSpec::new_inline::<ISolidColorBrushAnimator, Option<Rc<dyn IBrush>>>(
             NeutralKind::BaseOrCurrent,
-            |p, o, n| boxed_interpolate::<Option<Rc<dyn IBrush>>>(ISolidColorBrushAnimator::interpolate_core, p, o, n),
+            || AnimValue::Brush(None),
+            |p, o, n| {
+                inline_interpolate::<Option<Rc<dyn IBrush>>>(
+                    ISolidColorBrushAnimator::interpolate_core,
+                    AnimValue::Brush,
+                    p,
+                    o,
+                    n,
+                )
+            },
         );
         let solid_color_brush_animator = Rc::new(SimpleAnimator::new(spec));
         solid_color_brush_animator.set_property(self.base.property());

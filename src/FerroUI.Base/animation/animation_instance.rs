@@ -5,6 +5,7 @@ use crate::animation::{
     SignedDuration,
 };
 use crate::data::BindingPriority;
+use crate::property_store::AnimValue;
 use crate::reactive::{
     IDisposable, IObservable, IObserver, ObservableError, SingleSubscriberObservableBase, Subscription,
 };
@@ -85,7 +86,7 @@ fn check_iteration_count(value: u64) -> Result<(), AnimationError> {
 /// Compiled once for all value types (driven by [`ErasedAnimator`]).
 pub(crate) struct AnimationInstance {
     this: Weak<AnimationInstance>,
-    core: SingleSubscriberObservableBase<BoxedValue>,
+    core: SingleSubscriberObservableBase<AnimValue>,
     animator: Rc<dyn ErasedAnimator>,
     animation: Ref<Animation>,
     // Weak: the control's value store owns the binding that owns this
@@ -105,8 +106,8 @@ pub(crate) struct AnimationInstance {
     is_first_frame: Cell<bool>,
     scoped_fill_complete: Cell<bool>,
     is_in_first_initial_delay: Cell<bool>,
-    last_interp_value: RefCell<Option<BoxedValue>>,
-    initial_kf_value: RefCell<Option<BoxedValue>>,
+    last_interp_value: RefCell<Option<AnimValue>>,
+    initial_kf_value: RefCell<Option<AnimValue>>,
     iteration_count: Cell<Option<i64>>,
     initial_delay: Cell<SignedDuration>,
     iteration_delay: Cell<SignedDuration>,
@@ -190,10 +191,17 @@ impl AnimationInstance {
     }
 
     #[inline]
-    fn value_or_default(&self, cell: &RefCell<Option<BoxedValue>>) -> BoxedValue {
+    fn anim_value_or_default(&self, cell: &RefCell<Option<AnimValue>>) -> AnimValue {
         cell.borrow()
             .clone()
-            .unwrap_or_else(|| self.animator.default_value_boxed())
+            .unwrap_or_else(|| self.animator.default_value_anim())
+    }
+
+    #[cold]
+    fn boxed_value_or_default(&self, cell: &RefCell<Option<BoxedValue>>) -> BoxedValue {
+        cell.borrow()
+            .clone()
+            .unwrap_or_else(|| self.animator.default_value_anim().into_boxed())
     }
 
     fn fetch_properties(&self) -> Result<(), AnimationError> {
@@ -239,7 +247,7 @@ impl AnimationInstance {
 
         // Animation may have been stopped before it has finished.
         if self.can_apply_final_fill() && !self.animation.keeps_fill_at_animation_priority() {
-            let value = self.value_or_default(&self.last_interp_value);
+            let value = self.anim_value_or_default(&self.last_interp_value);
             self.apply_final_fill(&value);
         }
 
@@ -353,9 +361,9 @@ impl AnimationInstance {
         matches!(self.fill_mode.get(), FillMode::Forward | FillMode::Both)
     }
 
-    fn apply_final_fill(&self, interpolated_value: &BoxedValue) {
+    fn apply_final_fill(&self, interpolated_value: &AnimValue) {
         if let Some(control) = self.target_control.upgrade() {
-            self.animator.apply_final_fill_boxed(&control, interpolated_value);
+            self.animator.apply_final_fill_anim(&control, interpolated_value);
         }
     }
 
@@ -381,7 +389,7 @@ impl AnimationInstance {
         if scoped_fill && self.can_apply_final_fill() {
             // Keep the original binding/frame after the clock completes. Creating a new
             // value frame here would incorrectly raise an older program above a newer one.
-            let value = self.value_or_default(&self.last_interp_value);
+            let value = self.anim_value_or_default(&self.last_interp_value);
             self.core.publish_next(value);
             self.unsubscribed();
             if let Some(on_complete) = &self.on_complete_action {
@@ -402,13 +410,15 @@ impl AnimationInstance {
             return;
         }
 
-        let value = self.value_or_default(&self.initial_kf_value);
+        let value = self.anim_value_or_default(&self.initial_kf_value);
         self.core.publish_next(value);
     }
 
     fn do_iteration_delay(&self, is_iteration_reversed: bool) {
         let value = self.find_edge_value(false, is_iteration_reversed);
-        *self.last_interp_value.borrow_mut() = Some(value.clone());
+        if self.can_apply_final_fill() {
+            *self.last_interp_value.borrow_mut() = Some(value.clone());
+        }
         self.core.publish_next(value);
     }
 
@@ -438,9 +448,9 @@ impl AnimationInstance {
             } else {
                 base.get(0)
             };
-            let neutral = self.value_or_default(&self.neutral_value);
+            let neutral = self.boxed_value_or_default(&self.neutral_value);
             let initial_value = self.animator.resolve_frame_value(&initial_key_frame, &neutral);
-            *self.initial_kf_value.borrow_mut() = Some(initial_value);
+            *self.initial_kf_value.borrow_mut() = Some(AnimValue::Boxed(initial_value));
 
             self.is_first_frame.set(false);
         }
@@ -463,7 +473,7 @@ impl AnimationInstance {
         &self,
         is_anim_time_going_backwards: bool,
         is_iteration_reversed: bool,
-    ) -> BoxedValue {
+    ) -> AnimValue {
         let final_ease_value = if is_anim_time_going_backwards ^ is_iteration_reversed {
             0.0
         } else {
@@ -473,11 +483,10 @@ impl AnimationInstance {
     }
 
     /// Eases `normalized` and interpolates the key frames at the result.
-    fn interpolate(&self, normalized: f64) -> BoxedValue {
-        let ease_func = self.ease_func.borrow().clone();
-        let eased_time = ease_func.ease(normalized);
-        let neutral_value = self.value_or_default(&self.neutral_value);
-        interpolate_erased(&*self.animator, eased_time, &neutral_value)
+    #[inline]
+    fn interpolate(&self, normalized: f64) -> AnimValue {
+        let eased_time = self.ease_func.borrow().ease(normalized);
+        interpolate_erased(&*self.animator, eased_time, &self.neutral_value)
     }
 
     fn is_anim_time_going_backwards(&self) -> bool {
@@ -661,7 +670,9 @@ impl AnimationInstance {
             }
 
             let value = self.interpolate(normalized);
-            *self.last_interp_value.borrow_mut() = Some(value.clone());
+            if self.can_apply_final_fill() {
+                *self.last_interp_value.borrow_mut() = Some(value.clone());
+            }
             self.core.publish_next(value);
         }
         Ok(())
@@ -675,8 +686,8 @@ impl AnimationInstance {
     }
 }
 
-impl IObservable<BoxedValue> for AnimationInstance {
-    fn subscribe(&self, observer: Rc<dyn IObserver<BoxedValue>>) -> Rc<dyn IDisposable> {
+impl IObservable<AnimValue> for AnimationInstance {
+    fn subscribe(&self, observer: Rc<dyn IObserver<AnimValue>>) -> Rc<dyn IDisposable> {
         self.core.subscribe(observer, || self.subscribed());
         self.this
             .upgrade()

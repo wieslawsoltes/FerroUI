@@ -1,8 +1,9 @@
 use crate::animation::{
     Animatable, Animation, AnimationError, AnimationInstance, AnimatorFactory, AnimatorKeyFrame, Clock,
-    DisposeAnimationInstanceSubject, IAnimator, IClock, KeySpline,
+    DisposeAnimationInstanceSubject, IAnimator, IClock,
 };
 use crate::data::BindingPriority;
+use crate::property_store::AnimValue;
 use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, IObserver, LightweightSubject,
     ObservableError,
@@ -195,26 +196,29 @@ pub(crate) trait ErasedAnimator: 'static {
     fn base(&self) -> &AnimatorBase;
     fn value_type_id(&self) -> TypeId;
     fn value_type_name(&self) -> &'static str;
-    fn default_value_boxed(&self) -> BoxedValue;
+    fn simple_spec(&self) -> Option<SimpleAnimatorSpec> {
+        None
+    }
+    fn default_value_anim(&self) -> AnimValue;
     fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue;
     fn resolve_frame_value(&self, frame: &AnimatorKeyFrame, neutral_value: &BoxedValue) -> BoxedValue;
-    fn interpolate_boxed(
+    fn interpolate_anim(
         &self,
         progress: f64,
         old_value: &dyn AnyValue,
         new_value: &dyn AnyValue,
-    ) -> BoxedValue;
+    ) -> AnimValue;
 
-    fn bind_animation_boxed(
+    fn bind_animation_anim(
         &self,
         control: &Animatable,
-        instance: Rc<dyn IObservable<BoxedValue>>,
+        instance: Rc<dyn IObservable<AnimValue>>,
     ) -> Rc<dyn IDisposable> {
         let property = self.base().property().expect(NO_PROPERTY);
         control.values().add_animation_binding(control, property, instance)
     }
 
-    fn apply_final_fill_boxed(&self, control: &Animatable, value: &BoxedValue) {
+    fn apply_final_fill_anim(&self, control: &Animatable, value: &AnimValue) {
         let property = self.base().property().expect(NO_PROPERTY);
         property
             .routes()
@@ -235,8 +239,8 @@ impl<A: Animator> ErasedAnimator for A {
         std::any::type_name::<A::Value>()
     }
 
-    fn default_value_boxed(&self) -> BoxedValue {
-        Rc::new(A::Value::default())
+    fn default_value_anim(&self) -> AnimValue {
+        AnimValue::Boxed(Rc::new(A::Value::default()))
     }
 
     fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue {
@@ -253,19 +257,19 @@ impl<A: Animator> ErasedAnimator for A {
             .unwrap_or_else(|| neutral_value.clone())
     }
 
-    fn interpolate_boxed(
+    fn interpolate_anim(
         &self,
         progress: f64,
         old_value: &dyn AnyValue,
         new_value: &dyn AnyValue,
-    ) -> BoxedValue {
+    ) -> AnimValue {
         let old = old_value
             .downcast_ref::<A::Value>()
             .expect("animator keyframe old value matches animator type");
         let new = new_value
             .downcast_ref::<A::Value>()
             .expect("animator keyframe new value matches animator type");
-        Rc::new(self.interpolate(progress, old, new))
+        AnimValue::Boxed(Rc::new(self.interpolate(progress, old, new)))
     }
 }
 
@@ -288,43 +292,78 @@ pub(crate) struct SimpleAnimatorSpec {
     pub value_type: TypeId,
     pub value_type_name: &'static str,
     pub neutral_kind: NeutralKind,
-    pub default_value: fn() -> BoxedValue,
-    pub interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> BoxedValue,
+    pub default_value: fn() -> AnimValue,
+    pub interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> AnimValue,
 }
 
 impl SimpleAnimatorSpec {
     #[inline]
     pub(crate) fn new<A: 'static, T: crate::StyledValue + Default>(
         neutral_kind: NeutralKind,
-        interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> BoxedValue,
+        interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> AnimValue,
     ) -> Self {
         Self {
             animator_type: TypeId::of::<A>(),
             value_type: TypeId::of::<T>(),
             value_type_name: std::any::type_name::<T>(),
             neutral_kind,
-            default_value: || Rc::new(T::default()),
+            default_value: || AnimValue::Boxed(Rc::new(T::default())),
+            interpolate,
+        }
+    }
+
+    #[inline]
+    pub(crate) fn new_inline<A: 'static, T: crate::StyledValue + Default>(
+        neutral_kind: NeutralKind,
+        default_value: fn() -> AnimValue,
+        interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> AnimValue,
+    ) -> Self {
+        Self {
+            animator_type: TypeId::of::<A>(),
+            value_type: TypeId::of::<T>(),
+            value_type_name: std::any::type_name::<T>(),
+            neutral_kind,
+            default_value,
             interpolate,
         }
     }
 }
 
 /// Type-erased wrapper calling a typed `interpolate(progress, old, new)` helper
-/// for [`SimpleAnimatorSpec`].
+/// returning an inline [`AnimValue`].
 #[inline]
-pub(crate) fn boxed_interpolate<T: PropertyValue>(
+pub(crate) fn inline_interpolate<T: PropertyValue>(
     f: fn(f64, &T, &T) -> T,
+    wrap: fn(T) -> AnimValue,
     progress: f64,
     old_value: &dyn AnyValue,
     new_value: &dyn AnyValue,
-) -> BoxedValue {
+) -> AnimValue {
     let old = old_value
         .downcast_ref::<T>()
         .expect("animator keyframe old value matches animator type");
     let new = new_value
         .downcast_ref::<T>()
         .expect("animator keyframe new value matches animator type");
-    Rc::new(f(progress, old, new))
+    wrap(f(progress, old, new))
+}
+
+/// Type-erased wrapper calling a typed `interpolate(progress, old, new)` helper
+/// returning a boxed [`AnimValue::Boxed`].
+#[inline]
+pub(crate) fn boxed_interpolate<T: PropertyValue>(
+    f: fn(f64, &T, &T) -> T,
+    progress: f64,
+    old_value: &dyn AnyValue,
+    new_value: &dyn AnyValue,
+) -> AnimValue {
+    let old = old_value
+        .downcast_ref::<T>()
+        .expect("animator keyframe old value matches animator type");
+    let new = new_value
+        .downcast_ref::<T>()
+        .expect("animator keyframe new value matches animator type");
+    AnimValue::Boxed(Rc::new(f(progress, old, new)))
 }
 
 /// Non-generic runtime animator backing built-in single-type animators.
@@ -356,7 +395,12 @@ impl ErasedAnimator for SimpleAnimator {
         self.spec.value_type_name
     }
 
-    fn default_value_boxed(&self) -> BoxedValue {
+    #[inline]
+    fn simple_spec(&self) -> Option<SimpleAnimatorSpec> {
+        Some(self.spec)
+    }
+
+    fn default_value_anim(&self) -> AnimValue {
         (self.spec.default_value)()
     }
 
@@ -377,12 +421,12 @@ impl ErasedAnimator for SimpleAnimator {
             .unwrap_or_else(|| neutral_value.clone())
     }
 
-    fn interpolate_boxed(
+    fn interpolate_anim(
         &self,
         progress: f64,
         old_value: &dyn AnyValue,
         new_value: &dyn AnyValue,
-    ) -> BoxedValue {
+    ) -> AnimValue {
         (self.spec.interpolate)(progress, old_value, new_value)
     }
 }
@@ -540,22 +584,22 @@ pub(crate) fn run(
         });
         let producer = instance.subscribe(values.clone());
         animation.retain_preview_subscription(&producer);
-        let binding = animator.bind_animation_boxed(control, values);
+        let binding = animator.bind_animation_anim(control, values);
         Rc::new(CompositeDisposable::from_disposables([producer, binding]))
     } else {
-        animator.bind_animation_boxed(control, instance)
+        animator.bind_animation_anim(control, instance)
     }
 }
 
 struct ScopedAnimationValue {
-    value: RefCell<Option<BoxedValue>>,
-    subject: LightweightSubject<BoxedValue>,
+    value: RefCell<Option<AnimValue>>,
+    subject: LightweightSubject<AnimValue>,
     complete: Cell<bool>,
     error: RefCell<Option<ObservableError>>,
 }
 
-impl IObservable<BoxedValue> for ScopedAnimationValue {
-    fn subscribe(&self, observer: Rc<dyn IObserver<BoxedValue>>) -> Rc<dyn IDisposable> {
+impl IObservable<AnimValue> for ScopedAnimationValue {
+    fn subscribe(&self, observer: Rc<dyn IObserver<AnimValue>>) -> Rc<dyn IDisposable> {
         if self.complete.get() {
             let error = self.error.borrow().clone();
             if let Some(error) = error {
@@ -574,8 +618,8 @@ impl IObservable<BoxedValue> for ScopedAnimationValue {
     }
 }
 
-impl IObserver<BoxedValue> for ScopedAnimationValue {
-    fn on_next(&self, value: BoxedValue) {
+impl IObserver<AnimValue> for ScopedAnimationValue {
+    fn on_next(&self, value: AnimValue) {
         if !self.complete.get() {
             self.value.replace(Some(value.clone()));
             self.subject.on_next(value);
@@ -597,7 +641,7 @@ struct KeyFrameSegment {
     from_frame: Option<usize>,
     to_time: f64,
     to_frame: Option<usize>,
-    to_spline: Option<Ref<KeySpline>>,
+    spline_frame: Option<usize>,
 }
 
 fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> KeyFrameSegment {
@@ -613,7 +657,7 @@ fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> 
             from_frame: first_frame.fill_before().then_some(0),
             to_time: first_time,
             to_frame: Some(0),
-            to_spline: first_frame.key_spline().cloned(),
+            spline_frame: Some(0),
         };
     }
 
@@ -627,7 +671,7 @@ fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> 
                 from_frame: Some(i - 1),
                 to_time: cue,
                 to_frame: Some(i),
-                to_spline: frame.key_spline().cloned(),
+                spline_frame: Some(i),
             };
         }
     }
@@ -642,7 +686,7 @@ fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> 
                 from_frame: last_frame.fill_before().then_some(0),
                 to_time: last_time,
                 to_frame: Some(0),
-                to_spline: last_frame.key_spline().cloned(),
+                spline_frame: Some(0),
             };
         }
 
@@ -651,7 +695,7 @@ fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> 
             from_frame: Some(count - 2),
             to_time: last_time,
             to_frame: Some(count - 1),
-            to_spline: last_frame.key_spline().cloned(),
+            spline_frame: Some(count - 1),
         };
     }
 
@@ -661,34 +705,94 @@ fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> 
         from_frame: Some(count - 1),
         to_time: 1.0,
         to_frame: last_frame.fill_after().then_some(count - 1),
-        to_spline: last_frame.key_spline().cloned(),
+        spline_frame: Some(count - 1),
     }
 }
 
+#[cold]
+fn read_neutral_boxed(
+    animator: &dyn ErasedAnimator,
+    neutral_cell: &RefCell<Option<BoxedValue>>,
+) -> BoxedValue {
+    neutral_cell
+        .borrow()
+        .clone()
+        .unwrap_or_else(|| animator.default_value_anim().into_boxed())
+}
+
 /// Computes the value of the animation at `animation_time`, the eased
-/// position within an iteration. `neutral_value` stands in for the parts of
+/// position within an iteration. `neutral_cell` stands in for the parts of
 /// the iteration that no key frame covers.
 pub(crate) fn interpolate_erased(
     animator: &dyn ErasedAnimator,
     animation_time: f64,
-    neutral_value: &BoxedValue,
-) -> BoxedValue {
-    let (from_time, from_value, to_time, to_value, to_spline) = {
+    neutral_cell: &RefCell<Option<BoxedValue>>,
+) -> AnimValue {
+    if let Some(spec) = animator.simple_spec() {
         let key_frames = animator.base().key_frames.borrow();
         if key_frames.is_empty() {
-            return neutral_value.clone();
+            return AnimValue::Boxed(read_neutral_boxed(animator, neutral_cell));
         }
         let seg = select_key_frame_segment(&key_frames, animation_time);
+        let mut progress = (animation_time - seg.from_time) / (seg.to_time - seg.from_time);
+        if let Some(spline_idx) = seg.spline_frame {
+            if let Some(key_spline) = key_frames[spline_idx].key_spline() {
+                progress = key_spline.get_spline_progress(progress);
+            }
+        }
+        if let (Some(fi), Some(ti)) = (seg.from_frame, seg.to_frame) {
+            if fi == ti {
+                if let Some(val) = key_frames[fi].with_value(|v| {
+                    let v = v.filter(|v| v.as_any().type_id() == spec.value_type)?;
+                    Some((spec.interpolate)(progress, v, v))
+                }) {
+                    return val;
+                }
+            } else if let Some(val) = key_frames[fi].with_value(|old| {
+                let old = old.filter(|v| v.as_any().type_id() == spec.value_type)?;
+                key_frames[ti].with_value(|new| {
+                    let new = new.filter(|v| v.as_any().type_id() == spec.value_type)?;
+                    Some((spec.interpolate)(progress, old, new))
+                })
+            }) {
+                return val;
+            }
+        }
+        let neutral = read_neutral_boxed(animator, neutral_cell);
         let from_value = match seg.from_frame {
-            Some(idx) => animator.resolve_frame_value(&key_frames[idx], neutral_value),
-            None => neutral_value.clone(),
+            Some(idx) => key_frames[idx]
+                .boxed_value_of_type(spec.value_type)
+                .unwrap_or_else(|| neutral.clone()),
+            None => neutral.clone(),
         };
         let to_value = match seg.to_frame {
             Some(idx) if seg.from_frame == Some(idx) => from_value.clone(),
-            Some(idx) => animator.resolve_frame_value(&key_frames[idx], neutral_value),
-            None => neutral_value.clone(),
+            Some(idx) => key_frames[idx]
+                .boxed_value_of_type(spec.value_type)
+                .unwrap_or_else(|| neutral.clone()),
+            None => neutral,
         };
-        (seg.from_time, from_value, seg.to_time, to_value, seg.to_spline)
+        return (spec.interpolate)(progress, &*from_value, &*to_value);
+    }
+
+    let neutral = read_neutral_boxed(animator, neutral_cell);
+    let (from_time, from_value, to_time, to_value, to_spline) = {
+        let key_frames = animator.base().key_frames.borrow();
+        if key_frames.is_empty() {
+            return AnimValue::Boxed(neutral);
+        }
+        let seg = select_key_frame_segment(&key_frames, animation_time);
+        let from_value = match seg.from_frame {
+            Some(idx) => animator.resolve_frame_value(&key_frames[idx], &neutral),
+            None => neutral.clone(),
+        };
+        let to_value = match seg.to_frame {
+            Some(idx) if seg.from_frame == Some(idx) => from_value.clone(),
+            Some(idx) => animator.resolve_frame_value(&key_frames[idx], &neutral),
+            None => neutral,
+        };
+        let to_spline = seg.spline_frame.and_then(|idx| key_frames[idx].key_spline().cloned());
+        (seg.from_time, from_value, seg.to_time, to_value, to_spline)
     };
 
     let mut progress = (animation_time - from_time) / (to_time - from_time);
@@ -697,7 +801,7 @@ pub(crate) fn interpolate_erased(
         progress = key_spline.get_spline_progress(progress);
     }
 
-    animator.interpolate_boxed(progress, &*from_value, &*to_value)
+    animator.interpolate_anim(progress, &*from_value, &*to_value)
 }
 
 pub(crate) fn sample_for_preview_erased(
@@ -718,11 +822,11 @@ pub(crate) fn sample_for_preview_erased(
     if let Some(specialized) = specialized {
         return specialized.sample_for_preview(target, positions);
     }
-    let base = animator.neutral_value_boxed(target);
+    let base = RefCell::new(Some(animator.neutral_value_boxed(target)));
     Some(
         positions
             .iter()
-            .map(|&position| interpolate_erased(animator, position, &base))
+            .map(|&position| interpolate_erased(animator, position, &base).into_boxed())
             .collect(),
     )
 }

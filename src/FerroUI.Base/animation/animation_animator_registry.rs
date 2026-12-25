@@ -2,6 +2,7 @@ use crate::animation::animators::*;
 use crate::animation::{Animation, AnimatorFactory, IAnimationSetter, ICustomAnimator, InterpolatingAnimator};
 use crate::media::effects::IEffect;
 use crate::media::{BoxShadow, BoxShadows, Color, FontVariationSettings, IBrush, ITransform, Transform};
+use crate::property_store::AnimValue;
 use crate::{CornerRadius, FerroProperty, Point, Rect, RelativePoint, RelativeScalar, Size, Thickness, Vector};
 use std::any::TypeId;
 use std::cell::RefCell;
@@ -64,6 +65,18 @@ fn has_built_in_animator(value_type: TypeId) -> bool {
 }
 
 fn simple_built_in_spec(value_type: TypeId) -> Option<SimpleAnimatorSpec> {
+    macro_rules! inline_simple {
+        ($animator:ty, $value:ty, $variant:path, $interp:expr) => {
+            if value_type == TypeId::of::<$value>() {
+                return Some(SimpleAnimatorSpec::new_inline::<$animator, $value>(
+                    NeutralKind::BaseOrCurrent,
+                    || $variant(<$value>::default()),
+                    |p, o, n| inline_interpolate::<$value>($interp, $variant, p, o, n),
+                ));
+            }
+        };
+    }
+
     macro_rules! simple {
         ($animator:ty, $value:ty, $neutral:expr, $interp:expr) => {
             if value_type == TypeId::of::<$value>() {
@@ -74,19 +87,19 @@ fn simple_built_in_spec(value_type: TypeId) -> Option<SimpleAnimatorSpec> {
         };
     }
 
-    simple!(DoubleAnimator, f64, NeutralKind::BaseOrCurrent, DoubleAnimator::interpolate_core);
-    simple!(ColorAnimator, Color, NeutralKind::BaseOrCurrent, ColorAnimator::interpolate_core);
-    simple!(ThicknessAnimator, Thickness, NeutralKind::BaseOrCurrent, ThicknessAnimator::interpolate_core);
-    simple!(CornerRadiusAnimator, CornerRadius, NeutralKind::BaseOrCurrent, CornerRadiusAnimator::interpolate_core);
-    simple!(PointAnimator, Point, NeutralKind::BaseOrCurrent, PointAnimator::interpolate_core);
-    simple!(SizeAnimator, Size, NeutralKind::BaseOrCurrent, SizeAnimator::interpolate_core);
-    simple!(VectorAnimator, Vector, NeutralKind::BaseOrCurrent, VectorAnimator::interpolate_core);
-    simple!(RectAnimator, Rect, NeutralKind::BaseOrCurrent, RectAnimator::interpolate_core);
+    inline_simple!(DoubleAnimator, f64, AnimValue::F64, DoubleAnimator::interpolate_core);
+    inline_simple!(ColorAnimator, Color, AnimValue::Color, ColorAnimator::interpolate_core);
+    inline_simple!(ThicknessAnimator, Thickness, AnimValue::Thickness, ThicknessAnimator::interpolate_core);
+    inline_simple!(CornerRadiusAnimator, CornerRadius, AnimValue::CornerRadius, CornerRadiusAnimator::interpolate_core);
+    inline_simple!(PointAnimator, Point, AnimValue::Point, PointAnimator::interpolate_core);
+    inline_simple!(SizeAnimator, Size, AnimValue::Size, SizeAnimator::interpolate_core);
+    inline_simple!(VectorAnimator, Vector, AnimValue::Vector, VectorAnimator::interpolate_core);
+    inline_simple!(RectAnimator, Rect, AnimValue::Rect, RectAnimator::interpolate_core);
     simple!(RelativePointAnimator, RelativePoint, NeutralKind::BaseOrCurrent, RelativePointAnimator::interpolate_core);
     simple!(RelativeScalarAnimator, RelativeScalar, NeutralKind::BaseOrCurrent, RelativeScalarAnimator::interpolate_core);
-    simple!(BoolAnimator, bool, NeutralKind::BaseOrCurrent, BoolAnimator::interpolate_core);
-    simple!(FloatAnimator, f32, NeutralKind::BaseOrCurrent, FloatAnimator::interpolate_core);
-    simple!(Int32Animator, i32, NeutralKind::BaseOrCurrent, Int32Animator::interpolate_core);
+    inline_simple!(BoolAnimator, bool, AnimValue::Bool, BoolAnimator::interpolate_core);
+    inline_simple!(FloatAnimator, f32, AnimValue::F32, FloatAnimator::interpolate_core);
+    inline_simple!(Int32Animator, i32, AnimValue::I32, Int32Animator::interpolate_core);
     simple!(ByteAnimator, u8, NeutralKind::BaseOrCurrent, ByteAnimator::interpolate_core);
     simple!(Int16Animator, i16, NeutralKind::BaseOrCurrent, Int16Animator::interpolate_core);
     simple!(Int64Animator, i64, NeutralKind::BaseOrCurrent, Int64Animator::interpolate_core);

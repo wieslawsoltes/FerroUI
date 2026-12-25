@@ -1,6 +1,6 @@
 use super::effective_value::cast_effective_value;
 use super::{
-    entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedLocalValueBindingObserver, DirectBindingObserver,
+    entry_ptr_eq, frame_ptr_eq, AnimValue, BindingSource, BoxedLocalValueBindingObserver, DirectBindingObserver,
     DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType, ImmediateValueFrame,
     IValueEntry, LocalValueBindingObserver, ValueFrame,
 };
@@ -312,13 +312,13 @@ impl ValueStore {
         }
     }
 
-    /// Installs an animation binding whose source always produces owned boxes of
-    /// `property`'s exact value type, without specializing per value type.
+    /// Installs an animation binding whose source always produces [`AnimValue`]
+    /// payloads of `property`'s exact value type, without specializing per value type.
     pub(crate) fn add_animation_binding(
         &self,
         owner: &FerroObject,
         property: &'static FerroProperty,
-        source: Rc<dyn IObservable<BoxedValue>>,
+        source: Rc<dyn IObservable<AnimValue>>,
     ) -> Rc<dyn IDisposable> {
         let priority = BindingPriority::Animation;
         let effective = self.get_effective_value(property);
