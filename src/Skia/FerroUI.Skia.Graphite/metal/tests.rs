@@ -2622,6 +2622,8 @@ mod custom_effect_validation {
 
 mod device_work;
 mod pipelined_frames;
+#[cfg(target_os = "macos")]
+mod window_histories_tests;
 // What `held_scenes` draws text with (`super::GlyphRunImpl`).
 use ferroui_skia_core::GlyphRunImpl;
 /// The random scenes of the core's own tests.
