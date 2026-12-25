@@ -23,14 +23,18 @@ use std::rc::{Rc, Weak};
 use smallvec::SmallVec;
 
 use ferroui_base::controls::{INameScope, ResourceKey, ResourceValue};
+use ferroui_base::data::core::WeakValue;
 use ferroui_base::metadata::{service, IServiceProvider, MarkupValue};
-use ferroui_base::{BoxedValue, FerroObject, Ref, StyledElement};
+use ferroui_base::styling::{Setter, ThemeVariant};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement};
+use ferroui_controls::Control;
 
 use crate::converters::ITypeDescriptorContext;
 use crate::markup_extensions::StaticResourceExtension;
+use crate::object_casts::{actual_theme_variant_of, actual_theme_variant_of_object, dictionary_variant_of, rc_of};
 use crate::{FromXamlObject, IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions, XamlResourceNode};
 
-use super::xaml_il_runtime_helpers::DeferredCapture;
+use super::xaml_il_runtime_helpers::{is_resource_node, CapturedResourceNodes, DeferredCapture, DeferredParentServiceProvider};
 use super::{
     IFerroXamlIlEagerParentStackProvider, IFerroXamlIlParentStackProvider, XamlIlRuntimeHelpers,
 };
@@ -176,19 +180,72 @@ impl Parent {
         self.element.is_none() && self.value().is_none()
     }
 
-    fn resource_node(&self) -> Option<XamlResourceNode> {
+    /// Whether resources are looked up in the entry, or in what is above it.
+    fn is_resource_node(&self) -> bool {
+        let known = self.kinds[RESOURCE_NODE].get();
+        known.unwrap_or_else(|| {
+            let is_element = self.element.as_ref().is_some_and(|object| object.is::<StyledElement>());
+            let answer = is_element || self.value().as_ref().is_some_and(is_resource_node);
+            self.kinds[RESOURCE_NODE].set(Some(answer));
+            answer
+        })
+    }
+
+    fn control(&self) -> Option<Ref<FerroObject>> {
         match &self.element {
+            Some(object) => object.is::<Control>().then(|| object.clone()),
+            None => <Ref<Control>>::from_xaml_object(self.value().as_ref()?).map(Ref::upcast),
+        }
+    }
+
+    /// The entry, a resource node, as deferred content captures it.
+    fn captured(&self) -> Option<WeakValue> {
+        let handle = self.element.as_ref().and_then(|object| Some((object, object.get_type().handle()?)));
+        match handle {
+            Some((object, handle)) => Some(WeakValue::Object(object.downgrade(), handle)),
+            None => self.value().as_ref().map(WeakValue::new),
+        }
+    }
+
+    /// The entry as a resource node, if a resource can be found in it: not in an element that has got neither resources nor
+    /// styles.
+    fn resource_node(&self) -> Option<XamlResourceNode> {
+        if !self.is_resource_node() {
+            return None;
+        }
+        let node = match &self.element {
+            Some(object) if object.downcast_ref::<StyledElement>().is_some_and(|element| !may_have_resources(element)) => return None,
             Some(object) => XamlResourceNode::of_object(object),
             None => self.value().as_ref().and_then(XamlResourceNode::from_xaml_object),
+        }?;
+        match &node {
+            XamlResourceNode::Element(element) if !may_have_resources(element) => None,
+            _ => Some(node),
         }
     }
 }
 
-/// Whether a resource can be found in `node`: not in an element that has got neither resources nor styles.
-fn may_have_resources(node: &XamlResourceNode) -> bool {
-    match node {
-        XamlResourceNode::Element(element) => element.resources_if_created().is_some() || element.has_resources(),
-        XamlResourceNode::Node(_) => true,
+fn may_have_resources(element: &StyledElement) -> bool {
+    element.resources_if_created().is_some() || element.has_resources()
+}
+
+/// Where `{StaticResource}` looks for a resource in a context ([`XamlIlContext::resource_place`]).
+pub(crate) struct ResourcePlace<'a> {
+    /// The parents of the context in which a resource can be found, the nearest first.
+    own: SmallVec<[XamlResourceNode; 2]>,
+    /// Those around the context.
+    outer: Option<&'a DeferredParentServiceProvider>,
+    /// The theme variant resources are looked up for: the one of the target object, or else of the nearest dictionary.
+    pub theme_variant: Option<ThemeVariant>,
+    /// The property of the setter that is the target object.
+    pub setter_property: Option<&'static FerroProperty>,
+}
+
+impl ResourcePlace<'_> {
+    pub fn find(&self, key: &ResourceKey) -> Option<ResourceValue> {
+        let variant = self.theme_variant.as_ref();
+        let own = self.own.iter().find_map(|node| node.try_get_resource(key, variant));
+        own.or_else(|| self.outer?.find_resource(key, variant))
     }
 }
 
@@ -249,6 +306,10 @@ pub struct XamlIlContext {
     /// (the parent service provider does not change): its stack is part of the parents of this
     /// one.
     outer_context: OnceCell<Option<Weak<XamlIlContext>>>,
+    /// The parent service provider, if it is one of deferred content whose parents are all that is around this context.
+    outer_nodes: OnceCell<Option<Rc<DeferredParentServiceProvider>>>,
+    /// What deferred content captured last of the parents, with the entry of the nearest that is a resource node.
+    captured_nodes: RefCell<Option<(u64, Rc<CapturedResourceNodes>)>>,
     /// What [`for_stack`](Self::for_stack) computed last for each kind, with the stack it was
     /// computed at.
     stack_values: RefCell<[Option<(StackKey, Rc<dyn Any>)>; STACK_KINDS]>,
@@ -261,7 +322,10 @@ pub struct XamlIlContext {
 }
 
 /// The kinds of values [`XamlIlContext::for_stack`] keeps, each with the parents it looks at.
-pub(crate) const STACK_KINDS: usize = 2;
+pub(crate) const STACK_KINDS: usize = 3;
+/// The kind of the parents that are resource nodes. The others are those of a dynamic resource
+/// (`markup_extensions::dynamic_resource_extension`).
+const RESOURCE_NODE: usize = 2;
 
 /// The stack a value of [`XamlIlContext::for_stack`] was computed at.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -319,6 +383,8 @@ impl XamlIlContext {
             pops: Cell::new(0),
             services_generation: Cell::new(0),
             outer_context: OnceCell::new(),
+            outer_nodes: OnceCell::new(),
+            captured_nodes: RefCell::new(None),
             stack_values: RefCell::default(),
             in_control_template: Cell::new(None),
             deferred_capture: RefCell::new(None),
@@ -551,14 +617,91 @@ impl XamlIlContext {
     /// service provider: the objects of the content that is built around the place.
     pub(crate) fn resource_of_own_parents(self: &Rc<Self>, key: &str) -> Option<ResourceValue> {
         let nodes: SmallVec<[XamlResourceNode; 2]> =
-            self.parents.borrow().iter().rev().filter_map(Parent::resource_node).filter(may_have_resources).collect();
+            self.parents.borrow().iter().rev().filter_map(Parent::resource_node).collect();
         if nodes.is_empty() {
             return None;
         }
-        let provider: Rc<dyn IServiceProvider> = self.clone();
-        let variant = StaticResourceExtension::theme_variant(&provider);
+        let variant = match self.resource_place() {
+            Some(place) => place.theme_variant,
+            None => {
+                let provider: Rc<dyn IServiceProvider> = self.clone();
+                StaticResourceExtension::theme_variant(&provider)
+            }
+        };
         let key = ResourceKey::from(key);
         nodes.iter().find_map(|node| node.try_get_resource(&key, variant.as_ref()))
+    }
+
+    /// The number of parents that somebody asked for, so that they are in a box.
+    #[cfg(test)]
+    pub(crate) fn parents_in_boxes(&self) -> usize {
+        self.parents.borrow().iter().filter(|parent| parent.value.get().is_some()).count()
+    }
+
+    /// Whether somebody who asks for the parents gets those of this context.
+    fn answers_for_parents(&self) -> bool {
+        self.definition.parent_stack_provider && !matches!(*self.inner_service_provider.borrow(), Inner::Given(_))
+    }
+
+    /// The anchor of a binding that is declared now, as [`ServiceProviderExtensions::get_default_anchor`] finds it: the
+    /// nearest control among the parents, without a box for each. The services are asked where there is none.
+    pub(crate) fn default_anchor(self: &Rc<Self>) -> Option<Ref<FerroObject>> {
+        let nearest = || self.parents.borrow().iter().rev().find_map(Parent::control);
+        self.answers_for_parents().then(nearest).flatten().or_else(|| (&**self as &dyn IServiceProvider).get_default_anchor())
+    }
+
+    /// What has the parents around those of this context (`None` for no others), where the parents are the ones the context and
+    /// the deferred content it builds know of. `None` where somebody else answers for them.
+    fn parents_around(&self) -> Option<Option<&DeferredParentServiceProvider>> {
+        if !self.answers_for_parents() {
+            return None;
+        }
+        let Some(parent) = &self.parent_service_provider else { return Some(None) };
+        self.outer_nodes.get_or_init(|| DeferredParentServiceProvider::of(parent)).as_deref().map(Some)
+    }
+
+    /// The resource nodes that content declared now captures, without a box for each: the nodes around the content that is
+    /// built, and the parents of this context that are nodes. `None` where the services are asked.
+    fn resource_nodes_now(&self) -> Option<Rc<CapturedResourceNodes>> {
+        let outer = self.parents_around()?;
+        let parents = self.parents.borrow();
+        let nearest = parents.iter().rev().find(|parent| parent.is_resource_node()).map_or(0, |parent| parent.id);
+        if let (Some(outer), 0) = (outer, nearest) {
+            return Some(outer.resource_nodes());
+        }
+        if let Some((_, known)) = self.captured_nodes.borrow().as_ref().filter(|(at, _)| *at == nearest) {
+            return Some(known.clone());
+        }
+        let nodes = CapturedResourceNodes::below(outer, parents.iter().filter(|parent| parent.is_resource_node()).filter_map(Parent::captured));
+        *self.captured_nodes.borrow_mut() = Some((nearest, nodes.clone()));
+        Some(nodes)
+    }
+
+    /// Where `{StaticResource}` looks for a resource now, without the services of the context and without a box for each parent.
+    /// `None` where somebody else answers for the target object or the parents: then the services are asked.
+    pub(crate) fn resource_place(&self) -> Option<ResourcePlace<'_>> {
+        let outer = self.parents_around().filter(|_| self.definition.provide_value_target)?;
+        let parents = self.parents.borrow();
+        let of_value = |target: &MarkupValue| {
+            let setter = target.as_ref().and_then(rc_of::<Setter>);
+            (target.as_ref().and_then(actual_theme_variant_of), setter.and_then(|setter| setter.property()))
+        };
+        let (variant, setter_property) = match (&*self.target_object.borrow(), parents.last()) {
+            (Some(target), _) => of_value(target),
+            (None, Some(Parent { element: Some(target), .. })) => (actual_theme_variant_of_object(target), None),
+            (None, Some(target)) => of_value(target.value()),
+            (None, None) => (None, None),
+        };
+        let of_dictionary = || {
+            let own = parents.iter().rev().find_map(|parent| match &parent.element {
+                Some(object) => dictionary_variant_of(Some(object), None),
+                None => dictionary_variant_of(None, parent.value().as_ref()),
+            });
+            own.or_else(|| outer?.dictionary_variant())
+        };
+        let theme_variant = variant.or_else(of_dictionary);
+        let own = parents.iter().rev().filter_map(Parent::resource_node).collect();
+        Some(ResourcePlace { own, outer, theme_variant, setter_property })
     }
 
     fn shared_direct_parents(&self) -> Rc<Vec<BoxedValue>> {
@@ -745,7 +888,11 @@ impl XamlIlContext {
             }
         }
         let provider: Rc<dyn IServiceProvider> = self.clone();
-        let capture = DeferredCapture::capture(&provider)?;
+        let nodes = self.resource_nodes_now().filter(|_| self.definition.root_object_provider);
+        let capture = match nodes {
+            Some(nodes) => DeferredCapture::new(nodes, self.root_object(), provider.get_name_scope()),
+            None => DeferredCapture::capture(&provider)?,
+        };
         *self.deferred_capture.borrow_mut() = Some((generation, capture.clone()));
         Ok(capture)
     }

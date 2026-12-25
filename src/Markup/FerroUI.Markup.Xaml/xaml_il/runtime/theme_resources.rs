@@ -43,6 +43,7 @@ use super::compiled::{
 };
 #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
 use super::xaml_il_runtime_helpers::DeferredCapture;
+use super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
 use super::{IFerroXamlIlParentStackProvider, XamlIlContext};
 #[cfg(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions)))]
 use {super::compiled::deferred_content, super::DeferredContentBuilder};
@@ -181,11 +182,14 @@ impl Place<'_> {
         let found = match self {
             #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
             Place::Declaration(capture) => capture.find_resource(&key),
-            Place::Provider(provider) => {
-                let stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
-                let variant = StaticResourceExtension::get_dictionary_variant(stack.as_ref());
-                StaticResourceExtension::find_above(stack.as_ref(), &key, variant.as_ref())
-            }
+            Place::Provider(provider) => match DeferredParentServiceProvider::of(provider) {
+                Some(place) => place.find_resource(&key, place.dictionary_variant().as_ref()),
+                None => {
+                    let stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+                    let variant = StaticResourceExtension::get_dictionary_variant(stack.as_ref());
+                    StaticResourceExtension::find_above(stack.as_ref(), &key, variant.as_ref())
+                }
+            },
         };
         Ok(to_value(invoked(found.ok_or_else(|| StaticResourceExtension::not_found(&key)), line, position)?))
     }

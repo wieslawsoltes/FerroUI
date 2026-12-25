@@ -281,11 +281,24 @@ pub(crate) fn box_object(object: Ref<FerroObject>) -> BoxedValue {
 
 /// `(obj as IThemeVariantHost)?.ActualThemeVariant`.
 pub(crate) fn actual_theme_variant_of(value: &BoxedValue) -> Option<ThemeVariant> {
-    let object = as_object(value)?;
-    if let Some(element) = object.cast::<StyledElement>() {
+    actual_theme_variant_of_object(&as_object(value)?)
+}
+
+/// [`actual_theme_variant_of`] an instance of a class.
+pub(crate) fn actual_theme_variant_of_object(object: &Ref<FerroObject>) -> Option<ThemeVariant> {
+    if let Some(element) = object.downcast_ref::<StyledElement>() {
         return element.actual_theme_variant();
     }
-    object.cast::<Application>()?.actual_theme_variant()
+    object.downcast_ref::<Application>()?.actual_theme_variant()
+}
+
+/// The theme variant that a parent of a place gives the resources of the place: the key of a dictionary. The parent is an instance
+/// of a class, or the value it is.
+pub(crate) fn dictionary_variant_of(object: Option<&Ref<FerroObject>>, value: Option<&BoxedValue>) -> Option<ThemeVariant> {
+    match object {
+        Some(object) => object.downcast_ref::<ResourceDictionary>()?.key(),
+        None => <Rc<dyn IThemeVariantProvider>>::from_xaml_object(value?)?.key(),
+    }
 }
 
 /// Whether the object provides a data context: an element or the
@@ -365,6 +378,14 @@ impl TargetProperty {
         match self {
             TargetProperty::Ferro(property) => ferroui_base::type_names::value_type_of(property),
             TargetProperty::Info(info) => info.property_type(),
+        }
+    }
+
+    /// The property as a provide-value target has it.
+    pub(crate) fn into_value(self) -> BoxedValue {
+        match self {
+            TargetProperty::Ferro(property) => Rc::new(property),
+            TargetProperty::Info(info) => Rc::new(info),
         }
     }
 

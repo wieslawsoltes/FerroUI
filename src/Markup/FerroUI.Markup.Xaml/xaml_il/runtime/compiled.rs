@@ -611,8 +611,9 @@ pub fn static_resource_content(
 /// (`StaticResourceExtension::__markup_new_1`), call `ProvideValue` with the property as the
 /// provide-value target property ([`provide_value_invoked`], a failure the error of an invoked
 /// member at `line`, `position`) and hold the provided value as the value of a node
-/// ([`to_value`]). The same calls, in the same order; the caller assigns the value with the
-/// setter it chooses.
+/// ([`to_value`]). The caller assigns the value with the setter it chooses.
+///
+/// The parents are asked directly ([`XamlIlContext::resource_place`]) unless the place has services of its own.
 #[inline(never)]
 pub fn static_resource_value(
     context: &Rc<XamlIlContext>,
@@ -621,11 +622,26 @@ pub fn static_resource_value(
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    use crate::markup_extensions::StaticResourceExtension;
+    static_resource(context, TargetProperty::Ferro(property), key, line, position)
+}
+
+/// [`static_resource_value`] for a target property of any kind.
+#[inline(never)]
+pub(super) fn static_resource(
+    context: &Rc<XamlIlContext>,
+    property: TargetProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    if let Some(place) = context.resource_place() {
+        let provided = StaticResourceExtension::provide_at(context, place, ResourceKey::from(key), Some(property));
+        return Ok(to_value(invoked(provided, line, position)?));
+    }
     let extension = StaticResourceExtension::__markup_new_1(string_object(key));
     let provided = provide_value_invoked(
         context,
-        property_value(property),
+        Some(property.into_value()),
         &extension,
         StaticResourceExtension::__markup_ProvideValue_0,
         line,
@@ -793,6 +809,12 @@ pub fn clr_property_info(
 /// application with a theme (#612).
 #[inline(never)]
 pub fn setter_value_property() -> MarkupValue {
+    Some(setter_value_target().into_value())
+}
+
+/// [`setter_value_property`] as the target property.
+#[inline(never)]
+pub(super) fn setter_value_target() -> TargetProperty {
     ferroui_base::ferro_thread_local! {
         static INFO: Rc<dyn IPropertyInfo> = new_clr_property_info(
             "FerroUI.Styling.Setter".to_string(),
@@ -803,7 +825,7 @@ pub fn setter_value_property() -> MarkupValue {
             false,
         );
     }
-    boxed(INFO.with(Rc::clone))
+    TargetProperty::Info(INFO.with(Rc::clone))
 }
 
 /// The target property of a markup extension nested in a binding, made from the declared member
@@ -2020,11 +2042,19 @@ pub fn bind_compiled_binding(
     let is_named = path.element(0).is_some_and(|first| first.kind() == CompiledBindingPathElementKind::ElementName);
     let binding = CompiledBinding::new(path);
     if !is_named && !target.is::<Visual>() {
-        let anchor = service_provider(context).get_default_anchor();
-        binding.set_default_anchor(anchor.map(|anchor| anchor.downgrade()));
+        binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));
     }
     let _ = target.bind_binding(property, &*binding);
     Ok(())
+}
+
+/// What a `{CompiledBinding}` provides in `context` that generated code described in `binding`: the extension class derives
+/// from the class of the binding and provides a copy of itself with the anchor of the place. Nobody else has this one, so it
+/// is not copied.
+#[inline(never)]
+pub fn provided_binding(context: &Rc<XamlIlContext>, binding: &Rc<CompiledBinding>) -> Rc<CompiledBinding> {
+    binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));
+    binding.clone()
 }
 
 /// `element.Name = name`, the setter of the direct property of a styled element.

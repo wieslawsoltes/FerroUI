@@ -2,7 +2,7 @@
 
 use crate::converters::ColorToBrushConverter;
 use crate::object_casts::{actual_theme_variant_of, rc_of, resource_key_of, TargetProperty};
-use crate::xaml_il::runtime::IFerroXamlIlParentStackProvider;
+use crate::xaml_il::runtime::{IFerroXamlIlParentStackProvider, ResourcePlace, XamlIlContext};
 use crate::{
     EagerParentStackEnumerator, FromXamlObject, IProvideValueTarget, XamlLoadError, XamlResourceNode,
 };
@@ -58,6 +58,12 @@ impl StaticResourceExtension {
             return Err(XamlLoadError::with_message("StaticResourceExtension.ResourceKey must be set."));
         };
         let key = resource_key_of(resource_key);
+        if let Some(context) = XamlIlContext::of(service_provider) {
+            if let Some(place) = context.resource_place() {
+                let property = TargetProperty::of(context.target_property().as_ref());
+                return Self::provide_at(&context, place, key, property);
+            }
+        }
 
         let stack = service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
         let provide_target = service_provider.get_service_of::<Rc<dyn IProvideValueTarget>>();
@@ -68,12 +74,42 @@ impl StaticResourceExtension {
         let theme_variant = Self::theme_variant_at(target_object.as_ref(), stack.as_ref());
         let target_type = Self::target_type(target_object.as_ref(), target_property.as_ref());
 
-        if let Some(value) = Self::find_above(stack.as_ref(), &key, theme_variant.as_ref()) {
+        let found = Self::find_above(stack.as_ref(), &key, theme_variant.as_ref());
+        Self::provide(found, key, || target_object, target_property, target_type, theme_variant)
+    }
+
+    /// What the extension gives for `target_property` at the `place` in `context`: what it finds with the services of the
+    /// context, without asking for them.
+    pub(crate) fn provide_at(
+        context: &XamlIlContext,
+        place: ResourcePlace<'_>,
+        key: ResourceKey,
+        target_property: Option<TargetProperty>,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        let target_type = match place.setter_property {
+            Some(property) => Some(ferroui_base::type_names::value_type_of(property)),
+            None => target_property.as_ref().map(TargetProperty::property_type),
+        };
+        let found = place.find(&key);
+        Self::provide(found, key, || context.target_object(), target_property, target_type, place.theme_variant)
+    }
+
+    /// What the extension gives for the resource `key` that it `found` or not.
+    fn provide(
+        found: Option<ResourceValue>,
+        key: ResourceKey,
+        target_object: impl FnOnce() -> Option<BoxedValue>,
+        target_property: Option<TargetProperty>,
+        target_type: Option<ValueType>,
+        #[cfg_attr(not(all(feature = "hot-reload", debug_assertions)), allow(unused_variables))]
+        theme_variant: Option<ThemeVariant>,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        if let Some(value) = found {
             return Ok(ColorToBrushConverter::convert_to(value, target_type));
         }
 
         if let (Some(target), Some(property)) =
-            (target_object.as_ref().and_then(<Ref<Control>>::from_xaml_object), target_property)
+            (target_object().as_ref().and_then(<Ref<Control>>::from_xaml_object), target_property)
         {
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             crate::reload_validation::record(&target, key.clone(), theme_variant);
