@@ -1,5 +1,6 @@
 use crate::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType};
 use crate::direct_property;
+use crate::ferro_property::value_equals;
 use crate::property_store::{BindingSource, DirectBindingObserver, Followed, LocalValueBindingObserver, TemplateShape, ValueStore};
 use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
@@ -1470,7 +1471,7 @@ impl FerroObject {
         field: &RefCell<T>,
         value: T,
     ) -> bool {
-        if *field.borrow() == value {
+        if value_equals(&*field.borrow(), &value) {
             return false;
         }
         let old = field.replace(value.clone());
@@ -1487,7 +1488,7 @@ impl FerroObject {
         value: T,
     ) -> bool {
         let old = field.get();
-        if old == value {
+        if value_equals(&old, &value) {
             return false;
         }
         field.set(value);

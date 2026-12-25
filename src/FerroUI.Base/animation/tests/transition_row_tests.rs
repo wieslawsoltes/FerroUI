@@ -165,6 +165,30 @@ fn a_row_does_what_a_binding_of_the_values_does() {
     }
 }
 
+/// The history that the random one above found (`Width`, 55): the value goes that a transition from `NaN` runs to, while it waits for its delay. The base value
+/// is looked for with the next value of the transition that is another one, and `NaN` again is none.
+#[test]
+fn a_transition_from_what_is_not_a_number_finds_that_its_base_value_went() {
+    start();
+    for way in [Way::Row, Way::Applied, Way::Bound] {
+        let mut world = World::new(way, Layoutable::width_property());
+        let mut after = |what: u64, value: f64, time: f64| {
+            world.act(what, 0, value, time);
+            world.state().split("; ").next().map(str::to_owned).expect("the first element")
+        };
+        after(18, 1.0, 0.0);
+        assert_eq!(after(11, 0.5, 0.0), "NaN over Some(0.5), true", "{way:?} begins");
+        assert_eq!(after(12, 0.0, 0.0), "NaN over Some(0.5), true", "{way:?}, the value goes");
+        for time in [1.0, 1.25] {
+            assert_eq!(after(0, 0.0, time), "NaN over Some(0.5), true", "{way:?} waits at {time}");
+        }
+        assert_eq!(after(0, 0.0, 1.75), "0.5 over None, true", "{way:?} has another value");
+        // From there it goes back to the value of a width that is not set, which is a run of its own.
+        let last = [2.5, 3.0, 5.0, 7.0].map(|time| after(0, 0.0, time));
+        assert_eq!(last[3], "NaN over None, false", "{way:?} is over: {last:?}");
+    }
+}
+
 /// Counts what a transition is asked for.
 struct Asked {
     item: Rc<dyn ITransition>,
