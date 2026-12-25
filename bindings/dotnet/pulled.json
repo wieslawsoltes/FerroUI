@@ -1,5 +1,5 @@
 {
-  "lines": 19493,
+  "lines": 19528,
   "unexplained": 0,
   "official": {
     "Avalonia.Base": 1180,
@@ -275,6 +275,10 @@
     {
       "lines": 300,
       "because": "Members with a check of an argument are read from the original again, not written by the generator: the generator decides nothing. The lines it writes from the code of the official assemblies are counted apart since."
+    },
+    {
+      "lines": 35,
+      "because": "A timer decides on the thread that starts it whether it waits, runs at once or begins on the thread of its dispatcher: the method of the original that does so is back, because its state is that of .NET."
     }
   ]
 }
