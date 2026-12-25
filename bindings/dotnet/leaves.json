@@ -732,6 +732,7 @@
   "ferro_content_dialog_is_open",
   "ferro_content_dialog_is_primary_button_enabled",
   "ferro_content_dialog_is_secondary_button_enabled",
+  "ferro_content_on_demand_is_waiting",
   "ferro_content_page_automatically_apply_safe_area_padding",
   "ferro_content_page_horizontal_content_alignment",
   "ferro_content_page_vertical_content_alignment",

@@ -9190,6 +9190,19 @@ pub unsafe extern "C" fn ferro_remote_server_top_level_impl_overrides_desktop_sc
     })
 }
 
+/// Calls `ferroui_controls::templates::IContentOnDemand::withdraw_content` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_content_on_demand_withdraw_content(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::templates::IContentOnDemand, _>(this, |receiver| {
+            ::ferroui_controls::templates::IContentOnDemand::withdraw_content(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::templates::IDataTemplateSelector::as_object` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_data_template_selector_as_object(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -30764,6 +30777,31 @@ pub extern "C" fn ferro_shape_invalidate_geometry(object: FerroHandle) -> FerroS
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::shapes::Shape>(object)?;
         ::ferroui_controls::shapes::Shape::invalidate_geometry(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::templates::ContentOnDemand::new` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_content_on_demand_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls::templates::ContentOnDemand::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::templates::ContentOnDemand>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::templates::ContentOnDemand::is_waiting` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_content_on_demand_is_waiting(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::templates::ContentOnDemand, _>(this, |receiver| {
+            let result = ::ferroui_controls::templates::ContentOnDemand::is_waiting(receiver);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }

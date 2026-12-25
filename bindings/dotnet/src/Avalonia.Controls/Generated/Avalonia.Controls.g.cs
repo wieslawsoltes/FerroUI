@@ -1241,7 +1241,7 @@ namespace Avalonia.Controls
         protected override void OnPointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { base.OnPointerReleased(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         internal void PerformClick() { this.OnClick(); }
-        protected override void UpdateDataValidation(global::Avalonia.AvaloniaProperty property, global::Avalonia.Data.BindingValueType state, global::System.Exception? error) { base.UpdateDataValidation(property, state, error); }
+        protected override void UpdateDataValidation(global::Avalonia.AvaloniaProperty property, global::Avalonia.Data.BindingValueType state, global::System.Exception? error) { if (property == CommandProperty) FerroAbi.Check(FerroAbi.ferro_avalonia_control_command_bound(FerroHandle, (int)state)); base.UpdateDataValidation(property, state, error); }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_DecreaseButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_IncreaseButton", typeof(global::Avalonia.Controls.Button))]
@@ -2834,7 +2834,7 @@ namespace Avalonia.Controls
         protected override void OnPointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { base.OnPointerReleased(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         unsafe public void Open() { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_menu_item_open(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
-        protected override void UpdateDataValidation(global::Avalonia.AvaloniaProperty property, global::Avalonia.Data.BindingValueType state, global::System.Exception? error) { base.UpdateDataValidation(property, state, error); }
+        protected override void UpdateDataValidation(global::Avalonia.AvaloniaProperty property, global::Avalonia.Data.BindingValueType state, global::System.Exception? error) { if (property == CommandProperty) FerroAbi.Check(FerroAbi.ferro_avalonia_control_command_bound(FerroHandle, (int)state)); base.UpdateDataValidation(property, state, error); }
     }
     public enum MenuItemToggleType : int
     {
@@ -3237,7 +3237,7 @@ namespace Avalonia.Controls
         protected virtual void ChildrenChanged(object? sender, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { }
         public sealed override void Render(global::Avalonia.Media.DrawingContext context) { base.Render(context); }
         int global::Avalonia.LogicalTree.IChildIndexProvider.GetChildIndex(global::Avalonia.LogicalTree.ILogical child) { if (child is not global::Avalonia.StyledElement __child) return -1; ulong __object0 = FerroHandle; ulong __object2 = __child.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_i_child_index_provider_get_child_index(__object0, __object2, &__result)); global::System.GC.KeepAlive(__child); return __result; }
-        bool global::Avalonia.LogicalTree.IChildIndexProvider.TryGetTotalCount(out int count) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; byte __present = 1; FerroAbi.Check(FerroAbi.ferro_i_child_index_provider_try_get_total_count(__object0, &__result, &__present)); count = __result; return __present != 0; }
+        bool global::Avalonia.LogicalTree.IChildIndexProvider.TryGetTotalCount(out int count) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; byte __present = 1; FerroAbi.Check(FerroAbi.ferro_i_child_index_provider_try_get_total_count(__object0, &__result, &__present)); count = __present != 0 ? __result : default; return __present != 0; }
     }
     public partial class PastingFromClipboardEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -4677,7 +4677,7 @@ namespace Avalonia.Controls
         public bool IsExpanded { get => GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
         public bool IsSelected { get => GetValue(IsSelectedProperty); set => SetValue(IsSelectedProperty, value); }
         unsafe public int Level { get { global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); return *(int*)global::FerroUI.Avalonia.Interop.FerroCells.TreeViewItemLevel(NativeAddress); } }
-        internal global::Avalonia.Controls.TreeView? TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this); }
+        internal global::Avalonia.Controls.TreeView? TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this) is { } tree ? field = tree : field; }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs>? Collapsed { add => AddHandler(CollapsedEvent, value); remove => RemoveHandler(CollapsedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs>? Expanded { add => AddHandler(ExpandedEvent, value); remove => RemoveHandler(ExpandedEvent, value); }
         protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object? item, int index) => EnsureTreeView().ContainerForItemPreparedOverride(container, item, index);
@@ -7385,7 +7385,7 @@ namespace Avalonia.Controls.Templates
     }
     public partial class DataTemplates : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Templates.IDataTemplate>
     {
-        public DataTemplates() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
+        public DataTemplates() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; Validate = static item => { if (item is ITypedDataTemplate { DataType: null }) throw new global::System.InvalidOperationException("DataTemplate inside of DataTemplates must have a DataType set. Set DataType property or use ItemTemplate with single template instead."); }; }
     }
     public partial class FuncControlTemplate : global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.Control>, global::Avalonia.Controls.Templates.IControlTemplate, global::Avalonia.Controls.Templates.ITemplate<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control>>
     {

@@ -709,10 +709,10 @@ public unsafe partial struct BindingCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, void*, int, FerroObjectForm*, void> Bind;
     /// <summary>Ends an expression.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void> End;
-    /// <summary>Has a converter of .NET convert a text or a number in its place, back when the second
-    /// argument says so, to a text when the last one does: whether it did. A text lives until the next
+    /// <summary>Has a converter of .NET convert a value in its place, back when the second argument says so,
+    /// to what the last one says (<c>CONVERTS_…</c>): whether it did. A text lives until the next
     /// call.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, byte, byte> Convert;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, int, byte> Convert;
 }
 
 /// <summary>What .NET has for a binding it was asked for: the form of the expression, which the object
@@ -793,6 +793,9 @@ public unsafe partial struct ResourceCalls
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
     /// <summary>Tells an owner that is no object of FerroUI that its resources changed.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> OwnerTold;
+    /// <summary>Gives each object of a list a place, with the holder of the list: how many there are, and
+    /// none of them where there is no room for all.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, int, int> Each;
 }
 
 /// <summary>What an element answered: it holds while <c>version</c> is that of <c>ResourceAnswers</c>. The
