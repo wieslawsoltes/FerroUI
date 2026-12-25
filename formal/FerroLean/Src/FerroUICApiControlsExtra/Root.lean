@@ -86,4 +86,23 @@ theorem capi_controls_extra_columnar_bounds_fail_closed (col colCount : Nat) :
   · intro hok
     exact of_decide_eq_true hok
 
+/-- Valid `DiegeticPointerKind` C ABI discriminants (`0..=4`) exported in `generated/media3d.rs`. -/
+def diegeticPointerKindFromI32 (tag : Nat) : Option Nat :=
+  if tag ≤ 4 then some tag else none
+
+theorem capi_controls_extra_media3d_diegetic_pointer_discriminants_sound (tag : Nat) :
+    diegeticPointerKindFromI32 0 = some 0 ∧
+    diegeticPointerKindFromI32 4 = some 4 ∧
+    (5 ≤ tag → diegeticPointerKindFromI32 tag = none) ∧
+    (∀ k, diegeticPointerKindFromI32 tag = some k → k ≤ 4) := by
+  unfold diegeticPointerKindFromI32
+  refine ⟨by decide, by decide, ?_, ?_⟩
+  · intro hge
+    have hnot : ¬ (tag ≤ 4) := by omega
+    simp [hnot]
+  · intro k hk
+    by_cases h : tag ≤ 4
+    · simp [h] at hk; omega
+    · simp [h] at hk
+
 end FerroLean.Src.FerroUICApiControlsExtra.Root

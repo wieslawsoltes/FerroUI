@@ -63974,6 +63974,34 @@
       "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds",
       "pattern": "max_voices\\.clamp\\(4, 64\\)[\\s\\S]*?quantum_frames\\.clamp\\(32, 240\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media3d.viewport_2d_visual_3d_contract",
+      "file": "src/FerroUI.Media3D/viewport_2d_visual_3d.rs",
+      "law": "FerroLean.Src.FerroUIMedia3D.Root.media3d_viewport2d_uv_and_curved_mesh_sound",
+      "pattern": "pub struct Viewport2DVisual3D[\\s\\S]*?pub fn create_curved_panel_mesh",
+      "dotall": true
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu.scene3d_hdr16f_depth_interop_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/scene3d.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_scene3d_hdr16f_depth_and_video_brush_sound",
+      "pattern": "const HDR_COLOR_FORMAT: WGPUTextureFormat = WGPUTextureFormat_RGBA16Float;[\\s\\S]*?pub struct Scene3DHostDepthInterop",
+      "dotall": true
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu_rust.scene3d_hdr16f_video_brush_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/scene3d.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_scene3d_hdr16f_depth_and_video_brush_sound",
+      "pattern": "pub enum Scene3DOutputFormat[\\s\\S]*?pub struct Scene3DVideoBrushBinding",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_controls_extra.media3d_viewport2d_contract",
+      "file": "src/FerroUI.CApi.Controls.Extra/generated/media3d.rs",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_media3d_diegetic_pointer_discriminants_sound",
+      "pattern": "DiegeticPointerKind",
+      "dotall": true
     }
   ]
 }

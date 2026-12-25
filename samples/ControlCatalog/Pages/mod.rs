@@ -57,6 +57,7 @@ mod expander_page;
 mod flyouts_page;
 mod focus_page;
 // Not from upstream: input device showcase & live diagnostic pages (Interaction section).
+pub(crate) mod diegetic_3d_page;
 pub(crate) mod gamepad_page;
 pub(crate) mod input_diagnostics;
 pub(crate) mod keyboard_input_page;

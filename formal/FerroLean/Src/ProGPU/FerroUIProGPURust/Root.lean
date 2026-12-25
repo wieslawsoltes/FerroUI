@@ -50,4 +50,20 @@ theorem progpu_rust_hdr_and_memory_budget_sound (maxGpu suspendTarget : Nat)
   have h2 : decide (maxGpu > 0) = true := decide_eq_true hm
   simp [h1, h2]
 
+/-- Exact validity predicate for `Scene3DVideoBrushBinding::is_valid` in `FerroUI.ProGPU.Rust/scene3d.rs`. -/
+def scene3dRustVideoBrushValid (surfaceId w h : Nat) (zeroCopy : Bool) : Bool :=
+  (surfaceId != 0) && (w > 0) && (h > 0) && zeroCopy
+
+/-- **ProGPU.Rust Scene3D HDR16F & Video Brush Law (`scene3d.rs`)**:
+    zero-copy 3D video brush binding rejects zero surface IDs, zero extents, or non-shared GPU buffers. -/
+theorem progpu_rust_scene3d_hdr16f_depth_and_video_brush_sound (id w h : Nat) (zc : Bool) :
+    scene3dRustVideoBrushValid 0 w h zc = false ∧
+    scene3dRustVideoBrushValid id w h false = false ∧
+    (scene3dRustVideoBrushValid id w h zc = true → id ≠ 0 ∧ w > 0 ∧ h > 0 ∧ zc = true) := by
+  refine ⟨by simp [scene3dRustVideoBrushValid], by simp [scene3dRustVideoBrushValid], ?_⟩
+  intro hv
+  unfold scene3dRustVideoBrushValid at hv
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at hv
+  exact ⟨hv.1.1.1, hv.1.1.2, hv.1.2, hv.2⟩
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.Root

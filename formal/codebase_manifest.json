@@ -824,7 +824,7 @@
     {
       "path": "src/FerroUI.Media3D",
       "domain": "graphicsAndGpu",
-      "fileCount": 44,
+      "fileCount": 45,
       "primaryLaw": "FerroLean.Src.FerroUIMedia3D.Root.media3d_fitted_planes_positive_ordered"
     },
     {
