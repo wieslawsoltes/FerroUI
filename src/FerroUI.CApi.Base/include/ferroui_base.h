@@ -4840,6 +4840,10 @@ FerroStatus ferro_untyped_binding_expression_keeps_running(FerroHandle this, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_untyped_binding_expression_write_value_to_source(FerroHandle this, FerroHandle value, bool* out);
 
+// Calls `ferroui_base::data::core::UntypedBindingExpression::error_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_untyped_binding_expression_error_point(FerroHandle this, int64_t node_index, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::data::core::UntypedBindingExpression::should_log_error`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_untyped_binding_expression_should_log_error(FerroHandle this, FerroHandle* out);

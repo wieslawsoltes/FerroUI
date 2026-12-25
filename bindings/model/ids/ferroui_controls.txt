@@ -6869,3 +6869,9 @@
 6868	method ferroui_controls::FlexBasis::value_equals
 6869	method ferroui_controls::FlexBasis::value_hash
 6870	constructor ferroui_controls::FlexBasis::value_default
+6871	trait ferroui_controls::templates::IContentOnDemand
+6872	trait_method ferroui_controls::templates::IContentOnDemand::withdraw_content
+6873	struct ferroui_controls::templates::ContentOnDemand
+6874	struct ferroui_controls::templates::ContentOwner
+6875	constructor ferroui_controls::templates::ContentOnDemand::new
+6876	method ferroui_controls::templates::ContentOnDemand::is_waiting

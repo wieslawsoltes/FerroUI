@@ -430,3 +430,4 @@
 429	constructor ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri
 430	constructor ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri_and_root_instance
 431	method ferroui_markup_xaml::XamlLoadError::to_string
+432	struct ferroui_markup_xaml::xaml_il::runtime::compiled::HeldResources

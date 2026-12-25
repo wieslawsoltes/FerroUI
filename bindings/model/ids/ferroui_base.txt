@@ -12871,3 +12871,11 @@
 12870	method ferroui_base::Vector3D::operator_mul_f64
 12871	method ferroui_base::Vector3D::operator_div_f64
 12872	method ferroui_base::Vector3D::to_string
+12873	trait_method ferroui_base::data::core::UntypedBindingExpression::error_point
+12874	enum ferroui_base::styling::SelectorStep
+12875	trait ferroui_base::styling::StyleData
+12876	struct ferroui_base::styling::StyleRow
+12877	struct ferroui_base::styling::StyleTable
+12878	method ferroui_base::styling::StyleTable::nest
+12879	method ferroui_base::styling::StyleTable::style
+12880	method ferroui_base::styling::StyleTable::add_setter
