@@ -85,11 +85,11 @@ default = ["progpu"]
 # printing of the section "Printing" (`printing` of `ferroui-desktop`: the system's print dialogs and
 # the vector paths of the Skia geometries).
 skia = ["dep:ferroui-desktop", "ferroui-desktop/skia", "ferroui-desktop/printing", "ferroui-headless-vnc/harfbuzz", "dep:ferroui-skia", "ferroui-skia/media3d", "ferroui-skia/printing"]
-direct2d = ["dep:ferroui-desktop", "ferroui-desktop/direct2d", "dep:ferroui-direct2d", "ferroui-media-windows/direct2d"]
+direct2d = ["dep:ferroui-desktop", "ferroui-desktop/direct2d", "dep:ferroui-direct2d", "ferroui-direct2d/media3d", "ferroui-media-windows/direct2d"]
 direct2d-media-test-fixtures = ["direct2d", "synthetic-camera"]
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
-quartz = ["dep:ferroui-desktop", "ferroui-desktop/quartz"]
-quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "dep:ferroui-quartz", "ferroui-quartz/metal", "ferroui-quartz/runtime-shaders"]
+quartz = ["dep:ferroui-desktop", "ferroui-desktop/quartz", "dep:ferroui-quartz", "ferroui-quartz/media3d"]
+quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "dep:ferroui-quartz", "ferroui-quartz/metal", "ferroui-quartz/media3d", "ferroui-quartz/runtime-shaders"]
 quartz-media-test-fixtures = ["quartz-metal", "dep:ferroui-quartz", "ferroui-quartz/media-test-fixtures"]
 synthetic-camera = ["ferroui-media-camera-windows/synthetic-camera"]
 # The Simple and Fluent themes of the original beside the WinUI theme (`FERROUI_CATALOG_THEME`, the

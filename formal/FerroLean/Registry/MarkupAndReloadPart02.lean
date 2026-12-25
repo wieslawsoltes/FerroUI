@@ -276,7 +276,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_edits_length_conservation" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui edits length conservation.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_edits_reject_overlap" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui edits reject overlap.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_conditional_namespace_preserves_classification" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui conditional namespace preserves classification.",
-  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_alloc_prefix_fresh" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui alloc prefix fresh."
+  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_alloc_prefix_fresh" "Markup/WinUI" "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs" "L130-L1080" "Winui alloc prefix fresh.",
+  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.OnDemand.the_last_elements_can_wait" "XAML Loader" "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/on_demand.rs" "L38-L43" "The compiler leaves only the last elements of an object to the first reader."
 ]
 
 end FerroLean.Registry.MarkupAndReloadPart02

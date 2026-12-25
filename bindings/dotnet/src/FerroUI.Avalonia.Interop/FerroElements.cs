@@ -13,6 +13,15 @@ public static unsafe class FerroElements
     /// <summary>FerroUI has an object for one of .NET from now on, at the address this gives.</summary>
     public static nint Add(nint weak, ulong handle) => (nint)FerroImports.ElementsAdd(handle, weak);
 
+    /// <summary>Objects that were made ready, of which the first ones have a weak handle, have one each. How many had none. No object is made before its handle is
+    /// from here or from <see cref="Add"/>, so there is a look after every collection from the first one on.</summary>
+    public static int Fill(FerroMade* made, int count)
+    {
+        int known = count;
+        while (known > 0 && made[known - 1].Record->Data == null) made[--known].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+        return count - known;
+    }
+
     /// <summary>Nobody refers to one, so its finalizer runs after each collection that looked at its generation.</summary>
     private sealed class AfterCollection(bool isFull)
     {
@@ -36,6 +45,7 @@ public static unsafe class FerroElements
             if (element->Record != null && Volatile.Read(ref element->Record->Class) == 0) continue;
             nint found = GCHandle.FromIntPtr(element->Peer).Target is not { } target ? 2 : !isFull && GC.GetGeneration(target) >= GC.MaxGeneration ? 1 : 0;
             element->Record = (FerroRecord*)((nint)element->Record | found);
+            (GCHandle.FromIntPtr(element->Peer).Target as IFerroHolder)?.Forget();
         }
         if (FerroImports.ElementsLooked(isFull, GC.GetTotalMemory(false), GC.CollectionCount(1))) GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
     }

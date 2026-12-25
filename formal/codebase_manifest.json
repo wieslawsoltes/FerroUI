@@ -1196,7 +1196,7 @@
     {
       "path": "src/Quartz/FerroUI.Quartz",
       "domain": "graphicsAndGpu",
-      "fileCount": 25,
+      "fileCount": 27,
       "primaryLaw": "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"
     },
     {
@@ -1274,7 +1274,7 @@
     {
       "path": "src/Windows/FerroUI.Direct2D",
       "domain": "graphicsAndGpu",
-      "fileCount": 22,
+      "fileCount": 25,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {

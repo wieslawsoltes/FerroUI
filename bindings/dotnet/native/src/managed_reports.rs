@@ -225,7 +225,7 @@ pub(crate) mod tests {
         let id = unsafe { ferroui_capi::ferro_property_id(c"PageTransition".as_ptr(), 14) };
         let none = Counterpart { property: own, id, kind: 2, length: 0, value: 0 };
         // SAFETY: the property is one of the class of the object.
-        assert_eq!(unsafe { give_counterpart(&element.object, &none, None) }, FERRO_OK);
+        assert_eq!(unsafe { give_counterpart(&element.object, &none, None, false) }, FERRO_OK);
         assert!(control.page_transition().is_none());
         element.release();
     }

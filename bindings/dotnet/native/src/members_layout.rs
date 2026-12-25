@@ -359,9 +359,15 @@ pub(crate) mod tests {
         drop(heard);
         assert_eq!(told(), [('-', manager, number as usize)]);
 
-        // Again the one of the window, which nobody of .NET hears. The handle is for another object now.
+        // Again the one of the window, which nobody of .NET hears. The handle is for another object once a look finds that its own is gone, which a program
+        // may have until then.
         // SAFETY: none is one it may be given.
         assert_eq!(unsafe { ferro_avalonia_root_lay_out_with(root.handle, std::ptr::null_mut()) }, ferroui_capi::FERRO_OK);
+        for found in [0, 2] {
+            assert_ne!(crate::managed_released::ferro_avalonia_unused_weak() as usize, manager);
+            crate::managed_collected::tests::look(false, &|one| if one.peer as usize == manager { found } else { 0 });
+            crate::managed_released::ferro_avalonia_release_now();
+        }
         assert_eq!(crate::managed_released::ferro_avalonia_unused_weak() as usize, manager);
         child.measure(ferroui_base::Size::new(50.0, 50.0));
         child.invalidate_measure();

@@ -120,7 +120,7 @@ impl Net {
         if property == PAINT && is_effective && flags & GIVEN as i32 == 0 {
             let form = [values[4], values[5], 0, 0];
             // SAFETY: the form and the colour live through the call.
-            let status = unsafe { ferro_avalonia_slot_write_both(self.elements[element].at(), std::ptr::null(), std::ptr::null(), &self.paint(&form), std::ptr::null_mut()) };
+            let status = unsafe { ferro_avalonia_slot_write_both(self.elements[element].at(), std::ptr::null(), std::ptr::null(), &self.paint(&form), false, std::ptr::null_mut()) };
             assert_eq!(status, FERRO_OK);
             self.empty();
         }
@@ -164,7 +164,8 @@ impl Net {
         // SAFETY: the values have the kind of their property, and all of it lives through the calls.
         unsafe {
             match step {
-                0..=3 if property == PAINT => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
+                0..=3 if property == PAINT => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), false, told), &room),
+                4 if property == PAINT && self.below(4) != 0 => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), true, told), &room),
                 0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 0, told), &room),
                 4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 1, told), &room),
                 5 => self.end(element, property, ferro_avalonia_slot_clear(at, of.address, told), &room),
@@ -312,22 +313,24 @@ pub(crate) fn a_member_of_an_enumeration_is_its_number() {
     }
 }
 
+/// A property of .NET with an object, beside one of FerroUI.
+fn place_of(owner: &str, name: &str, flags: u32, number: i32) -> SlotProperty {
+    let none = [0u64; 4];
+    let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
+    let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+    // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
+    let place = unsafe {
+        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        place.assume_init()
+    };
+    assert_eq!(place.paired, 1);
+    place.slot
+}
+
 /// What a theme of FerroUI gives a property of its own is the value .NET reads of the one beside it, where that has none: of an inherited one the nearest
 /// element with either counts. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
 pub(crate) fn what_a_theme_gives_is_read_where_net_gives_nothing() {
     assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-    let place_of = |owner: &str, name: &str, flags: u32, number: i32| {
-        let none = [0u64; 4];
-        let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
-        let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
-        // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
-        unsafe {
-            assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
-            let place = place.assume_init();
-            assert_eq!(place.paired, 1);
-            place.slot
-        }
-    };
     let whose = |object: &FerroObject, of: &SlotProperty| {
         let mut room = [0u64; 4];
         // SAFETY: there is room for a value of every kind.
@@ -406,16 +409,6 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let owner = class("Border", 0);
-    let place_of = |class: &str, name: &str, flags: u32, number: i32| {
-        let none = [0u64; 4];
-        let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
-        let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
-        // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
-        unsafe {
-            assert!(ferro_avalonia_property(class.as_ptr().cast(), class.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
-            place.assume_init().slot
-        }
-    };
     let brush = |color: u32| Some(cached_solid_brush(color));
     let told = || SHOWN.with(RefCell::take);
     let next = Cell::new(1 << 30);
@@ -425,7 +418,7 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
         let form = if color.is_some() { [number << PLACE_BITS | 1, number, 0, 0] } else { [0; 4] };
         let beside = Counterpart { property: own, id: 0, kind: if color.is_some() { 1 } else { 2 }, length: 0, value: color.unwrap_or(0).into() };
         // SAFETY: the addresses are those of an object, its property, a form and what it is in FerroUI.
-        assert_eq!(unsafe { ferro_avalonia_slot_write_both(element.at(), of.address, form.as_ptr().cast(), &beside, std::ptr::null_mut()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_avalonia_slot_write_both(element.at(), of.address, form.as_ptr().cast(), &beside, false, std::ptr::null_mut()) }, FERRO_OK);
         number
     };
     // SAFETY: the addresses are those of an object and a property.
@@ -488,6 +481,43 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
     [element, above, below].iter().for_each(Element::release);
     // SAFETY: the list of this thread, whose places nobody looks at any more, and a count that lives as long as the process.
     unsafe { (*ferro_avalonia_freed_count()).fetch_sub((*ferro_avalonia_freed()).count.replace(0), Ordering::Relaxed) };
+}
+
+/// An element FerroUI made may have one object of .NET after another: each change is told once, to the one it has. Also by an element of a class another
+/// language made at run time, and by one of a class of .NET that derives from it: they have the table of the class above. Needs the UI thread: called by
+/// `tests::on_the_ui_thread` of the crate.
+pub(crate) fn a_change_is_told_once_to_the_next_object_of_an_element() {
+    use ferroui_capi::{ferro_class_register, ferro_create, ferro_release, ferro_retain, ferro_type_id, object_of, FERRO_BASE_CONTROL};
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let calls = ManagedCallbacks { value_changed: hear_shown, ..ManagedCallbacks::none() };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let _text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
+    let told = |object: &FerroObject, data: usize| {
+        SHOWN.take();
+        let theme = object.set_value_with_priority(TextElement::foreground_property(), Some(cached_solid_brush(0xff00_ff00)), BindingPriority::Style);
+        assert_eq!(SHOWN.take(), [(data, 92, [Shows::Nothing, Shows::Ferro(0xff00_ff00)])], "{}", object.get_type().name());
+        theme.unwrap().dispose();
+    };
+    // SAFETY: the names end with a zero.
+    let types = unsafe { [ferro_type_id(c"Border".as_ptr(), -1), ferro_class_register(c"OfAnotherLanguage".as_ptr(), -1, FERRO_BASE_CONTROL)] };
+    for id in types {
+        let handle = ferro_create(id);
+        let object = object_of(handle).unwrap();
+        for data in [8_usize, 16, 24] {
+            assert_eq!(ferro_retain(handle), FERRO_OK);
+            assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, data as *mut c_void, 0), FERRO_OK);
+            told(&object, data);
+            // SAFETY: one handle and its object.
+            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
+            assert!(record_of(&object).is_none(), "the object of .NET is gone");
+        }
+        assert_eq!(ferro_release(handle), FERRO_OK);
+    }
+    let derived = make(class("OfAnotherLanguage", 0));
+    assert!(crate::managed::class_of(&derived.object).is_some());
+    told(&derived.object, derived.data);
+    derived.release();
 }
 
 /// What .NET was told: whose object it was, the number of the property, or below 0 what happened to it in a tree, and the elements before and after.

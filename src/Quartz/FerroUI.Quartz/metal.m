@@ -201,6 +201,7 @@ static BOOL glyph_atlas_enabled(void) {
 }
 static _Atomic uint64_t rendererGeneration = 1;
 static _Atomic bool rendererLost = false;
+static _Atomic uint64_t scene3dFlushEpoch = 0;
 uint64_t qm_generation(void) { return atomic_load(&rendererGeneration); }
 int qm_is_lost(uint64_t generation) {
   return atomic_load(&rendererLost) || generation != qm_generation();
@@ -1127,6 +1128,7 @@ static void flush_batch(void) {
   r.pendingBytes = 0;
   if (cb)
     commit(cb);
+  atomic_fetch_add(&scene3dFlushEpoch, 1);
 }
 static void finish_operation(void) {
   QMetalRenderer *r = renderer();
@@ -4352,5 +4354,54 @@ void qm_reset_effect_input_clip(void *surface) {
   s.state.clipMaskRect = CGRectZero;
   s.state.rclipped = 0;
   s.state.sclipped = 0;
+  UNLOCK
+}
+
+void *qm_device(void) {
+  LOCK if (!r) return NULL;
+  return (__bridge void *)r.device;
+  UNLOCK
+  return NULL;
+}
+
+void *qm_queue(void) {
+  LOCK if (!r) return NULL;
+  return (__bridge void *)ensure_queue(r);
+  UNLOCK
+  return NULL;
+}
+
+uint64_t qm_flush_epoch(void) { return atomic_load(&scene3dFlushEpoch); }
+
+uint64_t qm_flush_for_scene3d(void) {
+  LOCK if (!r) return atomic_load(&scene3dFlushEpoch);
+  flush_batch();
+  return atomic_load(&scene3dFlushEpoch);
+  UNLOCK
+  return atomic_load(&scene3dFlushEpoch);
+}
+
+void *qm_surface_texture(void *surface) {
+  LOCK if (!r || !surface) return NULL;
+  QMetalSurface *s = (__bridge QMetalSurface *)surface;
+  initialize_surface(s);
+  readable_surface(s);
+  return (__bridge void *)s.texture;
+  UNLOCK
+  return NULL;
+}
+
+void qm_draw_metal_texture(void *surface, void *rawTexture, double sx,
+                           double sy, double sw, double sh, double dx,
+                           double dy, double dw, double dh, double alpha) {
+  LOCK if (!r || !surface || !rawTexture) return;
+  QMetalSurface *s = (__bridge QMetalSurface *)surface;
+  id<MTLTexture> image = (__bridge id<MTLTexture>)rawTexture;
+  if (image.device.registryID != r.device.registryID ||
+      image.textureType != MTLTextureType2D || image.sampleCount != 1 ||
+      !(image.usage & MTLTextureUsageShaderRead))
+    return;
+  draw_texture(s, image, sx, sy, sw, sh, dx, dy, dw, dh, alpha,
+               s.state.blendMode);
   UNLOCK
 }

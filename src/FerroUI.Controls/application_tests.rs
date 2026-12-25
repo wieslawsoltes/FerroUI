@@ -2,7 +2,8 @@ use crate::application_lifetimes::IApplicationLifetime;
 use crate::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use crate::{Application, ApplicationImpl, ApplicationImplExt, IGlobalDataTemplates};
 use ferroui_base::animation::IGlobalClock;
-use ferroui_base::controls::ResourceKey;
+use ferroui_base::controls::{ResourceDictionary, ResourceKey};
+use ferroui_base::data::core::ValueType;
 use ferroui_base::input::{IAccessKeyHandler, IInputManager, IKeyboardNavigationHandler};
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
@@ -12,7 +13,7 @@ use ferroui_base::Size;
 use std::time::Duration;
 use ferroui_base::styling::{IGlobalStyles, IStyle, IThemeVariantHost, Style, ThemeVariant};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -500,6 +501,33 @@ fn unit_test_application_adds_the_theme_to_the_styles() {
 
     // The children of a style theme are added, not the theme itself.
     assert_eq!(Application::current().unwrap().styles().count(), 2);
+}
+
+/// Variants with one key are equal, and each finds what the variant has that it inherits from: what the application remembers for one is no answer for the other.
+#[test]
+fn what_one_theme_variant_finds_is_no_answer_for_another_one_with_its_key() {
+    let _app = UnitTestApplication::start(TestServices::default());
+    let application = Application::current().unwrap();
+    let keys = [ResourceKey::from("Accent"), ResourceKey::Type(crate::Border::TYPE)];
+    for (variant, value) in [(ThemeVariant::light(), 1), (ThemeVariant::dark(), 2)] {
+        let themed = ResourceDictionary::new();
+        keys.iter().for_each(|key| themed.add(key.clone(), Some(Rc::new(value) as BoxedValue)));
+        application.resources().theme_dictionaries().add(variant, themed.into());
+    }
+    let named = |parent: ThemeVariant| ThemeVariant::new("Contrast", Some(parent));
+    let (light, dark) = (named(ThemeVariant::light()), named(ThemeVariant::dark()));
+    assert!(light == dark);
+    let host = application.as_resource_host();
+    let number = |value: Option<BoxedValue>| value.and_then(|value| value.downcast_ref::<i32>().copied());
+    for _ in 0..2 {
+        for (variant, expected) in [(&light, Some(1)), (&dark, Some(2))] {
+            for key in &keys {
+                assert_eq!(number(host.try_get_resource(key, Some(variant)).flatten()), expected, "{key}");
+            }
+            let converted = host.try_get_cached_resource_for_target(&keys[0], Some(variant), ValueType::of::<i32>(), |value| value);
+            assert_eq!(number(converted.and_then(|(value, _)| value)), expected);
+        }
+    }
 }
 
 #[test]

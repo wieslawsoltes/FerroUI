@@ -153,6 +153,8 @@ pub struct TreePlaces {
     pub is_focused: u32,
     pub is_keyboard_focus_within: u32,
     pub is_pointer_over: u32,
+    /// Whether the element is the root of what is below it, which it stays when it is closed.
+    pub is_root: u32,
 }
 
 impl TreePlaces {

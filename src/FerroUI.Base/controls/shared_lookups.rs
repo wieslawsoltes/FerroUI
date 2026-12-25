@@ -65,7 +65,7 @@ impl Known {
         KNOWN.with(|known| {
             let known = known.borrow();
             let answer = known.get(Self::place(host, address))?.as_ref()?;
-            (answer.host == host && answer.address == address && answer.theme.as_ref() == theme).then(|| answer.found.clone())
+            (answer.host == host && answer.address == address && ThemeVariant::both_find_the_same(answer.theme.as_ref(), theme)).then(|| answer.found.clone())
         })
     }
 
@@ -166,7 +166,7 @@ impl Looked {
     /// Whether an element that has a theme variant would find the same.
     #[inline]
     pub fn is_for(&self, element: &StyledElement, theme: Option<&ThemeVariant>, version: u64) -> bool {
-        self.version == version && self.theme.as_ref() == theme && self.place.is_of(element)
+        self.version == version && ThemeVariant::both_find_the_same(self.theme.as_ref(), theme) && self.place.is_of(element)
     }
 
     /// Whether resources changed since.
@@ -275,7 +275,7 @@ pub(crate) fn find(host: usize, key: &ResourceKey, theme: Option<&ThemeVariant>,
     let known = ANSWERS.with(|answers| {
         let answers = answers.borrow();
         let (kept, all) = answers.get(&host)?.get_key_value(key)?;
-        let answer = all.iter().find(|answer| answer.theme.as_ref() == theme)?;
+        let answer = all.iter().find(|answer| ThemeVariant::both_find_the_same(answer.theme.as_ref(), theme))?;
         Some((answer.found.clone(), Known::address(kept) == address))
     });
     if let Some((found, is_same_key)) = known {
@@ -313,7 +313,7 @@ pub(crate) fn find_for_target(
         ANSWERS.with(|answers| {
             let mut answers = answers.borrow_mut();
             let of_key = answers.get_mut(&host).and_then(|answers| answers.get_mut(key));
-            if let Some(answer) = of_key.and_then(|all| all.iter_mut().find(|answer| answer.theme.as_ref() == theme)) {
+            if let Some(answer) = of_key.and_then(|all| all.iter_mut().find(|answer| ThemeVariant::both_find_the_same(answer.theme.as_ref(), theme))) {
                 look(answer);
             }
         });
@@ -359,7 +359,7 @@ pub fn convert_for_target(value: Option<BoxedValue>, target: ValueType) -> Optio
 #[cfg(test)]
 mod tests {
     use super::Known;
-    use crate::controls::ResourceKey;
+    use crate::controls::{ResourceDictionary, ResourceKey};
     use crate::styling::ThemeVariant;
     use crate::{BoxedValue, StyledElement};
     use std::rc::Rc;
@@ -380,6 +380,29 @@ mod tests {
             assert!(weak.upgrade().is_some());
             drop(host);
             assert!(weak.upgrade().is_none(), "an answer keeps the resource of a host that is gone");
+        }
+    }
+
+    /// Variants with one key are equal, and each finds what the variant has that it inherits from: what one found before is no answer for the other.
+    #[test]
+    fn what_one_variant_found_is_no_answer_for_another_one_with_its_key() {
+        let host = StyledElement::new();
+        let key = ResourceKey::from("Accent");
+        for (variant, value) in [(ThemeVariant::light(), 1), (ThemeVariant::dark(), 2)] {
+            let themed = ResourceDictionary::new();
+            themed.add(key.clone(), Some(Rc::new(value) as BoxedValue));
+            host.resources().theme_dictionaries().add(variant, themed.into());
+        }
+        let named = |parent: Option<ThemeVariant>| ThemeVariant::new("Contrast", parent);
+        let below = named(Some(named(Some(ThemeVariant::dark()))));
+        let all = [(named(Some(ThemeVariant::light())), Some(1)), (named(Some(ThemeVariant::dark())), Some(2)), (named(None), None), (below, Some(2))];
+        assert!(all.iter().all(|(variant, _)| *variant == all[0].0));
+        // Three times: found, remembered for the text, and known by the address of the key.
+        for time in 0..3 {
+            for (at, (variant, expected)) in all.iter().enumerate() {
+                let found = host.try_get_resource_with_variance(&key, Some(variant)).and_then(|(value, _)| value);
+                assert_eq!(found.and_then(|value| value.downcast_ref::<i32>().copied()), *expected, "variant {at}, time {time}");
+            }
         }
     }
 

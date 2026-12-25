@@ -2681,12 +2681,14 @@ def csharp_cells() -> str:
     """Where the cells of an object are, by the function of the C ABI that gives the same: the generator of the packages reads the cell instead of a call."""
     out = [*GENERATED, "using System.Runtime.CompilerServices;", "", "namespace FerroUI.Avalonia.Interop;", "",
            "/// <summary>Where an object of FerroUI has what a member gives, where that is one cell of the object: it is read there, without a call.</summary>",
-           "public static unsafe class FerroCells", "{", "    private static readonly uint* s_places = FerroImports.Cells();", "",
+           "public static unsafe class FerroCells", "{", "    private static readonly uint* s_places = FerroImports.Cells();",
+           # Each place is a constant to the compiler of .NET once it is known.
+           *(f"    private static readonly nint s_{at} = (nint)s_places[{at}];" for at in range(sum(1 + is_boxed for _, _, _, is_boxed, _ in cells()))), "",
            "    /// <summary>The address of the object in a cell, 0 for none.</summary>", "    [MethodImpl(MethodImplOptions.AggressiveInlining)]",
            "    public static nint Object(nint cell) => *(nint*)cell is not 0 and var counts ? counts + FerroTrees.Object : 0;"]
     at = 0
     for function, _, _, is_boxed, _ in cells():
-        place = f"*(nint*)(element + (nint)s_places[{at}]) + (nint)s_places[{at + 1}]" if is_boxed else f"element + (nint)s_places[{at}]"
+        place = f"*(nint*)(element + s_{at}) + s_{at + 1}" if is_boxed else f"element + s_{at}"
         out += ["", f"    /// <summary>As <c>{function}</c>.</summary>", "    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static nint {pascal(function[6:])}(nint element) => {place};"]
         at += 1 + is_boxed
     return "\n".join([*out, "}", ""])

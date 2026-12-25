@@ -188,6 +188,31 @@ pub mod spirv {
     }
 }
 
+/// The shader in HLSL Shader Model 5.0 (feature `hlsl`, #2327): [`SCENE3D_WGSL`] translated by
+/// naga at build time (`build.rs`), for the Direct3D 11 executor of `ferroui-direct2d`. Nothing of
+/// naga is linked.
+///
+/// Every entry point binds its resources at fixed Direct3D 11 slots: constant buffers at
+/// `b0` ([`hlsl::FRAME_BUFFER_SLOT`]), `b1` ([`hlsl::DRAW_BUFFER_SLOT`]), and `b2`
+/// ([`hlsl::BRUSH_BUFFER_SLOT`]), textures at `t0` ([`hlsl::BRUSH_TEXTURE_SLOT`]) and `t1`
+/// ([`hlsl::RESOLVED_TEXTURE_SLOT`]), and the brush sampler at `s0` ([`hlsl::BRUSH_SAMPLER_SLOT`]).
+#[cfg(feature = "hlsl")]
+pub mod hlsl {
+    use crate::brush::BrushShader;
+
+    include!(concat!(env!("OUT_DIR"), "/scene3d_hlsl.rs"));
+
+    /// The fragment function of the draws of a brush shader.
+    pub fn fragment_function(shader: BrushShader) -> &'static str {
+        match shader {
+            BrushShader::Solid => FRAGMENT_FUNCTION,
+            BrushShader::Gradient => GRADIENT_FRAGMENT_FUNCTION,
+            BrushShader::GradientTexture => GRADIENT_TEXTURE_FRAGMENT_FUNCTION,
+            BrushShader::Image => IMAGE_FRAGMENT_FUNCTION,
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "shader_tests.rs"]
 mod tests;

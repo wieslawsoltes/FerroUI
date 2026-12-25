@@ -1471,6 +1471,12 @@ impl IDrawingContextImpl for DrawingContext {
     ) -> Option<&mut dyn IDrawingContextWithAcrylicLikeSupport> {
         Some(self)
     }
+    #[cfg(feature = "media3d")]
+    fn as_drawing_context_impl_with_scene_3d(
+        &mut self,
+    ) -> Option<&mut dyn IDrawingContextImplWithScene3D> {
+        Some(self)
+    }
     fn get_feature(&mut self, _: TypeId) -> Option<Rc<dyn Any>> {
         None
     }
@@ -1491,5 +1497,81 @@ impl IDrawingContextImpl for DrawingContext {
 impl Drop for DrawingContext {
     fn drop(&mut self) {
         self.dispose()
+    }
+}
+
+#[cfg(feature = "media3d")]
+impl IDrawingContextImplWithScene3D for DrawingContext {
+    fn draw_scene_3d(&mut self, frame: &ferroui_base::rendering::scene3d::Scene3DFrame) -> bool {
+        let bounds = frame.bounds;
+        if !bounds.width.is_finite()
+            || !bounds.height.is_finite()
+            || bounds.width <= 0.0
+            || bounds.height <= 0.0
+        {
+            return true;
+        }
+        let options = self.options.last().copied().unwrap_or_default();
+        let Some(mode) = blend(options.bitmap_blending_mode) else {
+            return true;
+        };
+        if !self.prepare() {
+            return true;
+        }
+        let m = self.transform;
+        let device = Matrix::new(
+            m.m11 * self.scale.x,
+            m.m12 * self.scale.y,
+            m.m21 * self.scale.x,
+            m.m22 * self.scale.y,
+            m.m31 * self.scale.x,
+            m.m32 * self.scale.y,
+        );
+        let antialiased = options.edge_mode != EdgeMode::Aliased;
+        let aliased = (!antialiased) as i32;
+        let interpolation = options.bitmap_interpolation_mode as i32;
+        match mode {
+            0 => crate::scene3d::draw_scene_3d(&self.bitmap, device, bounds, antialiased, &frame.scene),
+            17 | 27 => {
+                self.bitmap.context(|c| unsafe {
+                    ffi::d2_gpu_render_options(c, mode, aliased, interpolation);
+                });
+                let drawn = crate::scene3d::draw_scene_3d(
+                    &self.bitmap,
+                    device,
+                    bounds,
+                    antialiased,
+                    &frame.scene,
+                );
+                self.bitmap.context(|c| unsafe {
+                    ffi::d2_gpu_render_options(c, 0, aliased, interpolation);
+                });
+                drawn
+            }
+            _ => {
+                let bounded = matches!(mode, 18 | 19 | 22 | 24);
+                if bounded {
+                    self.push_clip(bounds);
+                }
+                self.bitmap
+                    .context(|c| unsafe { ffi::d2_begin_layer(c, 1., mode) });
+                let drawn = if self.prepare() {
+                    crate::scene3d::draw_scene_3d(
+                        &self.bitmap,
+                        device,
+                        bounds,
+                        antialiased,
+                        &frame.scene,
+                    )
+                } else {
+                    true
+                };
+                self.bitmap.context(|c| unsafe { ffi::d2_end_layer(c) });
+                if bounded {
+                    self.pop_clip();
+                }
+                drawn
+            }
+        }
     }
 }

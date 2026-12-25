@@ -97,11 +97,11 @@ def placesOf : Area → Places
       tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
   | .tree => {
       code := [⟨"src/FerroUI.Base/language_binding.rs", "TreePlaces"⟩, ⟨"src/FerroUI.Base/collections/ferro_list.rs", "ListView"⟩,
-        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_tree_distance",
-        native "managed_trees" "ferro_avalonia_tree_common", native "managed_trees" "ferro_avalonia_tree_children",
+        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_take",
+        native "shared" "distance", native "shared" "common", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
         native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
-        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
+        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "LeavesFor"]
       tests := ["TestVisualTreeAndPanelOps", "TestWalksWhileTheTreeChanges", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders", "TestPeersAndWalks"]
       laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
         ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,
@@ -170,7 +170,7 @@ def placesOf : Area → Places
         base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"]
       laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,
-        ``TurnsSeen.found_in_one_of_two_words, ``TurnsSeen.emptied_first_it_is_missed,
+        ``FerroLean.Src.FerroUIBase.WaitingWords.found_in_one_of_two_words, ``FerroLean.Src.FerroUIBase.WaitingWords.emptied_first_it_is_missed,
         ``TurnsWait.no_job_is_forgotten, ``TurnsWait.without_another_turn_one_is_forgotten, ``TimersAsked.what_was_asked_last_is_done,
         ``TimersAsked.no_tick_from_before, ``TimersAsked.left_there_a_stopped_timer_runs, ``JobsByPriority.the_first_of_the_highest, ``JobsByPriority.nobody_waits_unseen]
       costs := [``TurnsSeen.one_call_for_a_row, ``TimersAsked.many_are_one_job]
