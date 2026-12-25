@@ -734,6 +734,46 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ran[^1] == "loop over", "A loop inside a job ends");
 
+        // The same in a loop of the system, a message box for example: the platform calls while the job that opened it runs.
+        var inside = new List<string>();
+        var thread = new Thread(() =>
+        {
+            var system = new SystemLoop();
+            var own = NewDispatcher(system);
+            own.Post(() =>
+            {
+                own.Post(() => inside.Add("posted"));
+                Task.Run(() => own.Post(() => inside.Add("posted by another thread"))).Wait();
+                system.Run();
+                inside.Add("loop over");
+            });
+            own.Post(() => inside.Add("next"));
+            system.Run();
+        });
+        thread.Start();
+        thread.Join();
+        Assert(inside.SequenceEqual(["next", "posted", "posted by another thread", "loop over"]), $"A loop of the system inside a job: {string.Join(", ", inside)}");
+
+        // A timer that is due at once has its place among the jobs when it starts, by its priority.
+        ran.Clear();
+        ui.Post(() =>
+        {
+            void At(string name, DispatcherPriority priority)
+            {
+                var timer = new DispatcherTimer(priority);
+                timer.Tick += (_, _) => { ran.Add(name); timer.Stop(); };
+                timer.Start();
+            }
+            ui.Post(() => ran.Add("job before"));
+            At("tick", DispatcherPriority.Default);
+            At("lower tick", DispatcherPriority.Background);
+            ui.Post(() => ran.Add("job after"));
+            ui.Post(() => ran.Add("lower job after"), DispatcherPriority.Background);
+            At("higher tick", DispatcherPriority.Send);
+        });
+        ui.RunJobs();
+        Assert(ran.SequenceEqual(["higher tick", "job before", "tick", "job after", "lower tick", "lower job after"]), $"Timers that are due at once: {string.Join(", ", ran)}");
+
         // A timer ticks until it is stopped: a handler gives it another interval, and another thread starts it again.
         int ticks = 0;
         ui.Post(() =>
@@ -785,6 +825,24 @@ internal static partial class Program
         ui.RunJobs();
         ui.RunJobs();
         Assert(heard.SequenceEqual([.. Enumerable.Range(0, 40).Where(static number => number != 4), 0]), $"The ticks of many timers: {string.Join(", ", heard)}");
+
+        // Another thread stops a timer that is due, and starts it again, while a job runs: the tick is one from before, though the dispatcher has not heard of it.
+        int early = 0;
+        var again = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(1) };
+        again.Tick += (_, _) => early++;
+        ui.Post(again.Start);
+        ui.Post(() =>
+        {
+            early = 0;
+            Thread.Sleep(5);
+            Task.Run(() => { again.Stop(); again.Interval = TimeSpan.FromHours(1); again.Start(); }).Wait();
+        });
+        ui.RunJobs();
+        Assert(early == 0 && again.IsEnabled, $"A timer that another thread starts again has its whole time, got {early} ticks");
+        again.Interval = TimeSpan.Zero;
+        again.Tick += (_, _) => again.Stop();
+        ui.RunJobs();
+        Assert(early == 1 && !again.IsEnabled, $"It ticks on when that is over, got {early} ticks");
 
         foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
         {
@@ -846,6 +904,24 @@ internal static partial class Program
 
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "UseFerro")]
     private static extern void UseFerro(Dispatcher? ofType);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Constructor)]
+    private static extern Dispatcher NewDispatcher(IDispatcherImpl? impl);
+
+    /// <summary>A platform of the system: it calls once for all that asked it since it did.</summary>
+    private sealed class SystemLoop : IDispatcherImpl
+    {
+        private int _asked;
+        public bool CurrentThreadIsLoopThread => true;
+        public event Action? Signaled;
+        public event Action? Timer { add { } remove { } }
+        public long Now => 0;
+        public void Signal() => Interlocked.Increment(ref _asked);
+        public void UpdateTimer(long? dueTimeInMs) { }
+
+        /// <summary>A loop of the system, which ends when nobody has asked for a call.</summary>
+        public void Run() { while (Interlocked.Exchange(ref _asked, 0) != 0) Signaled?.Invoke(); }
+    }
 
     private static Color PixelAt(Window window, int x, int y)
     {
