@@ -33,10 +33,10 @@ mod names;
 mod set;
 pub(super) mod table;
 
-pub(crate) use names::{bit, class_number, epoch as names_epoch, Mask};
+pub(crate) use names::{bit, class_number, epoch as names_epoch, text_mark, Mask};
 use set::Key;
 use set::RuleEntry;
-pub(crate) use set::{is_on, set_on, By, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
+pub(crate) use set::{is_on, set_on, AskedClasses, By, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
 
 use super::activators::IStyleActivator;
 use super::{
@@ -1779,13 +1779,13 @@ impl IClassesChangedListener for ParentClasses {
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
     #[cfg(test)]
     STATES_ASKED.set(STATES_ASKED.get() + 1);
-    let own = owner.downcast_ref::<StyledElement>().filter(|_| set.asked() != 0).and_then(StyledElement::classes_if_created);
+    let own = owner.downcast_ref::<StyledElement>().filter(|_| !set.asked().is_none()).and_then(StyledElement::classes_if_created);
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
     let mut is_twice = parent.is_some_and(|parent| parent.former.is_some());
     for (is_parent, classes) in [(false, own), (true, parent.map(|parent| &parent.classes))] {
         if let Some(classes) = classes {
-            let (mask, has_twice) = classes.mask();
+            let (mask, has_twice) = classes.mask_for(if is_parent { u64::MAX } else { set.asked().marks });
             is_twice |= has_twice;
             set.add_classes(&mut key, is_parent, mask, &classes.high());
         }

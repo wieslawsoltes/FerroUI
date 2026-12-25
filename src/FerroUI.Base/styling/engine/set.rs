@@ -1,7 +1,7 @@
 //! What elements share: rules, the sets of rules that elements match, the states of a set, and the edges between states.
 
 use super::compile::{ClassTest, When};
-use super::names::Mask;
+use super::names::{self, Mask};
 use crate::controls::Classes;
 use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType, IValueEntry, TemplateShape};
@@ -125,12 +125,30 @@ pub(crate) struct By {
     open: u64,
 }
 
+/// The classes of an element that the rules of a set ask for.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct AskedClasses {
+    /// Their bits, all bits when some have none.
+    pub bits: Mask,
+    /// The [marks](names::text_mark) of their texts.
+    pub marks: u64,
+}
+
+impl AskedClasses {
+    #[inline]
+    pub fn is_none(&self) -> bool {
+        self.bits == 0
+    }
+}
+
 /// The rules an element matches by its structure, weakest first. What is on is said by its states.
 pub(crate) struct StyleSet {
     pub rules: Box<[Rc<Rule>]>,
     /// The classes of the element that turn a rule on or off, and those of the templated parent.
     pub own: Mask,
     pub parent: Mask,
+    /// The [marks](names::text_mark) of all classes of the element that turn a rule on or off.
+    marks: u64,
     /// The classes the rules test that have no bit, by number; those of the templated parent have [`OF_PARENT`].
     high: Box<[u32]>,
     /// The rules that an activator of the element tells of.
@@ -339,7 +357,7 @@ impl StyleSet {
             let _ = &found;
             false
         };
-        let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
+        let (mut own, mut parent, mut marks, mut high, mut open) = (0, 0, 0, Vec::new(), Vec::new());
         let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
         let mut own_starts = Vec::with_capacity(rules.len());
@@ -349,6 +367,7 @@ impl StyleSet {
             if let Some(when) = &rule.when {
                 when.tests(&mut |is_parent, test| {
                     *(if is_parent { &mut parent } else { &mut own }) |= test.mask;
+                    marks |= if is_parent { 0 } else { names::marks_of(&test.classes) };
                     high.extend(test.high.iter().map(|class| if is_parent { class | OF_PARENT } else { *class }));
                 });
                 if when.is_open() {
@@ -410,6 +429,7 @@ impl StyleSet {
             rules: rules.into(),
             own,
             parent,
+            marks,
             high: high.into(),
             open: open.into(),
             animated,
@@ -498,9 +518,10 @@ impl StyleSet {
         self.parent != 0 || self.high.last().is_some_and(|class| class & OF_PARENT != 0)
     }
 
-    /// The classes of the element that the rules test, all bits when some have none.
-    pub fn asked(&self) -> Mask {
-        if self.high.first().is_some_and(|class| class & OF_PARENT == 0) { Mask::MAX } else { self.own }
+    /// The classes of the element that the rules test.
+    pub fn asked(&self) -> AskedClasses {
+        let has_high = self.high.first().is_some_and(|class| class & OF_PARENT == 0);
+        AskedClasses { bits: if has_high { Mask::MAX } else { self.own }, marks: self.marks }
     }
 
     /// Whether a rule tests a class of the element, or of its templated parent, by its number.
@@ -544,7 +565,7 @@ impl StyleSet {
     #[inline]
     fn asked_of(&self, classes: Option<&Classes>, high: &mut u64, of: u32) -> Option<Mask> {
         let Some(classes) = classes else { return Some(0) };
-        let (mask, is_twice) = classes.mask();
+        let (mask, is_twice) = classes.mask_for(if of == OF_PARENT { u64::MAX } else { self.marks });
         if is_twice {
             return None;
         }

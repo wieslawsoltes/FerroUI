@@ -725,10 +725,10 @@ impl ValueStore {
         }
         #[cfg(feature = "language-binding")]
         let set = &engine::found::for_element(set.clone(), false);
-        let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
-        let Some(own) = own.filter(|_| set.is_plain || set.goes_by_classes && !set.asks_parent()) else { return false };
         let asked = set.asked();
-        if asked != 0 {
+        let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes, asked.marks));
+        let Some(own) = own.filter(|_| set.is_plain || set.goes_by_classes && !set.asks_parent()) else { return false };
+        if !asked.is_none() {
             owner.classes().set_styled(owner, asked);
         } else if let Some(classes) = owner.classes_if_created() {
             classes.set_styled(owner, asked);
@@ -781,7 +781,7 @@ impl ValueStore {
         let state = match engine::without(&from.set_rc(), type_) {
             None => None,
             Some(rest) => {
-                let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
+                let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes, rest.asked().marks));
                 let Some(own) = own.filter(|_| rest.is_plain && !rest.is_stale()) else { return false };
                 Some(engine::in_batches(&rest, set, removed).plain_state(own, owner))
             }
@@ -791,10 +791,10 @@ impl ValueStore {
             return false;
         }
         let edge = self.in_order_of_template(edge, state.as_deref());
-        let (asked, naming) = state.as_ref().map_or((0, 0), |state| (state.set().asked(), state.set().naming));
+        let (asked, naming) = state.as_ref().map(|state| (state.set().asked(), state.set().naming)).unwrap_or_default();
         if let Some(classes) = owner.classes_if_created() {
             classes.set_styled(owner, asked);
-        } else if asked != 0 {
+        } else if !asked.is_none() {
             owner.classes().set_styled(owner, asked);
         }
         if set.naming != 0 && set.naming & !removed & naming == 0 {
@@ -861,10 +861,10 @@ impl ValueStore {
     fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, keeps_found: bool) -> bool {
         let element = owner.downcast_ref::<StyledElement>();
         if let Some(element) = element {
-            let asked = set.map_or(0, |set| set.asked());
+            let asked = set.map(|set| set.asked()).unwrap_or_default();
             match element.classes_if_created() {
                 Some(classes) => classes.set_styled(element, asked),
-                None if asked != 0 => element.classes().set_styled(element, asked),
+                None if !asked.is_none() => element.classes().set_styled(element, asked),
                 None => {}
             }
         }
@@ -1325,9 +1325,9 @@ impl ValueStore {
         }
     }
 
-    /// The classes of a list that selectors name, unless one is there twice.
-    fn own_of(classes: &Classes) -> Option<engine::Mask> {
-        let (own, is_twice) = classes.mask();
+    /// The classes of a list that selectors name, unless one is there twice; those with these marks alone have to be right.
+    fn own_of(classes: &Classes, marks: u64) -> Option<engine::Mask> {
+        let (own, is_twice) = classes.mask_for(marks);
         (!is_twice).then_some(own)
     }
 
