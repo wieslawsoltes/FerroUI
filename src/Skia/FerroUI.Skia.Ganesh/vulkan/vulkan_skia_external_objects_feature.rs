@@ -1,24 +1,30 @@
 use super::sk_image_info;
 use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::ISkiaGrContext;
+use ferroui_skia_core::leased_gpu_bitmap::LeasedGpuBitmap;
 use ferroui_skia_core::ImmutableBitmap;
 use ferroui_base::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
-    PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
+    KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
+};
+use ferroui_base::rendering::composition::frames::{
+    DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
 use ferroui_base::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
 use ferroui_vulkan::{
     IVulkanContextExternalObjectsFeature, IVulkanExternalImage, IVulkanExternalSemaphore,
-    IVulkanPlatformGraphicsContext,
+    IVulkanPlatformGraphicsContext, VulkanLeasedImage,
 };
-use skia_safe::gpu::{backend_render_targets, surfaces, SurfaceOrigin};
-use skia_safe::{ColorSpace, ColorType};
+use skia_safe::gpu::{backend_render_targets, backend_textures, images, surfaces, SurfaceOrigin};
+use skia_safe::{AlphaType, ColorSpace, ColorType};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// Imports images and semaphores that were created outside of the framework
@@ -33,19 +39,30 @@ pub struct VulkanSkiaExternalObjectsFeature {
     #[cfg(target_os = "linux")]
     dma_buf: Option<Rc<ferroui_vulkan::dma_buf::VulkanDmaBufImporter>>,
     /// A frame made for another device of the process is refused.
-    #[cfg(target_os = "linux")]
     generation: u64,
+    /// Shared device-teardown flag so leased images dropped after teardown skip `vkDestroyImage`.
+    closed: Arc<AtomicBool>,
 }
 
 /// The generations of the feature.
-#[cfg(target_os = "linux")]
-static NEXT_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
+
+const MAX_FRAME_SIDE: u32 = 8192;
 
 impl VulkanSkiaExternalObjectsFeature {
     pub fn new(
         gr_context: Rc<GaneshGrContext>,
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         feature: Rc<dyn IVulkanContextExternalObjectsFeature>,
+    ) -> Self {
+        Self::new_with_closed(gr_context, context, feature, Arc::new(AtomicBool::new(false)))
+    }
+
+    pub(crate) fn new_with_closed(
+        gr_context: Rc<GaneshGrContext>,
+        context: Rc<dyn IVulkanPlatformGraphicsContext>,
+        feature: Rc<dyn IVulkanContextExternalObjectsFeature>,
+        closed: Arc<AtomicBool>,
     ) -> Self {
         #[cfg(target_os = "linux")]
         let dma_buf = ferroui_vulkan::dma_buf::VulkanDmaBufImporter::new(context.clone()).map(Rc::new);
@@ -55,8 +72,8 @@ impl VulkanSkiaExternalObjectsFeature {
             feature,
             #[cfg(target_os = "linux")]
             dma_buf,
-            #[cfg(target_os = "linux")]
-            generation: NEXT_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            generation: NEXT_GENERATION.fetch_add(1, Ordering::Relaxed),
+            closed,
         }
     }
 
@@ -95,6 +112,24 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
                     properties,
                 ));
             }
+        }
+        if handle.handle_descriptor() == Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE)
+            && handle.as_any().is::<LeasedPlatformHandle>()
+        {
+            let leased = VulkanLeasedImage::import_d3d11_nt_handle(
+                &*self.context,
+                handle.handle(),
+                &properties,
+                self.closed.clone(),
+            );
+            return Rc::new(LeasedWin32NtImage {
+                gr_context: self.gr_context.clone(),
+                generation: self.generation,
+                device_luid: self.feature.device_luid(),
+                device_uuid: self.feature.device_uuid(),
+                leased,
+                properties,
+            });
         }
         Rc::new(Image {
             gr_context: self.gr_context.clone(),
@@ -150,7 +185,6 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         types
     }
 
-    #[cfg(target_os = "linux")]
     fn shared_context_generation(&self) -> u64 {
         self.generation
     }
@@ -265,6 +299,122 @@ impl IPlatformRenderInterfaceImportedImage for Image {
         imported_semaphore(signal_semaphore).inner().submit_signal_semaphore();
 
         Arc::new(ImmutableBitmap::from_image(image, None))
+    }
+
+    fn snapshot_with_timeline_semaphores(
+        &self,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _wait_for_value: u64,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_value: u64,
+    ) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+}
+
+struct LeasedWin32NtImage {
+    gr_context: Rc<GaneshGrContext>,
+    generation: u64,
+    device_luid: Option<Vec<u8>>,
+    device_uuid: Option<Vec<u8>>,
+    leased: Result<Arc<VulkanLeasedImage>, String>,
+    properties: PlatformGraphicsExternalImageProperties,
+}
+
+impl IPlatformRenderInterfaceImportedObject for LeasedWin32NtImage {
+    fn dispose(&self) {}
+}
+
+impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
+    fn acquire_shared_bitmap(&self, frame: FrameLease) -> Result<Arc<SharedBitmapImpl>, FrameError> {
+        let m = frame.metadata();
+        m.validate(MAX_FRAME_SIDE)?;
+        if !frame.is_current() || m.device_generation != self.generation {
+            return Err(FrameError::StaleGeneration);
+        }
+        let device_matches = match &m.device {
+            Some(DeviceIdentity::Luid(luid)) => self.device_luid.as_ref() == Some(luid),
+            Some(DeviceIdentity::Uuid(uuid)) => self.device_uuid.as_ref() == Some(uuid),
+            _ => false,
+        };
+        if !device_matches {
+            return Err(FrameError::DeviceMismatch);
+        }
+        if m.width as i32 != self.properties.width
+            || m.height as i32 != self.properties.height
+            || m.top_left_origin != self.properties.top_left_origin
+        {
+            return Err(FrameError::InvalidDimensions);
+        }
+        let color_type = match (m.format, self.properties.format) {
+            (FrameFormat::Bgra8, PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm) => ColorType::BGRA8888,
+            (FrameFormat::Rgba8, PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm) => ColorType::RGBA8888,
+            _ => return Err(FrameError::UnsupportedFormat),
+        };
+        match m.color {
+            FrameColor::Srgb => {}
+            FrameColor::Rec709Full if m.alpha == FrameAlpha::Opaque => {}
+            _ => return Err(FrameError::UnsupportedColor),
+        }
+        let alpha_type = match m.alpha {
+            FrameAlpha::Opaque => AlphaType::Opaque,
+            FrameAlpha::Premultiplied => AlphaType::Premul,
+            FrameAlpha::Straight => return Err(FrameError::UnsupportedFormat),
+        };
+        let leased = self.leased.as_ref().map_err(|error| {
+            if let Some(log) =
+                ferroui_base::logging::Logger::try_get(ferroui_base::logging::LogEventLevel::Warning, "Vulkan")
+            {
+                log.log_with_values(None, "Vulkan Ganesh D3D11 NT import failed: {Error}", &[error]);
+            }
+            FrameError::MissingImporter
+        })?;
+        let info = leased.info();
+        let origin = if self.properties.top_left_origin { SurfaceOrigin::TopLeft } else { SurfaceOrigin::BottomLeft };
+        // SAFETY: `leased` keeps `VkImage` and `VkDeviceMemory` alive in `LeasedGpuBitmap::with_owner`
+        // until the Vulkan queue fence in `VulkanFrameCompletionQueue` signals completion.
+        // Leave `image_usage_flags = 0` so Skia Ganesh infers texturable usage without rejecting
+        // external read-only images lacking `TRANSFER_DST`. Prefer `QUEUE_FAMILY_EXTERNAL` so
+        // Ganesh emits the external-memory acquire barrier; fall back to `QUEUE_FAMILY_IGNORED`
+        // if the Ganesh context was created without external-queue tracking.
+        let mut vk_info = sk_image_info(&info, ferroui_vulkan::ash::vk::QUEUE_FAMILY_EXTERNAL);
+        vk_info.image_usage_flags = 0;
+        let backend_tex = unsafe {
+            backend_textures::make_vk((self.properties.width, self.properties.height), &vk_info, "")
+        };
+        let image = self
+            .gr_context
+            .with_context(|context| {
+                images::borrow_texture_from(context, &backend_tex, origin, color_type, alpha_type, None).or_else(|| {
+                    let mut fallback_info = sk_image_info(&info, ferroui_vulkan::ash::vk::QUEUE_FAMILY_IGNORED);
+                    fallback_info.image_usage_flags = 0;
+                    let fallback_tex = unsafe {
+                        backend_textures::make_vk((self.properties.width, self.properties.height), &fallback_info, "")
+                    };
+                    images::borrow_texture_from(context, &fallback_tex, origin, color_type, alpha_type, None)
+                })
+            })
+            .ok_or(FrameError::MissingImporter)?;
+        let color = m.color;
+        let context = self.gr_context.frame_context_id().ok_or(FrameError::MissingSynchronization)?;
+        frame.counters().gpu_import();
+        Ok(Arc::new(LeasedGpuBitmap::with_owner(image, frame, context, color, leased.clone())))
+    }
+
+    fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn snapshot_with_semaphores(
+        &self,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+    ) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
     }
 
     fn snapshot_with_timeline_semaphores(

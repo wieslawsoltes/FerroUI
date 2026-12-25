@@ -783,7 +783,7 @@ impl GraphiteGrContext {
     }
 
     /// Installs native asynchronous completion on this context's actual queue.
-    #[cfg_attr(not(all(target_vendor = "apple", feature = "metal")), allow(dead_code))]
+    #[cfg_attr(not(any(all(target_vendor = "apple", feature = "metal"), feature = "vulkan")), allow(dead_code))]
     pub(crate) fn set_frame_completion_handler(&self, handler: Box<dyn Fn(GpuCompletion)>) {
         self.with_state(|state| state.completion_handler = Some(handler));
     }

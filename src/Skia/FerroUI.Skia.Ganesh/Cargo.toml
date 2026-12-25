@@ -29,6 +29,9 @@ ferroui-render3d = { workspace = true, optional = true }
 ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+
 [build-dependencies]
 cc.workspace = true
 

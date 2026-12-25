@@ -74,6 +74,7 @@ pub use vulkan_options::{
 };
 pub use vulkan_platform_graphics::{IVulkanDeviceFactory, VulkanPlatformGraphics};
 
+pub use vulkan_external_objects_feature::{VulkanFrameCompletionQueue, VulkanLeasedImage};
 pub(crate) use vulkan_external_objects_feature::VulkanExternalObjectsFeature;
 pub(crate) use vulkan_khr_surface_render_target::VulkanKhrRenderTarget;
 

@@ -924,6 +924,71 @@ pub unsafe extern "C" fn ferro_vulkan_error_throw_on_error(func_name: *const c_c
     })
 }
 
+/// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::new` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_frame_completion_queue_new(context: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let context = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_vulkan::IVulkanPlatformGraphicsContext>(context)?;
+        let result = ::ferroui_vulkan::VulkanFrameCompletionQueue::new(context);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vulkan::VulkanFrameCompletionQueue>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::schedule` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_vulkan_frame_completion_queue_schedule(this: FerroHandle, completion: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let completion = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::GpuCompletion>(completion)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanFrameCompletionQueue, _>(this, |receiver| {
+            ::ferroui_vulkan::VulkanFrameCompletionQueue::schedule(receiver, completion);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::poll` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_frame_completion_queue_poll(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanFrameCompletionQueue, _>(this, |receiver| {
+            let result = ::ferroui_vulkan::VulkanFrameCompletionQueue::poll(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::release_all` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_vulkan_frame_completion_queue_release_all(this: FerroHandle, lost: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanFrameCompletionQueue, _>(this, |receiver| {
+            ::ferroui_vulkan::VulkanFrameCompletionQueue::release_all(receiver, lost);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanLeasedImage::info` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_leased_image_info(this: FerroHandle, out: *mut crate::vulkan::FerroVulkanVulkanImageInfo) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanLeasedImage, _>(this, |receiver| {
+            let result = ::ferroui_vulkan::VulkanLeasedImage::info(receiver);
+            out.set(crate::vulkan::FerroVulkanVulkanImageInfo::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vulkan::VulkanOffscreenImage::DEFAULT_USAGE` (generated; see `include/ferroui_vulkan.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vulkan_offscreen_image_default_usage(out: *mut u32) -> FerroStatus {

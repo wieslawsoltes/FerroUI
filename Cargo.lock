@@ -2963,6 +2963,7 @@ dependencies = [
  "ferroui-media-controls",
  "kurbo",
  "naga 30.0.1",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -3884,6 +3885,7 @@ dependencies = [
  "objc2-metal",
  "progpu-native-sys",
  "wasm-bindgen",
+ "windows 0.62.2",
  "x11-dl",
 ]
 
@@ -4242,6 +4244,7 @@ dependencies = [
  "ferroui-skia-core",
  "ferroui-vulkan",
  "skia-safe",
+ "windows 0.62.2",
 ]
 
 [[package]]

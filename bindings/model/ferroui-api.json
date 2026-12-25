@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 6568423813692282077,
+ "model_fingerprint": 7364667456677425355,
  "generated_areas": [
   {
    "name": "base",
@@ -102998,6 +102998,11 @@
     "ferro_vulkan_error_from_code",
     "ferro_vulkan_error_message",
     "ferro_vulkan_error_throw_on_error",
+    "ferro_vulkan_frame_completion_queue_new",
+    "ferro_vulkan_frame_completion_queue_schedule",
+    "ferro_vulkan_frame_completion_queue_poll",
+    "ferro_vulkan_frame_completion_queue_release_all",
+    "ferro_vulkan_leased_image_info",
     "ferro_vulkan_offscreen_image_default_usage",
     "ferro_vulkan_offscreen_image_new",
     "ferro_vulkan_offscreen_image_image_info",
