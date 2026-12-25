@@ -140,9 +140,11 @@
     <!-- What the library needs of the system. -->
     <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('osx'))">
       <NativeFramework Include="AppKit;ApplicationServices;AVFoundation;Carbon;Cocoa;CoreGraphics;CoreMedia;CoreText;CoreVideo;ImageIO;IOKit;IOSurface;Metal;MetalKit;OpenGL;QuartzCore;UniformTypeIdentifiers" />
-      <NativeSystemLibrary Include="c++" />
-      <!-- The classes of Objective-C are found by their names while the program runs; the frameworks nothing calls are not loaded with it. -->
-      <LinkerArg Include="-Wl,-ObjC;-Wl,-dead_strip_dylibs" />
+      <NativeSystemLibrary Include="c++;compression" />
+      <!-- The classes of Objective-C are found by their names while the program runs; the frameworks nothing calls are not loaded with it. Equal functions of the
+           library have one copy, and the program has no table of where its functions start, which is for debuggers: as in the library that is loaded
+           (scripts/dotnet_linker.py). -->
+      <LinkerArg Include="-Wl,-ObjC;-Wl,-dead_strip_dylibs;-Wl,-O2;-Wl,-no_function_starts" />
     </ItemGroup>
     <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('linux'))">
       <NativeSystemLibrary Include="fontconfig;freetype;stdc++" />
