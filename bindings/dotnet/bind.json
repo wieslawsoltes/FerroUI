@@ -54,6 +54,8 @@
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Controls.Button.UpdateDataValidation(AvaloniaProperty,BindingValueType,Exception)": "{ if (property == CommandProperty) FerroAbi.Check(FerroAbi.ferro_avalonia_control_command_bound(FerroHandle, (int)state)); base.UpdateDataValidation(property, state, error); }",
+    "Avalonia.Controls.MenuItem.UpdateDataValidation(AvaloniaProperty,BindingValueType,Exception)": "{ if (property == CommandProperty) FerroAbi.Check(FerroAbi.ferro_avalonia_control_command_bound(FerroHandle, (int)state)); base.UpdateDataValidation(property, state, error); }",
     "Avalonia.Controls.Templates.FuncTreeDataTemplate.BindChildren(AvaloniaObject,AvaloniaProperty,Object)": "{ target.SetCurrentValue(targetProperty, _itemsSelector(item)); return global::Avalonia.Reactive.Disposable.Empty; }",
     "Avalonia.Controls.Templates.FuncDataTemplate.Build(Object,Control)": "=> _supportsRecycling && existing != null ? existing : Build(data);",
     "Avalonia.Controls.Templates.FuncControlTemplate.Build(TemplatedControl)": "{ var made = BuildWithNameScope(param); return new(made.control, made.nameScope); }",
@@ -665,6 +667,7 @@
     ],
     "Avalonia.Controls": [
       "ferro_avalonia_input_element_next_element",
+      "ferro_avalonia_control_command_bound",
       "ferro_avalonia_embeddable_control_root_dispose",
       "ferro_avalonia_popup_flyout_base_create_presenter",
       "ferro_avalonia_screen_helper_screen_from_rect",

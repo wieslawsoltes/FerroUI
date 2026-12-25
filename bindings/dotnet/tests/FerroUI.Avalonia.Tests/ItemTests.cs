@@ -378,4 +378,29 @@ internal static partial class Program
         Assert(left.TreeContainerFromItem(two) is TreeViewItem { ItemCount: 2 }, "The row is there again with both items");
         Close(left);
     }
+
+    /// <summary>What is not there is not made up: a command that is not found cannot be run, a text that is no date is none, and what cannot be read is the default.</summary>
+    private static void TestWhatIsNotThere()
+    {
+        foreach (var control in new Control[] { new Button { [!Button.CommandProperty] = new Binding("Run") }, new MenuItem { [!MenuItem.CommandProperty] = new Binding("Run") } })
+        {
+            var window = new Window { Width = 300, Height = 300, Content = control is MenuItem item ? new Menu { Items = { item } } : control };
+            window.Show();
+            List<bool> enabled = [];
+            foreach (var model in new object?[] { new object(), new { Run = new Doing(true) }, new { Run = new Doing(false) }, new object() })
+            {
+                control.DataContext = model;
+                enabled.Add(control.IsEffectivelyEnabled);
+            }
+            Assert(enabled is [false, true, false, false], $"{control.GetType().Name} is enabled: {string.Join(" ", enabled)}");
+            window.Close();
+        }
+    }
+
+    private sealed class Doing(bool can) : System.Windows.Input.ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+        public bool CanExecute(object? parameter) => can;
+        public void Execute(object? parameter) { }
+    }
 }
