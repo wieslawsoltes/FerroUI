@@ -45,7 +45,7 @@ use ferroui_base::input::text_input::{
 };
 use ferroui_base::input::{
     ICommand, ICommandSource, IInputDevice, InputElement, InputElementImpl, Key, KeyDeviceType, KeyEventArgs,
-    KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers, TextInputEventArgs,
+    KeyGesture, KeyModifiers, MouseButton, PhysicalKey, PointerType, RawInputModifiers, TextInputEventArgs,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::reactive::IDisposable;
@@ -2670,6 +2670,61 @@ fn pointer_selection_is_published_to_primary_selection() {
 
     assert_eq!("0123", target.selected_text());
     assert_eq!(Some("0123".to_owned()), get_clipboard_text(&primary_selection_of(&window)));
+}
+
+/// Not in the reference: a position is within the text and not between the two characters of a line ending, in code units.
+#[test]
+fn a_position_of_the_caret_is_kept_within_the_text() {
+    let _scope = test_scope();
+    let target = TextBox::new();
+    assert_eq!(TextBox::coerce_caret_index(&target, 3), 0, "no text");
+    for text in ["", "a", "\r\n", "ab\r\ncd\r", "a\r\n\u{5D0}\r\nb\n\r", "\u{5D0}b\r\nc", "ab\u{1F600}\r\n", "\u{1F600}"] {
+        target.set_text(Some(text));
+        let units: Vec<u16> = text.encode_utf16().collect();
+        for value in -2..units.len() as i32 + 4 {
+            let within = value.clamp(0, units.len() as i32);
+            let at = within as usize;
+            let is_between = at > 0 && units.get(at - 1..=at) == Some(&[u16::from(b'\r'), u16::from(b'\n')][..]);
+            let expected = within + i32::from(is_between);
+            assert_eq!(TextBox::coerce_caret_index(&target, value), expected, "{value} in {text:?}");
+        }
+    }
+}
+
+/// Not in the reference: whatever is selected, over any lines and in either direction, a click leaves the caret where it is
+/// without a selection, and one with Shift moves the end of the selection there.
+#[test]
+fn a_click_takes_any_selection_away() {
+    let _scope = test_scope();
+    let words = "one two \u{5D0}\u{5D1}\u{5D2} \u{5D3}  three\n".repeat(20);
+    for text in ["0123", "\u{5D0}\u{5D1}\u{5D2}  ", &words] {
+        for pointer in [PointerType::Mouse, PointerType::Touch] {
+            let target = text_box_to_show();
+            target.set_accepts_return(true);
+            target.set_text(Some(text));
+            let length = utf16_length(text);
+            let _window = window_with_primary_selection(&target, &TestClipboardImpl::new());
+            let mouse = MouseTestHelper::with_pointer_type(pointer);
+            let click = |(start, end), at, modifiers| {
+                target.set_selection_start(start);
+                target.set_selection_end(end);
+                mouse.click_with(&target, &target, MouseButton::Left, Some(at), modifiers);
+                (target.selection_start(), target.selection_end(), target.caret_index())
+            };
+
+            for (x, y) in (0..25).flat_map(|x| (0..12).map(move |y| (f64::from(x) * 9.0, f64::from(y) * 50.0 + 1.0))) {
+                let at = Point::new(x, y);
+                let (_, _, caret) = click((0, 0), at, KeyModifiers::NONE);
+                for selection in [(0, length), (length, 0), (1, 3), (3, 1), (caret, length), (0, caret)] {
+                    let what = format!("{pointer:?} at {at:?}, {selection:?} was selected in {length}");
+                    assert_eq!(click(selection, at, KeyModifiers::NONE), (caret, caret, caret), "{what}");
+                    if pointer == PointerType::Mouse {
+                        assert_eq!(click(selection, at, KeyModifiers::SHIFT), (selection.0, caret, caret), "{what}, Shift");
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[test]
