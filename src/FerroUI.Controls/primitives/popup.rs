@@ -15,7 +15,7 @@ use ferroui_base::ElementRef;
 use crate::{Control, ControlImpl, PixelPointEventArgs, PlacementMode, TopLevel, Window, WindowBase};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
-use ferroui_base::input::{InputElement, InputElementImpl, InputManager, PointerPressedEventArgs};
+use ferroui_base::input::{FocusManager, InputElement, InputElementImpl, InputManager, PointerPressedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
@@ -1533,6 +1533,7 @@ impl Popup {
             top_level.remove_opened_popup(&this);
         }
 
+        return_focus_to_parent_popup(&open_state);
         if !self.start_close_transitions(generation, &open_state) {
             open_state.dispose();
         }
@@ -1805,6 +1806,20 @@ fn find_parent_popup(placement_target: &Visual) -> Option<Ref<Popup>> {
     }
 
     None
+}
+
+/// The focus in a popup that closes goes back to what had it in the popup it opened from. Deviation (DEVIATIONS.md, Popup): the
+/// element that leaves with the popup would give it to what had it in the window, behind both.
+fn return_focus_to_parent_popup(open_state: &PopupOpenState) {
+    if !open_state.popup_host.as_control().is_keyboard_focus_within() {
+        return;
+    }
+    let Some(parent) = open_state.parent_popup().and_then(|popup| popup.host()) else { return };
+    let parent = parent.as_control();
+    let had_it = FocusManager::get_focus_manager(&parent).and_then(|manager| manager.get_focused_element_in_scope(&parent));
+    if let Some(element) = had_it {
+        element.focus();
+    }
 }
 
 /// The rectangle of `placement_target` in its visual root, render
