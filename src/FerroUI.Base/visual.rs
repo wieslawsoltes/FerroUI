@@ -572,36 +572,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Visual;
-        if !change.reaches(HANDLER) {
-            return;
-        }
-
-        if change.is_for(HANDLER, Self::is_visible_property().as_property()) {
-            if let Some(source) = this.presentation_source() {
-                ways_changed(&*source);
-            }
-            let parent_state = this.visual_parent().is_none_or(|p| p.is_effectively_visible());
-            this.update_is_effectively_visible(parent_state);
-            if this.own_composition_visual().is_some() {
-                this.invalidate_composition_properties();
-            }
-        } else if change.is_for(HANDLER, Self::shadow_property().as_property()) {
-            let old = change.get_old_value::<Option<Ref<crate::media::Shadow>>>().flatten();
-            let new = change.get_new_value::<Option<Ref<crate::media::Shadow>>>();
-            this.on_shadow_changed(old.as_ref(), new.as_ref());
-        } else if change.is_for(HANDLER, crate::styling::ThemeVariant::actual_theme_variant_property().as_property()) {
-            // The shadow of the theme is drawn in the theme of the element.
-            if this.may_cast_theme_shadow() {
-                this.invalidate_visual();
-            }
-        } else if change.is_for(HANDLER, Self::flow_direction_property().as_property()) {
-            this.invalidate_mirror_transform();
-            if let Some(children) = this.visual_children.get() {
-                for child in children.snapshot().iter() {
-                    child.invalidate_mirror_transform();
-                }
-            }
+        if change.reaches(PropertyChangeHandler::Visual) {
+            this.visual_property_changed(change);
         }
     }
 } }
@@ -1403,6 +1375,38 @@ impl Visual {
             has_effect: self.effect().is_some(),
             has_backdrop_effect: self.backdrop_effect().is_some(),
             has_render_transform: self.render_transform().is_some(),
+        }
+    }
+
+    /// What the class does when one of the properties it named has changed ([`on_property_changed`](crate::FerroObjectImpl::on_property_changed)).
+    #[inline(never)]
+    fn visual_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Visual;
+        if change.is_for(HANDLER, Self::is_visible_property().as_property()) {
+            if let Some(source) = self.presentation_source() {
+                ways_changed(&*source);
+            }
+            let parent_state = self.visual_parent().is_none_or(|p| p.is_effectively_visible());
+            self.update_is_effectively_visible(parent_state);
+            if self.own_composition_visual().is_some() {
+                self.invalidate_composition_properties();
+            }
+        } else if change.is_for(HANDLER, Self::shadow_property().as_property()) {
+            let old = change.get_old_value::<Option<Ref<crate::media::Shadow>>>().flatten();
+            let new = change.get_new_value::<Option<Ref<crate::media::Shadow>>>();
+            self.on_shadow_changed(old.as_ref(), new.as_ref());
+        } else if change.is_for(HANDLER, crate::styling::ThemeVariant::actual_theme_variant_property().as_property()) {
+            // The shadow of the theme is drawn in the theme of the element.
+            if self.may_cast_theme_shadow() {
+                self.invalidate_visual();
+            }
+        } else if change.is_for(HANDLER, Self::flow_direction_property().as_property()) {
+            self.invalidate_mirror_transform();
+            if let Some(children) = self.visual_children.get() {
+                for child in children.snapshot().iter() {
+                    child.invalidate_mirror_transform();
+                }
+            }
         }
     }
 
