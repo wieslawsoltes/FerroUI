@@ -2878,7 +2878,7 @@ fn real_io_surface_is_imported_drawn_and_retired_on_metal_gpu() {
     drop(imported);
     drop(frame);
     let deadline = Instant::now() + Duration::from_secs(5);
-    while drops.load(Ordering::SeqCst) == 0 {
+    while drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
         assert!(Instant::now() < deadline, "real IOSurface lease did not retire after Graphite GPU completion");
         std::thread::yield_now();
     }
