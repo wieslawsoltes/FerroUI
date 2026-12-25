@@ -1,0 +1,277 @@
+{
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimatableTests.cs": [
+    "AnimatableTests.Animation_Is_Cancelled_When_New_Style_Activates()",
+    "AnimatableTests.Animation_Is_Cancelled_When_Transition_Removed()",
+    "AnimatableTests.Changing_PlaybackDirection_Keeps_Playback_Time_Constant()",
+    "AnimatableTests.Changing_SpeedRatio_Every_Frame_Should_Not_Lose_Playback_Time()",
+    "AnimatableTests.Changing_SpeedRatio_Keeps_Playback_Time_Constant()",
+    "AnimatableTests.CreateStyledControl(transition1, transition2)",
+    "AnimatableTests.CreateTarget()",
+    "AnimatableTests.CreateTransition(property)",
+    "AnimatableTests.DelayBetweenIterations_Behind_Initial_Point_Is_In_Front_Of_Iterations()",
+    "AnimatableTests.New_Transition_Is_Applied_When_Local_Value_Changes()",
+    "AnimatableTests.Replacing_Transitions_During_Animation_Does_Not_Throw_KeyNotFound()",
+    "AnimatableTests.Reversing_Direction_Past_Initial_Point_Clamps_To_Initial_Point()",
+    "AnimatableTests.Reversing_Infinite_Animation_Past_Initial_Point_Replays_Previous_Iterations()",
+    "AnimatableTests.Run_Normal_Use_Case_Animation()",
+    "AnimatableTests.Run_Normal_Use_Case_Animation_With_Infinite_Iteration()",
+    "AnimatableTests.Setting_Duration_To_Zero_With_DelayBetweenIterations_Should_Finish_Animation()",
+    "AnimatableTests.Transition_From_Style_Trigger_Is_Applied()",
+    "AnimatableTests.Transition_Is_Applied_When_Local_Value_Changes()",
+    "AnimatableTests.Transition_Is_Disposed_When_Local_Value_Changes()",
+    "AnimatableTests.Transition_Is_Not_Applied_To_Initial_Style()",
+    "AnimatableTests.Transition_Is_Not_Applied_When_Animated_Value_Changes()",
+    "AnimatableTests.Transition_Is_Not_Applied_When_Not_Attached_To_Visual_Tree()",
+    "AnimatableTests.Transition_Is_Not_Applied_When_Removed_From_Visual_Tree()",
+    "AnimatableTests.Transition_Is_Not_Applied_When_StyleTrigger_Changes_With_LocalValue_Present()",
+    "AnimatableTests.Transitions_Can_Be_Changed_To_Collection_That_Contains_The_Same_Transitions()",
+    "AnimatableTests.Transitions_Can_Be_Removed_While_Transition_In_Progress()",
+    "AnimatableTests.Transitions_Can_Re_Set_During_Styling()",
+    "AnimatableTests.Zero_Duration_Should_Finish_Animation()",
+    "AnimatableTests.Zero_Duration_Should_Finish_Animation_With_Infinite_Iteration()",
+    "AnimatableTests.Zero_Duration_With_DelayBetweenIterations_Should_Finish_Animation()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimationIterationTests.cs": [
+    "AnimationIterationTests.Animation_Completes_Gracefully_When_First_KeyFrame_Value_Is_Null()",
+    "AnimationIterationTests.Animation_With_Unresolved_Binding_Does_Not_Throw_NullReferenceException()",
+    "AnimationIterationTests.OnlyIfVisible_Resumes_Transform_Animations_With_Visual()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/SpringTests.cs": [
+    "SpringTests.Can_Handle_Invalid_String_Via_TypeConverter(input)",
+    "SpringTests.Can_Parse_Spring_Via_TypeConverter(input)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/TransitionsTests.cs": [
+    "TransitionsTests.TransitionInstance_Properly_Calculates_Delay_And_Duration_Values()",
+    "TransitionsTests.TransitionInstance_With_Delay_But_Zero_Duration_Is_Completed_After_Delay()",
+    "TransitionsTests.TransitionInstance_With_Zero_Duration_Is_Completed_On_First_Tick()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaPropertyTests.cs": [
+    "AvaloniaPropertyTests.Constructor_Sets_Properties()",
+    "AvaloniaPropertyTests.Default_Metadata_Cannot_Be_Changed_After_Property_Initialization()",
+    "AvaloniaPropertyTests.GetMetadata_Returns_Overridden_Value()",
+    "AvaloniaPropertyTests.GetMetadata_Returns_Supplied_Value()",
+    "AvaloniaPropertyTests.GetMetadata_Returns_Supplied_Value_For_Derived_Class()",
+    "AvaloniaPropertyTests.GetMetadata_Returns_TypeSafe_Metadata_For_Unrelated_Class()",
+    "AvaloniaPropertyTests.Name_Cannot_Contain_Periods()",
+    "AvaloniaPropertyTests.Overridden_Metadata_Cannot_Be_Changed_After_OverrideMetadata()",
+    "AvaloniaPropertyTests.OverrideMetadata_Should_Merge_Values()",
+    "AvaloniaPropertyTests.Property_Equals_Should_Handle_Null()",
+    "AvaloniaPropertyTests.TestProperty"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerOverTests.cs": [
+    "PointerOverTests.PointerOver_Invalidation_Should_Use_Previously_Captured_Element()",
+    "PointerOverTests.RaiseSceneInvalidated(tl)",
+    "PointerOverTests.Render_Invalidation_Should_Affect_PointerOver()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerTests.cs": [
+    "PointerTests.Capture_Explicit_ShouldNotify_After_HandledImplicit()",
+    "PointerTests.Capture_Explicit_ShouldNotify_After_Implicit()",
+    "PointerTests.Gesture_Recognizer_Capture_Should_Keep_Platform_Capture_On_Same_Target()",
+    "PointerTests.Gesture_Recognizer_Capture_Should_Move_Platform_Capture_To_Target()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutHelperTests.cs": [
+    "LayoutHelperTests.ValidateScaling_Returns_Exact_One_For_Approximate_One()",
+    "LayoutHelperTests.ValidateScaling_Returns_Valid_Scaling_Value()",
+    "LayoutHelperTests.ValidateScaling_Throws_For_Invalid_Values(scaling)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/BrushTests.cs": [
+    "BrushTests.Changing_Opacity_Raises_Invalidated()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/EffectTests.cs": [
+    "EffectTests.PaddingIsCorrectlyCalculated(effect, left, top, right, bottom)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/FontManagerTests.cs": [
+    "FontManagerTests.Should_Return_First_Installed_Font_Family_Name_When_Default_Family_Name_Is_Null()",
+    "FontManagerTests.Should_Throw_When_Default_FamilyName_Is_Null_And_Installed_Font_Family_Names_Is_Empty()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/FontCollectionKeyTests.cs": [
+    "FontCollectionKeyTests.CompareTo_Includes_Variation()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/TestInfrastructure/SyntheticFontTests.cs": [
+    "SyntheticFontTests.FromAsset_Parses_The_Core_Sfnt_Tables()",
+    "SyntheticFontTests.FromAsset_Produces_A_Loadable_Typeface()",
+    "SyntheticFontTests.PatchUInt16_Writes_Big_Endian_At_The_Given_Offset()",
+    "SyntheticFontTests.Remove_Drops_The_Table()",
+    "SyntheticFontTests.ToBytes_RoundTrips_Through_FromBytes_Preserving_Tables()",
+    "SyntheticFontTests.ToBytes_RoundTrips_Through_The_Real_Sfnt_Parser()",
+    "SyntheticFontTests.ToPlatformTypeface_Snapshots_The_Tables_At_Call_Time()",
+    "SyntheticFontTests.Truncate_Shortens_The_Table()",
+    "SyntheticFontTests.Variable_Font_Carries_The_Variation_Tables()",
+    "using Avalonia.Base.UnitTests.Media.Fonts.Tables"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/PenTests.cs": [
+    "PenTests.Adding_DashStyle_Dash_Raises_Invalidated()",
+    "PenTests.Adding_DashStyle_Dashes_Raises_Invalidated()",
+    "PenTests.Brush_Is_Added_To_The_Same_Compositor()",
+    "PenTests.Changing_DashStyle_Dashes_Raises_Invalidated()",
+    "PenTests.Changing_Thickness_Raises_Invalidated()",
+    "PenTests.TryModifyOrCreate_Should_Return_False_When_Previous_Mutable_And_Modify_Mutable_When_Brush_Is_Mutable()",
+    "PenTests.TryModifyOrCreate_Should_Return_False_When_Previous_Not_Exists_And_Assign_Null_When_Brush_Is_Null()",
+    "PenTests.TryModifyOrCreate_Should_Return_True_When_Previous_Exists_And_Assign_Null_When_Brush_Is_Null()",
+    "PenTests.TryModifyOrCreate_Should_Return_True_When_Previous_Immutable_And_Assign_Immutable_When_Brush_Is_Immutable()",
+    "PenTests.TryModifyOrCreate_Should_Return_True_When_Previous_Immutable_And_Assign_Mutable_When_Brush_Is_Mutable()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/RelativeTransformBrushTests.cs": [
+    "RelativeTransformBrushTests.Animating_A_Gradient_Brush_Keeps_The_Relative_Transform()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/CodepointTests.cs": [
+    "CodepointTests.GetCanonicalType_MapsKnownCodepoints(input, expected)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/GraphemeBreakClassTrieGeneratorTests.cs": [
+    "GraphemeBreakClassTrieGeneratorTests.Should_Enumerate(line, lineNumber, grapheme, text)",
+    "using Avalonia.Visuals.UnitTests.Media.TextFormatting"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/LineBreakEnumeratorTests.cs": [
+    "LineBreakEnumeratorTests.Following_Codepoint_Decides_The_Break_At_The_End(text, following, expected)",
+    "LineBreakEnumeratorTests.Limit_Beyond_The_Text_Does_Not_Change_The_Result()",
+    "LineBreakEnumeratorTests.Limit_Inside_Whitespace_Still_Resolves_The_Break_After_It()",
+    "LineBreakEnumeratorTests.Limit_Keeps_Opportunities_Before_It()",
+    "LineBreakEnumeratorTests.Limit_Stops_Inside_A_Word_Without_Break_Opportunity()",
+    "LineBreakEnumeratorTests.LineBreakTestDataGenerator.GenerateTestData()",
+    "LineBreakEnumeratorTests.LineBreakTestDataGenerator.LineBreakTestDataGenerator()",
+    "LineBreakEnumeratorTests.Split_Text_Breaks_Like_The_Whole_Text(text, splits)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/SentenceBreakEnumeratorTests.cs": [
+    "SentenceBreakEnumeratorTests.ShouldFindBreaks(lineNumber, codePoints, breakPoints, rules)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/WordBreakEnumeratorTests.cs": [
+    "WordBreakEnumeratorTests.WordBreakTestDataGenerator.GenerateTestData()",
+    "WordBreakEnumeratorTests.WordBreakTestDataGenerator.WordBreakTestDataGenerator()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/PixelSizeTests.cs": [
+    "PixelSizeTests.FromSizeCeiling_Computes_Expected_Pixels(logical, scale, expected)",
+    "PixelSizeTests.FromSizeCeiling_Snaps_When_Within_Epsilon(scale)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/PropertyStore/ValueStoreTests_Inheritance.cs": [
+    "ValueStoreTests_Inheritance.Adding_Child_Sets_InheritanceAncestor()",
+    "ValueStoreTests_Inheritance.Clear_Value_In_Parent_Doesnt_Update_Grandchild_InheritanceAncestor_If_Child_Has_Value_Set()",
+    "ValueStoreTests_Inheritance.Clearing_Value_In_Child_Updates_InheritanceAncestor()",
+    "ValueStoreTests_Inheritance.Clearing_Value_In_Parent_Updates_InheritanceAncestor()",
+    "ValueStoreTests_Inheritance.InheritanceAncestor_Is_Initially_Null()",
+    "ValueStoreTests_Inheritance.Setting_Value_In_Parent_Doesnt_Update_Grandchild_InheritanceAncestor_If_Child_Has_Value_Set()",
+    "ValueStoreTests_Inheritance.Setting_Value_In_Parent_Updates_InheritanceAncestor()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/ControlThemeTests.cs": [
+    "ControlThemeTests.ControlTheme_Attached_As_Theme_And_TemplatedParentTheme_Creates_Distinct_Instances()",
+    "ControlThemeTests.ControlTheme_Reattach_After_RemoveFrames_Does_Not_Duplicate_Instance()",
+    "ControlThemeTests.ControlTheme_Shares_Instance_Between_Controls_For_Same_FrameType()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Child.cs": [
+    "SelectorTests_Child.Child_Doesnt_Match_Control_When_It_Has_No_Parent()",
+    "SelectorTests_Child.Child_Doesnt_Match_Control_When_It_Is_Grandchild_OfType()",
+    "SelectorTests_Child.Child_Matches_Control_When_It_Is_Child_OfType()",
+    "SelectorTests_Child.Child_Matches_Control_When_It_Is_Child_OfType_And_Class()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Class.cs": [
+    "SelectorTests_Class.Class_Doesnt_Match_Control_Without_Class()",
+    "SelectorTests_Class.Class_Matches_Control_With_Class()",
+    "SelectorTests_Class.Class_Matches_Control_With_TemplatedParent()",
+    "SelectorTests_Class.Class_Tracks_Additions()",
+    "SelectorTests_Class.Class_Tracks_Removals()",
+    "SelectorTests_Class.Multiple_Classes()",
+    "SelectorTests_Class.Only_Notifies_When_Result_Changes()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Descendent.cs": [
+    "SelectorTests_Descendant.Descendant_Doesnt_Match_Control_When_It_Is_Descendant_OfType_But_Wrong_Class()",
+    "SelectorTests_Descendant.Descendant_Matches_Any_Ancestor()",
+    "SelectorTests_Descendant.Descendant_Matches_Control_When_It_Is_Child_OfType()",
+    "SelectorTests_Descendant.Descendant_Matches_Control_When_It_Is_Descendant_OfType()",
+    "SelectorTests_Descendant.Descendant_Matches_Control_When_It_Is_Descendant_OfType_And_Class()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Multiple.cs": [
+    "SelectorTests_Multiple.Control_With_Class_Descendent_Of_Control_With_Two_Classes()",
+    "SelectorTests_Multiple.Named_Class_Template_Child_Of_Control()",
+    "SelectorTests_Multiple.Named_OfType_Template_Child_Of_Control_With_Two_Classes_Wrong_Type()",
+    "SelectorTests_Multiple.Named_Template_Child_Of_Control_With_Two_Classes()",
+    "SelectorTests_Multiple.Nested_PropertyEquals()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Name.cs": [
+    "SelectorTests_Name.Name_Doesnt_Match_Control_Of_Wrong_Name()",
+    "SelectorTests_Name.Name_Doesnt_Match_Control_With_TemplatedParent()",
+    "SelectorTests_Name.Name_Matches_Control_With_Correct_Name()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Nesting.cs": [
+    "SelectorTests_Nesting.ActivatorSink",
+    "SelectorTests_Nesting.ActivatorSink.ActivatorSink(source)",
+    "SelectorTests_Nesting.Double_Nesting_Class_Doesnt_Match_Grandparent_OfType_Selector()",
+    "SelectorTests_Nesting.Double_Nesting_Class_Matches()",
+    "SelectorTests_Nesting.Nesting_Class_Doesnt_Match_Parent_OfType_Selector()",
+    "SelectorTests_Nesting.Nesting_Class_Matches()",
+    "SelectorTests_Nesting.Nesting_Not_Class_Matches()",
+    "SelectorTests_Nesting.Nesting_With_No_Parent_Selector_Fails()",
+    "SelectorTests_Nesting.Nesting_With_No_Parent_Style_Fails()",
+    "SelectorTests_Nesting.Or_Nesting_Child_OfType_Doesnt_Match_Parent_OfType_Selector()",
+    "SelectorTests_Nesting.Or_Nesting_Child_OfType_Matches()",
+    "SelectorTests_Nesting.Or_Nesting_Class_Doesnt_Match_Parent_OfType_Selector()",
+    "SelectorTests_Nesting.Or_Nesting_Class_Matches()",
+    "using Avalonia.Styling.Activators"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Not.cs": [
+    "SelectorTests_Not.Not_Class_Doesnt_Match_Control_With_Class()",
+    "SelectorTests_Not.Not_Class_Matches_Control_Without_Class()",
+    "SelectorTests_Not.Not_OfType_Doesnt_Match_Control_Of_Correct_Type()",
+    "SelectorTests_Not.Not_OfType_Matches_Control_Of_Incorrect_Type()",
+    "SelectorTests_Not.OfType_Not_Class_Doesnt_Match_Control_Of_Wrong_Type()",
+    "SelectorTests_Not.OfType_Not_Class_Matches_Control_Without_Class()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_NthChild.cs": [
+    "SelectorTests_NthChild.Nth_Child_Doesnt_Match_Control_In_Panel_With_Zero_Step_With_Negative_Offset()",
+    "SelectorTests_NthChild.Nth_Child_Doesnt_Match_Control_Out_Of_Panel_Parent()",
+    "SelectorTests_NthChild.Nth_Child_Master_Com_Test_Double_Selector(step1, offset1, step2, offset2, items)",
+    "SelectorTests_NthChild.Nth_Child_Master_Com_Test_Sigle_Selector(step, offset, items)",
+    "SelectorTests_NthChild.Nth_Child_Master_Com_Test_Triple_Selector(step1, offset1, step2, offset2, step3, offset3, items)",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel()",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel_With_Negative_Offset()",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel_With_Offset()",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel_With_Previous_Selector()",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel_With_Singular_Step()",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel_With_Singular_Step_With_Negative_Offset()",
+    "SelectorTests_NthChild.Nth_Child_Match_Control_In_Panel_With_Zero_Step_With_Offset()",
+    "SelectorTests_NthChild.Returns_Correct_TargetType()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_NthLastChild.cs": [
+    "SelectorTests_NthLastChild.Nth_Child_Doesnt_Match_Control_In_Panel_With_Zero_Step_With_Negative_Offset()",
+    "SelectorTests_NthLastChild.Nth_Child_Doesnt_Match_Control_Out_Of_Panel_Parent()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel_With_Negative_Offset()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel_With_Offset()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel_With_Previous_Selector()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel_With_Singular_Step()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel_With_Singular_Step_With_Negative_Offset()",
+    "SelectorTests_NthLastChild.Nth_Child_Match_Control_In_Panel_With_Zero_Step_With_Offset()",
+    "SelectorTests_NthLastChild.Returns_Correct_TargetType()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Or.cs": [
+    "SelectorTests_Or.Or_Selector_Doesnt_Match_Control_Of_Incorrect_Type()",
+    "SelectorTests_Or.Or_Selector_Doesnt_Match_Control_With_Incorrect_Name()",
+    "SelectorTests_Or.Or_Selector_Matches_Control_Of_Correct_Type()",
+    "SelectorTests_Or.Or_Selector_Matches_Control_Of_Correct_Type_With_Class()",
+    "SelectorTests_Or.ValidateNestingSelector_Checks_Children_When_Parent_Is_An_OrSelector()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_PropertyEquals.cs": [
+    "SelectorTests_PropertyEquals.OfType_PropertyEquals_Doesnt_Match_Control_Of_Wrong_Type()",
+    "SelectorTests_PropertyEquals.PropertyEquals_Attached_Property_Matching_Value()",
+    "SelectorTests_PropertyEquals.PropertyEquals_Attached_Property_With_Namespace_Matching_Value()",
+    "SelectorTests_PropertyEquals.PropertyEquals_Matches_When_Property_Has_Matching_Value()",
+    "SelectorTests_PropertyEquals.PropertyEquals_Matches_When_Property_Has_Matching_Value_And_Different_Type(literal, value)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/StyleTests.cs": [
+    "StyleTests.Animations_Should_Be_Activated()",
+    "StyleTests.Animations_With_Activator_Trigger_Should_Be_Activated_And_Deactivated()",
+    "StyleTests.Animations_With_Trigger_Should_Be_Activated_And_Deactivated()",
+    "StyleTests.Invalidating_Styles_Should_Detach_Activator()",
+    "StyleTests.Later_Styles_Should_Override_Earlier()",
+    "StyleTests.Later_Styles_Should_Override_Earlier_2()",
+    "StyleTests.Later_Styles_Should_Override_Earlier_3()",
+    "StyleTests.Later_Styles_Should_Override_Earlier_4()",
+    "StyleTests.Later_Styles_Should_Override_Earlier_With_Begin_End_Styling()",
+    "StyleTests.Template_In_Inactive_Style_Is_Not_Built()",
+    "StyleTests.Template_In_Non_Matching_Style_Is_Not_Built()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/VisualTests.cs": [
+    "VisualTests.Attaching_To_Visual_Tree_Should_Invalidate_Visual()",
+    "VisualTests.Changing_ZIndex_Should_InvalidateVisual()",
+    "VisualTests.Changing_ZIndex_Should_Recalculate_Parent_Children()",
+    "VisualTests.Detaching_From_Visual_Tree_Should_Invalidate_Visual()"
+  ]
+}

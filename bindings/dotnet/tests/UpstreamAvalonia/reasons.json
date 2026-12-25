@@ -1,0 +1,273 @@
+{
+  "The test drives an animation with a clock of its own. Clocks are not public (`IClock`), and FerroUI runs animations by the time of its frames.": [
+    "AnimatableTests.Invalid_Values_In_Animation_Should_Not_Crash_Animations",
+    "AnimatableTests.Reversing_Direction_Past_Initial_Point_Parks_Animation_Until_Resumed",
+    "AnimationIterationTests.Animation_Can_Set_IsVisible_False_At_End_Without_Pausing_Itself",
+    "AnimationIterationTests.Animation_Can_Set_IsVisible_True_On_Invisible_Control",
+    "AnimationIterationTests.Animation_Plays_Correctly_After_Reattach",
+    "AnimationIterationTests.Auto_Does_Not_Pause_On_Invisible_When_Started_Manually",
+    "AnimationIterationTests.Auto_Pauses_On_Invisible_When_Started_From_Style",
+    "AnimationIterationTests.Cancellation_Of_Completed_Animation_Does_Not_Fail",
+    "AnimationIterationTests.Cancellation_Should_Stop_Animation",
+    "AnimationIterationTests.Cancelling_Expand_Animation_Mid_Flight_Then_Collapsing_Works",
+    "AnimationIterationTests.Check_FillMode_End_Value",
+    "AnimationIterationTests.Check_FillMode_Start_Value",
+    "AnimationIterationTests.Check_FillModes_Start_and_End_Values_if_Retained",
+    "AnimationIterationTests.Check_Initial_Inter_and_Trailing_Delay_Values",
+    "AnimationIterationTests.Check_KeyTime_Correctly_Converted_To_Cue",
+    "AnimationIterationTests.Dispose_Subscription_Should_Stop_Animation",
+    "AnimationIterationTests.FillMode_Applies_Final_Value_When_Visual_Detached_During_Animation",
+    "AnimationIterationTests.Interpolator_Is_Not_Called_After_Last_Iteration",
+    "AnimationIterationTests.KeyFrames_Order_Does_Not_Matter",
+    "AnimationIterationTests.OnlyIfVisible_Pauses_Animation_When_Control_Starts_Invisible",
+    "AnimationIterationTests.OnlyIfVisible_Pauses_Animation_When_IsEffectivelyVisible_Is_False",
+    "AnimationIterationTests.OnlyIfVisible_Pauses_Animation_When_IsEffectivelyVisible_Is_False_Nested",
+    "AnimationIterationTests.Single_KeyFrame_Works",
+    "AnimationIterationTests.Width_Animation_Resumes_After_IsVisible_Set_True_On_Invisible_Control",
+    "KeySplineTests.Check_KeySpline_Handled_properly",
+    "KeySplineTests.Check_KeySpline_Parsing_Is_Correct",
+    "KeySplineTests.KeySpline_Progress_Less_Than_Zero_Or_Greater_Than_One_Works",
+    "KeySplineTests.KeySpline_Progress_Less_Than_Zero_Or_Greater_Than_One_Works_With_Single_KeyFrame",
+    "SpringTests.Check_SpringEasing_Handled_properly"
+  ],
+  "The test puts a window, a popup or a tray icon of its own in the place of the platform and looks at the calls it gets. That interface is not public, and FerroUI calls its own platform.": [
+    "ContextMenuTests.Cancel_Light_Dismiss_Closing_Keeps_Flyout_Open",
+    "ContextMenuTests.Cancelling_Closing_Leaves_ContextMenuOpen",
+    "ContextMenuTests.Clicking_On_Control_Toggles_ContextMenu",
+    "ContextMenuTests.Light_Dismiss_Closes_Flyout",
+    "ContextMenuTests.Right_Clicking_On_Control_Twice_Re_Opens_ContextMenu",
+    "DialogSizingTests.Child_Should_Be_Measured_With_MaxAutoSizeHint_If_SizeToContent_Is_WidthAndHeight",
+    "DialogSizingTests.Content_Should_Fit_When_Platform_Constrains_Initial_Size",
+    "DialogSizingTests.Content_Should_Fit_When_Platform_Constrains_Size_Set_After_Show",
+    "DialogSizingTests.Setting_Width_Should_Resize_WindowImpl",
+    "DialogSizingTests.Should_Not_Have_Offset_On_Bounds_When_Content_Larger_Than_Max_Window_Size",
+    "DialogSizingTests.Show_Works_When_Min_Dimension_Greater_Than_Max",
+    "DialogSizingTests.User_Resize_Of_Window_Height_Should_Reset_SizeToContent",
+    "DialogSizingTests.User_Resize_Of_Window_Width_Should_Reset_SizeToContent",
+    "DialogSizingTests.Width_Height_Should_Be_Updated_When_SizeToContent_Is_WidthAndHeight",
+    "DialogSizingTests.Width_Height_Should_Not_Be_NaN_After_Show_With_SizeToContent_Manual",
+    "DialogSizingTests.Width_Height_Should_Not_Be_NaN_After_Show_With_SizeToContent_WidthAndHeight",
+    "DialogSizingTests.Window_Resize_Should_Not_Reset_SizeToContent_If_CanResize_False",
+    "ForcedDecorationSizingTests.Child_Should_Be_Measured_With_Content_Size",
+    "PopupRootTests.Attaching_PopupRoot_To_Parent_Logical_Tree_Raises_DetachedFromLogicalTree_And_AttachedToLogicalTree",
+    "PopupRootTests.Child_Should_Be_Measured_With_MaxAutoSizeHint",
+    "PopupRootTests.Child_Should_Be_Measured_With_MaxWidth_MaxHeight_When_Set",
+    "PopupRootTests.Child_Should_Be_Measured_With_Width_Height_When_Set",
+    "PopupRootTests.Detaching_PopupRoot_From_Parent_Logical_Tree_Raises_DetachedFromLogicalTree_And_AttachedToLogicalTree",
+    "PopupRootTests.PopupRoot_Forwards_Initial_IsHitTestVisible_To_Impl",
+    "PopupRootTests.PopupRoot_Forwards_IsHitTestVisible_Changes_To_Impl",
+    "PopupRootTests.PopupRoot_IsAttachedToLogicalTree_Is_True",
+    "PopupRootTests.PopupRoot_Should_Have_Template_Applied",
+    "PopupRootTests.Templated_Child_IsAttachedToLogicalTree_Is_True",
+    "PresentationSourceTests.Closing_Should_Detach_Platform_Input_Handler",
+    "SizingTests.Child_Should_Be_Measured_With_MaxAutoSizeHint_If_SizeToContent_Is_WidthAndHeight",
+    "SizingTests.Child_Should_Be_Measured_With_Width_And_Height_If_SizeToContent_Is_Manual",
+    "SizingTests.Content_Should_Fit_When_Platform_Constrains_Initial_Size",
+    "SizingTests.Content_Should_Fit_When_Platform_Constrains_Size_Set_After_Show",
+    "SizingTests.Setting_Width_Should_Resize_WindowImpl",
+    "SizingTests.Should_Not_Have_Offset_On_Bounds_When_Content_Larger_Than_Max_Window_Size",
+    "SizingTests.User_Resize_Of_Window_Height_Should_Reset_SizeToContent",
+    "SizingTests.User_Resize_Of_Window_Width_Should_Reset_SizeToContent",
+    "SizingTests.Width_Height_Should_Be_Updated_When_SizeToContent_Is_WidthAndHeight",
+    "SizingTests.Window_Resize_Should_Not_Reset_SizeToContent_If_CanResize_False",
+    "TrayIconTests.Collection_Changes_Should_Attach_And_Detach_Icons",
+    "TrayIconTests.Platform_Impl_Should_Be_Created_Only_After_Icon_Is_Attached_To_Application",
+    "TrayIconTests.Replaced_Collection_Should_No_Longer_Attach_Icons",
+    "WindowBaseTests.Activate_Should_Call_Impl_Activate",
+    "WindowBaseTests.Active_Window_Should_Be_Deactivated_When_Impl_Signals_Close",
+    "WindowBaseTests.Impl_Activate_Should_Call_Raise_Activated_Event",
+    "WindowBaseTests.Impl_Deactivate_Should_Call_Raise_Deativated_Event",
+    "WindowBaseTests.Inactive_Window_Should_Not_Raise_Deactivated_When_Impl_Signals_Close",
+    "WindowBaseTests.IsActive_Should_Be_True_When_Activated_Is_Raised",
+    "WindowBaseTests.IsVisible_Should_Be_False_Atfer_Hide",
+    "WindowBaseTests.IsVisible_Should_Be_False_Atfer_Impl_Signals_Close",
+    "WindowBaseTests.IsVisible_Should_Be_True_After_Show",
+    "WindowBaseTests.IsVisible_Should_Initially_Be_False",
+    "WindowBaseTests.Setting_IsVisible_False_Hides_Window",
+    "WindowBaseTests.Setting_IsVisible_True_Shows_Window",
+    "WindowBaseTests.Showing_Should_Raise_Opened",
+    "WindowTests.Setting_Title_Should_Set_Impl_Title",
+    "WindowTests.Setting_Title_With_An_Embedded_Null_Should_Strip_It",
+    "WindowTests.Show_Should_Apply_Default_Icon_When_No_Custom_Icon_Is_Set",
+    "WindowTests.WindowState_NonUsableGetter_Setter_Updates_Immediately",
+    "WindowTests.WindowState_UsableGetter_Setter_Raises_Synthetic_Notification_When_Platform_Refuses",
+    "WindowTests.Window_Should_Be_Centered_When_WindowStartupLocation_Is_CenterScreen",
+    "WindowTests.Window_Should_Be_Sized_To_MinSize_If_InitialSize_Less_Than_MinSize",
+    "WindowTests.Window_Topmost_By_Default_Should_Configure_PlatformImpl_When_Constructed"
+  ],
+  "The test gives the application a theme variant of the platform by a service it makes. FerroUI asks its platform.": [
+    "ThemeVariantTests.Application_ActualThemeVariant_Follows_Platform_Settings_Changes",
+    "ThemeVariantTests.Application_ActualThemeVariant_Is_Initialized_From_Platform_Settings",
+    "ThemeVariantTests.Application_ActualThemeVariant_Reverts_To_Platform_Settings_When_Requesting_Null",
+    "ThemeVariantTests.TopLevel_ActualThemeVariant_Follows_Application",
+    "ThemeVariantTests.TopLevel_ActualThemeVariant_Is_Inherited_By_Children",
+    "ThemeVariantTests.TopLevel_ActualThemeVariant_Is_Initialized_From_Platform_Settings_Without_ThemeVariantHost",
+    "ThemeVariantTests.TopLevel_RequestedThemeVariant_Overrides_Application_And_Is_Sent_To_Platform_Impl"
+  ],
+  "The test asks a popup for its host, which is no public member. The helper of the tests finds the host by the child of the popup, and these popups have none.": [
+    "PopupTests.OverlayDismissEventPassThrough_Should_Pass_Event_To_Window_Contents",
+    "PopupTests.PopupRoot_Should_Be_Detached_From_Logical_Tree_When_Popup_Is_Detached",
+    "PopupTests.PopupRoot_Should_Have_Popup_As_LogicalParent",
+    "PopupTests.Popup_Forwards_IsHitTestVisible_Changes_To_Open_Host",
+    "PopupTests.Popup_Forwards_IsHitTestVisible_To_Host_On_Open",
+    "PopupTests.Popup_Host_Type_Should_Match_Platform_Preference",
+    "PopupTests.Popup_Should_Follow_Placement_Target_On_Target_Moved",
+    "PopupTests.Popup_Should_Follow_Placement_Target_On_Window_Resize",
+    "PopupTestsWithPopupRoot.OverlayDismissEventPassThrough_Should_Pass_Event_To_Window_Contents",
+    "PopupTestsWithPopupRoot.PopupRoot_Should_Be_Detached_From_Logical_Tree_When_Popup_Is_Detached",
+    "PopupTestsWithPopupRoot.PopupRoot_Should_Have_Popup_As_LogicalParent",
+    "PopupTestsWithPopupRoot.Popup_Forwards_IsHitTestVisible_Changes_To_Open_Host",
+    "PopupTestsWithPopupRoot.Popup_Forwards_IsHitTestVisible_To_Host_On_Open",
+    "PopupTestsWithPopupRoot.Popup_Host_Type_Should_Match_Platform_Preference",
+    "PopupTestsWithPopupRoot.Popup_Should_Follow_Placement_Target_On_Target_Moved",
+    "PopupTestsWithPopupRoot.Popup_Should_Follow_Placement_Target_On_Window_Resize"
+  ],
+  "The test starts the application again with other options or services. FerroUI starts once in a process.": [
+    "FontManagerTests.Should_Use_FontManagerOptions_DefaultFamilyName",
+    "FontManagerTests.Should_Use_FontManagerOptions_FontFallback",
+    "HeadlessProbeTests.Overlay_Popup_Requires_An_Applied_Window_Template",
+    "HeadlessProbeTests.Platform_Services_Are_Registered_Before_The_First_Window_And_Stay_Stable",
+    "HeadlessProbeTests.Popup_Uses_OverlayPopupHost_When_OverlayPopups_Enabled"
+  ],
+  "The test finds what is below the pointer with an object of its own (`IHitTester`, not public).": [
+    "PointerOverTests.Close_Should_Remove_PointerOver",
+    "PointerOverTests.Disabled_Element_Should_Set_PointerOver_On_Visual_Parent",
+    "PointerOverTests.HitTest_Should_Ignore_Non_Captured_Elements",
+    "PointerOverTests.IsPointerOver_Should_Be_Updated_When_Child_Sets_Handled_True",
+    "PointerOverTests.LeaveWindow_Should_Reset_PointerOver",
+    "PointerOverTests.MouseMove_Should_Update_IsPointerOver",
+    "PointerOverTests.PointerEntered_Exited_Should_Be_Raised_In_Correct_Order",
+    "PointerOverTests.PointerEntered_Exited_Should_Set_Correct_Position",
+    "PointerOverTests.Pointer_Enter_Move_Leave_Should_Be_Followed"
+  ],
+  "The test makes a dispatcher with a clock of its own, which no public constructor takes.": [
+    "BindingTests_Delay.Delayed_Binding_OneWayToSource_DataContext_Change_Should_Update_Source_Immediately",
+    "BindingTests_Delay.Delayed_Binding_Should_Not_Execute_If_Value_Returns_To_Original",
+    "BindingTests_Delay.Delayed_Binding_Should_Not_Set_Value_After_Being_Disposed",
+    "BindingTests_Delay.Delayed_Binding_Should_Restart_If_Value_Changes_During_Delay",
+    "BindingTests_Delay.Delayed_Binding_Should_Set_Value_Only_After_Delay_Elapsed",
+    "BindingTests_Delay.Delayed_Binding_Should_Update_Target_Immediately",
+    "BindingTests_Delay.Delayed_Binding_UpdateSource_Call_Should_Update_Source_Immediately",
+    "BindingTests_Delay.Delayed_Binding_UpdateTrigger_LostFocus_Should_Update_Source_Immediately"
+  ],
+  "The test looks at whether a dispatcher is there at all. The thread of the user interface has one here, that of FerroUI.": [
+    "VerifyEmptyDispatcherAfterTestAttributeTests.After_Fails_An_Unscoped_Test_That_Leaves_A_UI_Thread_Dispatcher",
+    "VerifyEmptyDispatcherAfterTestAttributeTests.After_Passes_An_Unscoped_Test_That_Leaves_No_UI_Thread_Dispatcher"
+  ],
+  "The test looks for a class of the compiler of the markup of the original.": [
+    "CompiledBindingExtensionTests.BoolPropertyGetterUsesCachedBoxes",
+    "CompiledBindingExtensionTests.Emits_TypedBindingExpression_For_All_Standard_Modes",
+    "CompiledBindingExtensionTests.Emits_TypedBindingExpression_For_Binding_With_CompileBindings_True",
+    "CompiledBindingExtensionTests.Emits_TypedBindingExpression_For_Simple_DataContext_Binding",
+    "FluentPublicApiTests.Should_Not_Include_Any_Reachable_Xaml_Files",
+    "FluentThemeClassTests.Should_Be_Reachable_With_Avares_Loader",
+    "SimplePublicApiTests.Should_Not_Include_Any_Reachable_Xaml_Files",
+    "SimpleThemeClassTests.Should_Be_Reachable_With_Avares_Loader"
+  ],
+  "The test gives the button of a day its calendar through `Owner`, which is not public. In a calendar the peer of a day selects it.": [
+    "CalendarDayButtonAutomationPeerTests.AddToSelection_Appends_In_MultipleRange_Mode",
+    "CalendarDayButtonAutomationPeerTests.AddToSelection_Preserves_Style_Binding_In_SingleDate_Mode",
+    "CalendarDayButtonAutomationPeerTests.AddToSelection_Replaces_Selection_In_SingleDate_Mode",
+    "CalendarDayButtonAutomationPeerTests.RemoveFromSelection_Removes_Date",
+    "CalendarDayButtonAutomationPeerTests.Select_Preserves_Style_Binding",
+    "CalendarDayButtonAutomationPeerTests.Select_Replaces_Existing_Selection_In_SingleDate_Mode",
+    "CalendarDayButtonAutomationPeerTests.Select_Sets_SelectedDate",
+    "CalendarDayButtonAutomationPeerTests.SelectionContainer_Is_Calendar_Peer"
+  ],
+  "The test calls `KeyDown` of the handler of menus with the item. That overload is not public, so the call goes to the one for events, where the menu is the source.": [
+    "TopLevel.Doesnt_Replace_IsChecked_Binding",
+    "TopLevel.Doesnt_Replace_IsSubMenuOpen_Binding"
+  ],
+  "The test registers its property with a function for before and after a change, which no public method takes.": [
+    "AvaloniaPropertyTests.Notify_Fired_Only_On_Effective_Value_Change"
+  ],
+  "The test expects its root at the top of the tree. FerroUI lays out and draws what is in a window, so the helper of the tests has the root in one.": [
+    "LayoutManagerTests.Measures_Root_With_Infinity",
+    "StyledElementTests.Adding_To_Logical_Tree_Raises_ResourcesChanged",
+    "VisualTests.Removing_Children_Should_Fire_OnDetachedFromVisualTree"
+  ],
+  "The test gives an element a style of another one by a method that is not public. A style without a selector is for the element that has it (own test 46).": [
+    "StyleTests.Style_With_No_Selector_Should_Not_Apply_To_Other_Control"
+  ],
+  "The test reads or sets a member that is not public, by its name or by an attribute of the compiler, which FerroUI does not have in .NET.": [
+    "CalendarTests.CalendarItem_Should_Reset_YearView_Mouse_Down_Flag_On_Detach_From_Visual_Tree",
+    "GesturesTests.Hold_Should_Not_Raised_When_Pointer_Is_Moved_Before_Timer",
+    "GesturesTests.Hold_Should_Not_Raised_When_Pointer_Released_Before_Timer",
+    "GridTests.Moving_Definition_Between_Grids_Moves_Its_Shared_Size_Registration",
+    "ListBoxTests.LayoutManager_Should_Measure_Arrange_All"
+  ],
+  "The test looks for a font in an assembly by the name of the original test assembly.": [
+    "FontManagerTests.TryGetGlyphTypeface_Should_Be_Thread_Safe_For_Embedded_Fonts"
+  ],
+  "The services of the test have no keyboard, so in the original nothing gets the focus. FerroUI has one.": [
+    "ListBoxTests.Clicking_Item_Should_Raise_BringIntoView_For_Correct_Control",
+    "ScrollViewerTests.BringIntoViewOnFocusChange_False_Does_Not_Scroll_Child_Control_Into_View_When_Focused",
+    "SelectingItemsControlTests.Should_Apply_Selected_Pseudoclass_To_Correct_Item_When_Duplicate_Items_Are_Present"
+  ],
+  "The test makes its controls on a thread of its own. The controls of FerroUI belong to one thread.": [
+    "SelectingItemsControlTests.MoveSelection_Does_Not_Hang_When_All_Items_Are_Non_Focusable_And_We_Move_To_First_Item",
+    "SelectingItemsControlTests.MoveSelection_Does_Not_Hang_When_All_Items_Are_Non_Focusable_And_We_Move_To_Last_Item",
+    "SelectingItemsControlTests.MoveSelection_Wrap_Does_Not_Hang_With_No_Focusable_Controls"
+  ],
+  "The test puts an input manager of its own into the services. FerroUI gives the input of a platform to its own.": [
+    "TopLevelTests.Impl_Input_Should_Pass_Input_To_InputManager"
+  ],
+  "A sum of the test is another number in this version of .NET.": [
+    "MathUtilitiesTests.Two_Equivalent_Double_Values_Are_Close"
+  ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): a class hears of a value only when it comes into force.": [
+    "AvaloniaObjectTests_OnPropertyChanged.OnPropertyChangedCore_Is_Called_On_Non_Effective_Property_Binding_Value_Change",
+    "AvaloniaObjectTests_OnPropertyChanged.OnPropertyChangedCore_Is_Called_On_Non_Effective_Property_Value_Change"
+  ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): the layout of a text is made anew for each question.": [
+    "TextPresenter_Tests.HideCaret_Should_Keep_The_Text_Layout"
+  ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): the size a text was measured for is not kept in .NET.": [
+    "TextBlockTests.Calling_Arrange_With_Different_Size_Should_Update_Constraint_And_TextLayout",
+    "TextBlockTests.Calling_Measure_Should_Update_TextLayout"
+  ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): a command that is a method throws another exception for a parameter of another type, and takes null for a number as 0.": [
+    "CompiledBindingExtensionTests.Binding_Method_With_Parameter_To_Command_With_Single_Parameter_Overload_Throws_At_Runtime_If_Mismatched_Types"
+  ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): `KeyBindings` does not have the key of a hot key, which works the same.": [
+    "HotKeyManagerTests.HotKeyManager_Should_Register_And_Unregister_Key_Binding"
+  ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): the height a picker scrolls over has the space above its first and below its last item.": [
+    "DatePickerTests.Selector_ItemHeight_Change_Should_Update_Layout_State"
+  ],
+  "Each reading of `Changed` gives another observable here. Who listens to one of them hears the same (own test 139).": [
+    "DirectPropertyTests.AddOwnered_Properties_Should_Share_Observables"
+  ],
+  "Open, in FerroUI: styles that are added to a text or to an inline at run time do not reach its inlines.": [
+    "TextBlockTests.Inline_Should_Apply_A_Style_Added_To_It_At_Runtime",
+    "TextBlockTests.Inline_Should_Apply_Styles_When_Its_Block_Is_Measured_Before_It_Is_Attached",
+    "TextBlockTests.Inline_Should_Keep_Its_Style_When_Another_Style_Is_Added_At_Runtime",
+    "TextBlockTests.Nested_Inline_Should_Apply_A_Style_Added_At_Runtime",
+    "TextBlockTests.Nested_Inline_Should_Apply_A_Style_Added_To_Its_Span_At_Runtime",
+    "TextBlockTests.Nested_Inline_Should_Keep_Its_Style_When_Another_Style_Is_Added_At_Runtime"
+  ],
+  "Open, in FerroUI: the level of an ancestor in markup is not checked when it is no number above 0.": [
+    "CompiledBindingExtensionTests.ThrowsOnInvalidRelativeSourceAncestorLevel"
+  ],
+  "Open, in FerroUI: a focused item that comes back into view has the place it had before its size was another one.": [
+    "VirtualizingStackPanelTests.Focused_Container_Is_Positioned_Correctly_when_Container_Size_Change_Causes_It_To_Be_Moved_Into_Visible_Viewport"
+  ],
+  "Open, in FerroUI: a style without setters has the elements it is for look for their styles again. Their values are the same (own test 46).": [
+    "StyleTests.Adding_Style_With_No_Setters_Or_Animations_Should_Not_Invalidate_Styles"
+  ],
+  "Open: a source is let go of when its property is set or cleared, not already when another value of the same or of a higher priority hides it.": [
+    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Binding_Of_Higher_Priority_Is_Added",
+    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Binding_Of_Same_Priority_Is_Added",
+    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Value_Of_Higher_Priority_Is_Added",
+    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Value_Of_Same_Priority_Is_Added"
+  ],
+  "Open: the message or the type of an exception, or a text for people, has other words.": [
+    "AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception",
+    "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri",
+    "PixelSizeTests.Parse",
+    "SelectorTests_PropertyEquals.PropertyEquals_Selector_Should_Have_Correct_String_Representation"
+  ],
+  "Open: the content of a brush that draws an element or a drawing (`ISceneBrush.CreateContent`) is not given to .NET.": [
+    "RelativeTransformBrushTests.Scene_Brush_Content_Carries_Relative_Transform"
+  ]
+}

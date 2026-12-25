@@ -1307,6 +1307,12 @@ The design, the choice of bindings and what each stage builds are in `android-pl
 |---|---|---|---|---|
 | `CalendarItem.OnApplyTemplate` calls `PopulateGrids`, which creates the day title cells and the 42 day buttons of the month view and the 12 buttons of the year view. | `CalendarItem::on_apply_template` creates the cells of the month view (`populate_month_view`); the 12 buttons of the year view are created the first time the calendar shows the year or decade mode (`populate_year_view`, from `update_year_mode` and `update_decade_mode`), once per template, and kept across mode changes. A calendar that starts in the year or decade mode creates them when its template is applied. | Behaviour | A calendar that stays in the month mode never shows the year view; its 12 buttons with their templates were a part of the cost of every calendar (`docs/porting/catalog-navigation-performance.md`). What a user sees and the buttons of a mode that has been shown are the same. | 2026-11-10 |
 
+### Date and time pickers (`src/FerroUI.Controls/date_time_pickers/`)
+
+| Upstream | Port | Kind | Why | Since |
+|---|---|---|---|---|
+| `DateTimePickerPanel.Extent` of a panel that does not loop is as high as its items. | It also has the space above the first and below the last item, as each of them can be in the middle: a `ScrollViewer` then allows every offset the panel has. The panel limits its keys by its items as before. | Behaviour | Two items in a high panel, as those for morning and afternoon, could not both be reached. | 75bdfc3c39 |
+
 ### Selection and pages (`src/FerroUI.Controls/primitives/`, `src/FerroUI.Controls/page/`)
 
 | Upstream | Port | Kind | Why | Since |
@@ -2166,6 +2172,11 @@ The .NET packages with the public API of the original over FerroUI ([dotnet-arch
 | The fields and private members of the classes are there for who reads them by their name, as the list of what a `LayoutManager` is to measure. | FerroUI has the state. A private member the class of the package does not need is not declared. | Missing | The names are no contract. | #2380 |
 | A style of a theme with a pseudo class and one without it are values of one property, so `GetValue` gives the one that is in force. | Where an application has a style of its own for the property and a theme of FerroUI gives it a value with a stronger style, `GetValue` and the change events have the value of the application's style, and the theme's is drawn. | Behaviour | The two sides have a property each for such a value, and the one of .NET is asked first. | #2380 |
 | The value below an animation (`GetBaseValue`) is brought up to date when the animation ends. | It is current at any time for a value that has no subscription, as one a style gives. | Behaviour | The entry of the value publishes at once, so a handler that writes during the change finds the value it wrote. | #2380 |
+| A method a compiled binding has as a command casts its parameter: one of another type throws an `InvalidCastException`, and null for a number a `NullReferenceException`. | The method is called by reflection. A parameter of another type throws an `ArgumentException`, and null for a number is 0. | Behaviour | The markup of a program is read when it runs, so there is no code of its own for each method. | #2380 |
+| `KeyBindings` of a window lists a binding for each hot key a control in it has (`HotKeyManager`). | It lists those the program added. The hot keys work the same. | Behaviour | FerroUI has the binding of a hot key, and no command of .NET for it. | #2380 |
+| `OnPropertyChangedCore` is also called for a value that does not come into force, as that of a style below a local one. | It is called for the values that come into force. | Missing | FerroUI keeps the others and tells nobody, which would be a call into .NET for each value of a style that is hidden. | #2380 |
+| `TextBlock.TextLayout` and `TextPresenter.TextLayout` give the same object until the text is laid out again. | Each read gives a new object for the layout, which is the same one in FerroUI: nothing is laid out for it. | Behaviour | .NET does not keep what it was given, so a layout that is over goes at once. | #2380 |
+| The field `TextBlock._constraint`, which a derived class can read, has the size the text was laid out for. | The field is there and has no value. `GetMaxSizeFromConstraint` says the size. | Missing | FerroUI has the size, and a field can not ask for it. | #2380 |
 
 ## Corrected divergences
 
