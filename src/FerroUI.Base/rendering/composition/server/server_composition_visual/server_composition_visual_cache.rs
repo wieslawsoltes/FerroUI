@@ -358,6 +358,24 @@ const WORTH: Worth = Worth {
 #[cfg(test)]
 crate::ferro_thread_local! {
     static WORTH_OF_TEST: Cell<Worth> = const { Cell::new(WORTH) };
+    static APPLICATIONS_OF_TEST: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+/// Runs `test` as in a process in which an application draws by itself, or in which none does, whatever other tests of this one did.
+#[cfg(test)]
+pub(crate) fn with_application_drawings(draw: bool, test: impl FnOnce()) {
+    APPLICATIONS_OF_TEST.with(|applications| applications.set(Some(draw)));
+    test();
+    APPLICATIONS_OF_TEST.with(|applications| applications.set(None));
+}
+
+/// Whether an application may draw by itself in this process.
+fn may_applications_draw() -> bool {
+    #[cfg(test)]
+    if let Some(draw) = APPLICATIONS_OF_TEST.with(Cell::get) {
+        return draw;
+    }
+    has_application_drawings()
 }
 
 /// Has the visuals of this thread kept as soon as they are drawn unchanged a second time, worth it or not.
@@ -513,7 +531,7 @@ fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<u32> {
         drawn.all(|child| *left == 0 || child.cache().is_none() && count(child, applications, left))
     }
     let mut left = most;
-    count(visual, has_application_drawings(), &mut left).then_some(most - left)
+    count(visual, may_applications_draw(), &mut left).then_some(most - left)
 }
 
 /// A visual that cannot be kept whole ([`KeptSurfacePool::divide`]).

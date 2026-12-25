@@ -9,7 +9,9 @@ use crate::platform::{
     IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
     IRenderTarget,
 };
-use crate::rendering::composition::server::{KEPT_IDLE_EVICT_FRAMES, KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES};
+use crate::rendering::composition::server::{
+    with_application_drawings, KEPT_IDLE_EVICT_FRAMES, KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES,
+};
 use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl, MockRenderTarget};
 use std::any::{Any, TypeId};
 
@@ -169,30 +171,41 @@ fn what_shows_what_is_behind_it_is_not_kept() {
             show_brush(glass, card, (*glass.s.compositor.create_host_backdrop_brush()).clone());
         }),
     ];
-    for (what, shows) in ways {
-        let glass = Glass::new();
-        let sheet = card(0.0);
-        shows(&glass, &sheet);
-        glass.panel.add(&sheet);
-        let beside = layer(Rect::new(300.0, 0.0, 200.0, 100.0));
-        for i in 0..40 {
-            let tile = TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0);
-            tile.set_background(Some(Brushes::green()));
-            beside.add(&tile);
-        }
-        glass.panel.add(&beside);
-        for _ in 0..3 * KEPT_SETTLED_FRAMES {
+    // Where an application draws by itself, most such parts are not kept for that alone.
+    let mut kept = Vec::new();
+    for (applications, (what, shows)) in [false, true].into_iter().flat_map(|applications| ways.map(|way| (applications, way))) {
+        with_application_drawings(applications, || {
+            let glass = Glass::new();
+            let sheet = card(0.0);
+            shows(&glass, &sheet);
+            glass.panel.add(&sheet);
+            let beside = layer(Rect::new(300.0, 0.0, 200.0, 100.0));
+            for i in 0..40 {
+                let tile = TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0);
+                tile.set_background(Some(Brushes::green()));
+                beside.add(&tile);
+            }
+            glass.panel.add(&beside);
             // A backdrop far below shows some of the sheet a second time.
-            assert!(glass.frame(600.0) >= 40, "{what}: the sheet is drawn in each frame");
-        }
-        assert_eq!(0, glass.s.render_interface.log().count("DrawRectangle Green"), "{what}: the card beside it is kept");
+            if (0..3 * KEPT_SETTLED_FRAMES).filter(|_| glass.frame(600.0) < 40).count() != 0 {
+                kept.push((what, applications));
+            }
+            assert_eq!(0, glass.s.render_interface.log().count("DrawRectangle Green"), "{what}: the card beside it is kept");
+        });
     }
+    assert!(kept.is_empty(), "the sheet is drawn in each frame, and not kept with {kept:?}");
 }
 
 /// The same for a part whose drawing that shows what is behind it was cut away in all frames before: it is found when the surface is
 /// made, and the picture has what is behind it when it comes into view.
 #[test]
 fn what_shows_what_is_behind_it_out_of_view_is_not_kept() {
+    for applications in [false, true] {
+        with_application_drawings(applications, shows_what_is_behind_it_when_it_comes_into_view);
+    }
+}
+
+fn shows_what_is_behind_it_when_it_comes_into_view() {
     let glass = Glass::new();
     // Green tiles are what is behind.
     let behind = TestBorder::filled(0.0, 0.0, 600.0, 100.0);
@@ -365,4 +378,43 @@ fn what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests() {
     assert_eq!(1, log.count("DrawBitmap 1 0, 0, 178, 84 0, 0, 178, 84"), "{:?}", log.entries());
     glass.tiles_drawn();
     assert!(log.entries().is_empty(), "and is drawn no more: {:?}", log.entries());
+}
+
+/// As above: a row or a card that moves by whole pixels of the window, whatever the scale is and wherever between them it was when its
+/// surface was made, is drawn from that surface at each place, and nothing is drawn when it rests.
+#[test]
+fn what_is_kept_and_moves_by_whole_pixels_keeps_its_surface() {
+    // The scale, where the surface is made, and how far one step goes.
+    for (scale, first, step) in [(1.0, 0.0, 1.0), (1.0, 0.5, 3.0), (1.25, 0.0, 0.8), (1.25, 2.0, 4.0)] {
+        let case = format!("{scale} {first}");
+        let glass = Glass::new();
+        add_tiles(&glass.panel);
+        glass.s.source.scaling.set(scale);
+        let place = |x: f64| glass.panel.set_bounds(Rect::new(x, 0.0, 600.0, 100.0));
+        place(first);
+        for _ in 0..KEPT_SETTLED_FRAMES + 3 {
+            glass.frame(600.0);
+        }
+        assert_eq!(0, glass.frame(600.0), "{case}: the panel is kept");
+        // The surface of the panel is smaller than that of the window.
+        let log = glass.s.render_interface.log();
+        let from_surfaces = || -> Vec<String> {
+            let width = |entry: &str| entry.split(", ").nth(2).and_then(|width| width.parse::<f64>().ok());
+            let entries = log.entries().into_iter().filter(|entry| entry.starts_with("DrawBitmap"));
+            entries.filter(|entry| width(entry).is_some_and(|width| width < 500.0)).collect()
+        };
+        let as_it_was = from_surfaces();
+        assert_eq!(1, as_it_was.len(), "{case}: {:?}", log.entries());
+
+        for steps in 1..=20 {
+            place(first + f64::from(steps) * step);
+            assert_eq!((0, 0), (glass.tiles_drawn(), log.count("Surface")), "{case}: {steps}");
+            assert_eq!(as_it_was, from_surfaces(), "{case}: {steps}");
+        }
+        std::thread::sleep(KEPT_MOVES_FOR);
+        for _ in 0..3 {
+            glass.tiles_drawn();
+            assert!(log.entries().is_empty(), "{case}: it rests: {:?}", log.entries());
+        }
+    }
 }
