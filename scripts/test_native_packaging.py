@@ -226,6 +226,16 @@ class NativePackagingTests(unittest.TestCase):
                     )
                     self.assertEqual(res2.returncode, 0, f"Dry run failed for {rid}/{flv}: {res2.stderr}")
 
+    def test_similar_functions_get_one_body_where_a_recording_is_and_the_linker_folds(self) -> None:
+        """The bodies the compiler writes for them are equal, and stay in the library as often as they are written when the linker folds none."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for rid, has_one in (("osx-arm64", True), ("osx-x64", True), ("linux-x64", False), ("ios-arm64", False)):
+                build = [sys.executable, str(REPO_ROOT / "scripts/native_build.py"), "build", "--rid", rid, "--crate", "dotnet", "--out", tmp, "--dry-run"]
+                told = subprocess.run([*build, "--recording", tmp], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+                self.assertEqual(f"llvm-args={nb.ONE_BODY}" in told, has_one, rid)
+                self.assertNotIn("llvm-args", subprocess.run(build, cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout)
+        self.assertIn('"-Wl,-O2"', (REPO_ROOT / "scripts" / "dotnet_linker.py").read_text(encoding="utf-8"))
+
     def test_full_12_rid_native_nuget_assembly_and_dag(self) -> None:
         dotnet = os.environ.get("DOTNET_BIN", "dotnet")
         with tempfile.TemporaryDirectory() as tmp:

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dotnet_profile as profile  # noqa: E402
@@ -153,6 +154,29 @@ Total functions: 3
             (Path(folder) / profile.RECORDING).write_bytes(b"\xfflprofi\x81" + bytes([99, 0, 0, 0, 0, 0, 0, 1]) + bytes(64))
             with self.assertRaisesRegex(SystemExit, "does not read"):
                 profile.use(Path(folder))
+
+    @unittest.skipIf(os.name == "nt", "the program that takes the place of dotnet is a script of the shell")
+    def test_a_recording_is_made_of_all_the_programs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder).resolve()
+            (folder / "runs").mkdir()
+            dotnet = folder / "dotnet"
+            dotnet.write_text(f'#!/bin/sh\nif [ "$1" = build ]; then shift 6; else echo "$FERROUI_AVALONIA_LIBRARY $(basename "$1" .dll) $2" >> {folder}/called; [ -z "$COUNTS" ] || touch "$LLVM_PROFILE_FILE"; fi\n', encoding="utf-8")
+            dotnet.chmod(0o755)
+            projects = folder / "bindings" / "dotnet" / "benchmarks"
+            for project, _ in profile.PROGRAMS:
+                self.assertTrue((Path(profile.__file__).parent.parent / "bindings" / "dotnet" / "benchmarks" / project).is_dir(), project)
+                (projects / project / "bin" / "Release" / "net11.0").mkdir(parents=True, exist_ok=True)
+                (projects / project / "bin" / "Release" / "net11.0" / f"{Path(project).name}.dll").touch()
+            path = {"PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+            with mock.patch.object(profile, "__file__", str(folder / "scripts" / "dotnet_profile.py")), mock.patch.dict(os.environ, path):
+                with self.assertRaisesRegex(SystemExit, "does not count"):
+                    profile.run(folder, folder / "one.dylib")
+                (folder / "called").unlink()
+                with mock.patch.dict(os.environ, {"COUNTS": "1"}):
+                    profile.run(folder, folder / "one.dylib")
+            self.assertEqual((folder / "called").read_text(encoding="utf-8").splitlines(),
+                             [f"{folder}/one.dylib {Path(project).name} {arguments[0] if arguments else ''}" for project, arguments in profile.PROGRAMS])
 
     def test_a_folder_without_runs_is_an_error(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(SystemExit, "no run wrote"):

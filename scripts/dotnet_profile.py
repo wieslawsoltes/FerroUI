@@ -6,6 +6,7 @@ small functions in their callers, unrolled loops. With a recording (`-C profile-
 marked for size as well, and of those alone the compiler takes out equal pieces (the machine outliner), so that code that ran has not one more jump.
 
     python3 scripts/dotnet_profile.py record --folder <folder>    the wrapper for a build that counts
+    python3 scripts/dotnet_profile.py run --folder <folder> --library <library that counts>    what is to stay fast: the benchmarks, a start, a window
     python3 scripts/dotnet_profile.py merge --folder <folder>     what its runs wrote becomes <folder>/library.profdata
     python3 scripts/dotnet_profile.py use --folder <folder>       the wrapper for a build with that recording
     python3 scripts/dotnet_profile.py crates --folder <folder>    how much of each crate ran
@@ -110,6 +111,30 @@ def use(folder: Path, without=()) -> Path:
     recording = folder / RECORDING
     check_readable(recording, folder)
     return write_wrapper(folder, "uses a recording", [f"profile-use={recording}", f"llvm-args={NEVER}"], [f"llvm-args={mark}" for mark in MARKS], without)
+
+
+# What an application does often or while somebody waits: every operation of the benchmarks, the first window, and a window on the screen that shows each control
+# with each theme, scrolls, types, animates and draws with the renderer that ships. Below bindings/dotnet/benchmarks: the project, and what it is called with.
+PROGRAMS = (
+    ("FerroUI.Avalonia.Budgets", ("sample", "sample.json")),
+    ("FerroUI.Avalonia.Budgets/Ours", ("start", "start.txt")),
+    ("FerroUI.Avalonia.Tour", ()),
+    ("FerroUI.Avalonia.Tour", ("simple",)),
+)
+
+
+def run(folder: Path, library: Path) -> None:
+    """Runs the programs with a library that counts. A program that fails has recorded less than it should: that is an error."""
+    benchmarks = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "benchmarks"
+    runs = folder / "runs"
+    environment = {**os.environ, "FERROUI_AVALONIA_LIBRARY": str(library.resolve()), "LLVM_PROFILE_FILE": str(runs / "%m.profraw")}
+    for project in dict.fromkeys(project for project, _ in PROGRAMS):
+        subprocess.run(["dotnet", "build", "-c", "Release", "-v", "q", "-nologo", str(benchmarks / project)], check=True, env={**os.environ, "FERROUI_AVALONIA_LIBRARY": str(library.resolve())})
+    for project, arguments in PROGRAMS:
+        built = sorted((benchmarks / project / "bin" / "Release").glob(f"*/{Path(project).name}.dll"))
+        subprocess.run(["dotnet", str(built[-1]), *arguments], cwd=folder, env=environment, check=True)
+    if not any(runs.glob("*.profraw")):
+        raise SystemExit(f"{library} does not count: build it with the wrapper of `record`")
 
 
 def rustc() -> str:
@@ -233,7 +258,7 @@ def check(library: Path, found: dict[str, bool]) -> tuple[int, int]:
 
 def main(arguments=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("command", choices=("record", "merge", "use", "crates", "check"))
+    parser.add_argument("command", choices=("record", "run", "merge", "use", "crates", "check"))
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--without", default="", help="crates that are built without the recording, with commas between: those it can not judge, as nothing of them can run where it is made")
     parser.add_argument("--rare", type=int, default=0, help="for merge: a function no part of which ran so many times is made small like one that never ran")
@@ -243,6 +268,10 @@ def main(arguments=None) -> int:
     (folder / "runs").mkdir(parents=True, exist_ok=True)
     if given.command == "record":
         print(record(folder))
+    elif given.command == "run":
+        if given.library is None:
+            parser.error("run needs --library")
+        run(folder, given.library)
     elif given.command == "merge":
         tool = merge(folder, given.rare)
         found = recorded(folder)
