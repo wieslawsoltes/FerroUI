@@ -509,6 +509,8 @@ pub(crate) fn what_nobody_hears_is_taken_away_from_both() {
     let own = ferroui_controls::Panel::background_property();
     let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
     let elements = [make(class("Panel", 0)), make(class("StackPanel", 0))];
+    // As .NET does when it takes an element for an object (`FerroClasses`): of one without the number of its class every change is told.
+    record_of(&elements[1].object).unwrap().class.set(11);
     // SAFETY: the addresses are those of an object, a property and its answers.
     unsafe { crate::changes::ferro_avalonia_quiet(elements[1].at(), of.address, of.answers, of.kind, 0) };
     assert_eq!(elements.each_ref().map(|one| hearing(&one.object, net.as_property()).2), [false, true]);
