@@ -35,6 +35,12 @@ class SizeGate(unittest.TestCase):
         self.assertEqual(gate.judge_features("standard-linux", FULL | {"ferroui-themes-simple": set()}), [])
         self.assertIn("ferroui-vello", gate.judge_features("standard-linux", FULL | {"ferroui-vello": set()})[0])
 
+    def test_the_compact_sets_have_the_classes_of_net(self):
+        of_net = {"ferroui-base": {"language-binding", "compiled-documents"}}
+        self.assertEqual(gate.judge_features("compact-macos", of_net | {"ferroui-themes-simple": set()}), [])
+        self.assertIn("ferroui-quartz", gate.judge_features("compact-macos", of_net | {"ferroui-quartz": set()})[0])
+        self.assertIn("keeps every class", gate.judge_features("compact-macos", FULL)[0])
+
     def test_a_loaded_library_loads_documents_of_ferroui_alone(self):
         without = gate.judge_features("standard-linux", {"ferroui-base": FULL["ferroui-base"] - {"named-members"}})
         self.assertIn("without own-markup", without[0])

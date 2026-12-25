@@ -26,6 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import archive_copies  # noqa: E402
+import archive_graph  # noqa: E402
 import symsize  # noqa: E402
 
 CODE, CONSTANTS, UNWIND, DATA, ZERO = "code", "constants", "unwind tables", "data", "zero-filled"
@@ -252,8 +253,17 @@ class Library:
         return sorted(roots - {-1})
 
 
+def is_rust(name):
+    return symsize.decode_legacy(name) is not None or name.startswith("__R")
+
+
+def read_names(names):
+    """Asks for the names of the newer form of rustc (`_R…`) at once: for each by itself it would be a program each."""
+    archive_graph.plain([name for name in names if name.startswith("__R")])
+
+
 def shown(name):
-    return symsize.decode_legacy(name) or name
+    return symsize.decode_legacy(name) or (archive_graph.plain([name])[0] if name.startswith("__R") else name)
 
 
 def part_of(name):
@@ -423,6 +433,8 @@ def main():
     asked = given.parse_args()
     library = Library(asked.library, asked.map)
     size, kind = library.size, library.kind
+    if asked.question != "parts":
+        read_names(library.names)
 
     if asked.question == "parts":
         by = collections.defaultdict(collections.Counter)
@@ -436,7 +448,7 @@ def main():
     elif asked.question == "families":
         count, bytes_ = collections.Counter(), collections.Counter()
         for n, name in enumerate(library.names):
-            if kind[n] == CODE and symsize.decode_legacy(name):
+            if kind[n] == CODE and is_rust(name):
                 family = archive_copies.function_of(shown(name))
                 count[family] += 1
                 bytes_[family] += size[n]

@@ -20,7 +20,7 @@ use ferroui_capi_base::opaque;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::ptr::null_mut;
-#[cfg(feature = "skia")]
+#[cfg(feature = "skiasharp")]
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -49,7 +49,7 @@ struct Drawing {
     transform: [f64; 9],
     context: *mut ImmediateDrawingContext<'static>,
     pushed: Vec<ImmediatePushedState>,
-    #[cfg(feature = "skia")]
+    #[cfg(feature = "skiasharp")]
     lease: Option<Rc<dyn ferroui_skia::ISkiaApiLease>>,
     /// The records, in words so that each lies at a multiple of 8.
     words: Box<[u64]>,
@@ -77,7 +77,7 @@ impl Drawing {
             transform: numbers_of(Matrix::IDENTITY),
             context: null_mut(),
             pushed: Vec::new(),
-            #[cfg(feature = "skia")]
+            #[cfg(feature = "skiasharp")]
             lease: None,
             words,
         });
@@ -114,7 +114,7 @@ impl Drawing {
         ran.last
     }
 
-    #[cfg(feature = "skia")]
+    #[cfg(feature = "skiasharp")]
     fn end_lease(&mut self) {
         if let Some(lease) = self.lease.take() {
             lease.dispose();
@@ -122,7 +122,7 @@ impl Drawing {
         self.shared.is_lent = 0;
     }
 
-    #[cfg(not(feature = "skia"))]
+    #[cfg(not(feature = "skiasharp"))]
     fn end_lease(&mut self) {}
 }
 
@@ -262,7 +262,7 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_flush(drawing: *mut FerroImmed
     guarded(FERRO_INVALID_VALUE, || unsafe { (*drawing.cast::<Drawing>()).flush() })
 }
 
-#[cfg(feature = "skia")]
+#[cfg(feature = "skiasharp")]
 fn lease_feature(context: &mut ImmediateDrawingContext<'_>) -> Option<Rc<dyn ferroui_skia::ISkiaApiLeaseFeature>> {
     let feature = context.try_get_feature(std::any::TypeId::of::<dyn ferroui_skia::ISkiaApiLeaseFeature>())?;
     feature.downcast_ref::<Rc<dyn ferroui_skia::ISkiaApiLeaseFeature>>().cloned()
@@ -274,7 +274,7 @@ fn lease_feature(context: &mut ImmediateDrawingContext<'_>) -> Option<Rc<dyn fer
 /// As `ferro_avalonia_immediate_flush`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_immediate_lends(drawing: *mut FerroImmediateDrawing) -> bool {
-    #[cfg(feature = "skia")]
+    #[cfg(feature = "skiasharp")]
     {
         // SAFETY: the caller's.
         let drawing = unsafe { &mut *drawing.cast::<Drawing>() };
@@ -285,7 +285,7 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_lends(drawing: *mut FerroImmed
             || context.platform_impl().as_any_mut().is::<ferroui_skia::DrawingContextImpl>()
             || lease_feature(context).is_some()
     }
-    #[cfg(not(feature = "skia"))]
+    #[cfg(not(feature = "skiasharp"))]
     {
         let _ = drawing;
         false
@@ -299,7 +299,7 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_lends(drawing: *mut FerroImmed
 /// As `ferro_avalonia_immediate_flush`; `opacity` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_immediate_lease(drawing: *mut FerroImmediateDrawing, opacity: *mut f64) -> *mut c_void {
-    #[cfg(feature = "skia")]
+    #[cfg(feature = "skiasharp")]
     {
         guarded(null_mut(), || {
             // SAFETY: the caller's.
@@ -321,7 +321,7 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_lease(drawing: *mut FerroImmed
             canvas
         })
     }
-    #[cfg(not(feature = "skia"))]
+    #[cfg(not(feature = "skiasharp"))]
     {
         let _ = (drawing, opacity);
         null_mut()
@@ -358,7 +358,7 @@ pub extern "C" fn ferro_avalonia_glyph_run_picture(run: FerroHandle) -> FerroHan
     })
 }
 
-#[cfg(all(test, feature = "skia"))]
+#[cfg(all(test, feature = "skiasharp"))]
 mod tests {
     use super::*;
     use crate::described::shared_paint;

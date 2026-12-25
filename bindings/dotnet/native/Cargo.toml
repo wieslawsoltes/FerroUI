@@ -25,9 +25,12 @@ all-types = ["ferroui-base/full-themes", "ferroui-capi/type-tables"]
 # they are read by `ferro_avalonia_markup_build`. In every library .NET loads, where it is 0.8 MB; not in the sets a program is linked with, as it
 # finds classes by their names and so keeps every class.
 own-markup = ["ferroui-capi/markup", "ferroui-base/named-members"]
-default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "own-markup", "all-types"]
+default = ["headless", "desktop", "skia", "skiasharp", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "own-markup", "all-types"]
 headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
-skia = ["dep:ferroui-skia", "ferroui-skia/language-binding", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
+skia = ["dep:ferroui-skia", "ferroui-skia/language-binding", "dep:skia-safe", "dep:ferroui-harfbuzz"]
+# The functions of this Skia for the package SkiaSharp (`ferro_skia_api_table`), and with them the canvas an application draws on with it
+# (`ISkiaSharpApiLeaseFeature`). Without them an application that draws with SkiaSharp brings a second Skia for its own bitmaps, and is lent no canvas.
+skiasharp = ["skia", "dep:ferroui-skia-capi"]
 vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
@@ -69,13 +72,13 @@ devtools = ["ferroui-capi/devtools"]
 opengl = ["dep:ferroui-opengl"]
 
 # Everything a system has, for the static library a program is linked with: the linker keeps what the program uses.
-linked-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
-linked-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+linked-linux = ["headless", "skia", "skiasharp", "vello", "x11", "wayland", "linuxfb", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+linked-windows = ["headless", "skia", "skiasharp", "vello", "win32-angle", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
 linked-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs"]
-linked-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
-linked-android = ["android-skia", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
-linked-ios = ["ios-skia", "quartz", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
-linked-browser = ["browser-skia", "browser-vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
+linked-macos = ["headless", "skia", "skiasharp", "vello", "macos-native", "quartz", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+linked-android = ["android-skia", "skiasharp", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
+linked-ios = ["ios-skia", "skiasharp", "quartz", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
+linked-browser = ["browser-skia", "skiasharp", "browser-vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
 
 # Full per-OS release profiles shipped in FerroUI.DotNet.Native.<rid>
 all-linux = ["linked-linux", "own-markup", "all-types"]
@@ -86,16 +89,26 @@ all-android = ["linked-android", "own-markup", "all-types"]
 all-ios = ["linked-ios", "own-markup", "all-types"]
 all-browser = ["linked-browser", "own-markup", "all-types"]
 
-# Every control, one renderer (Skia) and the two standard themes, FerroUI.DotNet.Native.Standard.<rid>: the full profile without the second and
-# third renderer and without the themes WinUI, Material and macOS.
-standard = ["skia", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "opengl", "own-markup", "all-types"]
-standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
-standard-linux = ["standard-desktop", "x11", "wayland", "linuxfb"]
-standard-windows = ["standard-desktop", "win32-angle"]
-standard-macos = ["standard-desktop", "macos-native"]
-standard-android = ["standard", "android-skia"]
-standard-ios = ["standard", "ios-skia"]
-standard-browser = ["standard", "browser-skia"]
+# The classes that have one in .NET, one renderer (Skia) and the two standard themes. No package has it: what an application loses with it, and what it
+# saves, is in docs/dotnet-build-configuration.md, section 2.3.
+compact = ["skia", "skiasharp", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "opengl"]
+compact-desktop = ["compact", "headless", "designer-support", "dialogs"]
+compact-linux = ["compact-desktop", "x11", "wayland", "linuxfb"]
+compact-windows = ["compact-desktop", "win32-angle"]
+compact-macos = ["compact-desktop", "macos-native"]
+compact-android = ["compact", "android-skia"]
+compact-ios = ["compact", "ios-skia"]
+compact-browser = ["compact", "browser-skia"]
+
+# The same with every control, FerroUI.DotNet.Native.Standard.<rid>: the full profile without the second and third renderer and without the themes
+# WinUI, Material and macOS.
+standard = ["compact", "own-markup", "all-types"]
+standard-linux = ["standard", "compact-linux"]
+standard-windows = ["standard", "compact-windows"]
+standard-macos = ["standard", "compact-macos"]
+standard-android = ["standard", "compact-android"]
+standard-ios = ["standard", "compact-ios"]
+standard-browser = ["standard", "compact-browser"]
 
 # Granular slim zero-Skia flavors shipped in FerroUI.DotNet.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "own-markup", "all-types"]

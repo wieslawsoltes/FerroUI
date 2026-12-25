@@ -136,7 +136,11 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     }
     #[cfg(feature = "skia")]
     {
-        caps |= FERRO_CAP_SKIA | FERRO_CAP_SKIA_CAPI | FERRO_CAP_SKIA_CUSTOM_DRAW;
+        caps |= FERRO_CAP_SKIA;
+    }
+    #[cfg(feature = "skiasharp")]
+    {
+        caps |= FERRO_CAP_SKIA_CAPI | FERRO_CAP_SKIA_CUSTOM_DRAW;
     }
     #[cfg(feature = "vello")]
     {
