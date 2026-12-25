@@ -15,7 +15,7 @@ use crate::layout::Layoutable;
 use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
-use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -101,6 +101,25 @@ pub(crate) fn text_of(value: &dyn AnyValue) -> Option<String> {
     TEXT_OF.get().and_then(|text_of| text_of(value))
 }
 
+/// Hears that another element is above an element, or none.
+static MOVED_ABOVE: OnceLock<fn(&StyledElement)> = OnceLock::new();
+
+/// Sets what hears that another element is above an element in one of the two trees, or none, of which the binding knew what was there
+/// ([`TreePlaces::is_above_known`]). It is told at once, before anybody hears of the change.
+pub fn set_moved(moved: fn(&StyledElement)) {
+    let _ = MOVED_ABOVE.set(moved);
+}
+
+/// Another element is above an element from now on, or none.
+#[inline]
+pub(crate) fn moved(element: &StyledElement) {
+    if element.is_above_known.take() {
+        if let Some(moved) = MOVED_ABOVE.get() {
+            moved(element);
+        }
+    }
+}
+
 static HEARING: AtomicU32 = AtomicU32::new(1);
 
 /// The address of a number that changes whenever an answer of [`effects_on`] may: a handler of a property was added, or the
@@ -153,6 +172,11 @@ pub struct TreePlaces {
     pub is_focused: u32,
     pub is_keyboard_focus_within: u32,
     pub is_pointer_over: u32,
+    /// The binding writes 1 there when it has a reference of its own to what is above the element in one of the two trees, which it takes without a look at the
+    /// words from then on. FerroUI writes 0 there when either is another one, and says so ([`set_moved`]).
+    pub is_above_known: u32,
+    /// Whether the element is the root of what is below it, which it stays when it is closed.
+    pub is_root: u32,
 }
 
 impl TreePlaces {

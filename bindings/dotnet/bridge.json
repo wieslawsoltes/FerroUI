@@ -4320,6 +4320,10 @@
       "doc": "The measure of the element is no longer valid."
     },
     {
+      "name": "moved",
+      "doc": "Another element is above the element than the one its object has from there."
+    },
+    {
       "name": "build_template",
       "args": [
         "template object",
@@ -5641,6 +5645,32 @@
       ]
     },
     {
+      "in": "ItemsControl",
+      "package": "Avalonia.Controls",
+      "space": "Avalonia.Controls",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "Step",
+          "container_step",
+          "of control",
+          "container: Control by {}.NativeAddress",
+          "what: FerroContainer",
+          "index = -1",
+          "before = -1",
+          "access internal"
+        ],
+        [
+          "ClearContainerForItemOverride",
+          "clear_container",
+          "of control",
+          "container: Control by {}.NativeAddress",
+          "access protected internal virtual"
+        ]
+      ]
+    },
+    {
       "in": "ResourceDictionary",
       "package": "Avalonia.Base",
       "space": "Avalonia.Controls",
@@ -5791,22 +5821,26 @@
         [
           "IsEffectivelyEnabled",
           "is_effectively_enabled",
-          "bool"
+          "bool",
+          "still"
         ],
         [
           "IsFocused",
           "is_focused",
-          "bool"
+          "bool",
+          "still"
         ],
         [
           "IsKeyboardFocusWithin",
           "is_keyboard_focus_within",
-          "bool"
+          "bool",
+          "still"
         ],
         [
           "IsPointerOver",
           "is_pointer_over",
-          "bool"
+          "bool",
+          "still"
         ]
       ]
     }

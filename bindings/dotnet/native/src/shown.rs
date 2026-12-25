@@ -12,10 +12,12 @@ use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
 use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
 use ferroui_base::data::core::ValueTypes;
+use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, HashMap};
 
 /// The flags of `value_changed` for a value of FerroUI: the first number of its half is that for [`ferro_avalonia_told_value`]. The one before; the new one has
 /// the next bit.
@@ -49,15 +51,106 @@ impl Shown {
 
 /// What was shown before a change .NET is told with another one.
 struct Note {
+    /// The object, whose address no other one gets as long as the note is there.
     object: WeakRef<FerroObject>,
-    /// Where the values change: the object itself, or the one it inherits them from.
+    address: usize,
+    /// Where the values change: the object itself, or the one it inherits them from, and its address.
     at: WeakRef<FerroObject>,
+    waits_for: usize,
     net: &'static StyledProperty<ManagedObject>,
     own: &'static FerroProperty,
     before: Shown,
     /// How many changes of state were told then: the other change comes before the last of them is over, or not at all. 0 for one that waits for .NET.
     going: usize,
 }
+
+/// An object, by its address, and a property of .NET.
+type Place = (usize, u32);
+type Places<T> = HashMap<Place, T, std::hash::BuildHasherDefault<crate::managed::AddressHasher>>;
+
+fn place_of(object: &FerroObject, net: &FerroProperty) -> Place {
+    (address_of(object), net.id())
+}
+
+/// The notes in the order they were made, which .NET is told them in. A change of an object with many below it makes one for each of those that hears it, and all
+/// of them are open until the second change comes to them one after another: nothing here may look through them for one object.
+#[derive(Default)]
+struct Notes {
+    all: BTreeMap<u64, Note>,
+    /// The number of the note of an object.
+    numbers: Places<u64>,
+    /// How many notes wait for the change of an object, and the number of the first one.
+    waiting: Places<(usize, u64)>,
+    /// How many are of a change of state that is under way.
+    in_states: usize,
+    last: u64,
+    /// How many there may be until those of objects that are gone are looked for.
+    limit: usize,
+}
+
+impl Notes {
+    /// Keeps a note of an object that has none for the property. Those it gives are of objects that are gone, and dropped when nobody uses the notes.
+    #[must_use]
+    fn add(&mut self, note: Note) -> Vec<Note> {
+        let mut gone = Vec::new();
+        if self.all.len() >= self.limit.max(16) {
+            let numbers: Vec<u64> = self.all.iter().filter(|(_, note)| note.object.upgrade().is_none()).map(|(number, _)| *number).collect();
+            gone.extend(numbers.into_iter().filter_map(|number| self.take(number)));
+            self.limit = self.all.len() * 2;
+        }
+        let net = note.net.as_property().id();
+        self.last += 1;
+        self.numbers.insert((note.address, net), self.last);
+        self.waiting.entry((note.waits_for, net)).or_insert((0, self.last)).0 += 1;
+        self.in_states += usize::from(note.going > 0);
+        self.all.insert(self.last, note);
+        gone
+    }
+
+    fn take(&mut self, number: u64) -> Option<Note> {
+        let note = self.all.remove(&number)?;
+        let net = note.net.as_property().id();
+        self.numbers.remove(&(note.address, net));
+        if let std::collections::hash_map::Entry::Occupied(mut waiting) = self.waiting.entry((note.waits_for, net)) {
+            waiting.get_mut().0 -= 1;
+            if waiting.get().0 == 0 {
+                waiting.remove();
+            }
+        }
+        self.in_states -= usize::from(note.going > 0);
+        Some(note)
+    }
+
+    /// Takes the note of an object.
+    fn take_of(&mut self, place: Place) -> Option<Note> {
+        if self.all.is_empty() {
+            return None;
+        }
+        let number = *self.numbers.get(&place)?;
+        self.take(number)
+    }
+
+    /// Takes the first one from a number on that is of a kind, with its number.
+    fn take_from(&mut self, number: u64, is_one: impl Fn(&Note) -> bool) -> Option<(u64, Note)> {
+        let number = self.all.range(number..).inspect(looked_at).find(|(_, note)| is_one(note)).map(|(number, _)| *number)?;
+        Some((number, self.take(number)?))
+    }
+
+    /// The number of the first one made while more changes of state were under way than `going`: those are the last ones, as each change of state takes its own.
+    fn first_above(&self, going: usize) -> Option<u64> {
+        self.all.iter().rev().inspect(looked_at).take_while(|(_, note)| note.going > going).last().map(|(number, _)| *number)
+    }
+}
+
+/// A note is looked at to find another one: the tests count them.
+#[inline(always)]
+fn looked_at(_: &(&u64, &Note)) {
+    #[cfg(test)]
+    LOOKED.with(|looked| looked.set(looked.get() + 1));
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! { static LOOKED: Cell<usize> = const { Cell::new(0) }; }
 
 /// A value .NET may read by its number.
 struct Told {
@@ -86,7 +179,7 @@ struct Mark {
 }
 
 ferroui_base::ferro_thread_local! {
-    static NOTES: RefCell<Vec<Note>> = const { RefCell::new(Vec::new()) };
+    static NOTES: RefCell<Notes> = RefCell::default();
     static TOLD: RefCell<(u64, Vec<Told>)> = const { RefCell::new((0, Vec::new())) };
     static MARK: Cell<Option<Mark>> = const { Cell::new(None) };
     static TELLING: RefCell<Vec<Telling>> = const { RefCell::new(Vec::new()) };
@@ -228,24 +321,15 @@ fn origin(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> Opt
 fn note(this: &FerroObject, at: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, before: impl FnOnce() -> Shown) {
     let going = states_going();
     let before = take_note(this, net).unwrap_or_else(before);
-    let gone = NOTES.with(|notes| {
-        let mut notes = notes.borrow_mut();
-        let gone = (notes.len() == notes.capacity()).then(|| notes.extract_if(.., |note| note.object.upgrade().is_none()).collect::<Vec<_>>());
-        notes.push(Note { object: this.to_weak(), at: at.to_weak(), net, own, before, going });
-        gone
-    });
-    drop(gone);
+    let note = Note { object: this.to_weak(), address: address_of(this), at: at.to_weak(), waits_for: address_of(at), net, own, before, going };
+    drop(NOTES.with(|notes| notes.borrow_mut().add(note)));
     if going > 0 {
         wait_for_state(Some(state_told));
     }
 }
 
 fn take_note(this: &FerroObject, net: &'static StyledProperty<ManagedObject>) -> Option<Shown> {
-    NOTES.with(|notes| {
-        let mut notes = notes.borrow_mut();
-        let at = notes.iter().position(|note| note.net.as_property().id() == net.as_property().id() && note.object.points_to(&this.to_ref()))?;
-        Some(notes.swap_remove(at).before)
-    })
+    NOTES.with(|notes| notes.borrow_mut().take_of(place_of(this, net.as_property()))).map(|note| note.before)
 }
 
 /// Tells what waits for a change that did not come, as a handler of the one before made another one of it.
@@ -253,32 +337,33 @@ fn state_told(going: usize) {
     if std::thread::panicking() {
         return;
     }
-    while let Some(mut note) = NOTES.with(|notes| {
-        let mut notes = notes.borrow_mut();
-        let at = notes.iter().position(|note| note.going > going)?;
-        Some(notes.swap_remove(at))
-    }) {
-        let Some((this, at)) = note.object.upgrade().zip(note.at.upgrade()) else { continue };
-        if going > 0 && (is_to_come(&at, note.net.as_property()) || is_to_come(&at, note.own)) {
+    let mut next = NOTES.with(|notes| notes.borrow().first_above(going)).unwrap_or(u64::MAX);
+    while let Some((number, mut note)) = NOTES.with(|notes| notes.borrow_mut().take_from(next, |note| note.going > going)) {
+        next = number + 1;
+        let Some(this) = note.object.upgrade() else { continue };
+        // The object it waits for may be gone: then nothing comes, and what is shown now is told.
+        let is_to_come = |at: Ref<FerroObject>| is_to_come(&at, note.net.as_property()) || is_to_come(&at, note.own);
+        if going > 0 && note.at.upgrade().is_some_and(is_to_come) {
             note.going = going;
-            NOTES.with(|notes| notes.borrow_mut().push(note));
+            drop(NOTES.with(|notes| notes.borrow_mut().add(note)));
         } else {
             tell_shown(&this, note.net, note.own, note.before);
         }
     }
-    if NOTES.with(|notes| notes.borrow().iter().all(|note| note.going == 0)) {
+    if NOTES.with(|notes| notes.borrow().in_states == 0) {
         wait_for_state(None);
     }
 }
 
 /// Tells what waits for a value .NET was about to give an object, and what is below that.
 pub(crate) fn settle(at: &FerroObject, net: &'static FerroProperty) {
-    let at = at.to_ref();
-    while let Some(note) = NOTES.with(|notes| {
-        let mut notes = notes.borrow_mut();
-        let place = notes.iter().position(|note| note.net.as_property().id() == net.id() && note.at.points_to(&at))?;
-        Some(notes.swap_remove(place))
-    }) {
+    // It is asked for each value a style or a binding gives, also below an object whose change is under way: it goes to those that wait at once.
+    let (place, mut next) = (place_of(at, net), 0);
+    while let Some((_, first)) = NOTES.with(|notes| notes.borrow().waiting.get(&place).copied()) {
+        next = first.max(next);
+        let found = NOTES.with(|notes| notes.borrow_mut().take_from(next, |note| (note.waits_for, note.net.as_property().id()) == place));
+        let Some((number, note)) = found else { return };
+        next = number + 1;
         if let Some(this) = note.object.upgrade() {
             tell_shown(&this, note.net, note.own, note.before);
         }
@@ -299,8 +384,7 @@ pub(crate) fn note_given(this: &FerroObject, change: &FerroPropertyChangedEventA
 }
 
 pub(crate) fn is_noted(this: &FerroObject, net: &'static StyledProperty<ManagedObject>) -> bool {
-    let this = this.to_ref();
-    NOTES.with(|notes| notes.borrow().iter().any(|note| note.net.as_property().id() == net.as_property().id() && note.object.points_to(&this)))
+    NOTES.with(|notes| notes.borrow().numbers.contains_key(&place_of(this, net.as_property())))
 }
 
 /// Lets go of what waits for a change that is told by who made it.
@@ -327,6 +411,17 @@ fn before_own(change: &FerroPropertyChangedEventArgs<'_>, at: Option<&FerroObjec
     }
 }
 
+/// Whether .NET has the value it gives a property of FerroUI as a current one.
+pub(crate) fn is_current(this: &FerroObject, own: &FerroProperty) -> bool {
+    net_beside(own).is_some_and(|net| this.value_is_overridden(net))
+}
+
+/// Whether .NET's property has only a current value (`SetCurrentValue`) of an object, and who gives FerroUI's its value gave it another one: the current one is over
+/// then, as in one property.
+fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
+    this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
+}
+
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came
 /// before where a giver of .NET has given both.
 pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -345,6 +440,11 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
             }
         }
         return;
+    }
+    if at.is_some_and(|at| std::ptr::eq(at, this)) && is_over(this, net.as_property(), own) && !is_given_beside(this, own) && !is_to_come(this, net.as_property()) {
+        let before = take_note(this, net).unwrap_or_else(|| Shown::OfNet(this.with_value(net, ManagedObject::clone)));
+        taking(this, net.as_property(), || silently(this, net.as_property(), || this.clear_value(net)));
+        return tell_shown(this, net, own, before);
     }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
     if is_hidden && !is_alone {
@@ -541,3 +641,7 @@ pub unsafe extern "C" fn ferro_avalonia_told_value(number: u64, form: *mut Value
     let Some((object, property, value)) = known else { return false };
     status_of(|| crate::managed_content::read_told(object.upgrade().as_deref(), property, value, form)) == FERRO_OK
 }
+
+#[cfg(test)]
+#[path = "shown_tests.rs"]
+pub(crate) mod tests;

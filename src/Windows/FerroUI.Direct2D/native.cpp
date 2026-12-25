@@ -26,13 +26,14 @@
 #include <chrono>
 #include <condition_variable>
 #include "effects_shader.h"
-#ifdef FERRO_RUNTIME_SHADERS
+#if defined(FERRO_RUNTIME_SHADERS) || defined(FERRO_MEDIA3D)
 #include <d3dcompiler.h>
 #endif
 using Microsoft::WRL::ComPtr;
 using namespace D2D1;
 using Ptr = void*;
 static std::atomic<uint64_t> statistics[12]{};
+static std::atomic<uint64_t> scene3dFrameEpoch{0};
 static const bool nativeProfiling=GetEnvironmentVariableW(L"FERROUI_D3D_PROFILE",nullptr,0)!=0;
 static std::atomic<uint64_t> nativeTimings[20]{},nativeTimingCounts[20]{};
 static uint64_t glyphAtlasHits=0,glyphAtlasBakes=0;
@@ -1148,7 +1149,7 @@ struct Frame {
         else if(value.r!=solidColor.r||value.g!=solidColor.g||value.b!=solidColor.b||value.a!=solidColor.a)solidBrush->SetColor(value);
         solidColor=value;return solidBrush.Get();
     }
-    void end() { NativeTiming timing(0);if(drawing) { drawing=false; check(dc->EndDraw()); } }
+    void end() { NativeTiming timing(0);if(drawing) { drawing=false; check(dc->EndDraw()); scene3dFrameEpoch.fetch_add(1, std::memory_order_relaxed); } }
 };
 bool PositionedGlyphRun::bounds(Frame& f,const D2D1_MATRIX_3X2_F& matrix,const D2D1_MATRIX_3X2_F& current,double shift,int alias,D2D1_RECT_F& result) const {
     if(color||ids.empty()||!std::isfinite(matrix._31)||!std::isfinite(matrix._32)||fabs(matrix._31)>1000000||fabs(matrix._32)>1000000)return false;
@@ -2732,4 +2733,7 @@ API void d2_gpu_shader_apply(Ptr destination,Ptr raw,const uint8_t* uniforms,siz
     Surface full(s.width,s.height);check(full.frame().dc->CreateBitmapFromDxgiSurface(dxgi.Get(),&properties,&rendered));
     full.frame().dc->DrawImage(rendered.Get(),Point2F((float)left,(float)top));auto result=full.snapshot();replaceImage(s,result.Get());
 } CATCH_VOID
+#endif
+#ifdef FERRO_MEDIA3D
+#include "scene3d_d3d11.hpp"
 #endif

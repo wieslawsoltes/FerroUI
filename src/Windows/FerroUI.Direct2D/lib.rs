@@ -12,6 +12,8 @@ pub fn device_generation() -> u64 {
 pub use external_objects::D3D11TextureImporter;
 #[cfg(feature = "runtime-shaders")]
 mod custom_shaders;
+#[cfg(feature = "media3d")]
+mod scene3d;
 mod drawing;
 mod ffi;
 mod fonts;

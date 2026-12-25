@@ -704,6 +704,57 @@ internal static partial class Program
         Assert(item.Tag is null, "a value .NET takes away is not there");
     }
 
+    /// <summary>Brings what it has back when it is finalized.</summary>
+    private sealed class BringsBack(object what)
+    {
+        public static readonly List<object> Back = new();
+        ~BringsBack() { lock (Back) Back.Add(what); }
+    }
+
+    /// <summary>The weak handle of a template stands for it as long as it is there, also when a finalizer brought it back after FerroUI let go of it: the next
+    /// elements get other ones.</summary>
+    private static void TestWhatAFinalizerBringsBack()
+    {
+        int count = Shown().Length;
+        var holder = new ContentControl();
+        Leave(holder);
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert(BringsBack.Back.Count == 200, $"The templates are back: {BringsBack.Back.Count}");
+        var shown = Shown();
+        // A cast to what the array says it has is taken out when this is compiled, so the objects are asked.
+        var others = shown.Select(static one => one?.GetType()).Where(static type => !typeof(Visual).IsAssignableFrom(type)).Distinct().ToArray();
+        Assert(shown.Length == count && others.Length == 0, $"Each element has an object of its own: {shown.Length} of {count}, and {string.Join(", ", others.Select(static type => type?.Name ?? "none"))}");
+        BringsBack.Back.Clear();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Leave(ContentControl holder)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                var template = new FuncDataTemplate<string>(static (_, _) => null);
+                holder.ContentTemplate = template;
+                _ = new BringsBack(template);
+            }
+            holder.ContentTemplate = null;
+        }
+
+        static Visual[] Shown()
+        {
+            var panel = new StackPanel();
+            for (int i = 0; i < 100; i++) panel.Children.Add(new Button { Content = "one" });
+            var window = new Window { Width = 200, Height = 400, Content = panel };
+            window.Show();
+            var inside = window.GetVisualDescendants().ToArray();
+            window.Close();
+            return inside;
+        }
+    }
+
     /// <summary>A window that is shown and what is open in it stay as they are when no code holds them and the collector runs.</summary>
     private static void TestShownStaysWithoutHolders()
     {
@@ -1061,7 +1112,8 @@ internal static partial class Program
         var owner = new Hovered { Width = 50, Height = 50, Background = Brushes.Red };
         ToolTip.SetTip(owner, tip);
         ToolTip.SetShowDelay(owner, 0);
-        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { owner } } };
+        var button = new Button { Content = "A" };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { owner, button } } };
         window.Show();
         var heard = new List<string>();
         void Heard(string wanted)
@@ -1084,6 +1136,12 @@ internal static partial class Program
         }
         ToolTip.SetIsOpen(owner, true);
         Heard("object True True");
+        // And on a part of a control, which FerroUI made.
+        var part = button.GetVisualDescendants().OfType<global::Avalonia.Controls.Presenters.ContentPresenter>().Single();
+        ToolTip.SetTip(part, tip = new ToolTip { Content = "of a part" });
+        part.PropertyChanged += (_, e) => { if (e.Property == ToolTip.IsOpenProperty) Note("part", (bool)e.NewValue!); };
+        ToolTip.SetIsOpen(part, true);
+        Heard("part True True");
         window.Close();
         heard.Clear();
 
@@ -1211,6 +1269,28 @@ internal static partial class Program
         }
         Assert(found.SequenceEqual([first, late]) && root.GetVisualDescendants().SequenceEqual([first, second]), "What comes below an element is found when the walk goes on after it");
 
+        // Who reads on after the end still has the last element, as from an iterator the compiler makes of the same steps.
+        static IEnumerable<Visual> VisualUp(Visual one, bool andSelf) { for (var at = andSelf ? one : one.GetVisualParent(); at != null; at = at.GetVisualParent()) yield return at; }
+        static IEnumerable<ILogical> LogicalUp(ILogical one, bool andSelf) { for (var at = andSelf ? one : one.LogicalParent; at != null; at = at.LogicalParent) yield return at; }
+        static object?[] Steps(System.Collections.IEnumerable walk)
+        {
+            var (at, seen) = (walk.GetEnumerator(), new List<object?>());
+            for (int i = 0; i < 6; i++) { seen.Add(at.Current); seen.Add(at.MoveNext()); }
+            return [.. seen, at.Current];
+        }
+        first.Children.Add(late);
+        foreach (var one in new Visual[] { late, first, root })
+        {
+            Assert(Steps(one.GetVisualAncestors()).SequenceEqual(Steps(VisualUp(one, false))) && Steps(one.GetLogicalAncestors()).SequenceEqual(Steps(LogicalUp(one, false))), "The end of the ways up");
+            Assert(Steps(one.GetSelfAndVisualAncestors()).SequenceEqual(Steps(VisualUp(one, true))) && Steps(one.GetSelfAndLogicalAncestors()).SequenceEqual(Steps(LogicalUp(one, true))), "The end of the ways up from the element itself");
+        }
+        using (var walk = late.GetVisualAncestors().GetEnumerator())
+        {
+            while (walk.MoveNext()) { }
+            Assert(walk.Current == root && walk.Current.GetVisualChildren().First() == first, "What is there after the end is an element");
+        }
+        first.Children.Remove(late);
+
         // One of an application that is no element has a place on the way.
         var twig = new Twig { LogicalChildren = new global::Avalonia.Collections.AvaloniaList<ILogical> { new Twig() } };
         first.Logical.Add(twig);
@@ -1228,7 +1308,38 @@ internal static partial class Program
                 Assert(find.MakeGenericMethod(of).Invoke(null, [holder, false]) == one, $"{type.Name} is a {of.Name}");
         }
 
-        // A parent nobody holds goes, and its child has none.
+        // What FerroUI made gets its objects on the first way down, many with one call: each has one, which hears what happens to it.
+        var button = new Button { Content = "A" };
+        var page = new Window { Width = 200, Height = 200, Content = new StackPanel { Children = { button, new CheckBox { Content = "B" }, new TextBox { Text = "C" } } } };
+        page.Show();
+        var parts = page.GetVisualDescendants().ToArray();
+        Assert(parts.Length > 20 && parts.Distinct().Count() == parts.Length && parts.SequenceEqual(page.GetVisualDescendants()), $"Each part has one object: {parts.Length}");
+        Assert(parts.All(static part => part.GetVisualParent() is { } above && above.GetVisualChildren().Contains(part)), "And is where the walk found it");
+        var told = new List<AvaloniaProperty>();
+        var presenter = button.GetVisualDescendants().OfType<global::Avalonia.Controls.Presenters.ContentPresenter>().Single();
+        presenter.PropertyChanged += (_, e) => told.Add(e.Property);
+        button.IsEnabled = false;
+        Assert(told.Count(static of => of == InputElement.IsEffectivelyEnabledProperty) == 1, $"A part hears once what FerroUI does with it: {string.Join(", ", told)}");
+        page.Close();
+
+        // Who hears that another element is above one finds that one there, however often the one before was read.
+        var (moving, places) = (new Border(), new[] { new Branch(), new Branch() });
+        var heard = new List<bool>();
+        moving.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.VisualParentProperty) heard.Add(moving.GetVisualParent() == e.NewValue && moving.GetVisualParent() == e.NewValue);
+            if (e.Property == StyledElement.ParentProperty) heard.Add(moving.Parent == e.NewValue && moving.Parent == e.NewValue);
+        };
+        for (int turn = 0; turn < 6; turn++)
+        {
+            (moving.Parent as Panel)?.Children.Remove(moving);
+            for (int i = 0; i < 3; i++) Assert(moving.Parent is null && moving.GetVisualParent() is null, "Nothing is above it");
+            places[turn % 2].Children.Add(moving);
+            for (int i = 0; i < 3; i++) Assert(moving.Parent == places[turn % 2] && moving.GetVisualParent() == places[turn % 2], "It is in another place");
+        }
+        Assert(heard.Count == 22 && heard.All(static isThere => isThere), $"Each change is there when it is told: {string.Join(", ", heard)}");
+
+        // A parent nobody holds goes, and its child has none, however often it was asked for before.
         var orphan = new Border();
         PutBelowAnother(orphan);
         for (int turn = 0; turn < 20 && orphan.Parent != null; turn++)
@@ -1249,7 +1360,11 @@ internal static partial class Program
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        static void PutBelowAnother(Border child) => _ = new StackPanel { Children = { child } };
+        static void PutBelowAnother(Border child)
+        {
+            var above = new StackPanel { Children = { child } };
+            for (int i = 0; i < 3; i++) Assert(child.Parent == above && child.GetVisualParent() == above, "It has a parent as long as that is there");
+        }
     }
 
     private sealed class Constant(object? value) : IObservable<object?>, IDisposable

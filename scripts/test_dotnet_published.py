@@ -40,7 +40,8 @@ class StartTests(unittest.TestCase):
         (self.folder / "A-linked-ours").mkdir()  # One that was not published.
         lines, do_all = published.starts(self.folder, ["A"], 2)
         self.assertTrue(do_all)
-        self.assertEqual(1, sum(line.startswith("| A | aot-ours |") for line in lines))
+        self.assertEqual([(published.FIRST_STARTS, 2)], [tuple(len(cell.split(",")) for cell in line.split("|")[5:7]) for line in lines if line.startswith("| A | aot-ours |")])
+        self.assertEqual(["A-aot-ours", "A-linked-ours"], sorted(path.name for path in self.folder.iterdir()), "no copy stays")
         self.program("A-aot-official", "exit 3")
         with contextlib.redirect_stderr(io.StringIO()) as said:
             lines, do_all = published.starts(self.folder, ["A"], 2)

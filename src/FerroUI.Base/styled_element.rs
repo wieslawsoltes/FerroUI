@@ -76,6 +76,12 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
+    /// The binding has what is above the element ([`TreePlaces::is_above_known`](crate::language_binding::TreePlaces::is_above_known)), and is told when that
+    /// is another one.
+    #[cfg(feature = "language-binding")]
+    pub(crate) is_above_known: Cell<bool>,
+    #[cfg(feature = "language-binding")]
+    is_root: Cell<bool>,
     /// The collections of logical children the element is in. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree and when a child is added.
     logical_collections: LogicalCollections,
@@ -277,6 +283,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         Self::parent_constructed(this);
         if this.is_logical_root() {
             this.logical_root.set(Some(this.to_ref().downgrade()));
+            #[cfg(feature = "language-binding")]
+            this.is_root.set(true);
         }
     }
 
@@ -502,6 +510,10 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
+        #[cfg(feature = "language-binding")]
+        is_above_known: Cell::new(false),
+        #[cfg(feature = "language-binding")]
+        is_root: Cell::new(false),
         logical_collections: LogicalCollections(Cell::new(0)),
         #[cfg(not(feature = "language-binding"))]
         hears_resources: Cell::new(false),
@@ -986,6 +998,8 @@ impl StyledElement {
         logical_root: std::mem::offset_of!(StyledElement, logical_root) as u32,
         logical_children: std::mem::offset_of!(StyledElement, logical_children) as u32,
         is_initialized: std::mem::offset_of!(StyledElement, is_initialized) as u32,
+        is_above_known: std::mem::offset_of!(StyledElement, is_above_known) as u32,
+        is_root: std::mem::offset_of!(StyledElement, is_root) as u32,
         ..crate::language_binding::TreePlaces::OF_OBJECT
     };
 
@@ -1121,6 +1135,8 @@ impl StyledElement {
         }
 
         self.parent.set(parent.as_ref().map(Ref::downgrade));
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::moved(self);
         // Some look for their styles and resources at the logical parent.
         self.styling_parent_changed();
         match (&old, &parent) {
@@ -1182,6 +1198,7 @@ impl StyledElement {
     pub fn become_logical_root(&self) {
         self.styling_parent_changed();
         self.logical_root.set(Some(self.to_ref().downgrade()));
+        self.is_root.set(true);
     }
 
     /// The root of the logical tree the element is attached to.

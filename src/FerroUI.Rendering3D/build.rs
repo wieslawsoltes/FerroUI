@@ -11,8 +11,12 @@
 //!
 //! With the feature `spirv`: each entry point in SPIR-V 1.0, for the Vulkan executor of the Skia
 //! backend on Ganesh (step D9). The output is `$OUT_DIR/scene3d_<entry>.spv` and
-//! `$OUT_DIR/scene3d_spirv.rs`, included by the module `shader::spirv`. Without any of the three
-//! features the script does nothing.
+//! `$OUT_DIR/scene3d_spirv.rs`, included by the module `shader::spirv`.
+//!
+//! With the feature `hlsl`: `shaders/scene3d.wgsl` translated by naga to HLSL Shader Model 5.0 at
+//! build time, for the Direct3D 11 executor of `ferroui-direct2d` (#2327). The output is
+//! `$OUT_DIR/scene3d.hlsl` and `$OUT_DIR/scene3d_hlsl.rs`, included by the module `shader::hlsl`.
+//! Without any of the four features the script does nothing.
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -23,6 +27,8 @@ fn main() {
     glsl::write();
     #[cfg(feature = "spirv")]
     spirv::write();
+    #[cfg(feature = "hlsl")]
+    hlsl::write();
 }
 
 #[cfg(feature = "spirv")]
@@ -289,5 +295,159 @@ mod msl {
         let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR is set by cargo"));
         std::fs::write(out.join("scene3d.metal"), msl).expect("OUT_DIR is writable");
         std::fs::write(out.join("scene3d_msl.rs"), rust).expect("OUT_DIR is writable");
+    }
+}
+
+#[cfg(feature = "hlsl")]
+mod hlsl {
+    use naga::back::hlsl::{
+        BindTarget, Options, PipelineOptions, SamplerIndexBufferKey, ShaderModel, Writer,
+    };
+    use naga::ResourceBinding;
+    use std::fmt::Write as _;
+    use std::path::PathBuf;
+
+    /// The constant buffer slots (`b0`, `b1`, `b2`), texture SRV slots (`t0`, `t1`), and sampler
+    /// slot (`s0`) bound by the Direct3D 11 executor.
+    const BUFFERS: [(&str, u32, u32, u32); 3] =
+        [("FRAME_BUFFER_SLOT", 0, 0, 0), ("DRAW_BUFFER_SLOT", 1, 0, 1), ("BRUSH_BUFFER_SLOT", 1, 1, 2)];
+    const TEXTURES: [(&str, u32, u32, u32); 2] =
+        [("BRUSH_TEXTURE_SLOT", 2, 0, 0), ("RESOLVED_TEXTURE_SLOT", 0, 1, 1)];
+    const SAMPLER: (&str, u32, u32, u32) = ("BRUSH_SAMPLER_SLOT", 2, 1, 0);
+
+    /// The constant naming the translated entry point for each WGSL entry point.
+    const FUNCTIONS: [(&str, &str); 7] = [
+        ("vs_main", "VERTEX_FUNCTION"),
+        ("fs_main", "FRAGMENT_FUNCTION"),
+        ("fs_gradient", "GRADIENT_FRAGMENT_FUNCTION"),
+        ("fs_gradient_texture", "GRADIENT_TEXTURE_FRAGMENT_FUNCTION"),
+        ("fs_image", "IMAGE_FRAGMENT_FUNCTION"),
+        ("vs_resolve", "RESOLVE_VERTEX_FUNCTION"),
+        ("fs_resolve", "RESOLVE_FRAGMENT_FUNCTION"),
+    ];
+
+    /// Rewrites naga's D3D12-style sampler heap indirection into a direct Shader Model 5.0
+    /// `SamplerState <name> : register(s0);` declaration compatible with Direct3D 11 (`fxc` /
+    /// `D3DCompile` `ps_5_0`).
+    fn lower_samplers_to_sm50(source: &str, sampler_slot: u32) -> String {
+        let mut out = String::with_capacity(source.len());
+        let mut saw_heap = false;
+        let mut saw_index_array = false;
+        let mut lowered_sampler = false;
+        for line in source.lines() {
+            if line.starts_with("SamplerState nagaSamplerHeap[")
+                || line.starts_with("SamplerComparisonState nagaComparisonSamplerHeap[")
+            {
+                saw_heap = true;
+                continue;
+            }
+            if line.starts_with("StructuredBuffer<uint> nagaGroup") && line.contains("SamplerIndexArray") {
+                saw_index_array = true;
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix("static const SamplerState ") {
+                if let Some((name, rhs)) = rest.split_once(" = ") {
+                    if rhs.starts_with("nagaSamplerHeap[") {
+                        let _ = writeln!(out, "SamplerState {name} : register(s{sampler_slot});");
+                        lowered_sampler = true;
+                        continue;
+                    }
+                }
+            }
+            out.push_str(line);
+            out.push('\n');
+        }
+        assert!(
+            saw_heap && saw_index_array && lowered_sampler,
+            "unexpected naga HLSL sampler output; expected sampler heap lines to lower to SM 5.0:\n{source}"
+        );
+        assert!(
+            !out.contains("nagaSamplerHeap")
+                && !out.contains("nagaComparisonSamplerHeap")
+                && !out.contains("SamplerIndexArray")
+                && !out.contains(", space"),
+            "HLSL SM 5.0 output still contains D3D12 sampler heap or register spaces:\n{out}"
+        );
+        out
+    }
+
+    pub fn write() {
+        let source = std::fs::read_to_string("shaders/scene3d.wgsl").expect("shaders/scene3d.wgsl is readable");
+        let module = naga::front::wgsl::parse_str(&source)
+            .unwrap_or_else(|error| panic!("scene3d.wgsl does not parse:\n{}", error.emit_to_string(&source)));
+        let mut validator =
+            naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty());
+        let info = validator
+            .validate(&module)
+            .unwrap_or_else(|error| panic!("scene3d.wgsl is not valid:\n{}", error.emit_to_string(&source)));
+
+        let mut options = Options {
+            shader_model: ShaderModel::V5_0,
+            fake_missing_bindings: false,
+            zero_initialize_workgroup_memory: false,
+            ..Options::default()
+        };
+        for (_, group, binding, register) in BUFFERS {
+            options.binding_map.insert(
+                ResourceBinding { group, binding },
+                BindTarget { space: 0, register, ..BindTarget::default() },
+            );
+        }
+        for (_, group, binding, register) in TEXTURES {
+            options.binding_map.insert(
+                ResourceBinding { group, binding },
+                BindTarget { space: 0, register, ..BindTarget::default() },
+            );
+        }
+        options.binding_map.insert(
+            ResourceBinding { group: SAMPLER.1, binding: SAMPLER.2 },
+            BindTarget { space: 0, register: SAMPLER.3, ..BindTarget::default() },
+        );
+        options.sampler_buffer_binding_map.insert(
+            SamplerIndexBufferKey { group: SAMPLER.1 },
+            BindTarget { space: 0, register: 0, ..BindTarget::default() },
+        );
+
+        let mut raw_hlsl = String::new();
+        let pipeline = PipelineOptions::default();
+        let translation = Writer::new(&mut raw_hlsl, &options, &pipeline)
+            .write(&module, &info, None)
+            .unwrap_or_else(|error| panic!("scene3d.wgsl cannot be written in HLSL: {error}"));
+        let hlsl = lower_samplers_to_sm50(&raw_hlsl, SAMPLER.3);
+
+        let mut rust = String::new();
+        let _ = writeln!(rust, "// Generated by build.rs from shaders/scene3d.wgsl with naga.");
+        let _ = writeln!(rust, "/// The HLSL Shader Model 5.0 source of `scene3d.wgsl`.");
+        let _ = writeln!(rust, r#"pub const SOURCE: &str = include_str!(concat!(env!("OUT_DIR"), "/scene3d.hlsl"));"#);
+        for (entry, constant) in FUNCTIONS {
+            let index = module
+                .entry_points
+                .iter()
+                .position(|entry_point| entry_point.name == entry)
+                .unwrap_or_else(|| panic!("scene3d.wgsl has no entry point {entry}"));
+            let name = translation.entry_point_names[index]
+                .as_ref()
+                .unwrap_or_else(|error| panic!("the entry point {entry} cannot be written in HLSL: {error}"));
+            let _ = writeln!(rust, "/// The HLSL function of the entry point `{entry}`.");
+            let _ = writeln!(rust, "pub const {constant}: &str = {name:?};");
+        }
+        for (constant, group, binding, slot) in BUFFERS {
+            let _ = writeln!(rust, "/// The constant buffer slot `b{slot}` of `@group({group}) @binding({binding})`.");
+            let _ = writeln!(rust, "pub const {constant}: u32 = {slot};");
+        }
+        for (constant, group, binding, slot) in TEXTURES {
+            let _ = writeln!(rust, "/// The shader resource view slot `t{slot}` of `@group({group}) @binding({binding})`.");
+            let _ = writeln!(rust, "pub const {constant}: u32 = {slot};");
+        }
+        let _ = writeln!(
+            rust,
+            "/// The sampler slot `s{}` of `@group({}) @binding({})`.",
+            SAMPLER.3, SAMPLER.1, SAMPLER.2
+        );
+        let _ = writeln!(rust, "pub const {}: u32 = {};", SAMPLER.0, SAMPLER.3);
+
+        let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR is set by cargo"));
+        std::fs::write(out.join("scene3d.hlsl"), hlsl).expect("OUT_DIR is writable");
+        std::fs::write(out.join("scene3d_hlsl.rs"), rust).expect("OUT_DIR is writable");
     }
 }
