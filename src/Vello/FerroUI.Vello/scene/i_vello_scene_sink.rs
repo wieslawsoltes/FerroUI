@@ -367,6 +367,13 @@ pub trait IVelloSceneSink {
         panic!("The {:?} rendering mode of the Vello backend replaces what its target holds", self.rendering_mode());
     }
 
+    /// Returns the 16×16 active-tile dirty bitmask derived from the retained
+    /// [`ferroui_base::PixelRegion`] clear bands, if this frame is a retained
+    /// partial update (#2496).
+    fn active_tile_mask(&self) -> Option<crate::active_tile_region::VelloActiveTileMask> {
+        None
+    }
+
     /// Size `(width, height)` of the previous frame's pixel target if
     /// `render_to_pixels` retains it in place (directly in memory for CPU, or
     /// in a persistent GPU target texture for a recycled Hybrid sink), allowing

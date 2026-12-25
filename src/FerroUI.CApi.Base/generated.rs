@@ -10,6 +10,27 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The member of `ferroui_base::PixelRegionOp` with the value `value`.
+    pub fn pixel_region_op_from(value: i32) -> Outcome<::ferroui_base::PixelRegionOp> {
+        match value {
+            14 => Ok(::ferroui_base::PixelRegionOp::Union),
+            8 => Ok(::ferroui_base::PixelRegionOp::Intersect),
+            2 => Ok(::ferroui_base::PixelRegionOp::Difference),
+            6 => Ok(::ferroui_base::PixelRegionOp::Xor),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::PixelRegionOp`.
+    pub fn pixel_region_op_to(value: ::ferroui_base::PixelRegionOp) -> i32 {
+        match value {
+            ::ferroui_base::PixelRegionOp::Union => 14,
+            ::ferroui_base::PixelRegionOp::Intersect => 8,
+            ::ferroui_base::PixelRegionOp::Difference => 2,
+            ::ferroui_base::PixelRegionOp::Xor => 6,
+        }
+    }
+
     /// The member of `ferroui_base::PropertyChangeHandler` with the value `value`.
     pub fn property_change_handler_from(value: i32) -> Outcome<::ferroui_base::PropertyChangeHandler> {
         match value {
@@ -5677,6 +5698,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::rendering::composition::NativeOverlayMode` with the value `value`.
+    pub fn native_overlay_mode_from(value: i32) -> Outcome<::ferroui_base::rendering::composition::NativeOverlayMode> {
+        match value {
+            0 => Ok(::ferroui_base::rendering::composition::NativeOverlayMode::AirspaceClipped),
+            1 => Ok(::ferroui_base::rendering::composition::NativeOverlayMode::SlicedGpuOverlay),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::rendering::composition::NativeOverlayMode`.
+    pub fn native_overlay_mode_to(value: ::ferroui_base::rendering::composition::NativeOverlayMode) -> i32 {
+        match value {
+            ::ferroui_base::rendering::composition::NativeOverlayMode::AirspaceClipped => 0,
+            ::ferroui_base::rendering::composition::NativeOverlayMode::SlicedGpuOverlay => 1,
+        }
+    }
+
     /// The member of `ferroui_base::rendering::composition::RenderContextState` with the value `value`.
     pub fn render_context_state_from(value: i32) -> Outcome<::ferroui_base::rendering::composition::RenderContextState> {
         match value {
@@ -10123,6 +10161,50 @@ impl FerroBaseUiSpriteHeader {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::rendering::UiSpriteHeader) -> Self {
         Self { source_rect: value.source_rect, dest_rect: value.dest_rect, clip_bounds: value.clip_bounds, transform: value.transform, opacity: value.opacity, draw_order: value.draw_order, flags: value.flags, _pad: value._pad }
+    }
+}
+
+/// `ferroui_base::rendering::composition::NativeHostSliceEntry` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseNativeHostSliceEntry {
+    pub host_id: u64,
+    pub bounds: crate::FerroBasePixelRect,
+    pub z_order: u32,
+    pub visible: bool,
+}
+
+impl FerroBaseNativeHostSliceEntry {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::rendering::composition::NativeHostSliceEntry> {
+        Ok(::ferroui_base::rendering::composition::NativeHostSliceEntry { host_id: self.host_id, bounds: self.bounds.into_rust()?, z_order: self.z_order, visible: self.visible })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::rendering::composition::NativeHostSliceEntry) -> Self {
+        Self { host_id: value.host_id, bounds: crate::FerroBasePixelRect::from_rust(&value.bounds), z_order: value.z_order, visible: value.visible }
+    }
+}
+
+/// `ferroui_base::rendering::composition::OverlayAccessibilityNode` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseOverlayAccessibilityNode {
+    pub id: u64,
+    pub z_order: u32,
+    pub is_native_host: bool,
+    pub bounds: crate::FerroBasePixelRect,
+}
+
+impl FerroBaseOverlayAccessibilityNode {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::rendering::composition::OverlayAccessibilityNode> {
+        Ok(::ferroui_base::rendering::composition::OverlayAccessibilityNode { id: self.id, z_order: self.z_order, is_native_host: self.is_native_host, bounds: self.bounds.into_rust()? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::rendering::composition::OverlayAccessibilityNode) -> Self {
+        Self { id: value.id, z_order: value.z_order, is_native_host: value.is_native_host, bounds: crate::FerroBasePixelRect::from_rust(&value.bounds) }
     }
 }
 
@@ -22218,6 +22300,21 @@ pub extern "C" fn ferro_i_platform_render_interface_region_dispose(this: FerroHa
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterfaceRegion, _>(this, |receiver| {
             ::ferroui_base::platform::IPlatformRenderInterfaceRegion::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformRenderInterfaceRegion::to_pixel_region` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_render_interface_region_to_pixel_region(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterfaceRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformRenderInterfaceRegion::to_pixel_region(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
             Ok(())
         })?;
         Ok(())
@@ -38375,6 +38472,168 @@ pub unsafe extern "C" fn ferro_i_interaction_tracker_owner_values_changed(this: 
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::tile_index` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_tile_index(this: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::INativeOverlaySurface::tile_index(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::bounds` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_bounds(this: FerroHandle, out: *mut crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::INativeOverlaySurface::bounds(receiver);
+            out.set(crate::FerroBasePixelRect::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::begin_draw` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_begin_draw(this: FerroHandle, dirty_region: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(dirty_region, |dirty_region| {
+                let result = ::ferroui_base::rendering::composition::INativeOverlaySurface::begin_draw(receiver, dirty_region);
+                out.set(crate::opaque::optional_insert_box_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::end_draw_and_commit` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_native_overlay_surface_end_draw_and_commit(this: FerroHandle, hit_test_region: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(hit_test_region, |hit_test_region| {
+                ::ferroui_base::rendering::composition::INativeOverlaySurface::end_draw_and_commit(receiver, hit_test_region);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::hide` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_native_overlay_surface_hide(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::INativeOverlaySurface::hide(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::dispose` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_native_overlay_surface_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::INativeOverlaySurface::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::max_overlay_tiles` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_provider_max_overlay_tiles(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::max_overlay_tiles(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::sync_overlay_tiles` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_provider_sync_overlay_tiles(this: FerroHandle, tiles: *const FerroHandle, tiles_count: i64, render_scaling: f64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let tiles = unsafe { shim::slice(tiles, tiles_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::rendering::composition::OverlayTilePlan>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::sync_overlay_tiles(receiver, &tiles, render_scaling);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::overlay_surface` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_provider_overlay_surface(this: FerroHandle, tile_index: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::overlay_surface(receiver, tile_index);
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurface>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::overlay_contains_point` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_provider_overlay_contains_point(this: FerroHandle, window_pixel_point: crate::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::overlay_contains_point(receiver, window_pixel_point.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::dispose_all_overlays` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_native_overlay_surface_provider_dispose_all_overlays(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::dispose_all_overlays(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_dirty_rect_tracker_limit_rects(this: FerroHandle, most: i64, clean: f64, free: bool) -> FerroStatus {
@@ -38535,6 +38794,21 @@ pub unsafe extern "C" fn ferro_i_dirty_rect_tracker_is_single_dirty_rect_tracker
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::dirty_pixel_region` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_dirty_rect_tracker_dirty_pixel_region(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IDirtyRectTracker, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::IDirtyRectTracker::dirty_pixel_region(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::IDirtyRectCollector::add_rect` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_dirty_rect_collector_add_rect(this: FerroHandle, rect: crate::FerroBaseLtrbRect) -> FerroStatus {
@@ -38544,6 +38818,31 @@ pub extern "C" fn ferro_i_dirty_rect_collector_add_rect(this: FerroHandle, rect:
             ::ferroui_base::rendering::composition::server::IDirtyRectCollector::add_rect(receiver, rect.into_rust()?);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::is_axis_aligned_transform` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_is_axis_aligned_transform(m: crate::FerroBaseMatrix, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::rendering::composition::server::is_axis_aligned_transform(m.into_rust()?);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::inscribed_opaque_pixel_rect` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_inscribed_opaque_pixel_rect(local_bounds: crate::FerroBaseLtrbRect, corner_radius: crate::FerroBaseCornerRadius, world_transform: crate::FerroBaseMatrix, world_clip: crate::FerroBaseLtrbRect, out: *mut crate::FerroBaseLtrbPixelRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::rendering::composition::server::inscribed_opaque_pixel_rect(local_bounds.into_rust()?, corner_radius.into_rust()?, world_transform.into_rust()?, world_clip.into_rust()?);
+        match result { Some(result) => { present.set(true); out.set(crate::FerroBaseLtrbPixelRect::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
@@ -92810,6 +93109,43 @@ pub unsafe extern "C" fn ferro_platform_graphics_context_lost_error_to_string(th
     })
 }
 
+/// Calls `ferroui_base::platform::PlatformPixelRegion::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_pixel_region_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PlatformPixelRegion::new();
+        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformPixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PlatformPixelRegion::from_pixel_region` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_pixel_region_from_pixel_region(region: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let region = crate::opaque::clone_value::<::ferroui_base::PixelRegion>(region)?;
+        let result = ::ferroui_base::platform::PlatformPixelRegion::from_pixel_region(region);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformPixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PlatformPixelRegion::is_disposed` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_pixel_region_is_disposed(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::PlatformPixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::PlatformPixelRegion::is_disposed(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::RenderTargetError::to_string` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_render_target_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -123775,6 +124111,480 @@ pub unsafe extern "C" fn ferro_visual_interaction_source_try_redirect_for_manipu
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::OverlayFramePlan::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_frame_plan_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayFramePlan, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayFramePlan::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_slice_planner_new(max_tiles_per_layer: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::OverlaySlicePlanner::new(shim::index(max_tiles_per_layer)?);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlaySlicePlanner>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_slice_planner_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlaySlicePlanner, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlaySlicePlanner::mode(receiver);
+            out.set(crate::enums::native_overlay_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::set_mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_slice_planner_set_mode(this: FerroHandle, mode: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::OverlaySlicePlanner, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlaySlicePlanner::set_mode(receiver, crate::enums::native_overlay_mode_from(mode)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::max_tiles_per_layer` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_slice_planner_max_tiles_per_layer(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlaySlicePlanner, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlaySlicePlanner::max_tiles_per_layer(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::set_viewport_bounds` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_slice_planner_set_viewport_bounds(this: FerroHandle, viewport: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::OverlaySlicePlanner, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlaySlicePlanner::set_viewport_bounds(receiver, viewport.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::plan_frame` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_slice_planner_plan_frame(this: FerroHandle, hosts: *const crate::FerroBaseNativeHostSliceEntry, hosts_count: i64, post_host_visuals: *const FerroHandle, post_host_visuals_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let hosts = unsafe { shim::slice(hosts, hosts_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let post_host_visuals = unsafe { shim::slice(post_host_visuals, post_host_visuals_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::rendering::composition::OverlayVisualCandidate>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlaySlicePlanner, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlaySlicePlanner::plan_frame(receiver, &hosts, &post_host_visuals);
+            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlayFramePlan>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::OverlayInputRouter::new();
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlayInputRouter>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::commit_tiles` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_commit_tiles(this: FerroHandle, tiles: *const FerroHandle, tiles_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let tiles = unsafe { shim::slice(tiles, tiles_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::rendering::composition::OverlayTilePlan>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayInputRouter::commit_tiles(receiver, &tiles);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::clear` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_input_router_clear(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayInputRouter::clear(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::committed_tiles` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_committed_tiles(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::committed_tiles(receiver);
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlayTilePlan>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::hit_test_point` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_hit_test_point(this: FerroHandle, window_pixel_point: crate::FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::hit_test_point(receiver, window_pixel_point.into_rust()?);
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::OverlayHitTestResult>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::overlay_contains_point` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_overlay_contains_point(this: FerroHandle, window_pixel_point: crate::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::overlay_contains_point(receiver, window_pixel_point.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::capture_pointer` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_input_router_capture_pointer(this: FerroHandle, pointer_id: u64, tile_index: u32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayInputRouter::capture_pointer(receiver, pointer_id, tile_index);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::release_pointer` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_input_router_release_pointer(this: FerroHandle, pointer_id: u64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayInputRouter::release_pointer(receiver, pointer_id);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::route_pointer` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_route_pointer(this: FerroHandle, pointer_id: u64, pt: crate::FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::route_pointer(receiver, pointer_id, pt.into_rust()?);
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::OverlayHitTestResult>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::update_hover` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_update_hover(this: FerroHandle, pointer_id: u64, pt: crate::FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::update_hover(receiver, pointer_id, pt.into_rust()?);
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::OverlayHoverTransition>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::begin_touch` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_begin_touch(this: FerroHandle, touch_id: u64, pt: crate::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::begin_touch(receiver, touch_id, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::is_touch_owned_by_overlay` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_is_touch_owned_by_overlay(this: FerroHandle, touch_id: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayInputRouter::is_touch_owned_by_overlay(receiver, touch_id);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::end_touch` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_input_router_end_touch(this: FerroHandle, touch_id: u64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayInputRouter, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayInputRouter::end_touch(receiver, touch_id);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::resolve_accessibility_order` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_resolve_accessibility_order(hosts: *const crate::FerroBaseNativeHostSliceEntry, hosts_count: i64, overlay_nodes: *const crate::FerroBaseOverlayAccessibilityNode, overlay_nodes_count: i64, buffer: *mut crate::FerroBaseOverlayAccessibilityNode, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let hosts = unsafe { shim::slice(hosts, hosts_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let overlay_nodes = unsafe { shim::slice(overlay_nodes, overlay_nodes_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::rendering::composition::OverlayInputRouter::resolve_accessibility_order(&hosts, &overlay_nodes);
+        buffer.set(result.iter().map(crate::FerroBaseOverlayAccessibilityNode::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayInputRouter::resolve_accessibility_order` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_input_router_resolve_accessibility_order_view(hosts: *const crate::FerroBaseNativeHostSliceEntry, hosts_count: i64, overlay_nodes: *const crate::FerroBaseOverlayAccessibilityNode, overlay_nodes_count: i64, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let hosts = unsafe { shim::slice(hosts, hosts_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let overlay_nodes = unsafe { shim::slice(overlay_nodes, overlay_nodes_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::rendering::composition::OverlayInputRouter::resolve_accessibility_order(&hosts, &overlay_nodes);
+        crate::memory::view(result.iter().map(crate::FerroBaseOverlayAccessibilityNode::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_new(max_tiles_per_layer: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::new(shim::index(max_tiles_per_layer)?);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlayTargetCoordinator>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::set_provider` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_target_coordinator_set_provider(this: FerroHandle, provider: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let provider = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>(provider)?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayTargetCoordinator::set_provider(receiver, provider);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::provider` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_provider(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::provider(receiver);
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::input_router` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_input_router(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::input_router(receiver);
+            out.set(crate::opaque::insert_rc::<::ferroui_base::rendering::composition::OverlayInputRouter>(result.clone()));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::set_mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_target_coordinator_set_mode(this: FerroHandle, mode: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayTargetCoordinator::set_mode(receiver, crate::enums::native_overlay_mode_from(mode)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::mode(receiver);
+            out.set(crate::enums::native_overlay_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::upsert_host` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_target_coordinator_upsert_host(this: FerroHandle, entry: crate::FerroBaseNativeHostSliceEntry) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayTargetCoordinator::upsert_host(receiver, entry.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::remove_host` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_target_coordinator_remove_host(this: FerroHandle, host_id: u64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayTargetCoordinator::remove_host(receiver, host_id);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::hosts` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_hosts(this: FerroHandle, buffer: *mut crate::FerroBaseNativeHostSliceEntry, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::hosts(receiver);
+            buffer.set(result.iter().map(crate::FerroBaseNativeHostSliceEntry::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::hosts` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_hosts_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::hosts(receiver);
+            crate::memory::view(result.iter().map(crate::FerroBaseNativeHostSliceEntry::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::plan_and_sync` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_plan_and_sync(this: FerroHandle, viewport: crate::FerroBasePixelRect, post_host_visuals: *const FerroHandle, post_host_visuals_count: i64, render_scaling: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let post_host_visuals = unsafe { shim::slice(post_host_visuals, post_host_visuals_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::rendering::composition::OverlayVisualCandidate>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::plan_and_sync(receiver, viewport.into_rust()?, &post_host_visuals, render_scaling);
+            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlayFramePlan>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::last_plan` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_last_plan(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::last_plan(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::OverlayFramePlan>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::overlay_contains_point` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overlay_target_coordinator_overlay_contains_point(this: FerroHandle, window_pixel_point: crate::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::OverlayTargetCoordinator::overlay_contains_point(receiver, window_pixel_point.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::dispose` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_overlay_target_coordinator_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::OverlayTargetCoordinator, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::OverlayTargetCoordinator::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::DebugEventsDirtyRectCollectorProxy::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_debug_events_dirty_rect_collector_proxy_new(inner: FerroHandle, events: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -131176,6 +131986,20 @@ pub unsafe extern "C" fn ferro_composition_options_region_dirty_rect_clipping(th
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionOptions, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionOptions::region_dirty_rect_clipping(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionOptions::opaque_occlusion_culling` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_options_opaque_occlusion_culling(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionOptions, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::CompositionOptions::opaque_occlusion_culling(receiver);
             out.set(result);
             Ok(())
         })?;
@@ -147217,6 +148041,794 @@ pub unsafe extern "C" fn ferro_initialization_error_to_string(this: FerroHandle,
         crate::opaque::with::<::ferroui_base::InitializationError, _>(this, |receiver| {
             let result = ::ferroui_base::InitializationError::to_string(receiver);
             buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::MIN_COORD` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_min_coord(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::PixelRegion::MIN_COORD;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::MAX_COORD` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_max_coord(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::PixelRegion::MAX_COORD;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::PixelRegion::new();
+        out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_empty(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::PixelRegion::empty();
+        out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::normalize_pixel_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_normalize_pixel_rect(rect: crate::FerroBasePixelRect, out: *mut crate::FerroBaseLtrbPixelRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let result = ::ferroui_base::PixelRegion::normalize_pixel_rect(rect.into_rust()?);
+        match result { Some(result) => { present.set(true); out.set(crate::FerroBaseLtrbPixelRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::normalize_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_normalize_ltrb(rect: crate::FerroBaseLtrbPixelRect, out: *mut crate::FerroBaseLtrbPixelRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let result = ::ferroui_base::PixelRegion::normalize_ltrb(rect.into_rust()?);
+        match result { Some(result) => { present.set(true); out.set(crate::FerroBaseLtrbPixelRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::from_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_from_rect(rect: crate::FerroBasePixelRect, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::PixelRegion::from_rect(rect.into_rust()?);
+        out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::from_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_from_ltrb(rect: crate::FerroBaseLtrbPixelRect, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::PixelRegion::from_ltrb(rect.into_rust()?);
+        out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::from_rects` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_from_rects(rects: *const crate::FerroBasePixelRect, rects_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let rects = unsafe { shim::slice(rects, rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::PixelRegion::from_rects(&rects);
+        out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::from_ltrb_rects` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_from_ltrb_rects(rects: *const crate::FerroBaseLtrbPixelRect, rects_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let rects = unsafe { shim::slice(rects, rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::PixelRegion::from_ltrb_rects(&rects);
+        out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::clear` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_clear(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::clear(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::set_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_set_rect(this: FerroHandle, rect: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::set_rect(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::set_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_set_ltrb(this: FerroHandle, rect: crate::FerroBaseLtrbPixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::set_ltrb(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::set_rects` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_set_rects(this: FerroHandle, rects: *const crate::FerroBasePixelRect, rects_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let rects = unsafe { shim::slice(rects, rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::set_rects(receiver, &rects);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::set_ltrb_rects` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_set_ltrb_rects(this: FerroHandle, rects: *const crate::FerroBaseLtrbPixelRect, rects_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let rects = unsafe { shim::slice(rects, rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::set_ltrb_rects(receiver, &rects);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::is_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_is_rect(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::is_rect(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::is_complex` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_is_complex(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::is_complex(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::bounds` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_bounds(this: FerroHandle, out: *mut crate::FerroBaseLtrbPixelRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::bounds(receiver);
+            out.set(crate::FerroBaseLtrbPixelRect::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::bounds_pixel_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_bounds_pixel_rect(this: FerroHandle, out: *mut crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::bounds_pixel_rect(receiver);
+            out.set(crate::FerroBasePixelRect::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::bounds_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_bounds_ltrb(this: FerroHandle, out: *mut crate::FerroBaseLtrbRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::bounds_ltrb(receiver);
+            out.set(crate::FerroBaseLtrbRect::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::band_count` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_band_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::band_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::rect_count` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_rect_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::rect_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::rect_count_upper_bound` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_rect_count_upper_bound(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::rect_count_upper_bound(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::spilled` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_spilled(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::spilled(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::pixel_area` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_pixel_area(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::pixel_area(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::contains_point` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_contains_point(this: FerroHandle, pt: crate::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::contains_point(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::contains_xy` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_contains_xy(this: FerroHandle, x: i32, y: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::contains_xy(receiver, x, y);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::intersects_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_intersects_rect(this: FerroHandle, rect: crate::FerroBasePixelRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::intersects_rect(receiver, rect.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::intersects_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_intersects_ltrb(this: FerroHandle, rect: crate::FerroBaseLtrbPixelRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::intersects_ltrb(receiver, rect.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::intersects_region` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_intersects_region(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::intersects_region(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::contains_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_contains_rect(this: FerroHandle, rect: crate::FerroBasePixelRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::contains_rect(receiver, rect.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::contains_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_contains_ltrb(this: FerroHandle, rect: crate::FerroBaseLtrbPixelRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::contains_ltrb(receiver, rect.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::contains_region` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_contains_region(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::contains_region(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::raw_runs` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_raw_runs(this: FerroHandle, buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::raw_runs(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::raw_runs` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_raw_runs_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::raw_runs(receiver);
+            crate::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::translate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_translate(this: FerroHandle, offset: crate::FerroBasePixelVector) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::translate(receiver, offset.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::translated` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_translated(this: FerroHandle, offset: crate::FerroBasePixelVector, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            let result = ::ferroui_base::PixelRegion::translated(receiver, offset.into_rust()?);
+            out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::union` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_union(this: FerroHandle, other: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::union(receiver, other);
+                out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::intersect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_intersect(this: FerroHandle, other: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::intersect(receiver, other);
+                out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::difference` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_difference(this: FerroHandle, other: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::difference(receiver, other);
+                out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::xor` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_xor(this: FerroHandle, other: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::xor(receiver, other);
+                out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::op` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_region_op(this: FerroHandle, other: FerroHandle, op: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                let result = ::ferroui_base::PixelRegion::op(receiver, other, crate::enums::pixel_region_op_from(op)?);
+                out.set(crate::opaque::insert::<::ferroui_base::PixelRegion>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::union_with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_union_with(this: FerroHandle, other: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                ::ferroui_base::PixelRegion::union_with(receiver, other);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::intersect_with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_intersect_with(this: FerroHandle, other: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                ::ferroui_base::PixelRegion::intersect_with(receiver, other);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::difference_with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_difference_with(this: FerroHandle, other: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                ::ferroui_base::PixelRegion::difference_with(receiver, other);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::xor_with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_xor_with(this: FerroHandle, other: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                ::ferroui_base::PixelRegion::xor_with(receiver, other);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::op_with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_op_with(this: FerroHandle, other: FerroHandle, op: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                ::ferroui_base::PixelRegion::op_with(receiver, other, crate::enums::pixel_region_op_from(op)?);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::add_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_add_rect(this: FerroHandle, rect: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::add_rect(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::add_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_add_ltrb(this: FerroHandle, rect: crate::FerroBaseLtrbPixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::add_ltrb(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::op_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_op_rect(this: FerroHandle, rect: crate::FerroBasePixelRect, op: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::op_rect(receiver, rect.into_rust()?, crate::enums::pixel_region_op_from(op)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::op_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_op_ltrb(this: FerroHandle, rect: crate::FerroBaseLtrbPixelRect, op: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::op_ltrb(receiver, rect.into_rust()?, crate::enums::pixel_region_op_from(op)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::union_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_union_rect(this: FerroHandle, rect: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::union_rect(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::intersect_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_intersect_rect(this: FerroHandle, rect: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::intersect_rect(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::difference_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_difference_rect(this: FerroHandle, rect: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::difference_rect(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::difference_ltrb` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_difference_ltrb(this: FerroHandle, rect: crate::FerroBaseLtrbPixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::difference_ltrb(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::xor_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_xor_rect(this: FerroHandle, rect: crate::FerroBasePixelRect) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            ::ferroui_base::PixelRegion::xor_rect(receiver, rect.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::PixelRegion::op_into` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pixel_region_op_into(this: FerroHandle, other: FerroHandle, op: i32, out_: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::PixelRegion, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(other, |other| {
+                crate::opaque::with_mut::<::ferroui_base::PixelRegion, _>(out_, |out_| {
+                    ::ferroui_base::PixelRegion::op_into(receiver, other, crate::enums::pixel_region_op_from(op)?, out_);
+                    Ok(())
+                })?;
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())

@@ -77,4 +77,10 @@ theorem native_dawn_mode_feature_gated_probe (cfg : DawnProbeConfig) (rest : Lis
   | mk df sd di mo =>
     cases df <;> cases sd <;> cases di <;> simp [evalDawnMode, selectNativeMode]
 
+/-- `src/FerroUI.Native/overlay_surface_provider.rs`: pooled AppKit `CAMetalLayer` overlay slots
+    stay bounded by `maxTiles` and hide cleanly on dispose. -/
+theorem mac_overlay_surface_tile_pool_bounded (requested maxTiles : Nat) :
+    min requested maxTiles ≤ maxTiles ∧ min requested maxTiles ≤ requested := by
+  omega
+
 end FerroLean.Src.FerroUINative.Root

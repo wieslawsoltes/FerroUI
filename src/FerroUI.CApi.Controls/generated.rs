@@ -17565,6 +17565,32 @@ pub unsafe extern "C" fn ferro_native_control_host_peer_new(owner: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_control_host_peer_resolve_overlay_accessibility_siblings(object: FerroHandle, overlay_nodes: *const ::ferroui_capi_base::FerroBaseOverlayAccessibilityNode, overlay_nodes_count: i64, buffer: *mut ::ferroui_capi_base::FerroBaseOverlayAccessibilityNode, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::automation::peers::NativeControlHostPeer>(object)?;
+        let overlay_nodes = unsafe { shim::slice(overlay_nodes, overlay_nodes_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings(&receiver, &overlay_nodes);
+        buffer.set(result.iter().map(::ferroui_capi_base::FerroBaseOverlayAccessibilityNode::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_control_host_peer_resolve_overlay_accessibility_siblings_view(object: FerroHandle, overlay_nodes: *const ::ferroui_capi_base::FerroBaseOverlayAccessibilityNode, overlay_nodes_count: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::automation::peers::NativeControlHostPeer>(object)?;
+        let overlay_nodes = unsafe { shim::slice(overlay_nodes, overlay_nodes_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings(&receiver, &overlay_nodes);
+        ::ferroui_capi_base::memory::view(result.iter().map(::ferroui_capi_base::FerroBaseOverlayAccessibilityNode::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::automation::peers::NativeMenuBarAutomationPeer::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_native_menu_bar_automation_peer_new(owner: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -71876,6 +71902,52 @@ pub unsafe extern "C" fn ferro_native_control_host_new(out: *mut FerroHandle) ->
         shim::ui()?;
         let result = ::ferroui_controls::NativeControlHost::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NativeControlHost::overlay_mode` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_control_host_overlay_mode(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::NativeControlHost>(object)?;
+        let result = ::ferroui_controls::NativeControlHost::overlay_mode(&receiver);
+        out.set(::ferroui_capi_base::enums::native_overlay_mode_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NativeControlHost::set_overlay_mode` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_native_control_host_set_overlay_mode(object: FerroHandle, mode: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::NativeControlHost>(object)?;
+        ::ferroui_controls::NativeControlHost::set_overlay_mode(&receiver, ::ferroui_capi_base::enums::native_overlay_mode_from(mode)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NativeControlHost::slice_host_id` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_control_host_slice_host_id(object: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::NativeControlHost>(object)?;
+        let result = ::ferroui_controls::NativeControlHost::slice_host_id(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NativeControlHost::overlay_coordinator` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_control_host_overlay_coordinator(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::NativeControlHost>(object)?;
+        let result = ::ferroui_controls::NativeControlHost::overlay_coordinator(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_base::rendering::composition::OverlayTargetCoordinator>(result));
         Ok(())
     })
 }

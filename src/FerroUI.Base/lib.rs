@@ -66,6 +66,7 @@ mod i_data_context_provider;
 mod i_named;
 mod i_support_initialize;
 mod markup_types;
+mod pixel_region;
 mod property_change_handler;
 mod register_types;
 mod rust_paths;
@@ -107,6 +108,9 @@ pub use ferroui_geometry::{
     CornerRadius, Matrix, MatrixDecomposed, PixelPoint, PixelRect, PixelSize, PixelVector, Point, Rect,
     RelativePoint, RelativeRect, RelativeScalar, RelativeUnit, RenderTargetCorruptedError,
     RenderTargetNotReadyError, RoundedRect, Size, Thickness, Vector, Vector3D,
+};
+pub use pixel_region::{
+    PixelRegion, PixelRegionBand, PixelRegionBands, PixelRegionLtrbRects, PixelRegionOp, PixelRegionRects,
 };
 pub use metadata::IServiceProvider;
 pub use register_types::register_types;

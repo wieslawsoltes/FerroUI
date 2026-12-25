@@ -180,6 +180,7 @@ pub(crate) trait TopLevelParent: 'static {
 pub struct TopLevelImpl {
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
+    overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::MacOverlaySurfaceProvider>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
     /// The scroll gestures of the trackpad (#1842); the `trackpad-scroll` feature.
@@ -250,6 +251,7 @@ impl TopLevelImpl {
         Rc::new(TopLevelImpl {
             input_root: RefCell::new(None),
             native_control_host: RefCell::new(None),
+            overlay_surface_provider: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
             #[cfg(feature = "trackpad-scroll")]
@@ -927,6 +929,19 @@ impl TopLevelImpl {
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                .overlay_surface_provider
+                .borrow_mut()
+                .get_or_insert_with(|| {
+                    crate::overlay_surface_provider::MacOverlaySurfaceProvider::new(
+                        crate::overlay_surface_provider::MacOverlayLayerKind::CaMetalLayer,
+                    )
+                })
+                .clone();
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IClipboard>() {

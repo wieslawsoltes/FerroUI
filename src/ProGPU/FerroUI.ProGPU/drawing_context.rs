@@ -4349,7 +4349,13 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 (single.bottom - single.top) as f64,
             )),
             many => {
-                if axis_aligned(&self.current.transform) && many.len() <= 32 {
+                // Canonical Y-X banded `PixelRegion`s from `MultiDirtyRectTracker` (up to 24
+                // staggered dirty rects) commonly split into 33–100+ disjoint spans. Keep
+                // axis-aligned regions up to 512 rects on the fast `clip_region` path instead of
+                // falling back to a full-viewport vector clip mask, and skip redundant
+                // `disjoint_rects` work when `ProGpuRegion` is already canonically disjoint
+                // under a positive scale+translate transform.
+                if axis_aligned(&self.current.transform) && many.len() <= 512 {
                     let mut device_rects: Vec<Rect> = Vec::with_capacity(many.len());
                     for r in many {
                         let local = Rect::new(
@@ -4363,6 +4369,12 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                             device_rects.push(dev);
                         }
                     }
+                    let t = &self.current.transform;
+                    let canonical_disjoint = region.as_any().is::<crate::region::ProGpuRegion>()
+                        && t.m12 == 0.0
+                        && t.m21 == 0.0
+                        && t.m11 > 0.0
+                        && t.m22 > 0.0;
                     let combined = if let Some(existing) = self.clip_region.as_deref() {
                         let mut inter = Vec::new();
                         for &a in existing {
@@ -4374,6 +4386,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                             }
                         }
                         disjoint_rects(&inter)
+                    } else if canonical_disjoint {
+                        device_rects
                     } else {
                         disjoint_rects(&device_rects)
                     };
@@ -6940,6 +6954,33 @@ mod snapped_scale_tests {
         // Live zoom update on the parent target updates subsequent frames on retained layers too.
         scaling.set(1.1);
         assert_eq!(progpu_ctx.effective_target_scaling(), Some(1.1));
+    }
+
+    #[test]
+    fn push_clip_region_keeps_large_banded_pixel_region_on_fast_clip_region_path() {
+        use ferroui_base::platform::LtrbPixelRect;
+
+        let region = crate::region::ProGpuRegion::new();
+        // 24 staggered overlapping rects expand into >32 canonical Y-X banded rects.
+        for i in 0..24 {
+            let x = i * 20;
+            let y = i * 7;
+            region.add_rect(LtrbPixelRect::new(x, y, x + 50, y + 30));
+        }
+        let expected_len = region.rects().len();
+        assert!(expected_len > 32, "expected >32 Y-X bands, got {expected_len}");
+
+        let mut ctx = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+            .with_viewport(PixelSize::new(1024, 1024));
+        ctx.push_clip_region(&region);
+        assert_eq!(ctx.current.mask, NO_INDEX, "must not fall back to vector_mask for canonical Y-X bands");
+        assert_eq!(
+            ctx.clip_region.as_ref().map(Vec::len),
+            Some(expected_len),
+            "canonical ProGpuRegion should populate fast clip_region directly"
+        );
+        ctx.pop_clip();
+        assert!(ctx.clip_region.is_none());
     }
 }
 

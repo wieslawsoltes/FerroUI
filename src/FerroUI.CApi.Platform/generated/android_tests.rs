@@ -24,6 +24,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_android_write(0, std::ptr::null(), 1, std::ptr::null(), 1) } < 0, "ferro_android_write");
     assert!(unsafe { ferro_android_info(std::ptr::null(), 1) } < 0, "ferro_android_info");
     assert!(unsafe { ferro_android_error(std::ptr::null(), 1) } < 0, "ferro_android_error");
+    assert!(unsafe { ferro_android_android_surface_control_min_api(std::ptr::null_mut()) } < 0, "ferro_android_android_surface_control_min_api");
+    assert!(unsafe { ferro_android_select_android_overlay_backend(0, std::ptr::null_mut()) } < 0, "ferro_android_select_android_overlay_backend");
     assert!(unsafe { ferro_android_result_ok(std::ptr::null_mut()) } < 0, "ferro_android_result_ok");
     assert!(unsafe { ferro_android_result_canceled(std::ptr::null_mut()) } < 0, "ferro_android_result_canceled");
     assert!(unsafe { ferro_android_result_first_user(std::ptr::null_mut()) } < 0, "ferro_android_result_first_user");
@@ -48,6 +50,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_android_insets_manager_uses_gesture_navigation(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_android_insets_manager_uses_gesture_navigation");
     assert!(unsafe { ferro_android_insets_manager_system_bar_theme(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_android_insets_manager_system_bar_theme");
     assert!(ferro_android_insets_manager_set_system_bar_theme(0, false, 0) < 0, "ferro_android_insets_manager_set_system_bar_theme");
+    assert!(unsafe { ferro_android_overlay_surface_tile_layout_params(0, std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_tile_layout_params");
+    assert!(unsafe { ferro_android_overlay_surface_tile_is_visible(0, std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_tile_is_visible");
+    assert!(unsafe { ferro_android_overlay_surface_tile_contains_touch_pixel(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_tile_contains_touch_pixel");
+    assert!(unsafe { ferro_android_overlay_surface_provider_for_api_level(0, std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_provider_for_api_level");
+    assert!(unsafe { ferro_android_overlay_surface_provider_backend(0, std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_provider_backend");
+    assert!(unsafe { ferro_android_overlay_surface_provider_active_tile_count(0, std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_provider_active_tile_count");
+    assert!(unsafe { ferro_android_overlay_surface_provider_should_intercept_touch(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_android_overlay_surface_provider_should_intercept_touch");
     assert!(unsafe { ferro_android_screen_display_id(0, std::ptr::null_mut()) } < 0, "ferro_android_screen_display_id");
     assert!(unsafe { ferro_android_system_navigation_manager_impl_new(0, std::ptr::null_mut()) } < 0, "ferro_android_system_navigation_manager_impl_new");
     assert!(unsafe { ferro_android_keyboard_device_instance(std::ptr::null_mut()) } < 0, "ferro_android_keyboard_device_instance");

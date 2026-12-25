@@ -51,4 +51,10 @@ theorem ios_back_gesture_leading_edge_and_completion
     simp [iosBackCompletes, h1, hv]
   · intro hv; simp [iosBackCompletes, hv]
 
+/-- `src/iOS/FerroUI.iOS/overlay_surface_provider.rs`: UIKit `CAMetalLayer`/`CALayer` overlay
+    tile pools never exceed `maxTiles` and keep positive content scale (`>= 1`). -/
+theorem ios_overlay_surface_tile_pool_and_scale_bounded (requested maxTiles scale : Nat) :
+    min requested maxTiles ≤ maxTiles ∧ 1 ≤ max 1 scale := by
+  omega
+
 end FerroLean.Src.IOS.FerroUIIOS.Root

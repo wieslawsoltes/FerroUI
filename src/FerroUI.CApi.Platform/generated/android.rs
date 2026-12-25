@@ -75,6 +75,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_android::platform::AndroidOverlayBackend` with the value `value`.
+    pub fn android_overlay_backend_from(value: i32) -> Outcome<::ferroui_android::platform::AndroidOverlayBackend> {
+        match value {
+            0 => Ok(::ferroui_android::platform::AndroidOverlayBackend::SurfaceControlHardwareBuffer),
+            1 => Ok(::ferroui_android::platform::AndroidOverlayBackend::TranslucentTextureView),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_android::platform::AndroidOverlayBackend`.
+    pub fn android_overlay_backend_to(value: ::ferroui_android::platform::AndroidOverlayBackend) -> i32 {
+        match value {
+            ::ferroui_android::platform::AndroidOverlayBackend::SurfaceControlHardwareBuffer => 0,
+            ::ferroui_android::platform::AndroidOverlayBackend::TranslucentTextureView => 1,
+        }
+    }
+
 }
 
 /// `ferroui_android::AndroidBackEvent` as a C struct.
@@ -118,6 +135,31 @@ impl FerroAndroidRangeInfo {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_android::automation::RangeInfo) -> Self {
         Self { range_type: value.range_type, min: value.min, max: value.max, current: value.current }
+    }
+}
+
+/// `ferroui_android::platform::AndroidOverlayLayoutParams` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroAndroidAndroidOverlayLayoutParams {
+    pub left_margin: i32,
+    pub top_margin: i32,
+    pub width: i32,
+    pub height: i32,
+    pub z_order: i32,
+    pub visible: bool,
+    pub backend: i32,
+}
+
+impl FerroAndroidAndroidOverlayLayoutParams {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_android::platform::AndroidOverlayLayoutParams> {
+        Ok(::ferroui_android::platform::AndroidOverlayLayoutParams { left_margin: self.left_margin, top_margin: self.top_margin, width: self.width, height: self.height, z_order: self.z_order, visible: self.visible, backend: crate::android::enums::android_overlay_backend_from(self.backend)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_android::platform::AndroidOverlayLayoutParams) -> Self {
+        Self { left_margin: value.left_margin, top_margin: value.top_margin, width: value.width, height: value.height, z_order: value.z_order, visible: value.visible, backend: crate::android::enums::android_overlay_backend_to(value.backend) }
     }
 }
 
@@ -216,6 +258,29 @@ pub unsafe extern "C" fn ferro_android_error(message: *const c_char, message_len
         shim::ui()?;
         let message = unsafe { shim::text(message, message_length) }?;
         ::ferroui_android::log::error(message);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::ANDROID_SURFACE_CONTROL_MIN_API` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_android_surface_control_min_api(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_android::platform::ANDROID_SURFACE_CONTROL_MIN_API;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::select_android_overlay_backend` (generated; see `include/ferroui_android.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_select_android_overlay_backend(api_level: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_android::platform::select_android_overlay_backend(api_level);
+        out.set(crate::android::enums::android_overlay_backend_to(result));
         Ok(())
     })
 }
@@ -528,6 +593,101 @@ pub extern "C" fn ferro_android_insets_manager_set_system_bar_theme(this: FerroH
         let value = if has_value { Some(::ferroui_capi_controls::enums::system_bar_theme_from(value)?) } else { None };
         ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidInsetsManager, _>(this, |receiver| {
             ::ferroui_android::platform::AndroidInsetsManager::set_system_bar_theme(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceTile::layout_params` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_tile_layout_params(this: FerroHandle, out: *mut crate::android::FerroAndroidAndroidOverlayLayoutParams) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidOverlaySurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidOverlaySurfaceTile::layout_params(receiver);
+            out.set(crate::android::FerroAndroidAndroidOverlayLayoutParams::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceTile::is_visible` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidOverlaySurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidOverlaySurfaceTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceTile::contains_touch_pixel` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_tile_contains_touch_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidOverlaySurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidOverlaySurfaceTile::contains_touch_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::for_api_level` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_provider_for_api_level(api_level: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_android::platform::AndroidOverlaySurfaceProvider::for_api_level(api_level);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_android::platform::AndroidOverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::backend` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_provider_backend(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidOverlaySurfaceProvider::backend(receiver);
+            out.set(crate::android::enums::android_overlay_backend_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidOverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidOverlaySurfaceProvider::should_intercept_touch` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_overlay_surface_provider_should_intercept_touch(this: FerroHandle, x_px: f32, y_px: f32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidOverlaySurfaceProvider::should_intercept_touch(receiver, x_px, y_px);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

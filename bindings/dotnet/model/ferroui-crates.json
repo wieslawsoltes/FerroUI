@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13047,
-  "total_public_functions": 75090,
+  "total_public_types": 13104,
+  "total_public_functions": 75513,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -684,10 +684,10 @@
         "system-pickers",
         "vulkan"
       ],
-      "rs_files": 101,
-      "source_lines": 31461,
-      "public_type_count": 66,
-      "public_fn_count": 169,
+      "rs_files": 102,
+      "source_lines": 31763,
+      "public_type_count": 70,
+      "public_fn_count": 176,
       "sample_types": [
         "ActivityResultHandler",
         "AndroidActivatableLifetime",
@@ -710,6 +710,10 @@
         "AndroidKeyboardDevice",
         "AndroidNativeControlHostImpl",
         "AndroidNativeWindowGuard",
+        "AndroidOverlayBackend",
+        "AndroidOverlayLayoutParams",
+        "AndroidOverlaySurfaceProvider",
+        "AndroidOverlaySurfaceTile",
         "AndroidPlatform",
         "AndroidPlatformOptions",
         "AndroidPlatformSettings",
@@ -724,18 +728,16 @@
         "ApplicationLifetime",
         "ChoreographerTimer",
         "CursorFactory",
-        "EditorInfo",
-        "FerroActivity",
-        "FerroAndroidApplication",
-        "FerroMainActivity",
-        "FerroView"
+        "EditorInfo"
       ],
       "sample_functions": [
         "accessibility_virtual_view_id",
         "action_mask",
+        "active_tile_count",
         "add_action",
         "apply",
         "as_ptr",
+        "backend",
         "backend_priority",
         "begin_batch_edit",
         "bits",
@@ -748,13 +750,11 @@
         "composition",
         "composition_region",
         "composition_text",
+        "contains_touch_pixel",
         "content",
         "context",
         "convert_key",
-        "current_configuration",
-        "current_intend_activity",
-        "current_main_activity",
-        "data_format_to_mime_type"
+        "current_configuration"
       ]
     },
     {
@@ -944,10 +944,10 @@
         "ui-profiling",
         "values-on-any-thread"
       ],
-      "rs_files": 1835,
-      "source_lines": 522447,
-      "public_type_count": 2541,
-      "public_fn_count": 5379,
+      "rs_files": 1838,
+      "source_lines": 528701,
+      "public_type_count": 2563,
+      "public_fn_count": 5462,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -983,12 +983,12 @@
         "AnimationInstanceBase",
         "AnimationInstanceFactory",
         "AnimationIterationBehavior",
+        "AnimationSteps",
         "AnimationStopBehavior",
         "AnimationTask",
         "Animator",
         "AnimatorBase",
-        "AnimatorDrivenTransition",
-        "AnimatorFactory"
+        "AnimatorDrivenTransition"
       ],
       "sample_functions": [
         "abbreviated_day_names",
@@ -1039,10 +1039,10 @@
         "system-pickers",
         "vello"
       ],
-      "rs_files": 105,
-      "source_lines": 34838,
-      "public_type_count": 102,
-      "public_fn_count": 490,
+      "rs_files": 106,
+      "source_lines": 35180,
+      "public_type_count": 106,
+      "public_fn_count": 497,
       "sample_types": [
         "BlobReadableStream",
         "BrowserAccessibility",
@@ -1074,16 +1074,16 @@
         "BrowserNavigationKind",
         "BrowserNavigationMode",
         "BrowserNavigationOptions",
+        "BrowserOverlayCanvasStyle",
+        "BrowserOverlayCanvasTile",
+        "BrowserOverlayGraphicsMode",
+        "BrowserOverlaySurfaceProvider",
         "BrowserPlatformLifetimeEvents",
         "BrowserPlatformOptions",
         "BrowserPlatformSettings",
         "BrowserPrintProvider",
         "BrowserRenderSurface",
-        "BrowserRenderTarget",
-        "BrowserRenderTimer",
-        "BrowserRenderer",
-        "BrowserRenderingMode",
-        "BrowserRuntimePlatform"
+        "BrowserRenderTarget"
       ],
       "sample_functions": [
         "abort",
@@ -1094,6 +1094,7 @@
         "acquire",
         "acquire_at",
         "activate",
+        "active_tile_count",
         "active_window_id",
         "add_animation_frame",
         "add_back_handler",
@@ -1108,8 +1109,7 @@
         "animations_enabled_changed",
         "apply",
         "as_i32",
-        "attach",
-        "attach_input"
+        "attach"
       ]
     },
     {
@@ -1539,6 +1539,7 @@
         "area-reactiveui",
         "area-reactiveui-controls",
         "area-reactiveui-testing",
+        "area-region",
         "area-reload-protocol",
         "area-remote-protocol",
         "area-render3d",
@@ -1601,11 +1602,14 @@
       "description": "The generated C ABI of ferroui-base: typed functions, C structs and the constants of enumerations, over the core of ferroui-capi",
       "category": "other",
       "nuget_package": "FerroUI.DotNet.Crates",
-      "features": [],
-      "rs_files": 7,
-      "source_lines": 172788,
-      "public_type_count": 208,
-      "public_fn_count": 11873,
+      "features": [
+        "default",
+        "region"
+      ],
+      "rs_files": 8,
+      "source_lines": 174794,
+      "public_type_count": 211,
+      "public_fn_count": 11994,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1684,9 +1688,9 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
-      "source_lines": 91061,
+      "source_lines": 91139,
       "public_type_count": 23,
-      "public_fn_count": 6753,
+      "public_fn_count": 6759,
       "sample_types": [
         "FerroControlsAcrylicPlatformCompensationLevels",
         "FerroControlsEditorSelection",
@@ -2139,12 +2143,14 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 128087,
-      "public_type_count": 198,
-      "public_fn_count": 9036,
+      "source_lines": 129658,
+      "public_type_count": 202,
+      "public_fn_count": 9142,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
+        "FerroAndroidAndroidOverlayLayoutParams",
         "FerroAndroidRangeInfo",
+        "FerroBrowserBrowserOverlayCanvasStyle",
         "FerroBrowserGlInfo",
         "FerroDesignerAnimationCurvePoint",
         "FerroDesignerAnimationCurveWindow",
@@ -2180,9 +2186,7 @@
         "FerroDesignerToolsSnapGuide",
         "FerroDesignerToolsTransitionTiming",
         "FerroFerroboardControlsKeyboardVisibilityMode",
-        "FerroFerroboardCoreCapitalizationMode",
-        "FerroFerroboardCoreEmojiCategory",
-        "FerroFerroboardCoreEmojiSkinTone"
+        "FerroFerroboardCoreCapitalizationMode"
       ],
       "sample_functions": [
         "access_from",
@@ -2197,6 +2201,8 @@
         "alignment_to",
         "android_back_gesture_phase_from",
         "android_back_gesture_phase_to",
+        "android_overlay_backend_from",
+        "android_overlay_backend_to",
         "android_rendering_mode_from",
         "android_rendering_mode_to",
         "asset_view_mode_from",
@@ -2206,9 +2212,7 @@
         "authentication_method_from",
         "authentication_method_to",
         "autofill_text_content_type_from",
-        "autofill_text_content_type_to",
-        "axis_from",
-        "axis_to"
+        "autofill_text_content_type_to"
       ]
     },
     {
@@ -2228,9 +2232,9 @@
         "text-menu"
       ],
       "rs_files": 1249,
-      "source_lines": 450143,
+      "source_lines": 450323,
       "public_type_count": 1151,
-      "public_fn_count": 4989,
+      "public_fn_count": 4994,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -4504,6 +4508,7 @@
         "graphite-vulkan",
         "haptics",
         "image-fetcher",
+        "media3d",
         "passkeys",
         "platform-menu",
         "platform-wheel-delta",
@@ -4728,12 +4733,13 @@
         "default",
         "gpu",
         "media-controls",
+        "media3d",
         "runtime-shaders"
       ],
-      "rs_files": 19,
-      "source_lines": 10730,
-      "public_type_count": 25,
-      "public_fn_count": 130,
+      "rs_files": 21,
+      "source_lines": 12100,
+      "public_type_count": 26,
+      "public_fn_count": 140,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -4756,6 +4762,7 @@
         "Owned",
         "PathMeasure",
         "Ptr",
+        "Scene3DDrawDesc",
         "SpriteBatchItem",
         "TextShaper",
         "Typeface",
@@ -5795,10 +5802,10 @@
         "skia",
         "system-pickers"
       ],
-      "rs_files": 60,
-      "source_lines": 23290,
-      "public_type_count": 112,
-      "public_fn_count": 217,
+      "rs_files": 61,
+      "source_lines": 23631,
+      "public_type_count": 116,
+      "public_fn_count": 227,
       "sample_types": [
         "AccessibilityContainerType",
         "AccessibilityScrollDirection",
@@ -5830,6 +5837,7 @@
         "FerroAppDelegateIvars",
         "FerroApplicationDelegate",
         "FerroBackSwipeTarget",
+        "FerroOverlayUIViewSlot",
         "FerroSceneDelegate",
         "FerroSceneDelegateIvars",
         "FerroView",
@@ -5838,8 +5846,7 @@
         "GlContext",
         "Haptic",
         "IFerroAppDelegate",
-        "IFerroViewController",
-        "ISystemSettings"
+        "IFerroViewController"
       ],
       "sample_functions": [
         "abandon",
@@ -5847,6 +5854,7 @@
         "action_identifier",
         "action_sheet_actions",
         "active_scroll_delta",
+        "active_tile_count",
         "adopt",
         "alert_actions",
         "as_array",
@@ -5864,8 +5872,7 @@
         "build_main_menu",
         "cached_scroll_location",
         "calendar_identifier",
-        "capture",
-        "capture_next_frame"
+        "capture"
       ]
     },
     {
@@ -7811,10 +7818,10 @@
         "text-menu",
         "trackpad-scroll"
       ],
-      "rs_files": 69,
-      "source_lines": 24607,
-      "public_type_count": 57,
-      "public_fn_count": 113,
+      "rs_files": 70,
+      "source_lines": 24975,
+      "public_type_count": 61,
+      "public_fn_count": 124,
       "sample_types": [
         "ClipboardImpl",
         "CursorFactory",
@@ -7860,6 +7867,7 @@
       "sample_functions": [
         "acrylic_compensation_levels",
         "activate",
+        "active_tile_count",
         "apple_features",
         "backend_priority",
         "begin",
@@ -7870,6 +7878,7 @@
         "bytes",
         "can_create_contexts",
         "can_share_contexts",
+        "catransaction_commits",
         "clear_context",
         "client_size",
         "client_to_screen_transform",
@@ -7879,9 +7888,7 @@
         "context",
         "create_ferro_native",
         "create_shared_context",
-        "current_configuration",
-        "cursor",
-        "dawn_graphics"
+        "current_configuration"
       ]
     },
     {
@@ -8527,9 +8534,9 @@
         "text-quality-example"
       ],
       "rs_files": 52,
-      "source_lines": 40929,
+      "source_lines": 40990,
       "public_type_count": 41,
-      "public_fn_count": 150,
+      "public_fn_count": 151,
       "sample_types": [
         "DirectOpenTypeTextShaper",
         "DirectOtStats",
@@ -8611,9 +8618,9 @@
         "default"
       ],
       "rs_files": 46,
-      "source_lines": 40195,
+      "source_lines": 40256,
       "public_type_count": 29,
-      "public_fn_count": 135,
+      "public_fn_count": 136,
       "sample_types": [
         "DirectOpenTypeTextShaper",
         "DirectOtStats",
@@ -8998,13 +9005,14 @@
         "app-builder",
         "default",
         "media-test-fixtures",
+        "media3d",
         "metal",
         "runtime-shaders"
       ],
-      "rs_files": 21,
-      "source_lines": 12445,
+      "rs_files": 23,
+      "source_lines": 13372,
       "public_type_count": 24,
-      "public_fn_count": 128,
+      "public_fn_count": 135,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -9537,13 +9545,14 @@
       "features": [
         "default",
         "glsl",
+        "hlsl",
         "msl",
         "spirv",
         "wgpu",
         "wgpu31"
       ],
       "rs_files": 21,
-      "source_lines": 7594,
+      "source_lines": 7816,
       "public_type_count": 34,
       "public_fn_count": 74,
       "sample_types": [
@@ -9771,9 +9780,9 @@
         "printing"
       ],
       "rs_files": 74,
-      "source_lines": 27342,
+      "source_lines": 27377,
       "public_type_count": 65,
-      "public_fn_count": 191,
+      "public_fn_count": 192,
       "sample_types": [
         "CanvasSource",
         "CombinedGeometryImpl",
@@ -9914,7 +9923,7 @@
         "vulkan"
       ],
       "rs_files": 25,
-      "source_lines": 7851,
+      "source_lines": 7875,
       "public_type_count": 22,
       "public_fn_count": 18,
       "sample_types": [
@@ -10946,10 +10955,10 @@
         "media3d",
         "wgpu-device"
       ],
-      "rs_files": 97,
-      "source_lines": 52053,
-      "public_type_count": 94,
-      "public_fn_count": 180,
+      "rs_files": 98,
+      "source_lines": 52487,
+      "public_type_count": 95,
+      "public_fn_count": 190,
       "sample_types": [
         "CombinedGeometryImpl",
         "CreateInfo",
@@ -10987,12 +10996,13 @@
         "SurfaceRenderTarget",
         "SurfaceRenderTargetCreateInfo",
         "TransformedGeometryImpl",
+        "VelloActiveTileMask",
         "VelloApplicationExtensions",
         "VelloBackdrop",
-        "VelloContext",
-        "VelloCpuSceneSink"
+        "VelloContext"
       ],
       "sample_functions": [
+        "active_tile_ratio",
         "adapter_info",
         "add_time",
         "alpha",
@@ -11015,8 +11025,7 @@
         "create_scene_sink",
         "create_standalone",
         "create_stroke",
-        "create_stroked_path",
-        "create_window_scene_sink"
+        "create_stroked_path"
       ]
     },
     {
@@ -11266,10 +11275,10 @@
         "example-check",
         "printing"
       ],
-      "rs_files": 96,
-      "source_lines": 25402,
-      "public_type_count": 169,
-      "public_fn_count": 376,
+      "rs_files": 98,
+      "source_lines": 26079,
+      "public_type_count": 172,
+      "public_fn_count": 394,
       "sample_types": [
         "Anchors",
         "AxisFrame",
@@ -11317,6 +11326,7 @@
         "accept",
         "acquire_portal_parent_lease",
         "active_export_count",
+        "active_tile_count",
         "add_global",
         "address",
         "anchor_to_wayland",
@@ -11335,8 +11345,7 @@
         "base",
         "binding",
         "buffer_scale",
-        "button_to_modifier",
-        "calculate_max_size"
+        "build_csd_input_region"
       ]
     },
     {
@@ -11359,10 +11368,10 @@
         "uia-trace",
         "vulkan"
       ],
-      "rs_files": 167,
-      "source_lines": 58514,
-      "public_type_count": 223,
-      "public_fn_count": 530,
+      "rs_files": 168,
+      "source_lines": 58812,
+      "public_type_count": 227,
+      "public_fn_count": 537,
       "sample_types": [
         "ADVANCED_FEATURE_FLAGS",
         "APPBARDATA",
@@ -11408,6 +11417,7 @@
       "sample_functions": [
         "accelerator_key",
         "acquire",
+        "active_tile_count",
         "adapter_luid",
         "add_clipboard_format_listener",
         "add_focus_changed_event_handler",
@@ -11428,8 +11438,7 @@
         "bounding_rectangles",
         "caret",
         "caret_range",
-        "change_window_message_filter_ex",
-        "children"
+        "change_window_message_filter_ex"
       ]
     },
     {
@@ -11533,10 +11542,10 @@
         "graphite-vulkan",
         "printing"
       ],
-      "rs_files": 98,
-      "source_lines": 32005,
-      "public_type_count": 202,
-      "public_fn_count": 469,
+      "rs_files": 100,
+      "source_lines": 32695,
+      "public_type_count": 205,
+      "public_fn_count": 481,
       "sample_types": [
         "Atom",
         "ChangeWindowFlags",
@@ -11582,6 +11591,7 @@
       "sample_functions": [
         "action_to_effects",
         "activation_tracking_mode",
+        "active_tile_count",
         "active_window_tracker",
         "add_window",
         "append",
@@ -11594,6 +11604,7 @@
         "begin",
         "binding",
         "black_pixel",
+        "build_csd_input_region",
         "can_create_contexts",
         "can_share_contexts",
         "changed_resources",
@@ -11601,9 +11612,7 @@
         "choose_fb_config",
         "choose_fb_config_terminated",
         "clear_last_error",
-        "compositor",
-        "connection",
-        "content"
+        "compositor"
       ]
     },
     {
@@ -12352,5 +12361,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "d457b8c5dc694136"
+  "catalog_fingerprint": "ee945b856564afc9"
 }

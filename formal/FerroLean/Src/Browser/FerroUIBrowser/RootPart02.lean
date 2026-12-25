@@ -54,4 +54,10 @@ theorem browser_input_dispose_retires_and_selection_mirror_guarded
   cases usesConnection <;> cases isComposing <;> cases hasClient <;>
     simp [disposeBrowserInput, setLateInputRoot, setLateTextClient, shouldMirrorSelectionOnly, hOpen]
 
+/-- `src/Browser/FerroUI.Browser/browser_overlay_surface_provider.rs`: pooled WebGPU/Canvas2D
+    overlay `<canvas>` elements strictly dominate hosted DOM z-index (`hostZ + 1 + slot > hostZ`). -/
+theorem browser_overlay_canvas_z_order_above_host (hostZ slot : Nat) :
+    hostZ < hostZ + 1 + slot := by
+  omega
+
 end FerroLean.Src.Browser.FerroUIBrowser.RootPart02

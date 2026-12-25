@@ -28,6 +28,10 @@
 #define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_VULKAN 3
 #define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_DAWN 4
 
+/* The members of `ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode`. */
+#define FERRO_WAYLAND_WAYLAND_SUBSURFACE_SYNC_MODE_SYNCHRONIZED 0
+#define FERRO_WAYLAND_WAYLAND_SUBSURFACE_SYNC_MODE_DESYNCHRONIZED 1
+
 /* The members of `ferroui_wayland::screens::WaylandOutputSubpixel`. */
 #define FERRO_WAYLAND_WAYLAND_OUTPUT_SUBPIXEL_UNKNOWN 0
 #define FERRO_WAYLAND_WAYLAND_OUTPUT_SUBPIXEL_NONE 1
@@ -384,6 +388,18 @@ FerroStatus ferro_i_wayland_graphics_dispose(FerroHandle this);
 // Calls `ferroui_wayland::server::wayland_worker_render_timer::RENDER_LOOP_STARVATION_INTERVAL`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_render_loop_starvation_interval(int64_t* out);
+
+// Calls `ferroui_wayland::surface_regions::normalize_damage_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_normalize_damage_region(const FerroBasePixelRect* dirty_rects, int64_t dirty_rects_count, FerroBasePixelSize buffer_size, FerroHandle* out);
+
+// Calls `ferroui_wayland::surface_regions::build_csd_input_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_build_csd_input_region(FerroBasePixelSize surface_size, FerroBaseThickness shadow_extents, int32_t resize_border, FerroHandle* out);
+
+// Calls `ferroui_wayland::surface_regions::build_csd_opaque_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_build_csd_opaque_region(FerroBasePixelSize surface_size, FerroBaseThickness shadow_extents, int32_t corner_radius, FerroHandle* out);
 
 // Calls `ferroui_wayland::text_input_options_converter::convert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -770,6 +786,54 @@ FerroStatus ferro_wayland_render_timer_is_wakeup_pending(FerroHandle this, bool*
 // Calls `ferroui_wayland::server::wayland_worker_render_timer::WaylandRenderTimer::tick_render_loop_if_needed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_render_timer_tick_render_loop_if_needed(FerroHandle this);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::sync_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_sync_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_input_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_subsurface_local_input_rects(FerroHandle this, FerroBasePixelRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_input_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_subsurface_local_input_rects_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_damage_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_subsurface_local_damage_rects(FerroHandle this, FerroBasePixelRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_damage_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_subsurface_local_damage_rects_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::contains_window_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_subsurface_tile_contains_window_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_surface_provider_new(FerroHandle* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::set_resizing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_surface_provider_set_resizing(FerroHandle this, bool resizing);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::current_sync_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_surface_provider_current_sync_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::tile_slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_overlay_surface_provider_tile_slot(FerroHandle this, int64_t slot, FerroHandle* out);
 
 // Calls `ferroui_wayland::FerroWaylandError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

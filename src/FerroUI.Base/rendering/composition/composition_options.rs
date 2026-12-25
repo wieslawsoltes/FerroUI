@@ -20,6 +20,10 @@ pub struct CompositionOptions {
     /// Enforces dirty contents to be rendered into an extra intermediate
     /// surface before being applied onto the saved frame.
     pub use_save_layer_root_clip: Option<bool>,
+    /// Enables render-thread front-to-back opaque visual occlusion culling via
+    /// [`crate::PixelRegion::difference_ltrb`] (#2497). Enabled by default (`None`
+    /// or `Some(true)`); set `Some(false)` to disable occlusion culling.
+    pub use_opaque_occlusion_culling: Option<bool>,
 }
 
 impl CompositionOptions {
@@ -28,6 +32,13 @@ impl CompositionOptions {
     /// `use_region_dirty_rect_clipping` is `Some(false)`.
     pub fn region_dirty_rect_clipping(&self) -> bool {
         self.use_region_dirty_rect_clipping != Some(false)
+    }
+
+    /// Whether the render thread skips visuals completely covered by opaque
+    /// foreground visuals (#2497). On unless `use_opaque_occlusion_culling` is
+    /// `Some(false)`.
+    pub fn opaque_occlusion_culling(&self) -> bool {
+        self.use_opaque_occlusion_culling != Some(false)
     }
 }
 
@@ -42,5 +53,14 @@ mod tests {
         assert!(on.region_dirty_rect_clipping());
         let off = CompositionOptions { use_region_dirty_rect_clipping: Some(false), ..Default::default() };
         assert!(!off.region_dirty_rect_clipping());
+    }
+
+    #[test]
+    fn opaque_occlusion_culling_is_on_unless_turned_off() {
+        assert!(CompositionOptions::default().opaque_occlusion_culling());
+        let on = CompositionOptions { use_opaque_occlusion_culling: Some(true), ..Default::default() };
+        assert!(on.opaque_occlusion_culling());
+        let off = CompositionOptions { use_opaque_occlusion_culling: Some(false), ..Default::default() };
+        assert!(!off.opaque_occlusion_culling());
     }
 }

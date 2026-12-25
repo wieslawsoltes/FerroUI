@@ -45,6 +45,12 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 }
 #endif
 
+/* The members of `ferroui_base::PixelRegionOp`. */
+#define FERRO_BASE_PIXEL_REGION_OP_UNION 14
+#define FERRO_BASE_PIXEL_REGION_OP_INTERSECT 8
+#define FERRO_BASE_PIXEL_REGION_OP_DIFFERENCE 2
+#define FERRO_BASE_PIXEL_REGION_OP_XOR 6
+
 /* The members of `ferroui_base::PropertyChangeHandler`. */
 #define FERRO_BASE_PROPERTY_CHANGE_HANDLER_ANIMATABLE 0
 #define FERRO_BASE_PROPERTY_CHANGE_HANDLER_STYLED_ELEMENT 1
@@ -2122,6 +2128,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_LOADED_IMAGE_SOURCE_LOAD_STATUS_INVALID_FORMAT 2
 #define FERRO_BASE_LOADED_IMAGE_SOURCE_LOAD_STATUS_OTHER 3
 
+/* The members of `ferroui_base::rendering::composition::NativeOverlayMode`. */
+#define FERRO_BASE_NATIVE_OVERLAY_MODE_AIRSPACE_CLIPPED 0
+#define FERRO_BASE_NATIVE_OVERLAY_MODE_SLICED_GPU_OVERLAY 1
+
 /* The members of `ferroui_base::rendering::composition::RenderContextState`. */
 #define FERRO_BASE_RENDER_CONTEXT_STATE_LOST 0
 #define FERRO_BASE_RENDER_CONTEXT_STATE_CREATED 1
@@ -3925,6 +3935,22 @@ typedef struct FerroBaseUiSpriteHeader {
     uint32_t flags;
     uint32_t _pad;
 } FerroBaseUiSpriteHeader;
+
+/* `ferroui_base::rendering::composition::NativeHostSliceEntry` as a C struct. */
+typedef struct FerroBaseNativeHostSliceEntry {
+    uint64_t host_id;
+    FerroBasePixelRect bounds;
+    uint32_t z_order;
+    bool visible;
+} FerroBaseNativeHostSliceEntry;
+
+/* `ferroui_base::rendering::composition::OverlayAccessibilityNode` as a C struct. */
+typedef struct FerroBaseOverlayAccessibilityNode {
+    uint64_t id;
+    uint32_t z_order;
+    bool is_native_host;
+    FerroBasePixelRect bounds;
+} FerroBaseOverlayAccessibilityNode;
 
 /* `ferroui_base::rendering::composition::drawing::DrawBitmapPayload` as a C struct. */
 typedef struct FerroBaseDrawBitmapPayload {
@@ -7368,6 +7394,10 @@ FerroStatus ferro_i_platform_render_interface_region_contains(FerroHandle this, 
 // Calls `ferroui_base::platform::IPlatformRenderInterfaceRegion::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_interface_region_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::IPlatformRenderInterfaceRegion::to_pixel_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_render_interface_region_to_pixel_region(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::platform::IPlatformThreadingInterface::signal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -12187,6 +12217,50 @@ FerroStatus ferro_i_interaction_tracker_owner_request_ignored(FerroHandle this, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_interaction_tracker_owner_values_changed(FerroHandle this, FerroHandle sender, const FerroBaseInteractionTrackerValuesChangedArgs* args);
 
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::tile_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_tile_index(FerroHandle this, uint32_t* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_bounds(FerroHandle this, FerroBasePixelRect* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::begin_draw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_begin_draw(FerroHandle this, FerroHandle dirty_region, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::end_draw_and_commit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_end_draw_and_commit(FerroHandle this, FerroHandle hit_test_region);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_hide(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurface::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_dispose(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::max_overlay_tiles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_max_overlay_tiles(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::sync_overlay_tiles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_sync_overlay_tiles(FerroHandle this, const FerroHandle* tiles, int64_t tiles_count, double render_scaling);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::overlay_surface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_overlay_surface(FerroHandle this, uint32_t tile_index, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::overlay_contains_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_overlay_contains_point(FerroHandle this, FerroBasePixelPoint window_pixel_point, bool* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::dispose_all_overlays`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_dispose_all_overlays(FerroHandle this);
+
 // Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::limit_rects`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_dirty_rect_tracker_limit_rects(FerroHandle this, int64_t most, double clean, bool free);
@@ -12231,9 +12305,21 @@ FerroStatus ferro_i_dirty_rect_tracker_combined_rect(FerroHandle this, FerroBase
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_dirty_rect_tracker_is_single_dirty_rect_tracker(FerroHandle this, bool* out);
 
+// Calls `ferroui_base::rendering::composition::server::IDirtyRectTracker::dirty_pixel_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_dirty_rect_tracker_dirty_pixel_region(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_base::rendering::composition::server::IDirtyRectCollector::add_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_dirty_rect_collector_add_rect(FerroHandle this, FerroBaseLtrbRect rect);
+
+// Calls `ferroui_base::rendering::composition::server::is_axis_aligned_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_is_axis_aligned_transform(FerroBaseMatrix m, bool* out);
+
+// Calls `ferroui_base::rendering::composition::server::inscribed_opaque_pixel_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_inscribed_opaque_pixel_rect(FerroBaseLtrbRect local_bounds, FerroBaseCornerRadius corner_radius, FerroBaseMatrix world_transform, FerroBaseLtrbRect world_clip, FerroBaseLtrbPixelRect* out, bool* present);
 
 // Hard memory ceiling for cached offscreen subtree textures (64 MiB). Any thread.
 //
@@ -31172,6 +31258,18 @@ FerroStatus ferro_moved_pixels_kept(FerroHandle this, FerroBaseLtrbPixelRect* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_graphics_context_lost_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::platform::PlatformPixelRegion::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_pixel_region_new(FerroHandle* out);
+
+// Calls `ferroui_base::platform::PlatformPixelRegion::from_pixel_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_pixel_region_from_pixel_region(FerroHandle region, FerroHandle* out);
+
+// Calls `ferroui_base::platform::PlatformPixelRegion::is_disposed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_pixel_region_is_disposed(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::RenderTargetError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -40355,6 +40453,150 @@ FerroStatus ferro_visual_interaction_source_try_redirect_for_manipulation(FerroH
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_interaction_source_try_redirect_for_manipulation_point(FerroHandle this, FerroHandle point, FerroHandle element, bool* out);
 
+// Calls `ferroui_base::rendering::composition::OverlayFramePlan::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_frame_plan_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_slice_planner_new(int64_t max_tiles_per_layer, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_slice_planner_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::set_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_slice_planner_set_mode(FerroHandle this, int32_t mode);
+
+// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::max_tiles_per_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_slice_planner_max_tiles_per_layer(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::set_viewport_bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_slice_planner_set_viewport_bounds(FerroHandle this, FerroBasePixelRect viewport);
+
+// Calls `ferroui_base::rendering::composition::OverlaySlicePlanner::plan_frame`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_slice_planner_plan_frame(FerroHandle this, const FerroBaseNativeHostSliceEntry* hosts, int64_t hosts_count, const FerroHandle* post_host_visuals, int64_t post_host_visuals_count, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_new(FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::commit_tiles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_commit_tiles(FerroHandle this, const FerroHandle* tiles, int64_t tiles_count);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_clear(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::committed_tiles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_committed_tiles(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::hit_test_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_hit_test_point(FerroHandle this, FerroBasePixelPoint window_pixel_point, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::overlay_contains_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_overlay_contains_point(FerroHandle this, FerroBasePixelPoint window_pixel_point, bool* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::capture_pointer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_capture_pointer(FerroHandle this, uint64_t pointer_id, uint32_t tile_index);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::release_pointer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_release_pointer(FerroHandle this, uint64_t pointer_id);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::route_pointer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_route_pointer(FerroHandle this, uint64_t pointer_id, FerroBasePixelPoint pt, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::update_hover`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_update_hover(FerroHandle this, uint64_t pointer_id, FerroBasePixelPoint pt, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::begin_touch`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_begin_touch(FerroHandle this, uint64_t touch_id, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::is_touch_owned_by_overlay`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_is_touch_owned_by_overlay(FerroHandle this, uint64_t touch_id, bool* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::end_touch`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_end_touch(FerroHandle this, uint64_t touch_id);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::resolve_accessibility_order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_resolve_accessibility_order(const FerroBaseNativeHostSliceEntry* hosts, int64_t hosts_count, const FerroBaseOverlayAccessibilityNode* overlay_nodes, int64_t overlay_nodes_count, FerroBaseOverlayAccessibilityNode* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::rendering::composition::OverlayInputRouter::resolve_accessibility_order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_input_router_resolve_accessibility_order_view(const FerroBaseNativeHostSliceEntry* hosts, int64_t hosts_count, const FerroBaseOverlayAccessibilityNode* overlay_nodes, int64_t overlay_nodes_count, FerroSlice* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_new(int64_t max_tiles_per_layer, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::set_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_set_provider(FerroHandle this, FerroHandle provider);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_provider(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::input_router`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_input_router(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::set_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_set_mode(FerroHandle this, int32_t mode);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::upsert_host`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_upsert_host(FerroHandle this, FerroBaseNativeHostSliceEntry entry);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::remove_host`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_remove_host(FerroHandle this, uint64_t host_id);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::hosts`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_hosts(FerroHandle this, FerroBaseNativeHostSliceEntry* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::hosts`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_hosts_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::plan_and_sync`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_plan_and_sync(FerroHandle this, FerroBasePixelRect viewport, const FerroHandle* post_host_visuals, int64_t post_host_visuals_count, double render_scaling, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::last_plan`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_last_plan(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::overlay_contains_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_overlay_contains_point(FerroHandle this, FerroBasePixelPoint window_pixel_point, bool* out);
+
+// Calls `ferroui_base::rendering::composition::OverlayTargetCoordinator::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overlay_target_coordinator_dispose(FerroHandle this);
+
 // Calls `ferroui_base::rendering::composition::server::DebugEventsDirtyRectCollectorProxy::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_debug_events_dirty_rect_collector_proxy_new(FerroHandle inner, FerroHandle events, FerroHandle* out);
@@ -42567,6 +42809,10 @@ FerroStatus ferro_composition_object_stop_animation(FerroHandle this, FerroHandl
 // Calls `ferroui_base::rendering::composition::CompositionOptions::region_dirty_rect_clipping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_options_region_dirty_rect_clipping(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::CompositionOptions::opaque_occlusion_culling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_options_opaque_occlusion_culling(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::rendering::composition::CompositionPropertySet::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -47677,6 +47923,243 @@ FerroStatus ferro_ferro_property_registry_is_registered_for(FerroHandle this, Fe
 // Calls `ferroui_base::InitializationError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_initialization_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Minimum representable integer coordinate. Any thread.
+//
+// Calls `ferroui_base::PixelRegion::MIN_COORD`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_min_coord(int32_t* out);
+
+// Maximum representable integer coordinate (`i32::MAX` is reserved as the
+// internal run sentinel). Any thread.
+//
+// Calls `ferroui_base::PixelRegion::MAX_COORD`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_max_coord(int32_t* out);
+
+// Calls `ferroui_base::PixelRegion::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_new(FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_empty(FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::normalize_pixel_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_normalize_pixel_rect(FerroBasePixelRect rect, FerroBaseLtrbPixelRect* out, bool* present);
+
+// Calls `ferroui_base::PixelRegion::normalize_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_normalize_ltrb(FerroBaseLtrbPixelRect rect, FerroBaseLtrbPixelRect* out, bool* present);
+
+// Calls `ferroui_base::PixelRegion::from_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_from_rect(FerroBasePixelRect rect, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::from_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_from_ltrb(FerroBaseLtrbPixelRect rect, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::from_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_from_rects(const FerroBasePixelRect* rects, int64_t rects_count, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::from_ltrb_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_from_ltrb_rects(const FerroBaseLtrbPixelRect* rects, int64_t rects_count, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_clear(FerroHandle this);
+
+// Calls `ferroui_base::PixelRegion::set_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_set_rect(FerroHandle this, FerroBasePixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::set_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_set_ltrb(FerroHandle this, FerroBaseLtrbPixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::set_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_set_rects(FerroHandle this, const FerroBasePixelRect* rects, int64_t rects_count);
+
+// Calls `ferroui_base::PixelRegion::set_ltrb_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_set_ltrb_rects(FerroHandle this, const FerroBaseLtrbPixelRect* rects, int64_t rects_count);
+
+// Calls `ferroui_base::PixelRegion::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::PixelRegion::is_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_is_rect(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::PixelRegion::is_complex`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_is_complex(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::PixelRegion::bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_bounds(FerroHandle this, FerroBaseLtrbPixelRect* out);
+
+// Calls `ferroui_base::PixelRegion::bounds_pixel_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_bounds_pixel_rect(FerroHandle this, FerroBasePixelRect* out);
+
+// Calls `ferroui_base::PixelRegion::bounds_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_bounds_ltrb(FerroHandle this, FerroBaseLtrbRect* out);
+
+// Calls `ferroui_base::PixelRegion::band_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_band_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::PixelRegion::rect_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_rect_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::PixelRegion::rect_count_upper_bound`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_rect_count_upper_bound(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::PixelRegion::spilled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_spilled(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::PixelRegion::pixel_area`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_pixel_area(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_base::PixelRegion::contains_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_contains_point(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_base::PixelRegion::contains_xy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_contains_xy(FerroHandle this, int32_t x, int32_t y, bool* out);
+
+// Calls `ferroui_base::PixelRegion::intersects_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_intersects_rect(FerroHandle this, FerroBasePixelRect rect, bool* out);
+
+// Calls `ferroui_base::PixelRegion::intersects_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_intersects_ltrb(FerroHandle this, FerroBaseLtrbPixelRect rect, bool* out);
+
+// Calls `ferroui_base::PixelRegion::intersects_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_intersects_region(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::PixelRegion::contains_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_contains_rect(FerroHandle this, FerroBasePixelRect rect, bool* out);
+
+// Calls `ferroui_base::PixelRegion::contains_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_contains_ltrb(FerroHandle this, FerroBaseLtrbPixelRect rect, bool* out);
+
+// Calls `ferroui_base::PixelRegion::contains_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_contains_region(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::PixelRegion::raw_runs`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_raw_runs(FerroHandle this, int32_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::PixelRegion::raw_runs`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_raw_runs_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::PixelRegion::translate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_translate(FerroHandle this, FerroBasePixelVector offset);
+
+// Calls `ferroui_base::PixelRegion::translated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_translated(FerroHandle this, FerroBasePixelVector offset, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::union`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_union(FerroHandle this, FerroHandle other, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::intersect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_intersect(FerroHandle this, FerroHandle other, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::difference`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_difference(FerroHandle this, FerroHandle other, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::xor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_xor(FerroHandle this, FerroHandle other, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::op`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_op(FerroHandle this, FerroHandle other, int32_t op, FerroHandle* out);
+
+// Calls `ferroui_base::PixelRegion::union_with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_union_with(FerroHandle this, FerroHandle other);
+
+// Calls `ferroui_base::PixelRegion::intersect_with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_intersect_with(FerroHandle this, FerroHandle other);
+
+// Calls `ferroui_base::PixelRegion::difference_with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_difference_with(FerroHandle this, FerroHandle other);
+
+// Calls `ferroui_base::PixelRegion::xor_with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_xor_with(FerroHandle this, FerroHandle other);
+
+// Calls `ferroui_base::PixelRegion::op_with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_op_with(FerroHandle this, FerroHandle other, int32_t op);
+
+// Calls `ferroui_base::PixelRegion::add_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_add_rect(FerroHandle this, FerroBasePixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::add_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_add_ltrb(FerroHandle this, FerroBaseLtrbPixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::op_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_op_rect(FerroHandle this, FerroBasePixelRect rect, int32_t op);
+
+// Calls `ferroui_base::PixelRegion::op_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_op_ltrb(FerroHandle this, FerroBaseLtrbPixelRect rect, int32_t op);
+
+// Calls `ferroui_base::PixelRegion::union_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_union_rect(FerroHandle this, FerroBasePixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::intersect_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_intersect_rect(FerroHandle this, FerroBasePixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::difference_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_difference_rect(FerroHandle this, FerroBasePixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::difference_ltrb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_difference_ltrb(FerroHandle this, FerroBaseLtrbPixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::xor_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_xor_rect(FerroHandle this, FerroBasePixelRect rect);
+
+// Calls `ferroui_base::PixelRegion::op_into`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_region_op_into(FerroHandle this, FerroHandle other, int32_t op, FerroHandle out_);
 
 // Calls `ferroui_base::media::Rotate3DTransform::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
