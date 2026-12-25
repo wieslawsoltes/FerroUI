@@ -227,7 +227,9 @@ impl IBitmapImpl for ProGpuLayer {
         let (width, height) = (texture.width(), texture.height());
         #[cfg(target_os = "emscripten")]
         let format = match self.inner.format {
-            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
+                PixelFormat::RGBA8888
+            }
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
         };
         #[cfg(not(target_os = "emscripten"))]
@@ -332,7 +334,9 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
         let size = self.inner.size;
         #[cfg(target_os = "emscripten")]
         let format = match self.inner.format {
-            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
+                PixelFormat::RGBA8888
+            }
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
         };
         #[cfg(not(target_os = "emscripten"))]

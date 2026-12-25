@@ -7442,6 +7442,8 @@ dependencies = [
  "flate2",
  "image",
  "naga 31.0.1",
+ "progpu-core",
+ "progpu-raytracing",
  "progpu-windows-path",
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
@@ -7451,12 +7453,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "progpu-core"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "thiserror 2.0.21",
+ "wide",
+]
+
+[[package]]
 name = "progpu-native-sys"
-version = "0.1.0-preview.70"
+version = "0.1.0-preview.73"
 dependencies = [
  "cc",
  "sha2 0.10.9",
  "wgpu-native",
+]
+
+[[package]]
+name = "progpu-raytracing"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "thiserror 2.0.21",
+ "wgpu 31.0.1",
 ]
 
 [[package]]

@@ -63692,6 +63692,48 @@
       "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
       "pattern": "pub\\(super\\) fn sync_capabilities_for\\([\\s\\S]*?DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?CompositionGpuImportedImageSynchronizationCapabilities::empty\\(\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.media_scrgb_color_contract",
+      "file": "src/FerroUI.Base/media/color.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaPart03.scrgb_paper_white_clamp_and_p010_plane_bounds",
+      "pattern": "pub struct ScRgbColor[\\s\\S]*?scaled_for_paper_white",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.frames_p010_hdr10_contract",
+      "file": "src/FerroUI.Base/rendering/composition/frames/metadata.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaPart03.scrgb_paper_white_clamp_and_p010_plane_bounds",
+      "pattern": "P010,[\\s\\S]*?Bt2020PqLimited",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.gaming_hdr_fsr_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/gaming.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_hdr_target_format_and_hudless_skip_sound",
+      "pattern": "pub struct HdrOptions[\\s\\S]*?should_skip_hudless_frame",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.gaming_hdr_memory_budget_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/gaming.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_hdr_and_memory_budget_sound",
+      "pattern": "pub fn set_hdr_options[\\s\\S]*?pub fn trim_for_suspend",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_win32.direct_x_hdr_swapchain_negotiation_contract",
+      "file": "src/Windows/FerroUI.Win32/direct_x/hdr_swapchain.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.DirectX.dxgi_hdr_swapchain_negotiation_sound",
+      "pattern": "pub fn negotiate_hdr_swapchain[\\s\\S]*?DisplayHdrStateTracker",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_windows.p010_hdr10_surface_contract",
+      "file": "src/FerroUI.Media.Windows/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification",
+      "pattern": "pub struct WindowsProGpuVideoSurfaceInfo[\\s\\S]*?pub const fn is_hdr10",
+      "dotall": true
     }
   ]
 }
