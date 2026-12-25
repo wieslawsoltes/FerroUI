@@ -379,6 +379,7 @@ mod tests {
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
             managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
+            managed_trees::tests::those_on_a_way_down_are_taken_together();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             members_layout::tests::a_root_has_a_layout_manager_of_dotnet();
             assets_of_dotnet_are_read();

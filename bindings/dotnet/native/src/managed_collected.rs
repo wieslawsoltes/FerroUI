@@ -50,15 +50,30 @@ pub extern "C" fn ferro_avalonia_elements_add(handle: FerroHandle, peer: isize) 
 }
 
 /// As [`ferro_avalonia_elements_add`], for objects [`ferro_avalonia_make`](crate::managed::ferro_avalonia_make) made without a weak handle, whose records
-/// have those .NET made for them by now. The others are in the list since they were made. Any thread.
+/// have those .NET made for them by now: the others are in the list since they were made. Any thread. And on the UI thread for those .NET took
+/// ([`ferro_avalonia_take`](crate::managed_trees::ferro_avalonia_take)), whose objects are there already, but for one that was added by who asked for it
+/// while those before it were made.
 ///
 /// # Safety
 /// `made` has `count` of them.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_elements_made(made: *const Made, count: i32) {
-    if count > 0 {
-        // SAFETY: the caller's.
-        add_made(unsafe { std::slice::from_raw_parts(made, count as usize) });
+pub unsafe extern "C" fn ferro_avalonia_elements_made(made: *const Made, count: i32, is_there: bool) {
+    // SAFETY: the caller's.
+    let made = if count > 0 { unsafe { std::slice::from_raw_parts(made, count as usize) } } else { &[] };
+    if is_there {
+        let mut connected = Vec::new();
+        elements().young.extend(made.iter().filter_map(|one| {
+            // SAFETY: a record lives as long as the process.
+            let record = unsafe { &*one.record };
+            if record.end_due()? {
+                connected.push(one.object);
+            }
+            Some(Released { handle: one.handle, peer: record.data.get() as isize, record: std::ptr::null() })
+        }));
+        // SAFETY: its handle keeps it. Outside the list: this calls .NET.
+        connected.into_iter().for_each(|object| crate::managed::connect(&unsafe { &*object }.to_ref()));
+    } else {
+        add_made(made);
     }
 }
 
@@ -203,13 +218,13 @@ pub(crate) mod tests {
         let handles: Vec<FerroHandle> = made.iter().map(|one| ferroui_capi::known_handle(&one.object).unwrap()).collect();
         let all: Vec<Made> = made.iter().zip(&handles).map(|(one, handle)| Made { object: one.at(), record: record_of(&one.object).unwrap(), handle: *handle }).collect();
         // SAFETY: as many as there are.
-        unsafe { ferro_avalonia_elements_made(all.as_ptr(), 4) };
+        unsafe { ferro_avalonia_elements_made(all.as_ptr(), 4, false) };
         let which = |one: &Released| handles.iter().position(|handle| *handle == one.handle);
         // The second is one of the old from now on, and the third is gone. The last two come during the look.
         let seen = look(false, &|one| {
             if which(one) == Some(0) {
                 // SAFETY: as above.
-                unsafe { ferro_avalonia_elements_made(all[4..].as_ptr(), 2) };
+                unsafe { ferro_avalonia_elements_made(all[4..].as_ptr(), 2, false) };
             }
             [0, GROWN, GONE, 0].get(which(one).unwrap_or(0)).copied().unwrap_or(0)
         });
@@ -243,7 +258,7 @@ pub(crate) mod tests {
         assert_eq!(new(), handles[..UNUSED]);
         made.iter().enumerate().skip(UNUSED).for_each(|(place, one)| one.take(((place + 1) * 8) as *mut c_void));
         // SAFETY: as many as there are.
-        unsafe { ferro_avalonia_elements_made(made[UNUSED..].as_ptr(), (made.len() - UNUSED) as i32) };
+        unsafe { ferro_avalonia_elements_made(made[UNUSED..].as_ptr(), (made.len() - UNUSED) as i32, false) };
         assert_eq!(new(), handles);
         look(false, &|one| if handles.contains(&one.handle) { GONE } else { 0 });
         ferro_avalonia_release_now();

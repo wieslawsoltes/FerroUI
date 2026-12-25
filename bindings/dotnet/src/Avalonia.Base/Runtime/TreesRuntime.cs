@@ -5,23 +5,35 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Avalonia
 {
-    internal enum FerroWalk { LogicalAncestors, VisualAncestors, LogicalDescendants, VisualDescendants }
+    internal enum FerroWalk : byte { LogicalAncestors, VisualAncestors, LogicalDescendants, VisualDescendants }
 
     public unsafe partial class AvaloniaObject
     {
         /// <summary>The object at an address, none for 0. An element FerroUI made gets its object when somebody comes to it.</summary>
         internal static AvaloniaObject? At(nint place)
-            => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data)) ?? Unsafe.As<AvaloniaObject>(FerroObjects.Take(place));
+            => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data) ?? FerroObjects.Take(place));
 
-        /// <summary>What this object has above it. One that has no other reference does not live for those below it.</summary>
+        /// <summary>What is above this object in one of the two trees, as long as the word of the element has its address: whoever changes the tree ends it. It is kept from the
+        /// second question after a collection to the next one: who looks from time to time whether a parent is still there does not keep it. The first one puts this here.</summary>
+        private AvaloniaObject? _above;
+        void IFerroHolder.Forget() => _above = null;
+
+        /// <summary>What this object has above it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private protected AvaloniaObject? Above(FerroTree what)
+            => what <= FerroTree.VisualParent && _above is { } known && FerroWays.IsAbove((byte*)_address, (byte*)known._address, what == FerroTree.VisualParent) ? known : Look(what);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private AvaloniaObject? Look(FerroTree what)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
             nint above = _address == 0 ? 0 : what == FerroTree.VisualParent ? FerroTrees.VisualParent(_address) : what == FerroTree.Parent ? FerroTrees.Parent(_address)
                 : what == FerroTree.TemplatedParent ? FerroTrees.TemplatedParent(_address) : (nint)FerroImports.Above((void*)_address, (int)what);
+            if (above == 0 || what > FerroTree.VisualParent) return At(above);
             // Nothing is above a root but what .NET put it into: FerroUI has a window in a host.
-            return above != 0 && FerroTrees.Record(above)->Class == 0 && what is FerroTree.Parent or FerroTree.VisualParent && this is ILogicalRoot ? null : At(above);
+            var found = FerroTrees.Record(above)->Class == 0 && this is ILogicalRoot ? null : At(above);
+            _above = _above is null ? this : found;
+            return found;
         }
 
         /// <summary>Makes a change of a list in FerroUI, at a place some go and then others come.</summary>
@@ -73,8 +85,9 @@ namespace Avalonia
         /// <summary>Somebody has children that are no elements, which only the lists of .NET have.</summary>
         private static bool s_hasOthers;
 
-        /// <summary>A child of this object where FerroUI has it, null after the last. Children that changed since the first one was asked for are as a list of .NET that did.</summary>
-        internal AvaloniaObject? Child(bool isVisual, uint at, ref uint version)
+        /// <summary>A child of this object where FerroUI has it, null after the last. Children that changed since the first one was asked for are as a list of .NET that did.
+        /// For one FerroUI made, <paramref name="room"/> says how many get their objects with it, of those that come next on a way down.</summary>
+        internal AvaloniaObject? Child(bool isVisual, uint at, ref uint version, int room = 1)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
             if (at == 0) FerroChanges.TakeIfPending();
@@ -82,28 +95,57 @@ namespace Avalonia
             if (list == null) return null;
             if (at == 0) version = list->Version;
             else if (version != list->Version) throw new InvalidOperationException("Collection was modified; enumeration operation may not execute.");
-            return at < list->Count ? At(FerroTrees.Child(list, at)) : null;
+            if (at >= list->Count) return null;
+            nint child = FerroTrees.Child(list, at);
+            return Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(child)->Data) ?? FerroObjects.Take(child, null, _address, at, isVisual, room));
         }
 
-        /// <summary>The elements on a way through a tree, each before those below it. An application has classes of its own with a parent and children, which are no elements.</summary>
-        internal static IEnumerable<T> Walk<T>(T from, FerroWalk how, bool andSelf) where T : class
+        internal IEnumerable<Visual> EachVisual()
+        {
+            uint version = 0;
+            for (uint i = 0; Child(true, i, ref version) is { } one; i++) yield return Unsafe.As<Visual>(one);
+        }
+
+        /// <summary>The elements on a way through a tree, each before those below it.</summary>
+        internal static IEnumerable<T> Walk<T>(T from, FerroWalk how, bool andSelf) where T : class => how <= FerroWalk.VisualAncestors ? new Upward<T>(from, how, andSelf) : Down(from, how, andSelf);
+
+        /// <summary>The way up from an element, and who goes it for the first that asks. That one is where it is by now, so a step writes one reference.</summary>
+        private sealed class Upward<T>(object from, FerroWalk how, bool andSelf) : IEnumerable<T>, IEnumerator<T> where T : class
+        {
+            /// <summary>Null before the first step, and this one after the last.</summary>
+            private object? _at;
+            private bool _isTaken;
+            public T Current => Unsafe.As<T>(_at!);
+            object IEnumerator.Current => _at!;
+            public bool MoveNext() => (_at = (_at is null ? andSelf ? from : Over(from, how) : _at == this ? null : Over(_at, how)) ?? this) != this;
+            public IEnumerator<T> GetEnumerator() => (_isTaken ? new(from, how, andSelf) : this).Take();
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+            private Upward<T> Take() { _isTaken = true; return this; }
+            public void Reset() => throw new NotSupportedException();
+            public void Dispose() { }
+        }
+
+        /// <summary>An application has classes of its own with a parent and children, which are no elements.</summary>
+        private static IEnumerable<T> Down<T>(T from, FerroWalk how, bool andSelf) where T : class
         {
             if (andSelf) yield return from;
-            for (object? at = from; how <= FerroWalk.VisualAncestors && (at = Over(at, how)) != null;) yield return Unsafe.As<T>(at);
             if (how == FerroWalk.LogicalDescendants && (s_hasOthers || from is not AvaloniaObject))
-                foreach (var one in ((ILogical)from).LogicalChildren) foreach (var below in Walk(Unsafe.As<T>(one), how, true)) yield return below;
-            else if (how > FerroWalk.VisualAncestors)
-                // The children of an element are asked for when the walk goes on after it.
+                foreach (var one in ((ILogical)from).LogicalChildren) foreach (var below in Down(Unsafe.As<T>(one), how, true)) yield return below;
+            else
+            {
+                // The children of an element are asked for when the walk goes on after it. One that has come far most likely goes on as far again.
+                int passed = 0;
                 for (var way = new List<(AvaloniaObject Of, uint Next, uint Version)> { (Unsafe.As<AvaloniaObject>(from), 0, 0) }; way.Count != 0;)
                 {
                     ref var last = ref CollectionsMarshal.AsSpan(way)[^1];
-                    if (last.Of.Child(how == FerroWalk.VisualDescendants, last.Next++, ref last.Version) is not { } one) { way.RemoveAt(way.Count - 1); continue; }
+                    if (last.Of.Child(how == FerroWalk.VisualDescendants, last.Next++, ref last.Version, Math.Min(++passed, 64)) is not { } one) { way.RemoveAt(way.Count - 1); continue; }
                     way.Add((one, 0, 0));
                     yield return Unsafe.As<T>(one);
                 }
+            }
         }
 
-        private static object? Over(object one, FerroWalk how) => how == FerroWalk.VisualAncestors ? Unsafe.As<Visual>(one).VisualParent : ((ILogical)one).LogicalParent;
+        private static object? Over(object one, FerroWalk how) => how == FerroWalk.VisualAncestors ? Unsafe.As<Visual>(one).VisualParent : Unsafe.As<ILogical>(one).LogicalParent;
 
         /// <summary>The first of a type on a way that is wanted. FerroUI finds one of its classes below another itself: no other element is seen here.</summary>
         internal static T? Find<T>(object? from, FerroWalk how, bool andSelf, Predicate<T>? wanted = null) where T : class
@@ -278,7 +320,7 @@ namespace Avalonia
     {
         private bool IsInLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
-        internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
+        internal virtual bool IsOfTemplate => _isOfFerro || _address != 0 && FerroTrees.TemplatedParent(_address) != 0;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 
         internal void SetLogicalParent(StyledElement? parent)
@@ -356,24 +398,12 @@ namespace Avalonia
             InitializeIfNeeded();
         }
 
-        private protected override void OnTaken()
+        internal override void Taken(nint around)
         {
-            base.OnTaken();
-            if (Around is { } owner)
-            {
-                if (owner._kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
-                    many.RemoveAll(one => one is StyledElement { _isOfFerro: true } part && part.LeavesFor(owner));
-                owner.Keep(this);
-            }
-        }
-    }
-
-    public partial class Visual
-    {
-        internal IEnumerable<Visual> EachVisual()
-        {
-            uint version = 0;
-            for (uint i = 0; Child(true, i, ref version) is { } one; i++) yield return Unsafe.As<Visual>(one);
+            if (FerroElementBridge.ElementOfData(around) is not StyledElement owner) return;
+            if (owner._kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
+                many.RemoveAll(one => one is StyledElement { _isOfFerro: true } part && part.LeavesFor(owner));
+            owner.Keep(this);
         }
     }
 }

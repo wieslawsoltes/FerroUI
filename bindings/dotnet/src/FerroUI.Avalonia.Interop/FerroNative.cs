@@ -144,11 +144,7 @@ public static unsafe partial class FerroNative
 
     [ThreadStatic] private static bool t_isUiThread, t_isReady;
 
-    public static bool IsUiThread
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => t_isUiThread || IsAvailable && (t_isUiThread = Library.Table->IsUiThread() != 0);
-    }
+    public static bool IsUiThread { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => t_isUiThread || IsAvailable && (t_isUiThread = Library.Table->IsUiThread() != 0); }
 
     /// <summary>Gives FerroUI this thread, unless it has it, and what it calls of .NET.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

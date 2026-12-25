@@ -16,17 +16,19 @@ namespace Avalonia.Automation.Peers
 
         private protected AutomationPeer(Control? owner)
         {
-            if (!FerroObjects.IsFor(out var peer))
+            var taken = FerroObjects.IsTaking ? FerroObjects.ForThis() : null;
+            var weak = taken != null ? GCHandle.FromIntPtr((nint)taken->Record->Data) : FerroWeak.For(this);
+            if (taken != null) (FerroHandle, weak.Target) = (taken->Handle, this);
+            else
             {
+                ulong peer;
                 FerroElementBridge.Enter();
                 int made = New(owner?.FerroHandle ?? 0, &peer);
                 FerroElementBridge.Leave();
                 FerroNative.Check(made);
+                FerroElements.Add(GCHandle.ToIntPtr(weak), FerroHandle = peer);
             }
-            FerroHandle = peer;
-            var weak = FerroWeak.For(this);
-            FerroElements.Add(GCHandle.ToIntPtr(weak), FerroHandle);
-            FerroElementBridge.Attach(FerroHandle, weak, IsOfApplication ? FerroHooks.Peer : 0);
+            if (taken == null || IsOfApplication) FerroElementBridge.Attach(FerroHandle, weak, IsOfApplication ? FerroHooks.Peer : 0);
         }
 
         internal ulong FerroHandle { get; }

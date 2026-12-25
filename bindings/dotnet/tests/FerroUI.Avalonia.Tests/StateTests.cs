@@ -1199,7 +1199,21 @@ internal static partial class Program
                 Assert(find.MakeGenericMethod(of).Invoke(null, [holder, false]) == one, $"{type.Name} is a {of.Name}");
         }
 
-        // A parent nobody holds goes, and its child has none.
+        // What FerroUI made gets its objects on the first way down, many with one call: each has one, which hears what happens to it.
+        var button = new Button { Content = "A" };
+        var page = new Window { Width = 200, Height = 200, Content = new StackPanel { Children = { button, new CheckBox { Content = "B" }, new TextBox { Text = "C" } } } };
+        page.Show();
+        var parts = page.GetVisualDescendants().ToArray();
+        Assert(parts.Length > 20 && parts.Distinct().Count() == parts.Length && parts.SequenceEqual(page.GetVisualDescendants()), $"Each part has one object: {parts.Length}");
+        Assert(parts.All(static part => part.GetVisualParent() is { } above && above.GetVisualChildren().Contains(part)), "And is where the walk found it");
+        var told = new List<AvaloniaProperty>();
+        var presenter = button.GetVisualDescendants().OfType<global::Avalonia.Controls.Presenters.ContentPresenter>().Single();
+        presenter.PropertyChanged += (_, e) => told.Add(e.Property);
+        button.IsEnabled = false;
+        Assert(told.Count(static of => of == InputElement.IsEffectivelyEnabledProperty) == 1, $"A part hears once what FerroUI does with it: {string.Join(", ", told)}");
+        page.Close();
+
+        // A parent nobody holds goes, and its child has none, however often it was asked for before.
         var orphan = new Border();
         PutBelowAnother(orphan);
         for (int turn = 0; turn < 20 && orphan.Parent != null; turn++)
@@ -1220,7 +1234,11 @@ internal static partial class Program
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        static void PutBelowAnother(Border child) => _ = new StackPanel { Children = { child } };
+        static void PutBelowAnother(Border child)
+        {
+            var above = new StackPanel { Children = { child } };
+            for (int i = 0; i < 3; i++) Assert(child.Parent == above && child.GetVisualParent() == above, "It has a parent as long as that is there");
+        }
     }
 
     private sealed class Constant(object? value) : IObservable<object?>, IDisposable
