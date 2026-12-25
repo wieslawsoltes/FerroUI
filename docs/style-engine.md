@@ -154,7 +154,7 @@ first time. An edge also keeps, per place, the presence bits of the values still
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at the property. Each change is told at the place where a look would meet its giver, a frame
+to a look at that property alone. Each change is told at the place where a look would meet its giver, a frame
 included (`place_of_frame`), so that what follows a handler goes on from there.
 
 **A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
@@ -183,9 +183,8 @@ the tokens they would have had one by one.
 The list is a short form, not a second set of rules. Before anything needs more than it says, it is
 written out (`write_out_template`): entries in the frame at the places they would have, expressions that
 go on with the subscription and the value that is there, and effective values, without telling anybody.
-That is so for another value of a property of the list (a local value in a slot of the element only covers
-it), for a look at every property, and for whoever asks for an entry, a frame or the expression of a
-property. A property that inherits, is coerced or says that it is about to change, a value that is not
+That is so for a second value of a template for a property of the list, for a look at every property, and
+for whoever asks for an entry, a frame or the expression of a property. A property that inherits, is coerced or says that it is about to change, a value that is not
 valid, and a binding with a converter, a format or another mode never come into the list.
 
 **A rule over a value of a template.** The rules for a state (pressed, focused) give the parts what the
@@ -196,6 +195,21 @@ telling anybody, and it is told again when the rule goes (`tell_over_template`).
 has the list written out. The place of the values among the rules is that of a frame for the values of a
 template. All parts of one step of a template that go an edge have the same order, so the edge keeps the
 changes in that order (`Edge::of_template`), and the next part goes it as an element without a template.
+
+**What else has a say in a property of the list.** A local value in a slot of the element covers the value.
+An animation, a transition, a value that code sets (`set_current_value`) and a value of a style given by
+code need an effective value of the property: that one takes the value of the list without an entry
+(`promote_template_value`), and a look at the property meets the list where it would meet the frame of the
+template (`Giver::List`). The rest of the list stays as it is, so a hover that starts three transitions
+makes three effective values and no entry.
+
+**Transitions.** The transitions of an element run again and again, each for its property. Their entries
+stay in the store, in a frame of their own that counts as absent while none of them runs
+(`property_store/transitions.rs`): local values keep their slots, and the element goes from state to state as
+one without a frame. A run begins with the value of its entry over the base value, and ends with the base
+value (`transition_begins`, `transition_ends`); every change of what gives the base value is told when it
+comes, so neither asks for it again. A look at the property is left where a value that code set is under the
+animation, while the styles of the element change, and where another animation of the property runs.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
 meet nothing: the value ends without one (`tell_lost_value`).
@@ -429,7 +443,7 @@ An element below more than five style hosts is not applied with frames; its list
 - **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
   order of batches and places, handlers, current values, rules that ask for classes above, values looked
   up by key, animations of rules, changes of one class, lists by what making them read, the list of what a
-  template gives a part), registered with the lines they cover and pinned by source contracts
+  template gives a part, transitions that stay), registered with the lines they cover and pinned by source contracts
   (`formal/contracts.json`); `python3 formal/tools/verify.py`.
 - **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
 

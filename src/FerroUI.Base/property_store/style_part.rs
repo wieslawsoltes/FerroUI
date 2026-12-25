@@ -421,6 +421,8 @@ enum NextPlace {
 #[derive(Clone)]
 pub(super) enum Giver {
     Frame(Rc<dyn ValueFrame>),
+    /// The list of the template, which has the place of the frame for the values of a template.
+    List,
     Rule(u32, u32),
 }
 
@@ -619,7 +621,7 @@ impl ValueStore {
     pub(super) fn has_style_frames(&self) -> bool {
         self.has_frames()
             && self.rare.get().is_some_and(|rare| {
-                rare.frames.borrow().iter().any(|frame| !frame.as_any().is::<ImmediateValueFrame>())
+                rare.frames.borrow().iter().any(|frame| frame.is_of_style())
             })
     }
 
@@ -1775,7 +1777,7 @@ impl ValueStore {
                     || priority > BindingPriority::LocalValue && self.find_inline_index(id).is_some()
                     || to.is_some_and(|to| to.on_for(id).next().is_some_and(|(rule, entry)| Place::of(to, rule, entry) < place))
                     || unasked.iter().any(|(_, known)| known.id() == id);
-                if !is_given {
+                if !is_given && frame.has_say_in(property) {
                     unasked.push((place, property));
                 }
             }
@@ -1869,8 +1871,9 @@ impl ValueStore {
         let frames = rare.frames.borrow();
         let rules: &[Rc<engine::Rule>] = to.map_or(&[], |to| &to.set().rules);
         // The place of each active frame among the rules, once for the edge, the strongest first.
+        let among_rules = |frame: &&Rc<dyn ValueFrame>| frame.base().priority() > BindingPriority::Animation && frame.is_active();
         let placed: SmallVec<[(&ValueFrameBase, Place); 4]> =
-            frames.iter().rev().filter(|frame| frame.is_active()).map(|frame| (frame.base(), Self::place_of_frame(frame.base(), rules))).collect();
+            frames.iter().rev().filter(among_rules).map(|frame| (frame.base(), Self::place_of_frame(frame.base(), rules))).collect();
         // Of two frames at one place the stronger comes first, and of a frame the entries as they are. None is asked for its value here: that begins its source,
         // whose code may change the element, which is not on its way yet. One that turns out to have none leaves the change to a later place (`next_place`).
         let of_frame = |property: &FerroProperty, before: Option<Place>| {
@@ -1919,15 +1922,16 @@ impl ValueStore {
 
     /// Whether a frame of the element has an entry for the property.
     pub(super) fn frames_give(&self, property: &FerroProperty) -> bool {
-        self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.base().contains(property)))
+        self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.has_say_in(property)))
     }
 
-    /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.
+    /// Whether a frame of the element has a property that changes: what it gives has its place among the rules. An animation has none: it stands over them.
     #[inline(never)]
     fn frames_have_one_of(&self, edge: &Edge) -> bool {
         self.rare.get().is_some_and(|rare| {
             let frames = rare.frames.borrow();
-            edge.changes.iter().any(|change| frames.iter().any(|frame| frame.base().contains(change.property)))
+            let among_rules = || frames.iter().map(|frame| frame.base()).take_while(|frame| frame.priority() > BindingPriority::Animation);
+            among_rules().next().is_some() && edge.changes.iter().any(|change| among_rules().any(|frame| frame.contains(change.property)))
         })
     }
 
@@ -2212,7 +2216,7 @@ impl ValueStore {
         let next = givers().find(|(_, _, place)| *place > at).map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place);
         let by_frame = self.rare.get().filter(|_| self.has_frames()).and_then(|rare| {
             let frames = rare.frames.borrow();
-            let of_property = frames.iter().filter(|frame| frame.is_active() && frame.base().contains(change.property));
+            let of_property = frames.iter().filter(|frame| frame.is_active() && frame.has_say_in(change.property));
             of_property.map(|frame| Self::place_of_frame(frame.base(), &state.set().rules)).filter(|place| *place > at).min()
         });
         NextPlace::Later(by_frame.map_or(next, |by_frame| by_frame.min(next)))
@@ -2361,7 +2365,7 @@ impl ValueStore {
         let is_local = self.inline_len() > 0 && self.find_inline_index(id).is_some();
         // The setter that has an entry for each element is asked first: that runs code that may change the element.
         let entry = match &rule {
-            Some((state, (rule, place, _))) if change.is_kept && !is_local => {
+            Some((state, (rule, place, _))) if !is_local && (change.is_kept || self.has_rare_value_for(id)) => {
                 let known = given.take().filter(|given| std::ptr::eq(given.state, &***state)).map(|given| given.entry);
                 known.or_else(|| self.framed_rule_entry(owner, state, *rule, *place)).filter(|(entry, _)| entry.has_value())
             }
@@ -2381,7 +2385,17 @@ impl ValueStore {
             self.write_out_template(owner);
             false
         };
-        let Some(value) = value.filter(|_| is_in() && (is_covered || known.is_none())) else { return as_entries() };
+        let Some(value) = value.filter(|_| is_in()) else { return as_entries() };
+        // Something else has a say too: a local value, an animation, or a value that was set over the one there is.
+        if let Some(known) = known.as_ref().filter(|known| known.priority() != known.base_priority() || known.priority() == BindingPriority::LocalValue || known.changes_by_a_look()) {
+            if !self.cover_template(index, rule.is_some()) {
+                return as_entries();
+            }
+            if known.base_priority() != BindingPriority::LocalValue {
+                self.reevaluate_effective_value(owner, property, Some(known.clone()), None, false);
+            }
+            return true;
+        }
         let raise = |old: &dyn crate::AnyValue, new: &dyn crate::AnyValue, priority| {
             if !old.value_eq(new) {
                 let _guard = self.evaluate();
@@ -2393,12 +2407,12 @@ impl ValueStore {
                 // A weaker rule.
                 return true;
             }
-            if is_local || known.as_ref().is_some_and(|known| known.priority() == BindingPriority::LocalValue) {
+            if is_local {
                 self.cover_template(index, false);
                 return true;
             }
             match (known, old) {
-                (Some(known), _) if known.priority() == known.base_priority() && !known.is_overriden_current_value() => {
+                (Some(known), _) => {
                     self.cover_template(index, false);
                     known.begin_reevaluation(false, false);
                     known.unsubscribe_if_necessary();
@@ -2425,7 +2439,7 @@ impl ValueStore {
             raise(old.map_or(&*value, |old| &*old.value), &*new.value, priority);
             return true;
         }
-        let Some(entry) = entry.filter(|_| is_covered || known.is_none()) else { return as_entries() };
+        let Some(entry) = entry else { return as_entries() };
         if !self.cover_template(index, true) {
             return as_entries();
         }
@@ -2522,7 +2536,7 @@ impl ValueStore {
     /// do, or where that frame is an animation (a look gives the base value under it as well).
     fn single_frame_giver(&self, property: &FerroProperty) -> Option<(Rc<dyn ValueFrame>, Rc<dyn IValueEntry>)> {
         let rare = self.rare.get()?;
-        let frames: SmallVec<[Rc<dyn ValueFrame>; 4]> = rare.frames.borrow().iter().filter(|frame| frame.base().contains(property)).cloned().collect();
+        let frames: SmallVec<[Rc<dyn ValueFrame>; 4]> = rare.frames.borrow().iter().filter(|frame| frame.has_say_in(property)).cloned().collect();
         let [frame] = frames.as_slice() else { return None };
         if frame.base().priority() <= crate::data::BindingPriority::Animation || !frame.is_active() {
             return None;
@@ -2675,10 +2689,7 @@ impl ValueStore {
                 None => Self::may_give(priority, Some(&**value)),
             }
         };
-        let by_frames = frames.iter().any(|frame| {
-            let frame = frame.base();
-            frame.contains(property) && is_replaced(frame.priority(), frame.find_entry(property))
-        });
+        let by_frames = frames.iter().any(|frame| frame.has_say_in(property) && is_replaced(frame.base().priority(), frame.base().find_entry(property)));
         let mut by_rules = || {
             to.is_some_and(|to| {
                 to.on_for(property.id()).any(|(rule, place)| {
@@ -2691,7 +2702,14 @@ impl ValueStore {
                 })
             })
         };
-        by_frames || by_rules() || is_begun_anew && !has_its_own
+        if by_frames || by_rules() {
+            return true;
+        }
+        let of_list = if self.is_listed(property) { self.given_by_template(property.id()).and_then(|given| given.value) } else { None };
+        let is_its_own = of_list.is_some() && value.is_of_list();
+        let list_may_give = || if is_begun_anew { BindingPriority::Template <= value.priority() } else { Self::may_give(BindingPriority::Template, Some(&**value)) };
+        let by_list = of_list.is_some() && !is_its_own && list_may_give();
+        by_list || is_begun_anew && !has_its_own && !is_its_own
     }
 
     /// Goes to another state as an element with a frame for each style does: with an effective value for each property,
@@ -2786,6 +2804,11 @@ impl ValueStore {
             }
         }
         all.extend(frames.map(|frame| (frame.base().frame_priority(), Giver::Frame(frame))));
+        if property.is_some_and(|property| self.is_listed(property)) {
+            // The list is older than the styles, as the frame for the same values is.
+            let at = FramePriority::new(BindingPriority::Template, FrameType::Style);
+            all.insert(all.partition_point(|(rank, _)| *rank > at), (at, Giver::List));
+        }
         all
     }
 
@@ -2837,6 +2860,7 @@ impl ValueStore {
                     let of = &state.set().rules[rule as usize];
                     all.push(ValueGiver { priority: of.priority, entry, source: of.style.upgrade(), is_active: is_on(&state.on, rule as usize) });
                 }
+                Giver::List => {}
             }
         }
         all
@@ -2873,6 +2897,7 @@ impl ValueStore {
                     let expression = entry.and_then(|entry| entry.as_binding_expression());
                     return Some(expression.or_else(|| self.expression_of_resource(owner, state, rule, place, is_kept)));
                 }
+                Giver::List => {}
             }
         }
         None
@@ -3012,7 +3037,7 @@ impl ValueStore {
             if let Some(current) = &current {
                 current.begin_reevaluation(ignore_local_value, changed_value_entry.is_some());
             }
-            if !self.has_style() {
+            if !self.has_style() && !self.is_listed(property) {
                 return self.reevaluate_effective_value(owner, property, current, changed_value_entry, ignore_local_value);
             }
             for (rank, giver) in self.givers(Some(property), met.is_some()).into_iter().rev() {
@@ -3032,6 +3057,18 @@ impl ValueStore {
                             return;
                         }
                         entry
+                    }
+                    Giver::List => {
+                        let Some(given) = self.given_by_template(property.id()) else {
+                            // A handler of a value before had the list written out.
+                            current = self.get_rare_effective_value(property);
+                            continue 'restart;
+                        };
+                        let takes = |value: &EffectiveValueRef| Self::may_give(priority, Some(&**value)) && !(value.is_overriden_current_value() && value.is_of_list());
+                        if let Some(value) = given.value.filter(|_| current.as_ref().is_none_or(takes)) {
+                            current.get_or_insert_with(|| self.create_and_add_effective_value(owner, property)).take_from_list(owner, &value);
+                        }
+                        None
                     }
                     Giver::Rule(rule, place) => {
                         // As it is now: a handler of a value before may have turned it.
@@ -3150,6 +3187,8 @@ impl ValueStore {
                 // Also after a property that lost its value: a value that waits for the look may have its value from a frame,
                 // as one that code gave at the priority of a style. Values that do not wait keep theirs (`has_higher_priority`).
                 Giver::Frame(frame) => frame.base().entry_count(),
+                // Written out before a look at every property.
+                Giver::List => continue,
                 Giver::Rule(rule, _) => {
                     let Some(state) = &state else { break };
                     if after.is_some_and(|after| Place::of(state, *rule, u32::MAX) < after) {
@@ -3169,7 +3208,7 @@ impl ValueStore {
                     (Giver::Frame(frame), _) => frame.base().get_entry(place).property(),
                     (Giver::Rule(rule, _), Some(state)) if after.is_some_and(|after| Place::of(state, *rule, place as u32) <= after) => continue,
                     (Giver::Rule(rule, _), Some(state)) => state.set().rules[*rule as usize].entries[place].property,
-                    (Giver::Rule(..), None) => break,
+                    (Giver::Rule(..), None) | (Giver::List, _) => break,
                 };
                 let effective = if self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() {
                     if priority > BindingPriority::LocalValue {
@@ -3183,6 +3222,7 @@ impl ValueStore {
                     Giver::Frame(frame) => Some(frame.base().get_entry(place)),
                     Giver::Rule(..) if !Self::may_give(priority, effective.as_deref()) => None,
                     Giver::Rule(rule, _) => state.as_ref().and_then(|state| self.rule_entry(owner, state, *rule, place as u32)),
+                    Giver::List => None,
                 };
                 let Some(entry) = entry else { continue };
                 if !Self::has_higher_priority(&entry, priority, effective.as_deref(), changed_value_entry) || !entry.has_value() {
@@ -3204,6 +3244,7 @@ impl ValueStore {
                 let is_off = match &giver {
                     Giver::Frame(frame) => !frame.is_active(),
                     Giver::Rule(rule, _) => !self.style_now().is_some_and(|state| is_on(&state.on, *rule as usize)),
+                    Giver::List => false,
                 };
                 if is_off {
                     break;
@@ -3275,7 +3316,7 @@ pub(crate) fn take_going_counts() -> [u32; 5] {
 #[cfg(any(test, feature = "testing"))]
 pub(crate) fn frames_and_rules(store: &ValueStore) -> (usize, usize, usize) {
     let all = store.rare.get().map_or(0, |rare| rare.frames.borrow().len());
-    let frames = store.rare.get().map_or(0, |rare| rare.frames.borrow().iter().filter(|frame| !frame.as_any().is::<ImmediateValueFrame>()).count());
+    let frames = store.rare.get().map_or(0, |rare| rare.frames.borrow().iter().filter(|frame| frame.is_of_style()).count());
     (frames, all - frames, store.style_now().map_or(0, |state| state.set().rules.len()))
 }
 

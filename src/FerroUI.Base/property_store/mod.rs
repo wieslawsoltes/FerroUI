@@ -17,6 +17,9 @@ mod resource_entry;
 mod setter_binding_entry;
 pub(crate) mod shared_boxes;
 mod template_shape;
+// The rows of the transitions are its users.
+#[allow(dead_code)]
+mod transition_frame;
 #[cfg(all(test, feature = "language-binding"))]
 mod inherited_version_tests;
 mod value_entry;
@@ -41,6 +44,8 @@ pub(crate) use setter_binding_entry::SetterBindingEntry;
 #[cfg(test)]
 pub(crate) use template_shape::ShapeItem;
 pub(crate) use template_shape::TemplateShape;
+#[cfg(test)]
+pub(crate) use transition_frame::Run as TransitionRun;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;
 pub(crate) use compact_store::bloom_bit;

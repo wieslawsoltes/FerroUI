@@ -11,9 +11,13 @@
 //! entries, expressions and effective values, as if they had been there from the beginning, without telling anybody. So
 //! there is one set of rules for the values of an element, and none of them knows the list. What needs it:
 //!
-//! - another value for a property of the list, but for a local one in a slot of the store, which covers it, and that of a rule of a style;
-//! - a look at every property of the element;
+//! - another value with the priority of a template for a property of the list;
+//! - a look at every property of the element, and a frame among the rules that give a property of the list a value;
 //! - whoever asks for an entry, a frame or an expression.
+//!
+//! A local value covers the one of the list. A property that has more givers than the list and the rules, as one with an animation, or with a value that
+//! was set over the one there is, has an effective value of its own, and a look at it meets the list where it would meet the frame
+//! ([`style_part::Giver::List`]). The others stay as they are: a transition that begins on one property costs nothing for the rest of the list.
 //!
 //! A rule of a style that is stronger than a template stands over the value of the list while it is on, as over the entry of a frame: the list knows
 //! which of its values are not read ([`TemplatePart::covered`]), and goes on following the templated parent for them without telling anybody. When the
@@ -337,6 +341,12 @@ impl ValueStore {
         self.has_template_part() && self.with_template(has_value) == Some(true)
     }
 
+    /// Whether the template has a say in a property by a list.
+    #[inline]
+    pub(super) fn is_listed(&self, property: &FerroProperty) -> bool {
+        self.has_template_part() && self.is_of_template(property.id())
+    }
+
     /// What the list has for a property that it has a place for.
     #[inline(never)]
     pub(super) fn given_by_template(&self, id: u32) -> Option<GivenByTemplate> {
@@ -529,7 +539,18 @@ impl ValueStore {
         self.with_template(|part| part.link.with(|link| link.map(|link| (link.parent.clone(), link.first)))).flatten()
     }
 
-    /// Makes the value of the list for a property an effective value, over which a rule is about to stand.
+    /// The value that the list gives a property as an effective value.
+    #[inline]
+    pub(super) fn promote_template_value(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
+        #[cfg(test)]
+        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
+        if !self.has_template_part() {
+            return None;
+        }
+        self.template_value(property.id()).map(|value| self.keep_template_value(owner, property, &value))
+    }
+
+    /// Makes the value of the list for a property an effective value, over which something is about to stand.
     pub(super) fn keep_template_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: &BoxedValue) -> EffectiveValueRef {
         let effective = property.styled_codec().create_effective_value(owner);
         effective.adopt(value, None, BindingPriority::Template);
@@ -563,6 +584,18 @@ impl ValueStore {
 
     fn tell_template_value(&self, owner: &FerroObject, property: &'static FerroProperty, old: &dyn crate::AnyValue, new: &BoxedValue) {
         owner.raise_property_changed_values(property, Some(old.as_any()), (**new).as_any(), BindingPriority::Template, true);
+    }
+
+    /// The list gives a property another value, which has the effective value `known`: under an animation, or one that code set over that of the list, which
+    /// the new one replaces.
+    fn tell_from_list(&self, owner: &FerroObject, property: &'static FerroProperty, known: EffectiveValueRef, value: &BoxedValue) {
+        if known.is_of_list() && !known.changes_by_a_look() {
+            return known.take_from_list(owner, value);
+        }
+        if known.is_of_list() {
+            known.set_is_overriden_current_value(false);
+        }
+        self.reevaluate_effective_value(owner, property, Some(known), None, false);
     }
 
     // --- the templated parent ----------------------------------------------------------------------------------------
@@ -655,16 +688,22 @@ impl ValueStore {
                 self.put_template_value(index, property, &value);
                 continue;
             }
-            if is_covered && fits(property, &value) {
-                // The rule has the say, and nobody hears of the value under it.
+            let known = self.get_rare_effective_value(property);
+            let is_under = known.as_ref().map_or(is_covered, |known| known.base_priority() < BindingPriority::Template);
+            if is_under && fits(property, &value) {
+                // A rule or a local value has the say, and nobody hears of the value under it.
                 self.put_template_value(index, property, &value);
                 continue;
             }
-            // A local value that moved out of its slot covers the property as an effective value.
-            let is_simple = self.styling_count() == 0 && !self.flag(style_part::FLAG_STYLE_GOING) && !self.has_rare_value_for(property.id());
+            let is_simple = self.styling_count() == 0 && !self.flag(style_part::FLAG_STYLE_GOING);
             if !is_simple || !fits(property, &value) {
                 self.write_out_template(owner);
                 break;
+            }
+            if let Some(known) = known {
+                self.put_template_value(index, property, &value);
+                self.tell_from_list(owner, property, known, &value);
+                continue;
             }
             if self.inline_len() == 0 || self.find_inline_index(property.id()).is_none() {
                 self.advance_value_generation();
@@ -764,7 +803,9 @@ impl ValueStore {
         frame.base().add_at(&entries);
         for (at, ((item, value), (_, entry))) in items.iter().zip(&entries).enumerate() {
             let Some(value) = value else { continue };
-            if self.find_inline_index(item.id).is_none() && !self.has_rare_value_for(item.id) {
+            if let Some(known) = self.get_rare_effective_value(item.property) {
+                known.has_entry_for_list(entry);
+            } else if self.find_inline_index(item.id).is_none() {
                 if at < COVERS && covered >> at & 1 != 0 && self.promote_style_winner(owner, item.property).is_some() {
                     continue;
                 }
