@@ -1,11 +1,13 @@
-//! An element that gets the rules of another one like it in one step ([`super::known`]) has what a styling pass of its own gives it.
+//! An element that gets the rules of another one like it in one step ([`super::known`]) has what a styling pass of its own gives it, and one that goes
+//! where another one went, or loses its rules in one step, tells the same.
 
-use super::ONE_BY_ONE;
+use super::set::SETS_MADE;
+use super::{ONE_BY_ONE, PARTS_TOLD, STATES_ASKED};
 use crate::layout::Layoutable;
-use crate::property_store::take_beginnings;
+use crate::property_store::{take_beginnings, take_endings, take_turns};
 use crate::styling::test_support::*;
 use crate::styling::{ControlTheme, Selector, Selectors, Setter, Style};
-use crate::{FerroProperty, Ref, Visual};
+use crate::{FerroObject, FerroProperty, Ref, Visual};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -190,4 +192,446 @@ fn a_list_with_nothing_for_an_element_does_not_set_it_apart() {
         element.apply_styling();
     });
     assert_eq!(widths(), [30.0, 30.0, 30.0, 50.0]);
+}
+
+/// Gives so many classes a number that those named from now on have no bit.
+fn use_up_the_bits() {
+    let names: Vec<String> = (0..super::Mask::BITS).map(|index| format!("used{index}")).collect();
+    super::mask_of(&names);
+}
+
+/// How many of `count` elements that go the way of another one are counted: with a language binding only those whose changes nobody hears go it.
+fn turns(count: u32) -> u32 {
+    if cfg!(feature = "language-binding") { 0 } else { count }
+}
+
+fn of_class(name: &str) -> Selector {
+    Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), name)
+}
+
+/// `^.class /template/ Class1#part`.
+fn of_part(class: &str, part: &str) -> Selector {
+    let control = Selectors::class(Some(Selectors::nesting(None)), class);
+    Selectors::name(Some(Selectors::of_type_info(Some(Selectors::template(Some(control))), Class1::TYPE)), part)
+}
+
+/// A control with two parts, the first of which asks for the class `a` of the control and the second for `b`.
+fn control_with_parts(theme: &Ref<ControlTheme>) -> (Ref<Class1>, [Ref<Class1>; 2]) {
+    let control = Class1::new();
+    control.set_theme(theme);
+    let parts = ["first", "second"].map(|name| {
+        let part = Class1::new();
+        part.set_name(Some(name.to_string()));
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        set_child(&control, &part);
+        part
+    });
+    (control, parts)
+}
+
+#[test]
+fn a_class_without_a_bit_is_nothing_to_an_element_whose_rules_do_not_ask_for_it() {
+    use_up_the_bits();
+    let root = TestRoot::new();
+    root.styles().add(&style(of_class("late"), &[0, 1], 30.0));
+    root.styles().add(&style(of_class("later"), &[2], 40.0));
+    // A class that a selector names, of another kind of element.
+    root.styles().add(&style(Selectors::class(Some(Selectors::of_type_info(None, TestPanel::TYPE)), "other"), &[0], 50.0));
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let all: Vec<Ref<Class1>> = (0..2).map(|_| Class1::new()).collect();
+    all.iter().for_each(|element| panel.add_child(element));
+    assert!(super::class_number("other").is_some_and(|class| super::bit(class) == 0), "the class has a number and no bit");
+    let before = STATES_ASKED.get();
+    all[0].classes().add("other");
+    all[0].classes().add("no selector names this one");
+    all[0].classes().remove("other");
+    assert_eq!(STATES_ASKED.get(), before, "nobody asked what it changes");
+
+    // The classes that are asked for are told, and the second element goes the way of the first.
+    let values = |at: usize| (all[at].min_width(), all[at].double());
+    let none = all[0].double();
+    for class in ["late", "later"] {
+        all[0].classes().add(class);
+    }
+    take_turns();
+    all[1].classes().add("late");
+    assert_eq!((values(1), take_turns()), ((30.0, none), turns(1)));
+    all[1].classes().add("later");
+    assert_eq!((values(1), take_turns()), ((30.0, 40.0), turns(1)));
+    all[1].classes().remove("late");
+    assert_eq!(values(1), (0.0, 40.0));
+}
+
+/// A selector that looks at a property too asks for its classes as any other one: no activator listens to them, and none is asked for a class that no
+/// rule names.
+#[test]
+fn the_classes_of_an_open_selector_are_in_the_condition_of_its_rule() {
+    let property = || Class1::double_property();
+    let of = || Selectors::of_type_info(None, Class1::TYPE).class("a").property_equals(property(), 5.0).not(Selectors::class(None, "b"));
+    let run = |changes: [usize; 4]| {
+        let root = TestRoot::new();
+        root.styles().add(&style(of(), &[0], 30.0));
+        // `Class1[Double=5].a:nth-child(2n+1)`: two nodes that are asked at the element.
+        root.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE).property_equals(property(), 5.0).class("a").nth_child(2, 1), &[1], 30.0));
+        let panel = TestPanel::new();
+        let element = Class1::new();
+        panel.add_child(&element);
+        set_child(&root, &panel);
+        assert_eq!(element.classes().listener_count(), 0, "nobody but the styles asks for the classes");
+        let toggle = |name: &str| {
+            let is_there = element.classes().contains(name);
+            if is_there { element.classes().remove(name); } else { element.classes().add(name) }
+            !is_there
+        };
+        let mut has = [false; 3];
+        for change in changes {
+            match change {
+                0 => has[0] = toggle("a"),
+                1 => has[1] = toggle("b"),
+                2 => {
+                    has[2] = !has[2];
+                    element.set_value(property(), if has[2] { 5.0 } else { 1.0 });
+                }
+                _ => {
+                    let before = STATES_ASKED.get();
+                    toggle("no selector names this one");
+                    assert_eq!(STATES_ASKED.get(), before);
+                }
+            }
+            let (width, opacity) = (if has == [true, false, true] { 30.0 } else { 0.0 }, if has[0] && has[2] { 0.3 } else { 1.0 });
+            assert_eq!((element.min_width(), element.opacity()), (width, opacity), "{changes:?}, {has:?}");
+        }
+    };
+    [[0, 2, 1, 1], [2, 0, 1, 0], [1, 0, 2, 1], [0, 1, 2, 1], [2, 3, 0, 2], [0, 2, 0, 0]].into_iter().for_each(run);
+}
+
+#[test]
+fn only_the_parts_that_ask_for_a_class_of_their_control_are_told_of_it() {
+    let theme = ControlTheme::for_type::<Class1>();
+    for (class, part) in [("a", "first"), ("b", "second")] {
+        theme.children().add(style(of_part(class, part), &[0, 1], 30.0));
+    }
+    theme.children().add(style(Selectors::class(Some(Selectors::nesting(None)), "c"), &[2], 40.0));
+    let root = TestRoot::new();
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let controls = [control_with_parts(&theme), control_with_parts(&theme)];
+    controls.iter().for_each(|(control, _)| panel.add_child(control));
+    let told = |change: &dyn Fn()| {
+        let before = PARTS_TOLD.get();
+        change();
+        PARTS_TOLD.get() - before
+    };
+    let (control, parts) = &controls[0];
+    let widths = |parts: &[Ref<Class1>; 2]| [parts[0].min_width(), parts[1].min_width()];
+    assert_eq!(told(&|| control.classes().add("c")), 0);
+    assert_eq!(told(&|| control.classes().add("no selector names this one")), 0);
+    assert_eq!((told(&|| control.classes().add("a")), widths(parts)), (1, [30.0, 0.0]));
+    assert_eq!((told(&|| control.classes().add("b")), widths(parts)), (1, [30.0, 30.0]));
+    // The parts of the next control go the way of those of the first one.
+    let (control, parts) = &controls[1];
+    take_turns();
+    control.classes().add("a");
+    control.classes().add("b");
+    assert_eq!((take_turns(), widths(parts)), (turns(2), [30.0, 30.0]));
+}
+
+/// A rule comes on over the values that a template gives a part, and goes: the parts of the next control go the way of those of the first one.
+#[test]
+fn a_part_goes_the_way_of_another_one_over_the_values_of_its_template() {
+    let theme = ControlTheme::for_type::<Class1>();
+    theme.children().add(style(of_part("a", "first"), &[2, 0], 30.0));
+    let root = TestRoot::new();
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let controls = [(); 2].map(|()| {
+        let (control, part) = (Class1::new(), Class1::new());
+        part.set_name(Some("first".to_string()));
+        part.set_template_value(Layoutable::min_width_property(), 7.0);
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        set_child(&control, &part);
+        control.set_theme(&theme);
+        panel.add_child(&control);
+        (control, part)
+    });
+    let made = || super::set::EDGES_OF_TEMPLATES.replace(0);
+    crate::property_store::ValueStore::take_lists_written();
+    made();
+    for (at, (control, part)) in controls.iter().enumerate() {
+        let none = part.double();
+        take_turns();
+        control.classes().add("a");
+        assert_eq!((part.min_width(), part.double()), (30.0, 30.0));
+        control.classes().remove("a");
+        assert_eq!((part.min_width(), part.double()), (7.0, none));
+        assert_eq!((take_turns(), made()), if at == 0 { (0, 2) } else { (turns(2), 0) });
+    }
+    assert_eq!(crate::property_store::ValueStore::take_lists_written(), 0);
+}
+
+#[test]
+fn an_element_loses_the_rules_of_a_kind_in_one_step() {
+    let root = TestRoot::new();
+    root.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE), &[0, 2], 30.0));
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let all: Vec<Ref<Class1>> = (0..2).map(|_| Class1::new()).collect();
+    all[1].set_theme(&theme(5.0));
+    let none = all[0].double();
+    all.iter().for_each(|element| panel.add_child(element));
+    let values = |at: usize| (all[at].min_width(), all[at].double());
+    assert_eq!((values(0), values(1)), ((30.0, 30.0), (30.0, 30.0)));
+    take_endings();
+    all.iter().for_each(|element| panel.remove_child(element));
+    // The second one keeps its theme.
+    assert_eq!((take_endings(), values(0), values(1)), (2, (0.0, none), (5.0, none)));
+}
+
+/// Takes the styles off an element with a theme, and says how many sets were made for it, and which one it has then.
+fn without_styles(element: &Ref<Class1>) -> (u32, std::rc::Weak<super::StyleSet>) {
+    let before = SETS_MADE.get();
+    element.invalidate_styles(false);
+    (SETS_MADE.get() - before, Rc::downgrade(&element.values().style_set().expect("it has a theme")))
+}
+
+#[test]
+fn what_is_left_without_the_styles_of_one_control_is_made_once_for_all() {
+    let root = TestRoot::new();
+    let outer = TestPanel::new();
+    set_child(&root, &outer);
+    let theme = theme(5.0);
+    // Each has a panel of its own with a style for it, as the parts of a template have that brings styles, and nothing stays of one when the next one comes.
+    let one = |value: f64| {
+        let panel = TestPanel::new();
+        panel.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE), &[0, 2], value));
+        outer.add_child(&panel);
+        let element = Class1::new();
+        element.set_theme(&theme);
+        panel.add_child(&element);
+        element.apply_styling();
+        assert_eq!(element.min_width(), value);
+        let made = without_styles(&element);
+        assert_eq!(element.min_width(), 5.0);
+        panel.remove_child(&element);
+        outer.remove_child(&panel);
+        made
+    };
+    assert!(one(30.0).0 > 0);
+    let (made, left) = one(40.0);
+    assert_eq!((made, left.strong_count() > 0), (0, true));
+    // A change of the theme lets go of what was made from it.
+    theme.children().add(style(Selectors::class(Some(Selectors::nesting(None)), "b"), &[0], 50.0));
+    assert_eq!(left.strong_count(), 0);
+}
+
+#[test]
+fn a_change_of_the_styles_of_one_control_takes_nothing_from_the_others() {
+    let root = TestRoot::new();
+    root.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE), &[0, 2], 30.0));
+    let (panel, beside) = (TestPanel::new(), TestPanel::new());
+    set_child(&root, &panel);
+    set_child(&root, &beside);
+    let theme = theme(5.0);
+    let element = Class1::new();
+    element.set_theme(&theme);
+    panel.add_child(&element);
+    element.apply_styling();
+    without_styles(&element);
+    element.apply_styling();
+    // An element below the other panel has the engine make something of the styles there, which then change.
+    let style = style(Selectors::of_type_info(None, Class1::TYPE), &[0], 40.0);
+    beside.styles().add(&style);
+    let other = Class1::new();
+    beside.add_child(&other);
+    other.apply_styling();
+    assert_eq!((element.min_width(), other.min_width()), (30.0, 40.0));
+    beside.styles().remove(&style);
+    assert_eq!(without_styles(&element).0, 0);
+    assert_eq!(element.min_width(), 5.0);
+}
+
+/// What was made of a list is looked for once, and again only after something was made of it anew: whatever is changed meanwhile, in the list or in a style
+/// that came to it, the next element has it.
+#[test]
+fn a_list_that_nobody_asked_since_is_not_looked_for() {
+    let (root, panel) = (TestRoot::new(), TestPanel::new());
+    set_child(&root, &panel);
+    let of = || Selectors::of_type_info(None, Class1::TYPE);
+    let shown = || {
+        let element = Class1::new();
+        panel.add_child(&element);
+        element.apply_styling();
+        element.min_width()
+    };
+    let looked = || super::LOOKED_FOR.replace(0);
+    let of_width = |value: f64| style(of(), &[0], value);
+    let (one, two, three) = (of_width(1.0), of_width(2.0), of_width(3.0));
+    panel.styles().add(&one);
+    assert_eq!(shown(), 1.0);
+    looked();
+    panel.styles().add(&two);
+    assert_eq!(looked(), 1);
+    panel.styles().add(&three);
+    panel.styles().remove(&three);
+    panel.styles().add(&three);
+    assert_eq!(looked(), 0);
+    assert_eq!(shown(), 3.0);
+    // The list is known again, with the style that came while it was not.
+    panel.styles().remove(&three);
+    assert_eq!((looked(), shown()), (1, 2.0));
+    looked();
+    // A style that left is in no list: its changes are nobody's.
+    three.children().add(&style(Selectors::nesting(None), &[0], 4.0));
+    assert_eq!(looked(), 0);
+    // One in a style that came to the list while nobody knew it.
+    panel.styles().add(&three);
+    let nested = style(Selectors::nesting(None), &[0], 5.0);
+    three.children().add(&nested);
+    looked();
+    assert_eq!(shown(), 5.0);
+    three.children().remove(&nested);
+    assert_ne!(looked(), 0);
+    assert_eq!(shown(), 4.0);
+}
+
+/// A change of a list of setters is one of a setter, also of a style that had none: nothing listens at each style.
+#[test]
+fn a_rule_hears_of_other_setters_without_a_listener() {
+    let (root, panel) = (TestRoot::new(), TestPanel::new());
+    set_child(&root, &panel);
+    let of = || Selectors::of_type_info(None, Class1::TYPE);
+    let (one, empty) = (style(of(), &[0], 5.0), style(of(), &[], 0.0));
+    root.styles().add(&one);
+    root.styles().add(&empty);
+    let shown = || {
+        let element = Class1::new();
+        panel.add_child(&element);
+        element.apply_styling();
+        (element.min_width(), element.double())
+    };
+    let none = Class1::new().double();
+    assert_eq!(shown(), (5.0, none));
+    assert_eq!((one.setters().collection_changed_handler_count(), empty.setters().collection_changed_handler_count()), (0, 0));
+    empty.add_setter(Setter::new(Class1::double_property(), 7.0));
+    assert_eq!(shown(), (5.0, 7.0));
+    one.clear_setters();
+    assert_eq!(shown(), (0.0, 7.0));
+}
+
+/// Controls with parts and elements of their own, with classes that have a bit and some that have none: whatever happens, those that go the way of another
+/// one have and tell the same as those that find it by themselves.
+#[test]
+fn elements_that_go_the_way_of_others_tell_the_same() {
+    type Seen = Vec<(Vec<(usize, u32, String)>, Vec<(f64, f64, f64, bool, usize)>)>;
+    const CLASSES: [&str; 6] = ["a", "b", "c", "x", "y", "z"];
+    ["a", "b", "c"].iter().for_each(|name| {
+        super::mask_of(&[name.to_string()]);
+    });
+    use_up_the_bits();
+    let run = |seed: u64, one_by_one: bool| -> Seen {
+        ONE_BY_ONE.set(one_by_one);
+        let mut chance = seed;
+        let mut next = move |count: usize| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 40) as usize % count
+        };
+        let root = TestRoot::new();
+        let panel = TestPanel::new();
+        set_child(&root, &panel);
+        let mut value = 10.0;
+        let mut setters = |next: &mut dyn FnMut(usize) -> usize| -> (Vec<usize>, f64) {
+            value += 5.0;
+            let from = next(4);
+            ((0..1 + next(3)).map(|at| (from + at) % 4).collect(), value)
+        };
+        let theme = ControlTheme::for_type::<Class1>();
+        for _ in 0..6 {
+            let (own, part) = (CLASSES[next(6)], ["first", "second"][next(2)]);
+            let selector = match next(3) {
+                0 => Selectors::class(Some(Selectors::nesting(None)), own),
+                1 => of_part(own, part),
+                _ => Selectors::class(Some(of_part(own, part)), CLASSES[next(6)]),
+            };
+            let (which, value) = setters(&mut next);
+            theme.children().add(style(selector, &which, value));
+        }
+        let styles: Vec<Ref<Style>> = (0..3)
+            .map(|at| {
+                let (which, value) = setters(&mut next);
+                style(if at == 0 { Selectors::of_type_info(None, Class1::TYPE) } else { of_class(CLASSES[next(6)]) }, &which, value)
+            })
+            .collect();
+        styles.iter().take(2).for_each(|style| root.styles().add(style));
+        let controls: Vec<_> = (0..3).map(|_| control_with_parts(&theme)).collect();
+        let all: Vec<Ref<Class1>> = controls.iter().flat_map(|(control, parts)| [control, &parts[0], &parts[1]]).cloned().collect();
+        let told: Rc<RefCell<Vec<(usize, u32, String)>>> = Rc::default();
+        let mut listeners = Vec::new();
+        for (at, element) in all.iter().enumerate() {
+            for property in properties() {
+                let (told, id, reacts) = (told.clone(), property.id(), at % 3 == 1 && next(6) == 0);
+                let to = all[at - at % 3].downgrade();
+                listeners.push(element.property_changed_for(id, move |change| {
+                    let change = change.to_owned_args();
+                    told.borrow_mut().push((at, id, format!("{:?} -> {:?}", change.old_value(), change.new_value())));
+                    // A handler of a part has the control change while others are told.
+                    if let Some(control) = to.upgrade().filter(|_| reacts) {
+                        control.classes().add("z");
+                    }
+                }));
+            }
+        }
+        let mut is_in = [false; 3];
+        let mut seen = Seen::new();
+        for step in 0..60 {
+            let at = next(all.len());
+            match next(10) {
+                0..5 => {
+                    let (element, class) = (&all[if next(3) == 0 { at } else { at - at % 3 }], CLASSES[next(6)]);
+                    if !element.classes().remove(class) {
+                        element.classes().add(class);
+                    }
+                }
+                5 | 6 => {
+                    let at = at / 3;
+                    if is_in[at] { panel.remove_child(&controls[at].0) } else { panel.add_child(&controls[at].0) }
+                    is_in[at] = !is_in[at];
+                }
+                7 => {
+                    let style = &styles[next(3)];
+                    if !root.styles().remove(style) {
+                        root.styles().add(style);
+                    }
+                }
+                8 => match next(3) {
+                    0 => all[at].set_min_width(step as f64),
+                    1 => all[at].clear_value(Layoutable::min_width_property()),
+                    _ => all[at].set_current_value(Class1::double_property(), step as f64),
+                },
+                _ => all[at].on_control_theme_changed(),
+            }
+            all.iter().for_each(|element| {
+                element.apply_styling();
+            });
+            let values = |element: &Ref<Class1>| {
+                (element.min_width(), element.opacity(), element.double(), element.use_layout_rounding(), element.values().applied_styles())
+            };
+            seen.push((std::mem::take(&mut *told.borrow_mut()), all.iter().map(values).collect()));
+        }
+        drop(listeners);
+        ONE_BY_ONE.set(false);
+        seen
+    };
+    let (mut turns, mut endings) = (0, 0);
+    for seed in 1..=400 {
+        let one_by_one = run(seed, true);
+        assert_eq!((take_turns(), take_endings()), (0, 0));
+        let known = run(seed, false);
+        turns += take_turns();
+        endings += take_endings();
+        for (step, (one_by_one, known)) in one_by_one.iter().zip(&known).enumerate() {
+            assert_eq!(one_by_one, known, "seed {seed}, step {step}");
+        }
+    }
+    assert!(turns >= self::turns(400) && endings > 400, "{turns} went the way of others, {endings} lost their rules in one step");
 }

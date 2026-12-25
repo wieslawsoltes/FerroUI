@@ -533,9 +533,11 @@ impl Styles {
         self.known.touched();
         self.hosts_may_change(e);
         let list = self.known.list();
-        if list != 0 && e.action != NotifyCollectionChangedAction::Move {
+        if e.action != NotifyCollectionChangedAction::Move {
             e.old_items.iter().for_each(|item| super::engine::unmark(&**item));
-            e.new_items.iter().for_each(|item| super::engine::mark(&**item, list));
+            if list != 0 {
+                e.new_items.iter().for_each(|item| super::engine::mark(&**item, list));
+            }
         }
         // The candidate index first: the handlers below can apply styles.
         match e.action {

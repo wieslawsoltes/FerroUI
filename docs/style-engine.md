@@ -53,7 +53,8 @@ parent) are its `Facts`. For each list and each kind of element the engine makes
 (`part`), kept by the facts that making it read and by which those are: a list that never looked at a
 name or at the templated parent serves every element of the kind. It joins the lists of an element
 (`join`, cached by the facts and the lists), and keeps the
-last lists asked for in `LAST`, found with one comparison.
+last lists asked for in `LAST`, found with one comparison, or up to four: the place of a question follows from the address of
+a type, which changes with every link and every start, so kinds of elements that have the same place are kept beside each other (`Table`).
 
 **Lists that say nothing about an element.** A template whose root has styles of its own (`Border.Styles`
 for one part) makes a list for each instance of the control. If that list were one of those every part is
@@ -97,6 +98,13 @@ a property, a container) is *open*: it is matched at each element, and an activa
 turns its rule. The set is shared all the same: the on bits of the open rules are part of the key of a
 state. Rules that ask for classes above the element (`.dark TextBlock`, `Border.card > TextBlock`)
 have a cheaper activator of their own (`above.rs`, section 6).
+
+Only the nodes that read more are asked at the element (`Split`, `compile.rs`). A selector such as
+`TextBox[AcceptsReturn=True]:focus` is a chain of nodes that all have to match. Those that read the
+facts are answered with the list of rules, and where one of them never matches the rule is not in the
+list. Those that ask for classes are in the condition of the rule beside the open one, as those of any
+other rule: a change of a class is a mask test, and no activator of the element listens to its classes.
+What is left has an activator, and tells the element when the property or the place changes.
 
 **A rule** (`Rule`) has the entries of its setters:
 
@@ -147,7 +155,7 @@ first time. An edge also keeps, per place, the presence bits of the values still
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at the property. Each change is told at the place where a look would meet its giver, a frame
+to a look at that property alone. Each change is told at the place where a look would meet its giver, a frame
 included (`place_of_frame`), so that what follows a handler goes on from there.
 
 **A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
@@ -176,11 +184,33 @@ the tokens they would have had one by one.
 The list is a short form, not a second set of rules. Before anything needs more than it says, it is
 written out (`write_out_template`): entries in the frame at the places they would have, expressions that
 go on with the subscription and the value that is there, and effective values, without telling anybody.
-That is so for another value of a property of the list (a local value in a slot of the element only covers
-it), for a rule that is on, stronger than a template, and gives such a property a value, for a look at every
-property, and for whoever asks for an entry, a frame or the expression of a property. A property that
-inherits, is coerced or says that it is about to change, a value that is not valid, and a binding with a
-converter, a format or another mode never come into the list.
+That is so for a second value of a template for a property of the list, for a look at every property, and
+for whoever asks for an entry, a frame or the expression of a property. A property that inherits, is coerced or says that it is about to change, a value that is not
+valid, and a binding with a converter, a format or another mode never come into the list.
+
+**A rule over a value of a template.** The rules for a state (pressed, focused) give the parts what the
+template gave them for the normal one. Such a rule stands over the value of the list while it is on, as it
+does over the entry of a frame. The list has one bit for each of its first 32 values that says so
+(`TemplatePart::covered`): the value is not read, it goes on following the templated parent without
+telling anybody, and it is told again when the rule goes (`tell_over_template`). A rule over a later value
+has the list written out. The place of the values among the rules is that of a frame for the values of a
+template. All parts of one step of a template that go an edge have the same order, so the edge keeps the
+changes in that order (`Edge::of_template`), and the next part goes it as an element without a template.
+
+**What else has a say in a property of the list.** A local value in a slot of the element covers the value.
+An animation, a transition, a value that code sets (`set_current_value`) and a value of a style given by
+code need an effective value of the property: that one takes the value of the list without an entry
+(`promote_template_value`), and a look at the property meets the list where it would meet the frame of the
+template (`Giver::List`). The rest of the list stays as it is, so a hover that starts three transitions
+makes three effective values and no entry.
+
+**Transitions.** The transitions of an element run again and again, each for its property. Their entries
+stay in the store, in a frame of their own that counts as absent while none of them runs
+(`property_store/transitions.rs`): local values keep their slots, and the element goes from state to state as
+one without a frame. A run begins with the value of its entry over the base value, and ends with the base
+value (`transition_begins`, `transition_ends`); every change of what gives the base value is told when it
+comes, so neither asks for it again. A look at the property is left where a value that code set is under the
+animation, while the styles of the element change, and where another animation of the property runs.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
 meet nothing: the value ends without one (`tell_lost_value`).
@@ -241,7 +271,16 @@ one of its rules says something else, depends on its state, on the classes the r
 the activators say. A state remembers the ways elements took from it, up to 16, each with its edge
 (`StyleState::turn`, `remember_turn`; the law is `StyleWays.lean`). The next element looks up neither the
 state nor the edge. A rule that asks for the templated parent or has animations keeps the way of a look,
-and so does an element with frames or with a value that decides how far a look goes.
+and so does an element with a frame of a style. Frames of the element (a binding, a value of a template)
+and current values are asked about the edge at hand (`is_left_to_rules`): where no frame gives a property
+that changes, and no current value would be changed by a look, the element goes as one that has nothing but
+its rules. The first state and the last one, in one step, ask the same.
+
+**Lists that change.** What is made of a list of styles is looked for when the list changes. A list that
+nothing was made of since its last change has nothing to look for (`Known::touched`), so several styles that
+come one after the other cost one search, and a style that comes to a list nobody asked, none. The table of
+the last answers has for each list the places it is at (`Last::note`): what goes is found by them and not by
+asking every place.
 
 **The presence bits only grow where they can.** An element that comes to a state with all the properties
 of the one before adds the bits of the new state to its own. They are made anew only where a property
@@ -274,8 +313,10 @@ arranged or drawn again as the property says, and that is all.
   `language-binding`, as in a program in Rust, every change is told.
 
 **Current values.** A value set by `SetCurrentValue` is replaced by a look only through a giver of its
-property: where no rule, frame or edge gives the property, the look keeps it, so the element takes the
-shared edge (`looks_change_current_values`). The end of a look does not coerce the default over a
+property. The entry it was set over does not replace it, and neither does a weaker one: the element asks
+of each frame and each rule that is on what the look would ask (`is_changed_by_a_look`), and takes the
+shared edge where none of them changes the value (`looks_change_current_values`). A value that took over
+from a current one stays as well, while its entry is the strongest that a look finds. The end of a look does not coerce the default over a
 current value either (a deviation: the original does, and a dragged slider jumps back).
 
 ## 6. Per-element parts
@@ -311,7 +352,9 @@ theme variant where it was found, is not looked up again when the element is att
 - **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
-  change (`style_resources_changed`); no expression and no handler per setter. An element that inherits
+  change (`style_resources_changed`); no expression and no handler per setter. The setters hear it in the
+  order in which they began to give their values, as expressions that begin to listen then
+  (`ResourceEntry::began`; with a language binding a setter keeps the place of its first value). An element that inherits
   its theme variant is told of another one where it has such a value (`style_hears_resources`).
 - **Values looked up by key, shared** (`engine/found.rs`, feature `language-binding`): elements with the
   same rules that find the same resources have the state of a set with those resources, where such a
@@ -401,7 +444,7 @@ An element below more than five style hosts is not applied with frames; its list
 - **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
   order of batches and places, handlers, current values, rules that ask for classes above, values looked
   up by key, animations of rules, changes of one class, lists by what making them read, the list of what a
-  template gives a part), registered with the lines they cover and pinned by source contracts
+  template gives a part, transitions that stay), registered with the lines they cover and pinned by source contracts
   (`formal/contracts.json`); `python3 formal/tools/verify.py`.
 - **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
 
