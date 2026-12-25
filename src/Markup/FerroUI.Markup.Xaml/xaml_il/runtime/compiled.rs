@@ -510,14 +510,11 @@ pub fn bind_dynamic_resource(
     // The extension the statements create provides itself, a binding by its type: the cast of
     // the binding setter cannot fail, and nothing keeps the extension after its expression is
     // made. The expression is made from the place the extension would have read
-    // (`bind_dynamic_resource_at`), with the target property set and cleared around it as
-    // around `ProvideValue`.
+    // (`bind_dynamic_resource_at`), which is not the target property.
     #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
     {
         let _ = (line, position);
-        let service_provider = target_service_provider(context, property_value(property));
-        crate::markup_extensions::bind_dynamic_resource_at(&service_provider, target, property, key);
-        clear_target_property(context);
+        crate::markup_extensions::bind_dynamic_resource_at(context, target, property, key);
         Ok(())
     }
     #[cfg(all(feature = "hot-reload", debug_assertions))]

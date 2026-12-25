@@ -10747,3 +10747,27 @@ context with a name scope and its services, and the extension itself, for a valu
 look, so they are asked directly (`theme_resources::Place`). The order, the theme variant and the error with its line and position are those of the extension.
 
 Test: `a_row_that_names_a_resource_is_built_without_a_context` counts the contexts.
+
+### 9.r8-themes-3 A dynamic resource of an element does not ask for its place
+
+`{DynamicResource}` in a template asked its place for the anchor and the theme variant of a dictionary, by a service provider with a target property that was set and cleared around it. An element is its own anchor and
+has a theme variant, so nothing of it was used. The compiled context answers directly whether the target is an element, and whether the place is in a control template.
+
+Test: `the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once`.
+
+### 9.r8-themes-4 What sections 9.r8-themes-1 to 9.r8-themes-3 gave
+
+Million instructions for the first and the second window of one control of every kind, Apple M3 Pro, profile `dist`, each state measured in the same job. The column on the left is the engine of the original in the same
+build: it gets faster by the second and the third section as well, so the last factor is smaller than the gain.
+
+| Window | Original, before | Before | With 1 | With 1 and 2 | With all | Blocks, before | Blocks, after | Factor to before | Original, after | Factor to the original |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| First, Fluent | 18.12 | 18.74 | 15.53 | 14.61 | 14.26 | 21,212 | 15,897 | 1.31x | 15.55 | 1.09x |
+| First, Simple | 10.87 | 11.06 | 9.89 | 9.71 | 9.55 | 12,519 | 10,691 | 1.16x | 10.07 | 1.05x |
+| First, WinUI | 23.31 | 24.32 | 19.72 | 18.70 | 18.39 | 26,392 | 19,299 | 1.32x | 20.85 | 1.13x |
+| Second, Fluent | 8.80 | 7.08 | 7.02 | 7.02 | 6.71 | 6,452 | 6,078 | 1.05x | 8.50 | 1.27x |
+| Second, Simple | 6.49 | 5.39 | 5.32 | 5.33 | 5.20 | 4,915 | 4,750 | 1.04x | 6.34 | 1.22x |
+| Second, WinUI | 11.83 | 9.22 | 9.10 | 9.16 | 8.80 | 8,137 | 7,782 | 1.05x | 11.56 | 1.31x |
+
+What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
+the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.
