@@ -11812,3 +11812,36 @@ random histories as usual, and all of those that differ are told.
 The orders of 20 and of 100 children without a Z index are above main before and after: by samples, about a twelfth of the frame of 100 is how the server finds out who passed whom (`ChildOrder::between`), which main does not ask. The style benchmark has 7,372 bytes of code less with both steps than without.
 
 Tests: `children_are_in_the_order_of_their_z_index_and_then_of_their_places`, `a_registration_of_another_service_leaves_a_frequent_one`.
+
+### 9.r8-trees-2 An empty control has no list of classes until somebody asks for them
+
+Every control that can have content says that it is empty when it is made, and most get their content a moment later. `:empty` made the list of the classes of the control, three allocations, for a class that was taken away
+again at once. It is a mark at the element now (`StyledElement::has_unlisted_class`). Who asks for the classes, as a rule does that names one, gets the list with `:empty` in it, and from then on everything is as before. A
+class that nobody asked for tells nobody of a change, so nothing is missed: rules that were applied without a list did not name a class.
+
+A control gets its first other class when it is hovered, pressed or focused for the first time. Its list is made there now, once.
+
+| Instructions of the UI thread (M3, as it ships, 15 turns, least / middle), main / before / after | | | |
+|---|---:|---:|---:|
+| a page of 200 buttons is made and shown | 66,638,940 / 66,866,307 | 35,496,062 / 35,565,948 | 34,942,216 / 35,017,018 |
+| a page of 20 rows of a form | 109,688,411 / 109,959,565 | 70,263,967 / 70,465,775 | 69,713,006 / 69,852,480 |
+| a press of a button (50 of them), the middle operation | 391,630 / 391,914 | 263,328 / 263,427 | 264,637 / 264,771 |
+| the same buttons from the second time on, the mean | 388,761 / 389,266 | 244,502 / 245,619 | 244,478 / 245,849 |
+| a hover | 170,477 / 170,717 | 115,629 / 115,755 | 115,631 / 115,906 |
+| the next control gets the focus (20 rows) | 641,920 / 644,196 | 369,500 / 369,684 | 369,405 / 369,561 |
+| a class of one of 1,000 controls | 45,537 / 45,721 | 30,361 / 31,923 | 30,234 / 31,850 |
+
+| Bytes, main / before / after | | | |
+|---|---:|---:|---:|
+| 200 buttons are shown | 7,683,120 | 4,190,928 | 4,098,128 |
+| the pointer goes over 30 of them for the first time | 61,333 | 36,267 | 50,187 |
+| both together | 7,744,453 | 4,227,195 | 4,148,315 |
+| 20 rows of a form are shown | 10,268,912 | 6,925,616 | 6,828,928 |
+| the focus goes through all 80 controls for the first time | 269,346 | 288,791 | 292,631 |
+| both together | 10,538,258 | 7,214,407 | 7,121,559 |
+
+What the first way over the controls takes is calculated from its last 18 of 30 steps and its last 68 of 80, which are counted; the first twelve only warm the program up. From the second way on, the bytes are the same before
+and after. The first press of a control takes 0.5 % more instructions than before (1,300), and a page whose controls all have classes 0.2 % to 0.5 % more to start.
+
+Tests: `a_style_for_empty_controls_follows_the_content`, `a_rule_that_comes_later_finds_that_a_control_is_empty`, `an_empty_element_has_a_list_of_its_classes_once_somebody_asks`. Builds with checks fail when a set that asks for a class
+meets an element whose list was not made.

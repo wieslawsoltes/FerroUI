@@ -7,7 +7,9 @@ use crate::templates::{FuncControlTemplate, FuncDataTemplate, FuncTemplateNameSc
 use crate::test_support::{boxed_str, string_of, test_scope, use_test_text_block, TestRoot, TestTextBlock};
 use crate::{Border, ContentControl, Control, Panel};
 use ferroui_base::collections::{NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
-use ferroui_base::data::TemplateBinding;
+use ferroui_base::data::{CompiledBinding, CompiledBindingPathBuilder, TemplateBinding};
+use ferroui_base::input::InputElement;
+use ferroui_base::layout::Layoutable;
 use ferroui_base::media::Brushes;
 use ferroui_base::styling::{Selectors, Setter, Style};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, Ref, StyledElement, Visual};
@@ -58,6 +60,57 @@ fn empty_pseudo_class_should_track_content() {
     assert!(!target.classes().contains(":empty"));
     target.set_content(None);
     assert!(target.classes().contains(":empty"));
+}
+
+/// A style for empty controls counts as long as a control is empty, and one for those that are not as long as it has content, however often that comes and goes, and whether there
+/// was some when it was styled.
+#[test]
+fn a_style_for_empty_controls_follows_the_content() {
+    let _scope = test_scope();
+    for (is_empty_first, is_for_empty) in [(false, true), (true, true), (false, false), (true, false)] {
+        let target = ContentControl::new();
+        if !is_empty_first {
+            target.set_content(boxed_str("Content"));
+        }
+        let all = Selectors::of_type::<ContentControl>();
+        let selector = if is_for_empty { all.class(":empty") } else { all.not(Selectors::class(None, ":empty")) };
+        let style = Style::with_setters(selector, [Setter::new(Layoutable::width_property(), 12.0)]);
+        let root = TestRoot::with_child(&target);
+        root.styles().add(style);
+        target.apply_styling();
+        for is_empty in [is_empty_first, !is_empty_first, is_empty_first, !is_empty_first] {
+            target.set_content(if is_empty { None } else { boxed_str("Content") });
+            assert_eq!(target.width() == 12.0, is_empty == is_for_empty, "empty first: {is_empty_first}, for empty ones: {is_for_empty}");
+        }
+    }
+}
+
+/// While its rules name no class, a control has no list of them. A rule that comes later and names two finds that the control is empty, and hears of a class that comes by a binding.
+#[test]
+fn a_rule_that_comes_later_finds_that_a_control_is_empty() {
+    let _scope = test_scope();
+    let target = ContentControl::new();
+    let root = TestRoot::with_child(&target);
+    root.styles().add(Style::with_setters(Selectors::of_type::<ContentControl>(), [Setter::new(Layoutable::height_property(), 5.0)]));
+    target.apply_styling();
+    assert_eq!(target.height(), 5.0);
+
+    let selector = Selectors::of_type::<ContentControl>().class(":empty").not(Selectors::class(None, "own"));
+    root.styles().add(Style::with_setters(selector, [Setter::new(Layoutable::width_property(), 12.0)]));
+    target.apply_styling();
+    assert_eq!(target.width(), 12.0);
+
+    let source = Border::new();
+    source.set_is_enabled(false);
+    let path = CompiledBindingPathBuilder::new().ferro_property(InputElement::is_enabled_property().as_property()).build();
+    let _binding = target.bind_class("own", &CompiledBinding::new(path).with_source(Some(Control::boxed(&source))), None);
+    for is_own in [false, true, false, true] {
+        source.set_is_enabled(is_own);
+        assert_eq!(target.width() == 12.0, !is_own, "it has the other class: {is_own}");
+    }
+    source.set_is_enabled(false);
+    target.set_content(boxed_str("Content"));
+    assert!(target.width().is_nan() && target.height() == 5.0);
 }
 
 #[test]

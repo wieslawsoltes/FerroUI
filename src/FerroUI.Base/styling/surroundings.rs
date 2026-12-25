@@ -84,7 +84,8 @@ pub(crate) struct Number(u32);
 
 /// What an element keeps: the count of moves it saw last, the number of its record, and whether somebody below asked through it. In the same word, as a
 /// field of its own would cost every element eight bytes (`element_size_tests` of `ferroui-controls`): whether resources are heard at the element or below
-/// it (`StyledElement::hear_resources`), and the two marks a binding reads there ([`TreePlaces::tree_marks`]).
+/// it (`StyledElement::hear_resources`), whether it is empty without a list of classes that says so (`StyledElement::set_pseudo_class`), and the two marks a
+/// binding reads there ([`TreePlaces::tree_marks`]).
 pub(crate) struct Place(Cell<u64>);
 
 /// The last number an element keeps.
@@ -94,11 +95,12 @@ const HAS_ASKED_APART: u64 = 1 << 16;
 const HEARS_RESOURCES: u64 = 1 << 17;
 const ABOVE_KNOWN: u64 = (TreePlaces::ABOVE_KNOWN as u64) << (8 * Place::MARKS);
 const ROOT: u64 = (TreePlaces::ROOT as u64) << (8 * Place::MARKS);
+const EMPTY_UNLISTED: u64 = 1 << 20;
 /// What does not go with the record.
-const KEPT: u64 = HEARS_RESOURCES | ABOVE_KNOWN | ROOT;
+const KEPT: u64 = HEARS_RESOURCES | ABOVE_KNOWN | ROOT | EMPTY_UNLISTED;
 /// The count of moves is in the bits above, which are 40.
 const COUNT_AT: u32 = 24;
-const _: () = assert!((NUMBER | HAS_ASKED_BELOW | HAS_ASKED_APART) & KEPT == 0 && ABOVE_KNOWN.count_ones() + ROOT.count_ones() == 2 && KEPT < 1 << COUNT_AT);
+const _: () = assert!((NUMBER | HAS_ASKED_BELOW | HAS_ASKED_APART) & KEPT == 0 && KEPT.count_ones() == 4 && KEPT < 1 << COUNT_AT);
 
 /// Who has a record through an element whose own one was forgotten.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -132,6 +134,16 @@ impl Place {
         }
         self.0.set(word & !ABOVE_KNOWN);
         true
+    }
+
+    #[inline]
+    pub fn is_empty_unlisted(&self) -> bool {
+        self.0.get() & EMPTY_UNLISTED != 0
+    }
+
+    #[inline]
+    pub fn set_empty_unlisted(&self, is_empty: bool) {
+        self.0.set(if is_empty { self.0.get() | EMPTY_UNLISTED } else { self.0.get() & !EMPTY_UNLISTED });
     }
 
     #[inline]

@@ -726,11 +726,10 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let set = &engine::found::for_element(set.clone(), false);
         let asked = set.asked();
-        let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes, asked.marks));
+        let classes = if asked.is_none() { owner.classes_if_created() } else { Some(owner.classes_ref()) };
+        let own = classes.map_or(Some(0), |classes| Self::own_of(classes, asked.marks));
         let Some(own) = own.filter(|_| set.is_plain || set.goes_by_classes && !set.asks_parent()) else { return false };
-        if !asked.is_none() {
-            owner.classes().set_styled(owner, asked);
-        } else if let Some(classes) = owner.classes_if_created() {
+        if let Some(classes) = classes {
             classes.set_styled(owner, asked);
         }
         is_applied();
