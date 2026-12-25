@@ -415,3 +415,86 @@ extern "C" {
     pub fn d2_device_generation() -> u64;
     pub fn d2_surface_lost(surface: Ptr) -> i32;
 }
+
+#[cfg(feature = "media3d")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Scene3DDrawDesc {
+    pub mesh: Ptr,
+    pub texture: Ptr,
+    pub index_count: u32,
+    pub blend: u32,
+    pub face: u32,
+    pub depth_write: u32,
+    pub brush: u32,
+    pub draw_index: u32,
+}
+
+#[cfg(feature = "media3d")]
+extern "C" {
+    pub fn d2_scene3d_create(
+        hlsl_source: *const i8,
+        vs_main: *const i8,
+        ps_solid: *const i8,
+        ps_gradient: *const i8,
+        ps_gradient_texture: *const i8,
+        ps_image: *const i8,
+        vs_resolve: *const i8,
+        ps_resolve: *const i8,
+        out_msaa: *mut u32,
+        error_buf: *mut u8,
+        error_len: usize,
+    ) -> Ptr;
+    pub fn d2_scene3d_create_mesh(
+        ctx: Ptr,
+        vertices: *const u8,
+        vertex_bytes: usize,
+        indices: *const u32,
+        index_count: usize,
+    ) -> Ptr;
+    pub fn d2_scene3d_create_texture(
+        ctx: Ptr,
+        width: u32,
+        height: u32,
+        rgba: *const u8,
+        rgba_bytes: usize,
+    ) -> Ptr;
+    pub fn d2_scene3d_texture_from_surface(ctx: Ptr, surface: Ptr) -> Ptr;
+    pub fn d2_scene3d_create_output(ctx: Ptr, width: u32, height: u32) -> Ptr;
+    pub fn d2_scene3d_trim(ctx: Ptr);
+    pub fn d2_scene3d_epoch() -> u64;
+    #[allow(clippy::too_many_arguments)]
+    pub fn d2_scene3d_render(
+        ctx: Ptr,
+        output: Ptr,
+        width: u32,
+        height: u32,
+        antialiased: i32,
+        additive: i32,
+        frame_uniforms: *const u8,
+        frame_bytes: usize,
+        draw_uniforms: *const u8,
+        draw_bytes: usize,
+        draw_stride: usize,
+        brush_uniforms: *const u8,
+        brush_bytes: usize,
+        brush_stride: usize,
+        draws: *const Scene3DDrawDesc,
+        draw_count: usize,
+        out_targets_created: *mut u32,
+        out_buffers_created: *mut u32,
+    ) -> i32;
+    pub fn d2_scene3d_draw_output(
+        target_surface: Ptr,
+        output: Ptr,
+        sx: f64,
+        sy: f64,
+        sw: f64,
+        sh: f64,
+        dx: f64,
+        dy: f64,
+        dw: f64,
+        dh: f64,
+        alpha: f64,
+    );
+}

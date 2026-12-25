@@ -17,6 +17,10 @@ path = "lib.rs"
 [features]
 default = ["gpu"]
 gpu = []
+# WPF-style 3D scenes (`Viewport3D`, #608, #2327): native Direct3D 11 executor sharing the
+# Direct2D device (`ferroui-render3d/hlsl`), with CPU reference fallback on failure. Opt-in so
+# size-first apps without 3D link none of it.
+media3d = ["dep:ferroui-render3d", "ferroui-render3d/hlsl"]
 media-controls = ["dep:ferroui-media-controls", "dep:ferroui-media"]
 runtime-shaders = ["dep:naga"]
 
@@ -26,6 +30,7 @@ ferroui-controls.workspace = true
 kurbo.workspace = true
 ferroui-media-controls = { workspace = true, optional = true }
 ferroui-media = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
 naga = { workspace = true, optional = true, features = ["wgsl-in", "hlsl-out"] }
 
 [build-dependencies]
