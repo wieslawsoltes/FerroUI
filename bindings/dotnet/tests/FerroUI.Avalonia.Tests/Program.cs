@@ -187,6 +187,7 @@ internal static partial class Program
         Run("144. A Command That Is Not There, a Converter of Dates and a Text That Is None", TestWhatIsNotThere);
         Run("145. The Errors of a Control Are Shown Below It", TestErrorsShown);
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
+        Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

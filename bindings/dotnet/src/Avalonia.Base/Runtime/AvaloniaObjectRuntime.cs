@@ -13,8 +13,6 @@ namespace Avalonia
         internal nint _address;
         /// <summary>What both sides know of the object (<see cref="FerroRecord"/>), 0 for one FerroUI made.</summary>
         private nint _record;
-        /// <summary>The weak handle FerroUI knows this object by.</summary>
-        private GCHandle _weak;
         /// <summary>The objects that are values of this one: FerroUI has their places.</summary>
         private FerroHeld _held;
         internal Rare? _rare;
@@ -25,41 +23,40 @@ namespace Avalonia
         public AvaloniaObject()
         {
             if (!FerroNative.IsAvailable) return;
-            _isOfFerro = FerroObjects.IsTaking && FerroObjects.IsFor(out _ferroHandle);
-            var handle = _isOfFerro ? _ferroHandle : Make();
-            if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
-            _ferroHandle = handle;
-            if (_record == 0)
-            {
-                _weak = FerroWeak.For(this);
-                _address = FerroElements.Add(WeakHandle, handle);
-            }
+            var taken = FerroObjects.IsTaking ? FerroObjects.ForThis() : null;
+            ref readonly var made = ref taken != null ? ref *taken : ref Make();
+            (_ferroHandle, _address) = (made.Handle, (nint)made.Object);
+            if (taken == null) { _record = (nint)made.Record; return; }
+            _isOfFerro = true;
+            var weak = GCHandle.FromIntPtr((nint)made.Record->Data);
+            weak.Target = this;
         }
 
         /// <summary>The object of FerroUI is made already, for one without values that only hears of it.</summary>
         private protected AvaloniaObject(ulong handle)
         {
-            (_ferroHandle, _weak) = (handle, FerroWeak.For(this));
-            _address = FerroElements.Add(WeakHandle, handle);
-            FerroElementBridge.Attach(handle, _weak, 0);
+            var weak = FerroWeak.For(this);
+            (_ferroHandle, _address) = (handle, FerroElements.Add(GCHandle.ToIntPtr(weak), handle));
+            FerroElementBridge.Attach(handle, weak, 0);
         }
 
-        /// <summary>Makes the object of FerroUI: a type of FerroUI stands for each class of .NET. No class has a part in it, as one that stands in for another
-        /// in a test would.</summary>
-        private ulong Make()
+        /// <summary>Makes the object of FerroUI, of the type there is for each class of .NET. No class has a part in it, as one that stands in for another in a test would.</summary>
+        private ref readonly FerroMade Make()
         {
             FerroNative.EnsureUiInitialized();
-            ref readonly var made = ref FerroClasses.Make(this);
-            (_address, _record, _weak) = ((nint)made.Object, (nint)made.Record, GCHandle.FromIntPtr((nint)made.Record->Data));
-            return made.Handle;
+            return ref FerroClasses.Make(this);
         }
+
+        /// <summary>FerroUI has this object from now on for one it made, and gives it again for the same handle.</summary>
+        internal void Taken() => OnTaken();
 
         /// <summary>The handle of the object in FerroUI, 0 where that is not there.</summary>
         public ulong FerroHandle => _ferroHandle;
         /// <summary>The handle for a property of FerroUI that takes what this object is there; 0 for one FerroUI keeps values for only.</summary>
         internal ulong Counterpart => FerroClasses.Of(GetType()) != FerroClasses.Of(typeof(AvaloniaObject)) ? _ferroHandle : 0;
-        private protected GCHandle Weak => _weak;
-        internal nint WeakHandle => GCHandle.ToIntPtr(_weak);
+        private protected GCHandle Weak => WeakHandle is not 0 and var weak ? GCHandle.FromIntPtr(weak) : default;
+        /// <summary>The weak handle FerroUI knows this object by, which its record has.</summary>
+        internal nint WeakHandle => _record != 0 ? (nint)((FerroRecord*)_record)->Data : _address != 0 ? (nint)FerroTrees.Record(_address)->Data : 0;
         private protected nint NativeRecord => _record;
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
         internal nint NativeAddress { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _address != 0 ? _address : NotThere(); }
@@ -77,7 +74,7 @@ namespace Avalonia
 
         protected internal AvaloniaObject? InheritanceParent
         {
-            get => Above(FerroTree.InheritanceParent);
+            get => Look(FerroTree.InheritanceParent);
             set { if (_address != 0) FerroNative.Check(FerroImports.StoreInherit((void*)_address, (void*)(value?._address ?? 0))); }
         }
 

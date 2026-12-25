@@ -96,11 +96,7 @@ namespace Avalonia.Styling
         /// <summary>Gives FerroUI the animations. It is known once somebody asks a style for them: a program without any has nothing that runs them.</summary>
         private Action<nint>? _giveAnimations;
 
-        private AvaloniaList<IAnimation> WatchedAnimations()
-        {
-            _giveAnimations = GiveAnimations;
-            return Watched<IAnimation>();
-        }
+        private AvaloniaList<IAnimation> WatchedAnimations() { _giveAnimations = GiveAnimations; return Watched<IAnimation>(); }
 
         private unsafe void GiveAnimations(nint there)
         {
