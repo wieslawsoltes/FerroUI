@@ -1762,23 +1762,25 @@ impl StyledElement {
             return None;
         }
         let is_root = self.is_logical_root();
-        let above = if is_root {
-            let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
-            let mut host = self.styling_parent();
-            while let Some(current) = host {
-                // A host that is in no tree itself does not say when it begins to have styles.
-                if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
-                    return None;
+        let above = match self.styling_parent() {
+            // The place of the root of a tree in another one keeps it as well: who is below the root is told through it when it is another.
+            Some(StyleHostRef::Element(parent)) => parent.style_scope()?,
+            _ if !is_root => return None,
+            mut host => {
+                let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
+                while let Some(current) = host {
+                    // A host that is in no tree itself does not say when it begins to have styles.
+                    if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
+                        return None;
+                    }
+                    host = current.styling_parent();
+                    if current.is_styles_initialized() && current.styles().count() > 0 {
+                        lists.push(engine::list_number(&current.styles()));
+                    }
                 }
-                host = current.styling_parent();
-                if current.is_styles_initialized() && current.styles().count() > 0 {
-                    lists.push(engine::list_number(&current.styles()));
-                }
+                lists.reverse();
+                engine::scope_of(&lists)?
             }
-            lists.reverse();
-            engine::scope_of(&lists)?
-        } else {
-            self.scope_above()?
         };
         let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
         let scope = match own {

@@ -415,6 +415,64 @@ fn below_a_root_that_was_in_no_place_the_styles_are_those_of_its_first_place() {
     assert_eq!(styles_below_a_root_at(&[None, Some(true)]), [0.0, 5.0]);
 }
 
+/// The place of a root leaves its tree and has its first style afterwards: what comes below the root then has it, where an element below the root had
+/// asked for its styles while the place was in the tree.
+#[test]
+fn below_a_root_whose_place_left_its_tree_the_styles_are_those_that_place_has_since() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    // Whether something is below the place itself, for which it was asked too, and whether the place leaves with its parent.
+    let min_widths = [(true, false), (true, true), (false, false), (false, true)].map(|(has_child, with_parent)| {
+        let (root, inner) = (TestRoot::new(), TestRoot::new());
+        let [top, place, beside, below, first, last] = std::array::from_fn(|_| Leaf::new(1.0, 1.0));
+        root.logical_children().add(top.clone().upcast());
+        top.logical_children().add(place.clone().upcast());
+        if has_child {
+            place.logical_children().add(beside.clone().upcast());
+        }
+        inner.set_inheritance_parent(place.clone().upcast::<FerroObject>());
+        inner.logical_children().add(below.clone().upcast());
+        below.logical_children().add(first.clone().upcast());
+        if with_parent {
+            root.logical_children().remove(&top.clone().upcast());
+        } else {
+            top.logical_children().remove(&place.clone().upcast());
+        }
+        let setter = styling::Setter::new(Layoutable::min_width_property(), 5.0);
+        place.styles().add(styling::Style::with_setters(styling::Selectors::of_type::<Leaf>(), [setter]));
+        below.logical_children().add(last.clone().upcast());
+        last.apply_styling();
+        last.min_width()
+    });
+    assert_eq!(min_widths, [5.0; 4]);
+}
+
+/// The place of a root leaves the styles above it: what comes below the root then does not have them.
+#[test]
+fn below_a_root_whose_place_left_its_tree_the_styles_of_that_tree_are_gone() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    let min_widths = [true, false].map(|has_child| {
+        let (root, inner) = (TestRoot::new(), TestRoot::new());
+        let setter = styling::Setter::new(Layoutable::min_width_property(), 5.0);
+        root.styles().add(styling::Style::with_setters(styling::Selectors::of_type::<Leaf>(), [setter]));
+        let [place, beside, below, first, last] = std::array::from_fn(|_| Leaf::new(1.0, 1.0));
+        root.logical_children().add(place.clone().upcast());
+        if has_child {
+            place.logical_children().add(beside.clone().upcast());
+        }
+        inner.set_inheritance_parent(place.clone().upcast::<FerroObject>());
+        inner.logical_children().add(below.clone().upcast());
+        let below_it = |leaf: &Ref<Leaf>| {
+            below.logical_children().add(leaf.clone().upcast());
+            leaf.apply_styling();
+            leaf.min_width()
+        };
+        let before = below_it(&first);
+        root.logical_children().remove(&place.clone().upcast());
+        [before, below_it(&last)]
+    });
+    assert_eq!(min_widths, [[5.0, 0.0]; 2]);
+}
+
 #[test]
 fn layout_rounding_snaps_to_device_pixels() {
     // The layout manager verifies that it is called on the UI thread.
