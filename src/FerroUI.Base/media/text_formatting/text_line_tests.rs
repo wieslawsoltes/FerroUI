@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use crate::media::text_formatting::testing::{
-    advance, format_line, line_height, line_text, paragraph_properties, paragraph_properties_with, run_properties,
+    advance, format_line, format_lines, line_height, line_text, paragraph_properties, paragraph_properties_with, run_properties,
     CustomDrawableRun, InvisibleRun, ListTextSource, RecordingDrawingSink, DrawCall, SingleBufferTextSource,
     TextTestScope, ASCENDER, DESCENDER, DESIGN_EM_HEIGHT, LINE_GAP,
 };
@@ -527,6 +527,73 @@ fn the_spaces_at_the_end_of_a_wrapped_line_have_their_places_in_both_directions(
             assert_eq!(bounds.iter().map(covered).sum::<i32>(), 4 - start, "{text:?} from {start}");
         }
     }
+}
+
+/// The caret at a character is at the leading edge of its bounds, and a hit in the middle of the bounds finds it: in lines of
+/// words of both directions, numbers, spaces and objects, in fonts of two sizes, wrapped or not, in both directions.
+#[test]
+fn the_caret_and_the_hit_of_a_character_agree_with_its_bounds() {
+    let _scope = TextTestScope::new();
+    let sizes = [run_properties(EM), run_properties(2.0 * EM)];
+    let pieces = ["ab", "c", "\u{5D0}\u{5D1}\u{5D2}", "\u{5D3}", " ", "   ", "12", "\u{1F600}", "\u{5D4} \u{5D5}"];
+    let mut number = 7_u32;
+    let mut below = |count: usize| {
+        number = number.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (number >> 16) as usize % count
+    };
+    let (mut characters, mut in_words_from_the_right, mut wrong) = (0, 0, Vec::new());
+    for case in 0..2_000 {
+        let runs: Vec<Rc<dyn TextRun>> = (0..=below(5))
+            .map(|_| -> Rc<dyn TextRun> {
+                let properties = sizes[below(4) / 3].clone();
+                if below(6) == 0 {
+                    return Rc::new(CustomDrawableRun::new(properties));
+                }
+                let text: String = (0..=below(4)).map(|_| pieces[below(pieces.len())]).collect();
+                Rc::new(TextCharacters::from_str(&text, properties))
+            })
+            .collect();
+        let what: Vec<_> = runs.iter().map(|run| String::from_utf16_lossy(run.text_span())).collect();
+        let mut units = Vec::new();
+        for run in &runs {
+            units.extend(run.text_span());
+            units.resize(units.len() - run.text_span().len() + run.length() as usize, 0);
+        }
+        let length = units.len() as i32;
+        let direction = [FlowDirection::LeftToRight, FlowDirection::RightToLeft][below(2)];
+        let wrapping = [TextWrapping::NoWrap, TextWrapping::Wrap][below(2)];
+        let width = [f64::INFINITY, 40.0, 75.0][if wrapping == TextWrapping::Wrap { below(3) } else { 0 }];
+        let paragraph = paragraph_properties_with(&sizes[0], wrapping, TextAlignment::Left, direction);
+
+        let mut position = 0;
+        for line in format_lines(&ListTextSource::new(runs), length, width, &paragraph) {
+            for index in position..(position + line.length()).min(length) {
+                let what = format!("case {case}, {direction:?} within {width}: {what:?}, character {index}");
+                let bounds = line.get_text_bounds(index, 1);
+                let [bounds] = &bounds[..] else {
+                    wrong.push(format!("{what}: {} bounds", bounds.len()));
+                    continue;
+                };
+                let rectangle = bounds.rectangle();
+                let is_from_the_right = bounds.flow_direction() == FlowDirection::RightToLeft;
+                let edge = if is_from_the_right { rectangle.right() } else { rectangle.left() };
+                let caret = line.get_distance_from_character_hit(CharacterHit::new(index));
+                let is_second_half = (0xDC00..0xE000).contains(&units[index as usize]);
+                let first = bounds.text_run_bounds()[0].text_source_character_index() - i32::from(is_second_half);
+                let hit = line.get_character_hit_from_distance(rectangle.center().x);
+                if !is_second_half && (caret - edge).abs() > 1e-9 || hit.first_character_index() != first {
+                    wrong.push(format!(
+                        "{what}: caret at {caret}, hit {hit:?}, {rectangle:?}, {is_from_the_right}, {is_second_half}"
+                    ));
+                }
+                characters += 1;
+                in_words_from_the_right += usize::from(is_from_the_right);
+            }
+            position += line.length();
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {characters}:\n{}", wrong.len(), wrong[..wrong.len().min(20)].join("\n"));
+    assert!(characters > 10_000 && in_words_from_the_right > 3_000, "{characters}, {in_words_from_the_right}");
 }
 
 #[test]
