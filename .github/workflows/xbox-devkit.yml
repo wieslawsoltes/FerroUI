@@ -1,0 +1,52 @@
+name: Xbox GDK & Retail Devkit Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "GDK platform target"
+        required: true
+        default: "Gaming.Xbox.Scarlett.x64"
+        type: choice
+        options:
+          - Gaming.Xbox.Scarlett.x64
+          - Gaming.Desktop.x64
+      console_ip:
+        description: "Optional Retail Xbox Dev Mode IP (for self-hosted devkit runner)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  xbox-gdk-smoke:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout FerroUI
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify Xbox Gaming Crates & Partner SPI Conformance
+        shell: pwsh
+        env:
+          CARGO_INCREMENTAL: "0"
+        run: |
+          cargo test -p ferroui-gaming-input -p ferroui-gaming-bevy -p ferroui-audio -p ferroui-audio-windows -p ferroui-gaming-console -p ferroui-themes-console -p ferroui-gaming-xbox -p ferroui-gaming-handheld -p ferroui-gaming-steam -p ferroui-gaming-partner-spi
+
+      - name: Build GDK TestHost (if GDK installed)
+        if: ${{ inputs.console_ip != '' }}
+        shell: pwsh
+        run: |
+          ./scripts/xbox/build-gdk.ps1 -Platform "${{ inputs.platform }}" -Configuration Release
+          ./scripts/xbox/deploy-xbapp.ps1 -ConsoleIp "${{ inputs.console_ip }}"
+          ./scripts/xbox/capture-perf-sodb.ps1 -ConsoleIp "${{ inputs.console_ip }}"
+
+      - name: Upload Telemetry & ASD SODB Artifacts
+        if: ${{ inputs.console_ip != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbox-devkit-telemetry-sodb
+          path: artifacts/xbox-telemetry/

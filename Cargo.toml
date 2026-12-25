@@ -159,7 +159,13 @@ members = [
     "src/FerroUI.Audio.Windows",
     "src/FerroUI.FreeDesktop",
     "src/FerroUI.Gaming.Bevy",
+    "src/FerroUI.Gaming.Console",
+    "src/FerroUI.Gaming.Handheld",
     "src/FerroUI.Gaming.Input",
+    "src/FerroUI.Gaming.PartnerSpi",
+    "src/FerroUI.Gaming.Steam",
+    "src/FerroUI.Gaming.Xbox",
+    "src/FerroUI.Themes.Console",
     "src/Android/FerroUI.Android",
     "src/Browser/FerroUI.Browser",
     "src/Browser/FerroUI.Browser.Brotli",
@@ -512,6 +518,7 @@ ferroui-wayland = { version = "=0.7.0-preview.1", path = "src/FerroUI.Wayland" }
 ferroui-ios = { version = "=0.7.0-preview.1", path = "src/iOS/FerroUI.iOS", default-features = false }
 ferroui-audio = { version = "=0.7.0-preview.1", path = "src/FerroUI.Audio" }
 ferroui-freedesktop = { version = "=0.7.0-preview.1", path = "src/FerroUI.FreeDesktop" }
+ferroui-gaming-console = { version = "=0.7.0-preview.1", path = "src/FerroUI.Gaming.Console" }
 ferroui-gaming-input = { version = "=0.7.0-preview.1", path = "src/FerroUI.Gaming.Input" }
 ferroui-android = { version = "=0.7.0-preview.1", path = "src/Android/FerroUI.Android", default-features = false }
 ferroui-browser = { version = "=0.7.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }

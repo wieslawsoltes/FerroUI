@@ -1,0 +1,21 @@
+[package]
+name = "ferroui-gaming-xbox"
+description = "Optional Xbox Live (XUser, Achievements/Gamerscore toasts) & PlayFab Foundation Mode MVVM adapters (Economy/Storefront, Matchmaking, Leaderboards, 10K Private Playtest feedback) for FerroUI (Issue #1731 E8.2)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"

@@ -1,0 +1,23 @@
+[package]
+name = "ferroui-gaming-console"
+description = "Console XR compliance & XAG accessibility kit (10-foot safe-area ConsoleInsetsManager, WCAG contrast/text-size auditor, TTS/STT closed captions, GDK Constrained/Suspended lifecycle) for FerroUI (Issue #1731 E8.1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"
