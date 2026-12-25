@@ -189,6 +189,7 @@ internal static partial class Program
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
+        Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

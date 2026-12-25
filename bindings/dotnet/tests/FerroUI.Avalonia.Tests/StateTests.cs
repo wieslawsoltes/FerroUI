@@ -1498,6 +1498,87 @@ internal static partial class Program
         }
     }
 
+    /// <summary>The objects of the elements that come next on a way down are made together. The way is through the tree as it is when somebody comes there: it does not
+    /// give what a program took away meanwhile, and gives what it moved where that is now. What comes back has the same objects.</summary>
+    private static void TestMadeAheadFollowsTheTree()
+    {
+        static StackPanel Column()
+        {
+            var column = new StackPanel();
+            for (int i = 0; i < 6; i++) column.Children.Add(new Button { Content = $"Button {i}" });
+            return column;
+        }
+
+        static IEnumerable<Visual> Below(Visual element)
+        {
+            foreach (var child in element.GetVisualChildren())
+            {
+                yield return child;
+                foreach (var one in Below(child)) yield return one;
+            }
+        }
+
+        StackPanel[] columns = [Column(), Column(), Column(), Column()];
+        var around = new StackPanel();
+        around.Children.AddRange(columns);
+        var window = new Window { Width = 400, Height = 900, Content = around };
+        window.Show();
+        window.UpdateLayout();
+        var (gone, moved) = (columns[2].Children[1], columns[2].Children[2]);
+        var seen = new List<Visual>();
+        foreach (var one in window.GetVisualDescendants())
+        {
+            seen.Add(one);
+            if (one != columns[1].Children[0]) continue;
+            columns[2].Children.Remove(gone);
+            columns[2].Children.Remove(moved);
+            columns[3].Children.Add(moved);
+        }
+        Assert(seen.Count > 60 && seen.SequenceEqual(Below(window)), $"The way is through the tree as it is, {seen.Count} elements");
+        var parts = Below(gone).ToArray();
+        Assert(parts.Length > 0 && !seen.Contains(gone) && !seen.Intersect(parts).Any(), "What was taken away is not given");
+        Assert(gone.GetVisualParent() is null && parts.All(static part => TopLevel.GetTopLevel(part) is null && !part.IsAttachedToVisualTree()), "And is in no window");
+        Assert(seen[^1] == Below(moved).Last() && Below(moved).All(part => TopLevel.GetTopLevel(part) == window && part.GetVisualAncestors().Contains(columns[3])), "What was moved is where it is now");
+
+        columns[2].Children.Insert(0, gone);
+        Assert(window.GetVisualDescendants().SequenceEqual(Below(window)) && Below(gone).SequenceEqual(parts), "What comes back has the same objects");
+        Assert(parts.All(part => TopLevel.GetTopLevel(part) == window && part.GetVisualAncestors().Contains(gone)), "Below the same control");
+
+        bool isRefused = false;
+        try
+        {
+            foreach (var one in window.GetVisualDescendants()) if (one == columns[0].Children[0]) columns[0].Children.RemoveAt(3);
+        }
+        catch (InvalidOperationException) { isRefused = true; }
+        Assert(isRefused, "A list the way is in may not change");
+        window.Close();
+
+        // Who stops at the first part of a template makes no object for another one, however many elements of the application come before it.
+        var pages = new StackPanel();
+        for (int i = 0; i < 40; i++)
+        {
+            var page = new StackPanel();
+            for (int border = 0; border < 20; border++) page.Children.Add(new Border());
+            for (int button = 0; button < 4; button++) page.Children.Add(new Button { Content = "Press" });
+            pages.Children.Add(page);
+        }
+        window = new Window { Width = 400, Height = 900, Content = pages };
+        window.Show();
+        window.UpdateLayout();
+        long ToTheFirst(int from, Func<Panel, Visual> of)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = from; i < from + 20; i++) foreach (var one in of((Panel)pages.Children[i]).GetVisualDescendants()) if (one is ContentPresenter) break;
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+
+        // What the second time takes is the way itself.
+        long ofButton = ToTheFirst(0, static page => page.Children[20]) - ToTheFirst(0, static page => page.Children[20]);
+        long ofPage = ToTheFirst(20, static page => page) - ToTheFirst(20, static page => page);
+        Assert(ofButton > 0 && ofPage <= ofButton * 5 / 4, $"A way makes what it came to: {ofPage} bytes from the page, {ofButton} from the button");
+        window.Close();
+    }
+
     private sealed class Constant(object? value) : IObservable<object?>, IDisposable
     {
         public IDisposable Subscribe(IObserver<object?> observer) { observer.OnNext(value); return this; }

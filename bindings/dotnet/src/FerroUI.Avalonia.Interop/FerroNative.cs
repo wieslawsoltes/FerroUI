@@ -55,7 +55,8 @@ public static unsafe partial class FerroNative
 
     public static string? LoadedLibraryPath { get; private set; }
 
-    public static bool IsAvailable => Library.Table != null || (Library.OtherBuild is { } failure ? throw new InvalidOperationException(failure) : false);
+    public static bool IsAvailable { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => Library.Table != null || IsOther(); }
+    private static bool IsOther() => Library.OtherBuild is { } failure ? throw new InvalidOperationException(failure) : false;
 
     public static FerroAvaloniaApiTableNative* Api
     {

@@ -97,14 +97,19 @@ pub(crate) fn connects(class: &TypeInfo) -> bool {
     PARTS.iter().any(|part| part.connect.is_some() && class.derives_from(part.class))
 }
 
-/// Tells the object .NET made for one of FerroUI what it has to know from the start.
-pub(crate) fn tell(object: &FerroObject) {
-    PARTS.iter().filter_map(|part| part.tell.filter(|_| object.get_type().derives_from(part.class))).for_each(|tell| tell(object));
+/// The parts of a class and of those above it that have something for an object itself.
+pub(crate) fn of(class: &TypeInfo) -> Vec<&'static ClassPart> {
+    PARTS.iter().filter(|part| (part.connect.is_some() || part.tell.is_some()) && class.derives_from(part.class)).collect()
 }
 
-/// What an object needs from the first time on that .NET knows it.
-pub(crate) fn connect(object: &Ref<FerroObject>) {
-    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.connect).for_each(|connect| connect(object));
+/// Tells the object .NET made for one of FerroUI with these parts what it has to know from the start.
+pub(crate) fn tell(parts: &[&ClassPart], object: &FerroObject) {
+    parts.iter().filter_map(|part| part.tell).for_each(|tell| tell(object));
+}
+
+/// What an object with these parts needs from the first time on that .NET knows it.
+pub(crate) fn connect(parts: &[&ClassPart], object: &Ref<FerroObject>) {
+    parts.iter().filter_map(|part| part.connect).for_each(|connect| connect(object));
 }
 
 /// Replaces members in the table of an object for the hooks given.
