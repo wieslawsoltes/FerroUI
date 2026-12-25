@@ -1697,6 +1697,12 @@ impl<T: ObjectType> WeakRef<T> {
         WeakRef::of(self.ptr)
     }
 
+    /// Whether the object is still there.
+    #[inline]
+    pub(crate) fn is_alive(&self) -> bool {
+        self.ptr.strong_count() > 0
+    }
+
     /// Whether the weak reference points at `object`.
     #[inline]
     pub fn points_to<U: ObjectType>(&self, object: &Ref<U>) -> bool {

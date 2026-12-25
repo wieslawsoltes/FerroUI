@@ -1513,6 +1513,20 @@ impl FerroProperty {
     #[cfg(feature = "language-binding")]
     const FOREIGN: u32 = 1 << 31;
 
+    /// Says that a selector asks what the property is.
+    pub(crate) fn mark_tested(&self) {
+        self.add_change_handlers(Self::TESTED);
+    }
+
+    /// Whether a selector asks what the property is: while a change of it is told, some who hear of it know the value of before.
+    #[inline]
+    pub(crate) fn is_tested(&self) -> bool {
+        self.change_handlers() & Self::TESTED != 0
+    }
+
+    /// Above the bits of the classes too.
+    const TESTED: u32 = 1 << 30;
+
     pub(crate) fn add_holder(&self) {
         self.shared.holders.set(self.shared.holders.get() + 1);
     }

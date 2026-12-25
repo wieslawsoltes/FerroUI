@@ -1846,7 +1846,31 @@ impl FerroObject {
         self.notify_property_changed(&e);
     }
 
+    #[inline]
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if e.property().is_tested() {
+            return self.notify_tested_property_changed(e);
+        }
+        self.tell_property_changed(e);
+    }
+
+    /// A selector asks what the property is: those who hear of the change later than others are not up to date before it is told
+    /// ([`is_tested_property_told`]).
+    #[inline(never)]
+    fn notify_tested_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        struct Told;
+        impl Drop for Told {
+            fn drop(&mut self) {
+                TESTED_TOLD.with(|told| told.set(told.get() - 1));
+            }
+        }
+        TESTED_TOLD.with(|told| told.set(told.get() + 1));
+        let _told = Told;
+        self.tell_property_changed(e);
+    }
+
+    #[inline(never)]
+    fn tell_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         #[cfg(feature = "language-binding")]
         if e.is_effective_value_change() && crate::language_binding::settle(self, e) {
             return;
@@ -1892,6 +1916,17 @@ impl FerroObject {
             crate::refuse!(Argument, return, "Invalid priority {priority:?}");
         }
     }
+}
+
+crate::ferro_thread_local! {
+    /// How many changes of properties that selectors ask about are being told, one within the other.
+    static TESTED_TOLD: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Whether a change of a property that a selector asks about is being told now: its value is the new one, and who listens may not know yet.
+#[inline]
+pub(crate) fn is_tested_property_told() -> bool {
+    TESTED_TOLD.with(Cell::get) != 0
 }
 
 impl fmt::Debug for FerroObject {

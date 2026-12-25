@@ -27,6 +27,13 @@ pub trait IStyleActivator {
         self.get_is_active()
     }
 
+    /// What a [`look`](Self::look) gives, where the activator knows without one: it hears of every change of what it depends on, and has not heard of
+    /// one since the last look or told its sink of it. Only while no property is told that a selector asks about
+    /// ([`is_tested_property_told`](crate::ferro_object::is_tested_property_told)): the activator may be the last to hear of it.
+    fn kept(&self) -> Option<bool> {
+        None
+    }
+
     /// Subscribes to the activator. Panics if it is already subscribed.
     fn subscribe(&self, sink: Weak<dyn IStyleActivatorSink>);
 

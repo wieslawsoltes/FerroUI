@@ -46,6 +46,8 @@ struct Runs {
     parent: Option<Rc<ParentClasses>>,
     /// The activators of the open rules of the set, in their order, and what they tell.
     activators: Vec<(Activated, Rc<RuleTurned>)>,
+    /// The generation of the metadata when all of them were asked last: another one may have another default value in a property, which nobody is told.
+    asked_at: Cell<u32>,
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
     /// The element keeps what its setters find by itself, though it could share it (`ValueStore::keep_found_alone`).
@@ -811,21 +813,33 @@ impl ValueStore {
         true
     }
 
-    /// What the activators of the element say, a bit for each open rule of its set.
+    /// What the activators of the element say, a bit for each open rule of its set. One that heard of every change since it was asked says the same again,
+    /// and is not asked ([`IStyleActivator::kept`](crate::styling::activators::IStyleActivator::kept)).
     fn open_rules(&self, set: &StyleSet) -> SmallVec<[u64; 1]> {
         let mut bits: SmallVec<[u64; 1]> = SmallVec::new();
         let Some(rare) = self.rare.get().filter(|_| !set.open.is_empty()) else { return bits };
-        let activator = |index: usize| {
+        let generation = crate::property_store::metadata_generation();
+        let is_known = !crate::ferro_object::is_tested_property_told()
+            && rare.style_extra.borrow().as_ref().and_then(|extra| extra.runs.as_ref()).is_some_and(|runs| runs.asked_at.replace(generation) == generation);
+        let next = |index: usize| {
             let extra = rare.style_extra.borrow();
-            Some(extra.as_ref()?.runs.as_ref()?.activators.get(index)?.0 .1.clone())
+            let (_, activator) = &extra.as_ref()?.runs.as_ref()?.activators.get(index)?.0;
+            let kept = if is_known { activator.kept() } else { None };
+            Some((kept, (kept.is_none() || cfg!(debug_assertions)).then(|| activator.clone())))
         };
-        // Each is asked with nothing borrowed.
         let mut index = 0;
-        while let Some(activator) = activator(index) {
+        while let Some((kept, activator)) = next(index) {
             if index % 64 == 0 {
                 bits.push(0);
             }
-            bits[index / 64] |= u64::from(activator.look()) << (index % 64);
+            // Each is asked with nothing borrowed.
+            let is_on = kept.unwrap_or_else(|| {
+                #[cfg(test)]
+                ACTIVATORS_ASKED.with(|asked| asked.set(asked.get() + 1));
+                activator.as_ref().is_some_and(|activator| activator.look())
+            });
+            debug_assert!(activator.is_none_or(|activator| activator.get_is_active() == is_on), "an activator that heard of every change");
+            bits[index / 64] |= u64::from(is_on) << (index % 64);
             index += 1;
         }
         bits
@@ -3273,6 +3287,7 @@ crate::ferro_thread_local! {
 crate::ferro_thread_local! {
     static TURNS: Cell<u32> = const { Cell::new(0) };
     static BEGINNINGS: Cell<u32> = const { Cell::new(0) };
+    static ACTIVATORS_ASKED: Cell<u32> = const { Cell::new(0) };
     static ENDINGS: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -3280,6 +3295,12 @@ crate::ferro_thread_local! {
 #[cfg(test)]
 pub(crate) fn take_beginnings() -> u32 {
     BEGINNINGS.with(|beginnings| beginnings.replace(0))
+}
+
+/// How often an activator was asked what it says; the count begins anew.
+#[cfg(test)]
+pub(crate) fn take_activators_asked() -> u32 {
+    ACTIVATORS_ASKED.with(|asked| asked.replace(0))
 }
 
 /// How often the rules of a kind were taken off an element in one step; the count begins anew.

@@ -1090,6 +1090,56 @@ fn who_listens_because_a_style_changed_hears_of_the_next_change() {
     });
 }
 
+/// A handler that hears of a property before the activators of the styles do gives the element a class: the rule that asks for both is on from then on.
+#[test]
+fn a_class_that_comes_while_a_property_is_told_finds_its_new_value() {
+    in_each_engine(|of| {
+        let selector = Selectors::of_type::<Class1>().property_equals(plain(), 10).class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new(other(), 11)]));
+        let (part, seen) = (of.part.downgrade(), Rc::new(Cell::new(0)));
+        let sees = seen.clone();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == plain().as_property().id()) {
+                    part.classes().set("one", change.get_new_value::<i32>() == 10);
+                    sees.set(part.get_value(other()));
+                }
+            })
+            .detach();
+        of.attach();
+        for (value, found) in [(10, 11), (9, 4), (10, 11)] {
+            of.part.set_value(plain(), value);
+            assert_eq!(seen.get(), found);
+        }
+    });
+}
+
+/// The handlers of the collection hear of a class first, then the styles, then the listeners of the classes in the order in which they were added, also
+/// those who listened before the styles came. The styles are not among the listeners.
+#[test]
+fn the_styles_hear_of_a_class_after_the_collection_and_before_the_listeners() {
+    testing::use_new_engine(true);
+    let of = Part::new();
+    of.style(Some("one"), &[(other(), 11)]);
+    let classes = of.part.classes();
+    let hears = |name: &'static str| {
+        let (part, told) = (of.part.downgrade(), of.told.clone());
+        move || told.borrow_mut().push(format!("{name} finds {}", part.upgrade().map_or(0, |part| part.get_value(other()))))
+    };
+    classes.add_listener(Rc::new(hears("the first listener")));
+    of.attach();
+    classes.add_listener(Rc::new(hears("the second listener")));
+    let of_collection = hears("the collection");
+    classes.add_collection_changed(Rc::new(move |_| of_collection()));
+    assert_eq!(classes.listener_count(), 2);
+    classes.add("one");
+    let told = ["the collection finds 4", "DiffOther 4 to 11 StyleTrigger", "the first listener finds 11", "the second listener finds 11"];
+    of.is(other(), 11, StyleTrigger, &told);
+    classes.remove("one");
+    let told = ["the collection finds 11", "DiffOther 11 to 4 Unset", "the first listener finds 4", "the second listener finds 4"];
+    of.is(other(), 4, Unset, &told);
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

@@ -64036,6 +64036,18 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_gives_what_the_items_have"
     },
     {
+      "id": "src.ferro_ui_base.style_kept_answer",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "let kept = if is_known \\{ activator\\.kept\\(\\) \\} else \\{ None \\};[\\s\\S]*?let is_on = kept\\.unwrap_or_else\\(\\|\\| \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleKept.the_kept_answer_is_that_of_the_value"
+    },
+    {
+      "id": "src.ferro_ui_base.style_kept_answer_while_told",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "let is_known = !crate::ferro_object::is_tested_property_told\\(\\)\\s*&& rare\\.style_extra\\.borrow\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleKept.it_is_not_while_a_change_is_told"
+    },
+    {
       "id": "src.ferro_ui_base.style_transition_at_rest",
       "file": "src/FerroUI.Base/property_store/transition_frame.rs",
       "pattern": "self\\.runs\\.get\\(\\) & bloom_bit\\(property\\.id\\(\\)\\) != 0 && self\\.base\\.contains\\(property\\)",
