@@ -1,5 +1,6 @@
 fn main() {
     println!("cargo:rerun-if-changed=native.cpp");
+    println!("cargo:rerun-if-changed=scene3d_d3d11.hpp");
     println!("cargo:rerun-if-changed=effects.hlsl");
     println!("cargo:rerun-if-env-changed=FXC");
     println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
@@ -30,6 +31,9 @@ fn main() {
     let mut native = cc::Build::new();
     if std::env::var_os("CARGO_FEATURE_RUNTIME_SHADERS").is_some() {
         native.define("FERRO_RUNTIME_SHADERS", None);
+    }
+    if std::env::var_os("CARGO_FEATURE_MEDIA3D").is_some() {
+        native.define("FERRO_MEDIA3D", None);
     }
     native
         .cpp(true)
