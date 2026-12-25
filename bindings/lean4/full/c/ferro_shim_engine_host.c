@@ -167,11 +167,11 @@ LEAN_EXPORT lean_obj_res ferro_lean_view_inject_key(uint64_t view, uint8_t _is_d
     return ok_i32(_res);
 }
 
-LEAN_EXPORT lean_obj_res ferro_lean_view_inject_text(uint64_t view, b_lean_obj_arg text_utf8, uint32_t len) {
+LEAN_EXPORT lean_obj_res ferro_lean_view_inject_text(uint64_t view, b_lean_obj_arg text_utf8) {
     ferro_clear_local_err();
-    FERRO_RESOLVE(int32_t, fn, (FerroHandle, const char *, int32_t), "ferro_view_inject_text");
+    FERRO_RESOLVE(int32_t, fn, (FerroHandle, const char *, int64_t), "ferro_view_inject_text");
     if (!fn) { ferro_set_not_supported("ferro_view_inject_text"); return ok_i32(FERRO_NOT_SUPPORTED); }
-    int32_t _res = fn((FerroHandle)view, lean_string_cstr(text_utf8), (int32_t)len);
+    int32_t _res = fn((FerroHandle)view, lean_string_cstr(text_utf8), (int64_t)(lean_string_size(text_utf8) - 1));
     return ok_i32(_res);
 }
 

@@ -125,7 +125,7 @@ public:
     }
 
     int32_t inject_text(const std::string& utf8) const {
-        return ferro_view_inject_text(handle_, utf8.c_str(), static_cast<int32_t>(utf8.size()));
+        return ferro_view_inject_text(handle_, utf8.c_str(), static_cast<int64_t>(utf8.size()));
     }
 
     int32_t inject_gamepad(const FerroGamepadInputPacket& packet) const {

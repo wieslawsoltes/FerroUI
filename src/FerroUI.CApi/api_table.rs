@@ -886,7 +886,7 @@ pub struct FerroApi {
     /// [`ferro_view_inject_key`](crate::ferro_view_inject_key).
     pub view_inject_key: Option<unsafe extern "C" fn(view: FerroHandle, _is_down: bool, _key_code: i32, _scan_code: i32, _modifiers: i32) -> i32>,
     /// [`ferro_view_inject_text`](crate::ferro_view_inject_text).
-    pub view_inject_text: Option<unsafe extern "C" fn(view: FerroHandle, text_utf8: *const c_char, len: i32) -> i32>,
+    pub view_inject_text: Option<unsafe extern "C" fn(view: FerroHandle, text_utf8: *const c_char, len: i64) -> i32>,
     /// [`ferro_view_inject_gamepad_state`](crate::ferro_view_inject_gamepad_state).
     pub view_inject_gamepad_state: Option<unsafe extern "C" fn(view: FerroHandle, packet: *const c_void) -> i32>,
     /// [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d).

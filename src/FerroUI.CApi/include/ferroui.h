@@ -2608,7 +2608,7 @@ typedef struct {
                                int32_t _scan_code,
                                int32_t _modifiers);
     // [`ferro_view_inject_text`](crate::ferro_view_inject_text).
-    int32_t (*view_inject_text)(FerroHandle view, const char *text_utf8, int32_t len);
+    int32_t (*view_inject_text)(FerroHandle view, const char *text_utf8, int64_t len);
     // [`ferro_view_inject_gamepad_state`](crate::ferro_view_inject_gamepad_state).
     int32_t (*view_inject_gamepad_state)(FerroHandle view, const void *packet);
     // [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d).
@@ -6709,8 +6709,9 @@ FerroStatus ferro_add_child(FerroHandle parent,
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.
 FerroStatus ferro_remove_child(FerroHandle parent, FerroHandle child);
 
-// Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue.
-// Does not create any OS window (`HWND`).
+// Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue without
+// creating any OS window (`HWND`). Returns a reference counted handle released with
+// [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only.
 FerroHandle ferro_view_create_external_dx12(void *device,
                                             void *command_queue,
                                             int32_t width_px,
@@ -6718,6 +6719,8 @@ FerroHandle ferro_view_create_external_dx12(void *device,
                                             double dpi_scale);
 
 // Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`.
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
 FerroHandle ferro_view_create_external_vulkan(void *device,
                                               void *queue,
                                               int32_t width_px,
@@ -6725,6 +6728,8 @@ FerroHandle ferro_view_create_external_vulkan(void *device,
                                               double dpi_scale);
 
 // Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` & `MTLCommandQueue`.
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
 FerroHandle ferro_view_create_external_metal(void *device,
                                              void *command_queue,
                                              int32_t width_px,
@@ -6732,6 +6737,8 @@ FerroHandle ferro_view_create_external_metal(void *device,
                                              double dpi_scale);
 
 // Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy).
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
 FerroHandle ferro_view_create_external_wgpu(void *device,
                                             void *queue,
                                             int32_t width_px,
@@ -6739,60 +6746,67 @@ FerroHandle ferro_view_create_external_wgpu(void *device,
                                             double dpi_scale);
 
 // Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required).
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
 FerroHandle ferro_view_create_offscreen_rgba(int32_t width_px, int32_t height_px, double dpi_scale);
 
-// Destroys an external windowless engine view handle.
+// Destroys an external windowless engine view handle. UI thread only.
 FerroStatus ferro_view_destroy_external(FerroHandle view);
 
-// Attaches a FerroUI root control handle to a windowless engine view (`0` detaches).
-FerroStatus ferro_view_set_root_external(FerroHandle view, FerroHandle root);
+// Attaches a FerroUI root control handle to a windowless engine view (`0` detaches). UI thread only.
+FerroStatus ferro_view_set_root_external(FerroHandle view,
+                                         FerroHandle root);
 
 // Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host input).
+// UI thread only.
 FerroStatus ferro_view_set_modal_capture(FerroHandle view,
                                          bool modal_active);
 
-// Resizes a windowless engine view in physical pixels and updates its DPI scale factor.
+// Resizes a windowless engine view in physical pixels and updates its DPI scale factor. UI thread only.
 FerroStatus ferro_view_resize(FerroHandle view,
                               int32_t width_px,
                               int32_t height_px,
                               double dpi_scale);
 
-// Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`).
-FerroStatus ferro_view_set_hdr_options(FerroHandle view, const void *config);
+// Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`). UI thread only.
+FerroStatus ferro_view_set_hdr_options(FerroHandle view,
+                                       const void *config);
 
-// Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to `FerroEngineUpscaleConfig`).
-FerroStatus ferro_view_set_upscale_options(FerroHandle view,
-                                           const void *config);
+// Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to
+// `FerroEngineUpscaleConfig`). UI thread only.
+FerroStatus ferro_view_set_upscale_options(FerroHandle view, const void *config);
 
-// Updates ProGPU color-vision accessibility filter options (`config` points to `FerroEngineColorVisionConfig`).
-FerroStatus ferro_view_set_color_vision(FerroHandle view,
-                                        const void *config);
+// Updates ProGPU color-vision accessibility filter options (`config` points to
+// `FerroEngineColorVisionConfig`). UI thread only.
+FerroStatus ferro_view_set_color_vision(FerroHandle view, const void *config);
 
 // Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an immutable
-// snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be NULL).
-FerroStatus ferro_view_update(FerroHandle view,
-                              double dt_seconds,
-                              void *out_token);
+// snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be
+// NULL). UI thread only.
+FerroStatus ferro_view_update(FerroHandle view, double dt_seconds, void *out_token);
 
 // Renders the latest published UI frame snapshot inline into the host's DirectX 12
 // `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`).
-// Safe to call on the Render thread concurrently with `ferro_view_update`.
+// Safe concurrently with `ferro_view_update`. Any thread.
 FerroStatus ferro_view_render_dx12(FerroHandle view, const void *params);
 
 // Renders the latest published UI frame snapshot inline into the host's Vulkan `VkCommandBuffer`
-// (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`.
-FerroStatus ferro_view_render_vulkan(FerroHandle view, const void *params);
+// (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_vulkan(FerroHandle view,
+                                     const void *params);
 
 // Renders the latest published UI frame snapshot inline into the host's Metal `MTLCommandBuffer`
-// (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`.
-FerroStatus ferro_view_render_metal(FerroHandle view, const void *params);
+// (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_metal(FerroHandle view,
+                                    const void *params);
 
 // Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view
-// (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`.
-FerroStatus ferro_view_render_wgpu(FerroHandle view, const void *params);
+// (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_wgpu(FerroHandle view,
+                                   const void *params);
 
 // Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer
-// (`width_px * height_px * 4` bytes). Safe to call on any thread concurrently with `ferro_view_update`.
+// (`width_px * height_px * 4` bytes). Safe concurrently with `ferro_view_update`. Any thread.
 FerroStatus ferro_view_render_offscreen_rgba(FerroHandle view,
                                              void *out_rgba,
                                              int64_t capacity_bytes,
@@ -6800,7 +6814,7 @@ FerroStatus ferro_view_render_offscreen_rgba(FerroHandle view,
 
 // Injects a host 2D pointer event into a windowless engine view.
 // Returns a bitmask of `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a
-// negative [`FerroStatus`] error code.
+// negative status on a failure (recorded). UI thread only.
 int32_t ferro_view_inject_pointer(FerroHandle view,
                                   int32_t kind,
                                   double x,
@@ -6811,7 +6825,8 @@ int32_t ferro_view_inject_pointer(FerroHandle view,
                                   int32_t _modifiers);
 
 // Injects a host keyboard event into a windowless engine view.
-// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+// UI thread only.
 int32_t ferro_view_inject_key(FerroHandle view,
                               bool _is_down,
                               int32_t _key_code,
@@ -6819,16 +6834,19 @@ int32_t ferro_view_inject_key(FerroHandle view,
                               int32_t _modifiers);
 
 // Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated).
-// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
-int32_t ferro_view_inject_text(FerroHandle view, const char *text_utf8, int32_t len);
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+// UI thread only.
+int32_t ferro_view_inject_text(FerroHandle view, const char *text_utf8, int64_t len);
 
 // Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`).
-// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+// UI thread only.
 int32_t ferro_view_inject_gamepad_state(FerroHandle view, const void *packet);
 
 // Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's
 // 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7).
-// Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative [`FerroStatus`].
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative status on a
+// failure (recorded). UI thread only.
 int32_t ferro_view_inject_ray3d(FerroHandle view,
                                 double uv_x,
                                 double uv_y,

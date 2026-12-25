@@ -122,7 +122,7 @@ inline int32_t view_inject_key(FerroHandle view, bool _is_down, int32_t _key_cod
     static std::atomic<void*> sym_{nullptr};
     return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_key)>(sym_, "ferro_view_inject_key")(view, _is_down, _key_code, _scan_code, _modifiers);
 }
-inline int32_t view_inject_text(FerroHandle view, const char *text_utf8, int32_t len) {
+inline int32_t view_inject_text(FerroHandle view, const char *text_utf8, int64_t len) {
     static std::atomic<void*> sym_{nullptr};
     return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_text)>(sym_, "ferro_view_inject_text")(view, text_utf8, len);
 }
