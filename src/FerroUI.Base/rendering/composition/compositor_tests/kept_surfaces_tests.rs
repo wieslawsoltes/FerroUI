@@ -423,3 +423,37 @@ fn what_is_kept_and_moves_by_whole_pixels_keeps_its_surface() {
         }
     }
 }
+
+/// As above: a kept visual is clipped to its bounds in its surface, where the clip cuts what it cuts in the window. Around the surface it
+/// cuts that, which is another shape: between two pixels that is another row of them.
+#[test]
+fn what_is_kept_is_clipped_in_its_surface() {
+    let glass = Glass::new();
+    add_tiles(&glass.panel);
+    let log = glass.s.render_interface.log();
+    let size = |height: f64| glass.panel.set_bounds(Rect::new(0.0, 0.0, 600.0, height));
+    // The last tiles end at 84.
+    size(80.0);
+    glass.panel.set_clip_to_bounds(true);
+    let clip = "PushClip 0, 0, 600, 80";
+    glass.frame(600.0);
+    assert_eq!(1, log.count(clip), "{:?}", log.entries());
+    for _ in 0..KEPT_SETTLED_FRAMES + 3 {
+        glass.frame(600.0);
+    }
+    assert_eq!((0, 0), (glass.frame(600.0), log.count(clip)), "the panel is kept: {:?}", log.entries());
+    assert_eq!(1, log.count("DrawBitmap 1 0, 0, 178, 80 0, 0, 178, 80"), "{:?}", log.entries());
+
+    size(100.0);
+    for _ in 0..KEPT_SETTLED_FRAMES + 3 {
+        glass.frame(600.0);
+    }
+    for height in [100.0, 110.0, 90.0] {
+        size(height);
+        assert_eq!(0, glass.frame(600.0), "{height}: nothing is cut");
+    }
+    size(84.25);
+    assert_eq!(40, glass.frame(600.0), "the clip is in the last row of pixels");
+    assert_eq!(1, log.count("PushClip 0, 0, 600, 84.25"), "{:?}", log.entries());
+    assert_eq!((0, 0), (glass.frame(600.0), log.count("PushClip 0, 0, 600, 84.25")), "{:?}", log.entries());
+}

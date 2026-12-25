@@ -81,6 +81,29 @@ pub(crate) struct Backend {
     /// where a part of the window is drawn again (`held_drawing_tests`): there they are square, and every other pixel counts.
     pub(crate) corner_radius: f32,
     pub(crate) tolerance: Tolerance,
+    /// How many pixels of one row are lost after each history of [`at_the_edge`].
+    pub(crate) lost_at_the_edge: [usize; AT_THE_EDGE],
+}
+
+/// How many histories there are for rows that begin at the edge of a clip which is between two pixels.
+pub(crate) const AT_THE_EDGE: usize = 5;
+
+/// Ganesh asks each shape whether a clip cuts it, and draws the row of pixels at such an edge only with a shape that is not cut, here a tile
+/// that is drawn whole.
+fn at_the_edge() -> [(&'static str, Vec<Step>); AT_THE_EDGE] {
+    let mut scrolled = vec![Step::Sheet(false), Step::Scale(1)];
+    scrolled.extend((0..60).map(|at| Step::Scroll((at + 1) % 2)));
+    scrolled.push(Step::Under(3));
+    [
+        // The notes and the sheet are over the end of the first tile, and a part of the window is drawn again: the tile is cut.
+        ("notes come", vec![Step::ScaleThenSize(3, 1), Step::Notes(2, 0)]),
+        ("the sheet opens", vec![Step::SizeAndScale(3, 1), Step::Open]),
+        ("the sheet fades in", vec![Step::HideAndShow(3, 1), Step::Fade(Fading::Sheet, 0.0)]),
+        // The viewport is drawn from a kept picture, in which it is clipped as it is in the window.
+        ("the viewport is kept", vec![Step::Sheet(false), Step::Scale(1), Step::Under(20)]),
+        // The list is, below the clip of the viewport: that cuts the picture.
+        ("the list is kept", scrolled),
+    ]
 }
 
 /// A sequence of numbers that looks random and is the same in every run.
@@ -348,10 +371,12 @@ struct Desk {
     time: Rc<Cell<Duration>>,
     screen: fn() -> Rc<dyn Screen>,
     corner_radius: f32,
+    /// Where the rows of the lists begin.
+    rows_at: f64,
 }
 
 impl Desk {
-    fn new(backend: &Backend) -> Self {
+    fn new(backend: &Backend, rows_at: f64) -> Self {
         let graphics = backend.graphics.clone();
         let render_loop = Arc::new(SleepyLoop::default());
         let time = Rc::new(Cell::new(Duration::ZERO));
@@ -366,7 +391,7 @@ impl Desk {
             None,
             Some(Rc::new(move || clock.get())),
         );
-        Self { compositor, render_loop, time, screen: backend.screen, corner_radius: backend.corner_radius }
+        Self { compositor, render_loop, time, screen: backend.screen, corner_radius: backend.corner_radius, rows_at }
     }
 
     fn frame(&self) {
@@ -445,9 +470,7 @@ impl<'a> Window<'a> {
         let list = Part::new(true, None);
         for row in 0..40u32 {
             let (tile, name) = (Part::filled(solid(0xffc0_d0e0 - row * 0x0003_0201), corner), Part::text(&small));
-            // No edge of a tile is the edge of the clip, which is between two pixels at some scales: Ganesh leaves the row of pixels to the
-            // tile then, as the clip cuts nothing off, and to the clip where the tile is a part of a kept picture.
-            let y = 0.5 + f64::from(row) * 11.0;
+            let y = desk.rows_at + f64::from(row) * 11.0;
             tile.set_bounds(Rect::new(2.0, y, 90.0, 10.0));
             name.set_bounds(Rect::new(6.0, y, 80.0, 10.0));
             list.add(&tile);
@@ -812,7 +835,8 @@ pub(crate) fn check_window_histories(backend: Backend) {
         .bind::<dyn IFontManagerImpl>()
         .to_constant(backend.fonts.clone());
     let tolerance = backend.tolerance;
-    let (desk, apart) = (Desk::new(&backend), Desk::new(&backend));
+    // No tile begins in the row of pixels where the clip does ([`at_the_edge`]).
+    let (desk, apart) = (Desk::new(&backend, 0.5), Desk::new(&backend, 0.5));
     let check = Check { desk: &desk, apart: &apart, pictures: RefCell::default(), tolerance };
     let start = State {
         size: 0,
@@ -858,4 +882,37 @@ pub(crate) fn check_window_histories(backend: Backend) {
         }
     }
     assert!(failed == 0, "{failed} histories show something else than a new window:\n{}", found.join("\n"));
+
+    // Here every pixel counts that is not the one of the new window.
+    let exact = Tolerance { pixels: 0, steps: tolerance.unseen, ..tolerance };
+    let (desk, apart) = (Desk::new(&backend, 0.0), Desk::new(&backend, 0.0));
+    let lost = at_the_edge().map(|(name, steps)| {
+        let mut window = Window::new(&desk, start);
+        steps.iter().for_each(|step| window.go(*step));
+        (name, lost_in_the_first_row(&window.picture(), &Window::new(&apart, window.state).picture(), exact, window.state))
+    });
+    let mut expected = backend.lost_at_the_edge.into_iter();
+    let expected = lost.each_ref().map(|(name, _)| (*name, Ok::<_, String>(expected.next().unwrap_or_default())));
+    assert_eq!(expected, lost, "the pixels of the row at the edge of the clip that are lost");
+}
+
+/// How many pixels are not drawn in the row where the clip of the list begins, or what else is different.
+fn lost_in_the_first_row(
+    shown: &(PixelSize, Vec<u8>),
+    expected: &(PixelSize, Vec<u8>),
+    tolerance: Tolerance,
+    state: State,
+) -> Result<usize, String> {
+    let row = (places(state)[0].y * SCALES[state.scale]) as usize * shown.0.width.max(1) as usize * 4;
+    let row = row..row + shown.0.width.max(1) as usize * 4;
+    let mut rest = shown.clone();
+    rest.1[row.clone()].copy_from_slice(&expected.1[row.clone()]);
+    match difference(&rest, expected, tolerance, state) {
+        Some(what) => Err(what),
+        None => Ok(shown.1[row.clone()]
+            .chunks_exact(4)
+            .zip(expected.1[row].chunks_exact(4))
+            .filter(|(shown, expected)| shown.iter().zip(*expected).any(|(a, b)| a.abs_diff(*b) > tolerance.steps))
+            .count()),
+    }
 }
