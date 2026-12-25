@@ -61537,7 +61537,7 @@
     {
       "id": "base.layers_told.effects_before_the_next_that_is_heard",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*self\\.tells_up_to\\(&going, next\\);\\s*going\\.at\\.set\\(place\\);\\s*let Some\\(change\\) = edge\\.changes\\.get\\(index\\) else",
+      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*self\\.tells_up_to\\(going, next\\);\\s*going\\.at\\.set\\(place\\);\\s*let Some\\(change\\) = edge\\.changes\\.get\\(index\\) else",
       "law": "FerroLean.Src.FerroUIBase.LayersTold.effects_wait_unseen"
     },
     {
@@ -63906,8 +63906,20 @@
     {
       "id": "src.ferro_ui_base.style_turns_current_values_by_the_edge",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if current && self\\.looks_change_current_values\\(&edge, to\\.as_deref\\(\\)\\)",
+      "pattern": "if current && self\\.looks_change_current_values\\(&edge, to\\.as_ref\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.by_the_edge_every_value_is_kept"
+    },
+    {
+      "id": "src.ferro_ui_base.style_current_value_kept_by_a_look",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "Some\\(entry\\) => Self::has_higher_priority\\(entry, priority, Some\\(&\\*\\*value\\), None\\),\\s*None => Self::may_give\\(priority, Some\\(&\\*\\*value\\)\\),",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_keeps_what_nothing_replaces"
+    },
+    {
+      "id": "src.ferro_ui_base.style_current_value_begun_anew",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "_ if is_begun_anew => !is_its_own && priority <= value\\.priority\\(\\),[\\s\\S]*?by_list \\|\\| is_begun_anew && !has_its_own && !is_its_own",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_that_begins_anew_finds_the_same"
     },
     {
       "id": "src.ferro_ui_base.style_turns_end_of_a_look",
@@ -64042,6 +64054,36 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_gives_what_the_items_have"
     },
     {
+      "id": "src.ferro_ui_base.style_transition_at_rest",
+      "file": "src/FerroUI.Base/property_store/transition_frame.rs",
+      "pattern": "self\\.runs\\.get\\(\\) & bloom_bit\\(property\\.id\\(\\)\\) != 0 && self\\.base\\.contains\\(property\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.one_at_rest_counts_as_absent"
+    },
+    {
+      "id": "src.ferro_ui_base.style_transition_begins",
+      "file": "src/FerroUI.Base/property_store/transitions.rs",
+      "pattern": "Some\\(frame\\) => \\{\\s*with_transitions\\(&frame, \\|frame\\| frame\\.set_runs\\(property, true\\)\\);\\s*self\\.note_frames\\(\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.it_begins_with_its_value"
+    },
+    {
+      "id": "src.ferro_ui_base.style_transition_ends",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "self\\.keeps_base\\(property, &existing\\) && !has_others\\(\\) \\{\\s*let _guard = self\\.evaluate\\(\\);\\s*existing\\.end_animation\\(owner\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.it_ends_with_the_base_value"
+    },
+    {
+      "id": "src.ferro_ui_base.style_transition_silent",
+      "file": "src/FerroUI.Base/property_store/transitions.rs",
+      "pattern": "filter\\(\\|existing\\| existing\\.is_given_by\\(entry\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.under_another_it_is_silent"
+    },
+    {
+      "id": "src.ferro_ui_base.style_transition_moves",
+      "file": "src/FerroUI.Base/property_store/transitions.rs",
+      "pattern": "if frame\\.has_say_in\\(entry\\.property\\(\\)\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.one_that_begins_under_another_has_to_move"
+    },
+    {
       "id": "src.ferro_ui_base.style_template_list_covered",
       "file": "src/FerroUI.Base/property_store/template_part.rs",
       "pattern": "\\} else \\{\\s*self\\.put_template_value\\(index, property, &value\\);\\s*\\}\\s*\\}",
@@ -64055,9 +64097,27 @@
     },
     {
       "id": "src.ferro_ui_base.style_template_list_stronger_rule",
-      "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if self\\.has_template_part\\(\\) && self\\.is_over_template\\(to\\.as_deref\\(\\)\\) \\{\\s*self\\.write_out_template\\(owner\\);",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "if self\\.is_covered\\(at\\) \\{\\s*return None;",
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_stronger_rule_is_not_seen_by_the_list"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_marked",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "part\\.covered\\.set\\(others \\| u32::from\\(is_covered\\) << index\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_marked_item_is_read_as_an_entry"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_turn",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if !old\\.value_eq\\(new\\) \\{\\s*let _guard = self\\.evaluate\\(\\);\\s*owner\\.raise_property_changed_values\\(property, Some\\(old\\.as_any\\(\\)\\), new\\.as_any\\(\\), priority, true\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_turn_of_the_rules_is_told_as_with_entries"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_under_a_rule",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "if is_under && fits\\(property, &value\\) \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.an_item_under_a_rule_is_silent"
     },
     {
       "id": "src.ferro_ui_base.style_template_list_word",

@@ -3,17 +3,20 @@
 //!
 //! The walk is that of `Selector::match_`, node for node. What it reads of the element is in the key of a rule set
 //! (`super::Facts`): the style key and the name of the element and of its templated parent. A node that reads anything
-//! else (other elements, a position, a property, a container) makes the rule *open*: it is matched at each element.
+//! else (other elements, a position, a property, a container) makes the rule *open*: that node is matched at each element
+//! ([`Split`]), and the classes the selector asks for are in the condition of the rule as those of any other one.
 
 use super::names::{self, Mask};
+use crate::styling::activators::AndActivatorBuilder;
 use crate::styling::{
-    ContainerQuery, ControlTheme, NestingSelector, NotSelector, OrSelector, Selector, SelectorMatchResult,
+    ContainerQuery, ControlTheme, NestingSelector, NotSelector, OrSelector, Selector, SelectorMatch, SelectorMatchResult,
     Style, StyleBase, TemplateSelector, TypeNameAndClassSelector,
 };
 use crate::StyledElement;
 use smallvec::SmallVec;
 
 /// The classes a compound asks for: all of them have to be there.
+#[derive(Clone)]
 pub(crate) struct ClassTest {
     /// The classes that have a bit, and the numbers of the others.
     pub mask: Mask,
@@ -45,6 +48,7 @@ impl ClassTest {
 }
 
 /// When a rule is on.
+#[derive(Clone)]
 pub(crate) enum When {
     /// The classes of the element.
     Own(ClassTest),
@@ -54,7 +58,7 @@ pub(crate) enum When {
     Any(Vec<When>),
     Not(Box<When>),
     /// Told for each element by an activator of its own: the selector looks at other elements, a position, a property or
-    /// a container.
+    /// a container. It is a condition beside others, or the only one.
     Open,
 }
 
@@ -71,15 +75,24 @@ impl PartialEq for When {
 }
 
 impl When {
-    /// The value of the formula, where `has(is_parent, test)` says whether the classes are there.
-    pub fn holds(&self, has: &dyn Fn(bool, &ClassTest) -> bool) -> bool {
+    /// The value of the formula, where `has(is_parent, test)` says whether the classes are there, and `is_open` what the activator of the rule says.
+    pub fn holds(&self, is_open: bool, has: &dyn Fn(bool, &ClassTest) -> bool) -> bool {
         match self {
             When::Own(test) => has(false, test),
             When::Parent(test) => has(true, test),
-            When::All(all) => all.iter().all(|when| when.holds(has)),
-            When::Any(any) => any.iter().any(|when| when.holds(has)),
-            When::Not(when) => !when.holds(has),
-            When::Open => unreachable!("an open rule is told by its activator"),
+            When::All(all) => all.iter().all(|when| when.holds(is_open, has)),
+            When::Any(any) => any.iter().any(|when| when.holds(is_open, has)),
+            When::Not(when) => !when.holds(is_open, has),
+            When::Open => is_open,
+        }
+    }
+
+    /// Whether an activator of each element has a say in it: alone, or beside the classes ([`Split::when`]).
+    pub fn is_open(&self) -> bool {
+        match self {
+            When::Open => true,
+            When::All(all) => matches!(all.last(), Some(When::Open)),
+            _ => false,
         }
     }
 
@@ -297,4 +310,106 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
     }
 
     Err(Open)
+}
+
+// --- open selectors ------------------------------------------------------------------------------------------------------
+
+/// Where a node of a selector is asked: at the element, or at its templated parent.
+#[derive(Clone, Copy)]
+struct At<'a> {
+    element: &'a StyledElement,
+    is_parent: bool,
+    style: Option<&'a StyleBase>,
+}
+
+/// Visits the nodes that all have to match for the selector to, in the order in which the original asks them: those of a compound from the left, and after
+/// them those of the compound that its combinator leads to. `visit` says whether to go on. Whether all were visited: not where a container has a say in each.
+fn walk(selector: &Selector, at: At<'_>, visit: &mut dyn FnMut(&Selector, At<'_>) -> bool) -> bool {
+    let mut combinator = None;
+    if !walk_compound(selector, at, visit, &mut combinator) {
+        return false;
+    }
+    let Some(combinator) = combinator else { return true };
+    if let Some(template) = combinator.node::<TemplateSelector>().filter(|_| !at.is_parent) {
+        read(READ_PARENT);
+        if let Some(templated_parent) = at.element.templated_parent().and_then(|parent| parent.cast::<StyledElement>()) {
+            return walk(template.parent(), At { element: &templated_parent, is_parent: true, ..at }, visit);
+        }
+    }
+    visit(combinator, at)
+}
+
+fn walk_compound<'a>(selector: &'a Selector, at: At<'_>, visit: &mut dyn FnMut(&Selector, At<'_>) -> bool, combinator: &mut Option<&'a Selector>) -> bool {
+    if at.style.is_some_and(|style| style.is::<ContainerQuery>()) {
+        return false;
+    }
+    if let Some(previous) = selector.0.move_previous() {
+        if previous.is_combinator() {
+            *combinator = Some(previous);
+        } else if !walk_compound(previous, at, visit, combinator) {
+            return false;
+        }
+    }
+    // A nested style has the selector of the style that it is in before its own.
+    if let Some(style) = selector.node::<NestingSelector>().and(at.style).and_then(|style| style.downcast_ref::<Style>()) {
+        if let Some(selector) = style.selector() {
+            let above = style.parent();
+            return walk(&selector, At { style: above.as_deref(), ..at }, visit);
+        }
+    }
+    visit(selector, at)
+}
+
+/// A selector of which some nodes read more than the key of a rule set, and others ask for classes: these are the condition of the rule, and an activator
+/// of each element says of the others alone whether they match.
+pub(crate) struct Split {
+    classes: Vec<When>,
+    /// The nodes that are answered with the rule set, a bit for each in the order of the walk.
+    closed: u64,
+}
+
+impl Split {
+    /// How an open selector is asked at an element like `element`; `None` where it never matches one. Open: as a whole, as no node asks for classes, or
+    /// a container has a say.
+    pub fn of(selector: &Selector, element: &StyledElement, style: Option<&StyleBase>) -> Result<Option<Split>, Open> {
+        let mut split = Split { classes: Vec::new(), closed: 0 };
+        let (mut place, mut is_never) = (0, false);
+        let is_whole = walk(selector, At { element, is_parent: false, style }, &mut |selector, at| {
+            if let Ok((result, when)) = node(selector, at.element, at.is_parent, at.style) {
+                is_never = result < SelectorMatchResult::Sometimes;
+                split.classes.extend(when);
+                split.closed |= 1 << place;
+            }
+            place += 1;
+            !is_never && place < u64::BITS
+        });
+        if is_never {
+            return Ok(None);
+        }
+        if is_whole && !split.classes.is_empty() { Ok(Some(split)) } else { Err(Open) }
+    }
+
+    /// When the rule is on: its classes are there, and the activator says so where the other nodes do not always match.
+    pub fn when(&self, always: bool) -> Option<When> {
+        let open = (!always).then_some(When::Open);
+        all(self.classes.iter().cloned().chain(open).collect())
+    }
+
+    /// Whether the nodes that the rule set does not answer match `element`, with an activator where that can change.
+    pub fn match_for(&self, selector: &Selector, element: &StyledElement, style: Option<&StyleBase>) -> SelectorMatch {
+        let mut activators = AndActivatorBuilder::new();
+        let (mut place, mut result) = (0, SelectorMatchResult::AlwaysThisInstance);
+        walk(selector, At { element, is_parent: false, style }, &mut |selector, at| {
+            let is_closed = self.closed >> place & 1 != 0;
+            place += 1;
+            if is_closed {
+                return true;
+            }
+            let matched = selector.0.evaluate(at.element, at.style, true);
+            result = result.min(matched.result());
+            activators.add(matched.into_activator());
+            result >= SelectorMatchResult::Sometimes
+        });
+        if result == SelectorMatchResult::Sometimes { SelectorMatch::sometimes(activators.get()) } else { SelectorMatch::new(result) }
+    }
 }

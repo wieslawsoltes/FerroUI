@@ -16,6 +16,11 @@ struct Part {
 
 impl Part {
     fn new() -> Self {
+        Self::of_template(|_| {})
+    }
+
+    /// `give` gives the part what the template has for it, before it has its templated parent.
+    fn of_template(give: impl FnOnce(&Class1)) -> Self {
         let (root, control, part) = (TestRoot::new(), Class2::new(), Class1::new());
         let told: Rc<RefCell<Vec<String>>> = Rc::default();
         let log = told.clone();
@@ -26,6 +31,7 @@ impl Part {
             }
         })
         .detach();
+        give(&part);
         control.logical_children().add(part.clone().upcast::<StyledElement>());
         part.set_templated_parent(control.clone().upcast::<FerroObject>());
         Self { root, control, part, told }
@@ -539,6 +545,267 @@ fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() 
     });
 }
 
+/// How many lists of templates were written out since the last call; none, where that is not a matter of the engine that shares states.
+fn lists_written() -> u32 {
+    let written = crate::property_store::ValueStore::take_lists_written();
+    if engine::is_enabled() { written } else { 0 }
+}
+
+/// A part whose template gives it one value, and has it follow the control with another.
+fn part_with_a_list() -> Part {
+    let of = Part::of_template(|part| {
+        part.set_template_value(plain(), 300);
+        assert!(part.follow_templated_parent(other(), plain()), "a list has it");
+    });
+    of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template", "DiffOther 4 to 3 Template"]);
+    lists_written();
+    of
+}
+
+/// The values a template gives stay in their list while a rule stands over them. They are told where a look comes to the template when the rule goes, with
+/// what the control has by then.
+#[test]
+fn a_rule_stands_over_the_values_of_a_template() {
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13), (plain(), 10)]);
+        of.style(Some("two"), &[(plain(), 20)]);
+        of.style(None, &[(plain(), 30)]);
+        of.attach();
+        of.is(plain(), 300, Template, &[]);
+        let classes = of.part.classes();
+        for value in [91, 92] {
+            classes.add("one");
+            let under = of.control.get_value(plain());
+            let told = [format!("DiffOther {under} to 11 StyleTrigger"), "DiffCoerced 2 to 13 StyleTrigger".into(), "DiffPlain 300 to 10 StyleTrigger".into()];
+            of.is(plain(), 10, StyleTrigger, &told.each_ref().map(String::as_str));
+            // Nobody hears of the value under the rule.
+            of.control.set_value(plain(), value);
+            of.is(other(), 11, StyleTrigger, &[]);
+            classes.add("two");
+            of.is(plain(), 20, StyleTrigger, &["DiffPlain 10 to 20 StyleTrigger"]);
+            classes.remove("one");
+            let told = [format!("DiffOther 11 to {value} Template"), "DiffCoerced 13 to 2 Unset".into()];
+            of.is(other(), value, Template, &told.each_ref().map(String::as_str));
+            classes.remove("two");
+            of.is(plain(), 300, Template, &["DiffPlain 20 to 300 Template"]);
+        }
+        of.control.set_value(plain(), 93);
+        of.is(other(), 93, Template, &["DiffOther 92 to 93 Template"]);
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// The same for a rule whose setter follows a resource, and where the resource changes meanwhile.
+#[test]
+fn a_rule_with_a_resource_stands_over_the_values_of_a_template() {
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), other(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.attach();
+        for value in [1001, 1002] {
+            of.part.classes().add("one");
+            let told = ["DiffPlain 300 to 10 StyleTrigger".into(), format!("DiffOther 3 to {} StyleTrigger", value - 1)];
+            of.is(other(), value - 1, StyleTrigger, &told.each_ref().map(String::as_str));
+            resource(&resources, "first", value);
+            of.is(other(), value, StyleTrigger, &[&format!("DiffOther {} to {value} StyleTrigger", value - 1)]);
+            of.part.classes().remove("one");
+            of.is(other(), 3, Template, &["DiffPlain 10 to 300 Template", &format!("DiffOther {value} to 3 Template")]);
+        }
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// Nobody can tell when the list is written out: also not while a rule stands over a value of it.
+#[test]
+fn a_list_is_written_out_under_a_rule() {
+    in_each_engine(|_| {
+        for asks_on in [false, true] {
+            let of = part_with_a_list();
+            of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+            of.attach();
+            of.part.classes().add("one");
+            of.is(plain(), 10, StyleTrigger, &["DiffOther 3 to 11 StyleTrigger", "DiffPlain 300 to 10 StyleTrigger"]);
+            if asks_on {
+                of.part.get_expression(other().as_property());
+            }
+            of.is(other(), 11, StyleTrigger, &[]);
+            of.control.set_value(plain(), 91);
+            of.is(other(), 11, StyleTrigger, &[]);
+            of.part.set_value(plain(), 90);
+            of.is(plain(), 90, data::BindingPriority::LocalValue, &["DiffPlain 10 to 90 LocalValue"]);
+            of.part.classes().remove("one");
+            of.is(other(), 91, Template, &["DiffOther 11 to 91 Template"]);
+            of.part.clear_value(plain());
+            of.is(plain(), 300, Template, &["DiffPlain 90 to 300 Template"]);
+            of.part.classes().add("one");
+            of.is(plain(), 10, StyleTrigger, &["DiffOther 91 to 11 StyleTrigger", "DiffPlain 300 to 10 StyleTrigger"]);
+            of.part.set_value(plain(), 90);
+            of.part.clear_value(plain());
+            of.is(plain(), 10, StyleTrigger, &["DiffPlain 10 to 90 LocalValue", "DiffPlain 90 to 10 StyleTrigger"]);
+        }
+    });
+}
+
+/// An animation, a local value and one that code sets have a say in a property of the list, among rules, while the control changes what the part follows: the
+/// property is told what one with an entry for it is, and the list stays as it is.
+#[test]
+fn what_else_has_a_say_in_a_property_leaves_the_list_of_a_template() {
+    use data::BindingPriority::{Animation, LocalValue};
+    // Where a frame has its place among the rules, and where a rule comes over a value that code set, the element is told by looks, which take entries.
+    let run = |list: bool, by_looks: bool| {
+        let of = Part::of_template(|part| {
+            give(part, plain(), 300, list);
+            if !(list && part.follow_templated_parent(other(), plain())) {
+                assert!(!list, "a list has it");
+                let binding = data::TemplateBinding::default();
+                binding.set_property(Some(plain().as_property()));
+                let _ = part.bind_binding(other().as_property(), &binding);
+            }
+        });
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.style(None, &[(plain(), 30), (other(), 31)]);
+        of.attach();
+        lists_written();
+        let mut all = vec![of.told.take()];
+        let (classes, control) = (of.part.classes(), &of.control);
+        let mut value = 90;
+        for property in [plain(), other()] {
+            for priority in [Animation, LocalValue].into_iter().chain(by_looks.then_some(StyleTrigger)) {
+                for changes in 0..8 {
+                    value += 1;
+                    let given = of.part.set_value_with_priority(property, value, priority);
+                    if changes & 1 != 0 {
+                        classes.add("one");
+                    }
+                    if changes & 2 != 0 {
+                        control.set_value(plain(), value + 100);
+                    }
+                    if changes & 4 != 0 {
+                        classes.remove("one");
+                    }
+                    all.push(vec![format!("{} {:?}", of.part.get_value(property), of.part.values().get_boxed_base_value(property.as_property()).map(|base| (*base).downcast_ref::<i32>().copied()))]);
+                    match given {
+                        Some(given) => given.dispose(),
+                        None => of.part.clear_value(property),
+                    }
+                    control.set_value(plain(), value + 200);
+                    classes.remove("one");
+                    // A value set over it stays until something replaces it.
+                    of.part.set_current_value(property, value + 300);
+                    if changes & 1 != 0 {
+                        control.set_value(plain(), value + 400);
+                    }
+                    if by_looks && changes & 2 != 0 {
+                        classes.add("one");
+                    }
+                    classes.remove("one");
+                    of.part.clear_value(property);
+                    all.push(of.told.take());
+                    all.push(vec![format!("{} {:?}", of.part.get_value(property), of.part.values().get_priority(property.as_property()))]);
+                }
+            }
+        }
+        (all, lists_written())
+    };
+    in_each_engine(|_| {
+        for by_looks in [false, true] {
+            let ((entries, _), (list, written)) = (run(false, by_looks), run(true, by_looks));
+            for (at, (entries, list)) in entries.iter().zip(&list).enumerate() {
+                assert_eq!(entries, list, "at {at}");
+            }
+            assert!(by_looks || written == 0, "the list was written out");
+        }
+    });
+}
+
+/// The states of an element come and go beside a transition that runs: its property has the value of that, the others are told as ever, and nothing needs
+/// a look at every value. One that rests has no say, and one that runs stays when the styles of the element go.
+#[test]
+fn rules_come_and_go_beside_a_transition() {
+    use crate::property_store::TransitionRun;
+    use data::BindingPriority::Animation;
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.style(Some("two"), &[(coerced(), 12)]);
+        of.attach();
+        let (runs, rests) = (TransitionRun::new(plain()), TransitionRun::new(other()));
+        let object: &FerroObject = (*of.part).upcast();
+        rests.begins(object, 400);
+        rests.ends(object);
+        runs.begins(object, 500);
+        let told = ["DiffOther 3 to 400 Animation", "DiffOther 400 to 3 Template", "DiffPlain 300 to 500 Animation"];
+        of.is(plain(), 500, Animation, &told);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 500, Animation, &["DiffOther 3 to 11 StyleTrigger"]);
+        assert_eq!(of.part.get_base_value(plain()), Some(10));
+        runs.goes_on(object, 501);
+        of.part.classes().add("two");
+        of.is(plain(), 501, Animation, &["DiffPlain 500 to 501 Animation", "DiffCoerced 2 to 12 StyleTrigger"]);
+        of.part.classes().remove("two");
+        of.is(plain(), 501, Animation, &["DiffCoerced 12 to 2 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+        of.root.logical_children().clear();
+        of.is(plain(), 501, Animation, &["DiffOther 11 to 3 Template"]);
+        assert_eq!(of.part.get_base_value(plain()), Some(300));
+        runs.ends(object);
+        of.is(plain(), 300, Template, &["DiffPlain 501 to 300 Template"]);
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// A value set over that of a template stays at every look, as the entry it was set over is still the one that gives the property a value: the element goes
+/// from state to state without a look at all its values. A rule for the property is another entry, and replaces it.
+#[test]
+fn a_current_value_over_that_of_a_template_needs_no_look() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(other(), 11)]);
+        of.style(Some("two"), &[(plain(), 10)]);
+        give(&of.part, plain(), 300, false);
+        of.attach();
+        of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, Template, &["DiffPlain 300 to 60 Template"]);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 60, Template, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 60, Template, &["DiffOther 11 to 4 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+        of.part.classes().add("two");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 60 to 10 StyleTrigger"]);
+        of.part.classes().remove("two");
+        of.is(plain(), 300, Template, &["DiffPlain 10 to 300 Template"]);
+    });
+}
+
+/// The same for a value that took over from one set by `set_current_value`, while it is the strongest that a look finds.
+#[test]
+fn a_value_that_took_over_from_a_current_value_needs_no_look() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<i32>::new();
+        let _binding = of.part.bind(plain(), Rc::new(source.clone()), Template);
+        source.on_next(20);
+        of.style(Some("one"), &[(other(), 11)]);
+        of.attach();
+        of.part.set_current_value(plain(), 60);
+        source.on_next(30);
+        let told = ["DiffPlain 3 to 20 Template", "DiffPlain 20 to 60 Template", "DiffPlain 60 to 30 Template"];
+        of.is(plain(), 30, Template, &told);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 30, Template, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 30, Template, &["DiffOther 11 to 4 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+    });
+}
+
 /// The values of a template are told in their order, also the one over which a rule stands whose binding gives nothing.
 #[test]
 fn values_of_a_template_are_told_in_order_where_a_rule_gives_none() {
@@ -596,6 +863,25 @@ fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
         of.is(plain(), 10, StyleTrigger, &["DiffPlain 1000 to 10 StyleTrigger"]);
         of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
         of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
+#[test]
+fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(coerced(), 12), (other(), 13)]);
+        of.attach();
+        of.part.set_value(plain(), 80);
+        let _runs = of.part.set_value_with_priority(plain(), 200, data::BindingPriority::Animation);
+        of.part.set_current_value(plain(), 60);
+        // It comes under the animation, and nobody hears of it.
+        of.part.set_value(plain(), 81);
+        let told = ["DiffPlain 3 to 80 LocalValue", "DiffPlain 80 to 200 Animation", "DiffPlain 200 to 60 Animation"];
+        of.is(plain(), 60, data::BindingPriority::Animation, &told);
+        of.part.classes().add("one");
+        let told = ["DiffPlain 60 to 200 Animation", "DiffCoerced 2 to 12 StyleTrigger", "DiffOther 4 to 13 StyleTrigger"];
+        of.is(plain(), 200, data::BindingPriority::Animation, &told);
     });
 }
 

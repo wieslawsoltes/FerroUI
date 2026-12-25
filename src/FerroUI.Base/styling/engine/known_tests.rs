@@ -263,6 +263,49 @@ fn a_class_without_a_bit_is_nothing_to_an_element_whose_rules_do_not_ask_for_it(
     assert_eq!(values(1), (0.0, 40.0));
 }
 
+/// A selector that looks at a property too asks for its classes as any other one: no activator listens to them, and none is asked for a class that no
+/// rule names.
+#[test]
+fn the_classes_of_an_open_selector_are_in_the_condition_of_its_rule() {
+    let property = || Class1::double_property();
+    let of = || Selectors::of_type_info(None, Class1::TYPE).class("a").property_equals(property(), 5.0).not(Selectors::class(None, "b"));
+    let run = |changes: [usize; 4]| {
+        let root = TestRoot::new();
+        root.styles().add(&style(of(), &[0], 30.0));
+        // `Class1[Double=5].a:nth-child(2n+1)`: two nodes that are asked at the element.
+        root.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE).property_equals(property(), 5.0).class("a").nth_child(2, 1), &[1], 30.0));
+        let panel = TestPanel::new();
+        let element = Class1::new();
+        panel.add_child(&element);
+        set_child(&root, &panel);
+        assert_eq!(element.classes().listener_count(), 0, "nobody but the styles asks for the classes");
+        let toggle = |name: &str| {
+            let is_there = element.classes().contains(name);
+            if is_there { element.classes().remove(name); } else { element.classes().add(name) }
+            !is_there
+        };
+        let mut has = [false; 3];
+        for change in changes {
+            match change {
+                0 => has[0] = toggle("a"),
+                1 => has[1] = toggle("b"),
+                2 => {
+                    has[2] = !has[2];
+                    element.set_value(property(), if has[2] { 5.0 } else { 1.0 });
+                }
+                _ => {
+                    let before = STATES_ASKED.get();
+                    toggle("no selector names this one");
+                    assert_eq!(STATES_ASKED.get(), before);
+                }
+            }
+            let (width, opacity) = (if has == [true, false, true] { 30.0 } else { 0.0 }, if has[0] && has[2] { 0.3 } else { 1.0 });
+            assert_eq!((element.min_width(), element.opacity()), (width, opacity), "{changes:?}, {has:?}");
+        }
+    };
+    [[0, 2, 1, 1], [2, 0, 1, 0], [1, 0, 2, 1], [0, 1, 2, 1], [2, 3, 0, 2], [0, 2, 0, 0]].into_iter().for_each(run);
+}
+
 #[test]
 fn only_the_parts_that_ask_for_a_class_of_their_control_are_told_of_it() {
     let theme = ControlTheme::for_type::<Class1>();
@@ -292,6 +335,39 @@ fn only_the_parts_that_ask_for_a_class_of_their_control_are_told_of_it() {
     control.classes().add("a");
     control.classes().add("b");
     assert_eq!((take_turns(), widths(parts)), (turns(2), [30.0, 30.0]));
+}
+
+/// A rule comes on over the values that a template gives a part, and goes: the parts of the next control go the way of those of the first one.
+#[test]
+fn a_part_goes_the_way_of_another_one_over_the_values_of_its_template() {
+    let theme = ControlTheme::for_type::<Class1>();
+    theme.children().add(style(of_part("a", "first"), &[2, 0], 30.0));
+    let root = TestRoot::new();
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let controls = [(); 2].map(|()| {
+        let (control, part) = (Class1::new(), Class1::new());
+        part.set_name(Some("first".to_string()));
+        part.set_template_value(Layoutable::min_width_property(), 7.0);
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        set_child(&control, &part);
+        control.set_theme(&theme);
+        panel.add_child(&control);
+        (control, part)
+    });
+    let made = || super::set::EDGES_OF_TEMPLATES.replace(0);
+    crate::property_store::ValueStore::take_lists_written();
+    made();
+    for (at, (control, part)) in controls.iter().enumerate() {
+        let none = part.double();
+        take_turns();
+        control.classes().add("a");
+        assert_eq!((part.min_width(), part.double()), (30.0, 30.0));
+        control.classes().remove("a");
+        assert_eq!((part.min_width(), part.double()), (7.0, none));
+        assert_eq!((take_turns(), made()), if at == 0 { (0, 2) } else { (turns(2), 0) });
+    }
+    assert_eq!(crate::property_store::ValueStore::take_lists_written(), 0);
 }
 
 #[test]
@@ -373,6 +449,50 @@ fn a_change_of_the_styles_of_one_control_takes_nothing_from_the_others() {
     beside.styles().remove(&style);
     assert_eq!(without_styles(&element).0, 0);
     assert_eq!(element.min_width(), 5.0);
+}
+
+/// What was made of a list is looked for once, and again only after something was made of it anew: whatever is changed meanwhile, in the list or in a style
+/// that came to it, the next element has it.
+#[test]
+fn a_list_that_nobody_asked_since_is_not_looked_for() {
+    let (root, panel) = (TestRoot::new(), TestPanel::new());
+    set_child(&root, &panel);
+    let of = || Selectors::of_type_info(None, Class1::TYPE);
+    let shown = || {
+        let element = Class1::new();
+        panel.add_child(&element);
+        element.apply_styling();
+        element.min_width()
+    };
+    let looked = || super::LOOKED_FOR.replace(0);
+    let of_width = |value: f64| style(of(), &[0], value);
+    let (one, two, three) = (of_width(1.0), of_width(2.0), of_width(3.0));
+    panel.styles().add(&one);
+    assert_eq!(shown(), 1.0);
+    looked();
+    panel.styles().add(&two);
+    assert_eq!(looked(), 1);
+    panel.styles().add(&three);
+    panel.styles().remove(&three);
+    panel.styles().add(&three);
+    assert_eq!(looked(), 0);
+    assert_eq!(shown(), 3.0);
+    // The list is known again, with the style that came while it was not.
+    panel.styles().remove(&three);
+    assert_eq!((looked(), shown()), (1, 2.0));
+    looked();
+    // A style that left is in no list: its changes are nobody's.
+    three.children().add(&style(Selectors::nesting(None), &[0], 4.0));
+    assert_eq!(looked(), 0);
+    // One in a style that came to the list while nobody knew it.
+    panel.styles().add(&three);
+    let nested = style(Selectors::nesting(None), &[0], 5.0);
+    three.children().add(&nested);
+    looked();
+    assert_eq!(shown(), 5.0);
+    three.children().remove(&nested);
+    assert_ne!(looked(), 0);
+    assert_eq!(shown(), 4.0);
 }
 
 /// A change of a list of setters is one of a setter, also of a style that had none: nothing listens at each style.
