@@ -107,9 +107,20 @@ impl ServerCompositionVisual {
         self.is_dirty_for_render.set(self.is_dirty_for_render.get() | dirty_for_render);
 
         // If node itself is dirty for render, we don't need to keep track of extra dirty rects
-        self.needs_to_add_extra_dirty_rect_to_dirty_region.set(
-            !dirty_for_render && (self.needs_to_add_extra_dirty_rect_to_dirty_region.get() || additional_dirty_region),
-        );
+        let has_extra_dirty_rect = self.needs_to_add_extra_dirty_rect_to_dirty_region.get() || additional_dirty_region;
+        self.needs_to_add_extra_dirty_rect_to_dirty_region.set(!dirty_for_render && has_extra_dirty_rect);
+        // The layer of a root needs them all the same: what is dirty is the place the layer is drawn at.
+        if dirty_for_render && has_extra_dirty_rect {
+            self.invalidate_own_layer();
+        }
+    }
+
+    /// What the visual shows itself changed, and where it was is not known any more: the layer that a bitmap cache keeps of it is drawn
+    /// again. The update pass adds a root that is dirty for render to the region around its cache alone.
+    fn invalidate_own_layer(&self) {
+        if let Some(cache) = &*self.cache.borrow() {
+            cache.invalidate_properties();
+        }
     }
 
     pub fn recompute_own_properties(&self) {
@@ -128,6 +139,7 @@ impl ServerCompositionVisual {
 
         self.enqueued_for_own_properties_recompute.set(false);
         if self.own_bounds_dirty.get() {
+            self.invalidate_own_layer();
             self.own_content_bounds
                 .set(self.compute_own_content_bounds().and_then(LtrbRect::null_if_zero_size));
             set_dirty_for_render = true;

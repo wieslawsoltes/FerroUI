@@ -70,7 +70,18 @@ pub(crate) const LISTED_VISUALS: usize = 48;
 
 /// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, the visual whose
 /// clip it is, and whether something is known to be left out for it, which the visuals up to that one are marked for.
-pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64), bool)>;
+pub(crate) type ClipOfHolder = Option<(Ref<Visual>, PaddedClip, bool)>;
+
+/// The left, top, right and bottom edges of the rectangle of a [`ClipOfHolder`].
+type PaddedClip = (f64, f64, f64, f64);
+
+/// The one of a holder that nothing clips.
+const NO_CLIP: PaddedClip = (f64::NEG_INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::INFINITY);
+
+#[inline]
+fn is_outside((min_x, min_y, max_x, max_y): PaddedClip, bounds: Rect) -> bool {
+    bounds.x + bounds.width < min_x || bounds.x > max_x || bounds.y + bounds.height < min_y || bounds.y > max_y
+}
 
 /// Base class for controls that provides rendering and related visual
 /// properties.
@@ -428,7 +439,9 @@ pub(crate) struct CompositionItemPlacement {
 /// is in it, by the address of the visual. The visuals of a subtree share the visuals above them,
 /// so the walk up to the composition visual is made once for them. The entries are valid while
 /// the geometry of the visuals, their composition visuals and their trees do not change, which
-/// the two versions say; the renderer empties the map at the end of its pass.
+/// the two versions say; the renderer empties the map at the end of its pass. The last place alone is
+/// known in the next pass as well, without a visual held for it: what is drawn again in every frame of
+/// a window where nothing moves asks for the same one each time (section 9.r8-frame-6).
 #[derive(Default)]
 pub(crate) struct CompositionItemPlacements {
     versions: (u64, u64),
@@ -439,6 +452,13 @@ pub(crate) struct CompositionItemPlacements {
     last: Option<(WeakRef<Visual>, CompositionItemPlacement)>,
     /// What the first walk found, until there is a second one: where the visuals of a pass have one parent, it is the only one, and nothing is searched for.
     first: Vec<(usize, CompositionItemPlacement)>,
+    /// `last`, when the pass before ended: the parent, the holder, and the place and the offset in it.
+    rested: Option<(WeakRef<Visual>, WeakRef<Visual>, (f64, f64), (f64, f64))>,
+    /// `last` is the one of the pass before.
+    is_of_before: bool,
+    /// A holder and the padded rectangle of its clip (`clip_of_holder`), of which only one use is made: what reaches into it is recorded, which
+    /// is right wherever the clip is by now.
+    seen: Option<(WeakRef<Visual>, PaddedClip)>,
     /// How often the map was searched for a parent.
     #[cfg(test)]
     pub(crate) searches: usize,
@@ -451,7 +471,26 @@ impl CompositionItemPlacements {
         if self.versions != versions {
             self.clear();
             self.versions = versions;
+        } else if let Some((parent, holder, position, offset)) = self.rested.take() {
+            if let Some(holder) = holder.upgrade() {
+                self.last = Some((parent, CompositionItemPlacement { holder, position, offset }));
+                self.is_of_before = true;
+            }
         }
+    }
+
+    /// The pass of the renderer ends: the entries hold visuals, and are released.
+    pub(crate) fn rest(&mut self) {
+        if let Some((parent, CompositionItemPlacement { holder, position, offset })) = self.last.take() {
+            self.rested = Some((parent, holder.downgrade(), position, offset));
+        }
+        self.first.clear();
+        self.below.clear();
+    }
+
+    /// Whether what is at `bounds` in `holder` is known to be near enough to its clip to be seen soon.
+    fn is_seen(&self, holder: &Ref<Visual>, bounds: Rect) -> bool {
+        self.seen.as_ref().is_some_and(|(of, clip)| of.points_to(holder) && !is_outside(*clip, bounds))
     }
 
     /// Where what is below `parent` is, if it is the parent that was asked for last.
@@ -477,6 +516,9 @@ impl CompositionItemPlacements {
 
     /// Another walk begins: what the first one found can be searched from now on.
     fn walk(&mut self) {
+        if std::mem::take(&mut self.is_of_before) {
+            self.last = None;
+        }
         if self.last.is_some() && !self.first.is_empty() {
             let mut first = std::mem::take(&mut self.first);
             first.drain(..).for_each(|(key, placement)| self.keep(key, placement));
@@ -490,6 +532,9 @@ impl CompositionItemPlacements {
     /// Releases the visuals the entries hold.
     pub(crate) fn clear(&mut self) {
         self.last = None;
+        self.rested = None;
+        self.is_of_before = false;
+        self.seen = None;
         self.first.clear();
         self.below.clear();
     }
@@ -2881,14 +2926,22 @@ impl Visual {
         else {
             return false;
         };
+        let size = self.bounds();
+        let bounds = Rect::new(x, y, size.width, size.height);
+        if placements.is_seen(&holder, bounds) {
+            return false;
+        }
         let hkey = &*holder as *const Visual as usize;
         let clip = match holder_clips.entry(hkey) {
             std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
-            std::collections::hash_map::Entry::Vacant(entry) => entry.insert(holder.clip_of_holder(placements)),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                let clip = holder.clip_of_holder(placements);
+                placements.seen = Some((holder.downgrade(), clip.as_ref().map_or(NO_CLIP, |(_, clip, _)| *clip)));
+                entry.insert(clip)
+            }
         };
-        let Some((clips, (min_x, min_y, max_x, max_y), is_marked)) = clip else { return false };
-        let vbounds = self.bounds();
-        let is_outside = x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y;
+        let Some((clips, clip, is_marked)) = clip else { return false };
+        let is_outside = is_outside(*clip, bounds);
         if is_outside && !std::mem::replace(is_marked, true) {
             holder.mark_deferred_up_to(clips);
         }

@@ -130,7 +130,7 @@ pub use server_composition_visual::{
 };
 #[cfg(test)]
 pub(crate) use server_composition_visual::{
-    keep_all_visuals, move_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES,
+    keep_all_visuals, move_all_visuals, with_application_drawings, KEPT_IDLE_EVICT_FRAMES, KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES,
 };
 pub use server_composition_visual_collection::ServerCompositionVisualCollection;
 #[cfg(test)]

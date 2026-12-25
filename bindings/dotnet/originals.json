@@ -461,6 +461,7 @@
         "_operation.Abort();": "if (_operation.IsQueued) _operation.Abort();",
         "_dispatcher.RemoveTimer(this);": "Arm();",
         "private void Restart()": "private void Restart(bool begins = false)",
+        "// BeginInvoke a new operation.": "if (begins && !_dispatcher.CheckAccess()) { _dispatcher.Post(() => { lock (_instanceLock) if (_isEnabled) Restart(true); }, DispatcherPriority.Send); return; }",
         "_operation = _dispatcher.InvokeAsync(FireTick, DispatcherPriority.Inactive);\n\n            DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;": "_operation = new(_dispatcher, _priority, _fire ??= FireTick, false);",
         "Promote();\n            }\n            else\n            {\n                _dispatcher.AddTimer(this);": "lock (_dispatcher.InstanceLock) _dispatcher._queue.Enqueue(_priority, _operation);\n                if (IsKnown) Arm();\n            }\n            else if (begins || !IsKnown)\n            {\n                Arm(begins);"
       }
