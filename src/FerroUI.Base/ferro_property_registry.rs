@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use crate::{DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, TypeInfo};
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
@@ -65,7 +66,7 @@ fn collect(
             let start = out.len();
             out.extend(props.values().copied());
             // Keep a stable, registration-ordered listing per type.
-            out[start..].sort_by_key(|p| p.id());
+            out[start..].sort_shared_by_key(|p| p.id());
         }
         if !walk_bases {
             break;
@@ -304,6 +305,13 @@ impl FerroPropertyRegistry {
     /// `FerroProperty::register*` functions instead.
     pub fn register<P: Registrable>(&self, type_: &'static TypeInfo, property: &'static P) {
         self.register_core(type_, property.as_registered_property());
+    }
+
+    /// [`register`](Self::register) with the registry of this thread. One function: each class that takes over a property has a call of it, and not
+    /// the search for the registry of the thread (docs/binary-size.md, section 4.44).
+    #[inline(never)]
+    pub(crate) fn add_owner(type_: &'static TypeInfo, base: &'static FerroProperty) {
+        Self::instance().register_core(type_, base);
     }
 
     /// [`register`](Self::register) for a property of any kind (compiled

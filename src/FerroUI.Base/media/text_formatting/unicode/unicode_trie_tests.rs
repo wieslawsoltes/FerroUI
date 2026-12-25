@@ -179,3 +179,24 @@ fn builder_get_matches_frozen_trie() {
     assert_eq!(expected, actual);
     assert_eq!(9, trie.get(0x110000));
 }
+
+/// Not upstream: `get` reads without a check, so a table has to be right before it is a trie.
+#[test]
+#[should_panic(expected = "a block outside of the data")]
+fn a_table_that_leads_into_its_own_index_is_refused() {
+    UnicodeTrie::new(&[0; 2200], 2112, &[0], 0, 0);
+}
+
+#[test]
+#[should_panic(expected = "a block outside of the data")]
+fn a_table_that_leads_past_its_end_is_refused() {
+    UnicodeTrie::new(&[550; 2200], 2112, &[0; 551], 0, 0);
+}
+
+#[test]
+#[should_panic(expected = "a number without a value")]
+fn a_table_with_a_number_that_has_no_value_is_refused() {
+    let mut entries = [530; 2200];
+    entries[2199] = 531;
+    UnicodeTrie::new(&entries, 2112, &[0; 531], 0, 0);
+}

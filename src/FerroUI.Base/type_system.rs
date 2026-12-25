@@ -1180,6 +1180,10 @@ pub trait ClassDefaults {
     #[inline]
     fn __register_interfaces() {}
 
+    /// `__register_interfaces` of a class that lists some. A class without any registers nothing, and its initialisation has no call for it.
+    #[doc(hidden)]
+    const __REGISTER_INTERFACES: Option<fn()> = None;
+
     #[doc(hidden)]
     #[inline]
     fn __register_properties() {}
@@ -1943,7 +1947,9 @@ macro_rules! ferro_class {
     (@class_members $name:ident) => {{
         #[allow(unused_imports)]
         use $crate::ClassDefaults as _;
-        $crate::data::core::ValueTypes::register_deferred(<$name>::__register_interfaces);
+        if let ::std::option::Option::Some(register) = <$name>::__REGISTER_INTERFACES {
+            $crate::data::core::ValueTypes::register_deferred(register);
+        }
         <$name>::__register_properties();
         <$name>::static_constructor();
     }};
@@ -2330,6 +2336,9 @@ macro_rules! ferro_class_info {
                     );
                 )*
             }
+
+            #[doc(hidden)]
+            pub const __REGISTER_INTERFACES: ::std::option::Option<fn()> = ::std::option::Option::Some(<$name>::__register_interfaces);
         }
     };
 

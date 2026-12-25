@@ -1406,18 +1406,27 @@ impl ValueStore {
         value: S,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
+        if priority == BindingPriority::LocalValue {
+            self.set_local_checked_value(owner, property, value);
+            return None;
+        }
         if !property.is_valid(&value) {
             property.as_property().value_not_valid();
             return None;
         }
-        if priority != BindingPriority::LocalValue {
-            self.set_frame_value(owner, property.as_property(), value, priority)
-        } else {
-            #[cfg(all(debug_assertions, feature = "hot-reload"))]
-            self.record_local_write(property.as_property());
-            self.set_local_stored_value(owner, property, value);
-            None
+        self.set_frame_value(owner, property.as_property(), value, priority)
+    }
+
+    /// [`set_local_stored_value`](Self::set_local_stored_value) of a value the property may refuse. The check is here, once for each type of
+    /// storage, and not in each of the thousand functions that set a property (docs/binary-size.md, section 4.44).
+    #[inline(never)]
+    fn set_local_checked_value<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>, value: S) {
+        if !property.is_valid(&value) {
+            return property.as_property().value_not_valid();
         }
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        self.record_local_write(property.as_property());
+        self.set_local_stored_value(owner, property, value);
     }
 
     /// The value of `property` with a priority other than the local value, as the store keeps

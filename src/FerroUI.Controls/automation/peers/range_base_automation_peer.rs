@@ -39,10 +39,10 @@ impl FerroObjectImpl for RangeBaseAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for RangeBaseAutomationPeer {}
-impl AutomationPeerImpl for RangeBaseAutomationPeer {}
+ferroui_base::ferro_impl_classes!(RangeBaseAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(RangeBaseAutomationPeer: AutomationPeerImpl);
 
-impl RangeBaseAutomationPeerImpl for RangeBaseAutomationPeer {
+ferroui_base::ferro_overrides! { impl RangeBaseAutomationPeerImpl for RangeBaseAutomationPeer {
     fn is_read_only(_this: &Self) -> bool {
         false
     }
@@ -66,7 +66,7 @@ impl RangeBaseAutomationPeerImpl for RangeBaseAutomationPeer {
             Some(Rc::new(e.get_new_value::<f64>()) as BoxedValue),
         );
     }
-}
+} }
 
 impl IRangeValueProvider for ProviderAdapter<RangeBaseAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

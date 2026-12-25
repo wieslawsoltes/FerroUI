@@ -6,6 +6,7 @@
 //!
 //! Every thread may register and ask, as .NET runs the constructor of a class where the class is used first.
 
+use ferroui_base::utilities::SharedSort;
 use crate::managed::{status_of, Addresses};
 use ferroui_capi::{FerroStatus, FERRO_OK};
 use std::cell::RefCell;
@@ -177,7 +178,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_register_attached(registry: i32
 pub unsafe extern "C" fn ferro_avalonia_registry_properties(registry: i32, numbers: *mut i32, capacity: i32) -> i32 {
     with(|tables| {
         let mut all: Vec<_> = tables.registry(registry).classes.values().flat_map(|class| &class.own).map(|property| (property.id, property.number)).collect();
-        all.sort_unstable();
+        all.sort_shared_by(Ord::cmp);
         all.dedup_by_key(|property| property.0);
         for (at, property) in all.iter().take(capacity as usize).enumerate() {
             // SAFETY: the caller has room for as many.

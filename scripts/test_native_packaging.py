@@ -101,6 +101,29 @@ def stage_dummy_platform(stage_root: Path, matrix: dict, crate_key: str, flavor:
     (rdir / "ferroui-native-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
+@unittest.skipUnless(sys.platform == "darwin", "the signature of macOS")
+class SignatureTests(unittest.TestCase):
+    def test_a_library_for_arm64_is_signed_in_pages_of_16_kb(self):
+        with tempfile.TemporaryDirectory() as folder:
+            library = Path(folder) / "libone.dylib"
+            # Enough of it for more than one page of either size.
+            (Path(folder) / "one.c").write_text("const char some[1 << 20] = {1};", encoding="utf-8")
+            subprocess.run(["cc", "-arch", "arm64", "-dynamiclib", "-o", str(library), str(Path(folder) / "one.c")], check=True)
+            before = library.stat().st_size
+            nb.sign_in_large_pages(library)
+            subprocess.run(["codesign", "--verify", str(library)], check=True)
+            told = subprocess.run(["codesign", "-dvvv", str(library)], capture_output=True, text=True, check=True).stderr
+            # Another signature takes its place without --force.
+            subprocess.run(["codesign", "--sign", "-", str(library)], capture_output=True, check=True)
+        self.assertLess(library_hashes(told), 80)
+        self.assertIn("linker-signed", told)
+        self.assertGreater(before, 1 << 20)
+
+
+def library_hashes(told: str) -> int:
+    return int(re.search(r"hashes=(\d+)", told).group(1))
+
+
 class NativePackagingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.matrix = nb.load_matrix()
@@ -202,6 +225,16 @@ class NativePackagingTests(unittest.TestCase):
                         text=True,
                     )
                     self.assertEqual(res2.returncode, 0, f"Dry run failed for {rid}/{flv}: {res2.stderr}")
+
+    def test_similar_functions_get_one_body_where_a_recording_is_and_the_linker_folds(self) -> None:
+        """The bodies the compiler writes for them are equal, and stay in the library as often as they are written when the linker folds none."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for rid, has_one in (("osx-arm64", True), ("osx-x64", True), ("linux-x64", False), ("ios-arm64", False)):
+                build = [sys.executable, str(REPO_ROOT / "scripts/native_build.py"), "build", "--rid", rid, "--crate", "dotnet", "--out", tmp, "--dry-run"]
+                told = subprocess.run([*build, "--recording", tmp], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+                self.assertEqual(f"llvm-args={nb.ONE_BODY}" in told, has_one, rid)
+                self.assertNotIn("llvm-args", subprocess.run(build, cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout)
+        self.assertIn('"-Wl,-O2"', (REPO_ROOT / "scripts" / "dotnet_linker.py").read_text(encoding="utf-8"))
 
     def test_full_12_rid_native_nuget_assembly_and_dag(self) -> None:
         dotnet = os.environ.get("DOTNET_BIN", "dotnet")

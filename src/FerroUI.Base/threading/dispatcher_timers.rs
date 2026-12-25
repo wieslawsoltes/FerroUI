@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::cmp::Reverse;
 use std::rc::Rc;
 
@@ -255,7 +256,7 @@ impl Dispatcher {
                     .values()
                     .map(|(gen, t)| (*gen, t.clone()))
                     .collect();
-                entries.sort_by_key(|(gen, _)| *gen);
+                entries.sort_shared_by_key(|(gen, _)| *gen);
                 entries.into_iter().map(|(_, t)| t).collect()
             })
             .unwrap_or_default()

@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::i_selection_model::ISelectionModel;
 use super::index_range::IndexRange;
 use super::read_only_selection_list_base::IReadOnlySelectionList;
@@ -512,7 +513,7 @@ impl InternalSelectionModel {
         if let Some(places) = places.as_mut().filter(|_| !e.has_gone()) {
             let mut ranges = SmallVec::<[IndexRange; 2]>::new();
             e.visit_ranges(false, &mut |range| ranges.push(range));
-            ranges.sort_unstable_by_key(IndexRange::begin);
+            ranges.sort_shared_by_key(IndexRange::begin);
             places.remove(&ranges, |left| leaving.push(left));
         }
 

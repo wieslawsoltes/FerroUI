@@ -47,9 +47,9 @@ impl FerroObjectImpl for ProgressRingAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for ProgressRingAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ProgressRingAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ProgressRingAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ProgressRingAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::ProgressBar
     }
@@ -84,7 +84,7 @@ impl AutomationPeerImpl for ProgressRingAutomationPeer {
         }
         Self::parent_get_provider_core(this, provider_type)
     }
-}
+} }
 
 impl ProgressRingAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
