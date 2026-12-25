@@ -1119,15 +1119,19 @@ struct Band {
     /// The place of the recording of the band among the recordings of the
     /// threads ([`InsertOrder`]).
     turn: u64,
+    /// A picture of the frame before, which nobody plays any more: the thread
+    /// destroys it when it has inserted the band.
+    spent: Option<Picture>,
 }
 
 // SAFETY: a band is made on the render thread and used by the one thread it
-// is sent to. Its picture is immutable once recorded and reference counted
+// is sent to. Its pictures are immutable once recorded and reference counted
 // atomically, as every Skia object a picture holds is: Skia plays one
-// picture from several threads at once. The render thread keeps a reference
-// to the picture until the thread has answered (`PendingFrame`), so the
-// reference dropped here is not the last one and what the picture holds is
-// released on the render thread. The surface properties are plain values.
+// picture from several threads at once, and any thread may let go of the last
+// reference (`Resource.h` of Graphite: "deleted from any thread safely"; a
+// texture goes back to its cache through a queue with a lock). A picture
+// holds nothing but objects of Skia, and none of them calls the renderer when
+// it is destroyed. The surface properties are plain values.
 unsafe impl Send for Band {}
 
 enum BandJob {
@@ -1168,6 +1172,8 @@ struct Held {
     /// The recording was drawn on the shared texture of the layer ([`BandInsert::Direct`]) and goes in
     /// as it is.
     direct: bool,
+    /// [`Band::spent`].
+    spent: Option<Picture>,
 }
 
 /// How the threads insert the recordings of the bands of a frame (#1363, a prototype: the order
@@ -1328,15 +1334,12 @@ impl BandWorker {
                     .unwrap_or(None);
                     let busy = started.elapsed();
                     let (layer, index, clip) = (band.layer, band.index, band.clip);
-                    held.push(Held { layer, index, recording, busy, turn, clip, direct });
-                    // The reference of the render thread outlives this one
-                    // (see `Band`).
-                    drop(band);
+                    held.push(Held { layer, index, recording, busy, turn, clip, direct, spent: band.spent });
                 }
                 BandJob::Forget { layer } => surfaces.retain(|(id, ..)| *id != layer),
                 BandJob::Insert => {
                     let mut gone = false;
-                    for Held { layer, index, recording, busy, turn, clip, direct } in held.drain(..) {
+                    for Held { layer, index, recording, busy, turn, clip, direct, spent } in held.drain(..) {
                         let recorded = recording.is_some();
                         if let Some(turn) = &turn {
                             drop(turn.wait());
@@ -1355,6 +1358,8 @@ impl BandWorker {
                         }
                         drop(turn);
                         gone |= results.send(BandOutput { layer, index, recorded, inserted, busy }).is_err();
+                        // The render thread, which waits for the answer, does not wait for this.
+                        drop(spent);
                     }
                     insert_count += 1;
                     if insert_count % super::graphite_gr_context::DEFERRED_CLEANUP_INTERVAL == 0 {
@@ -1778,6 +1783,19 @@ enum PendingPictures {
     PerBand(Vec<(usize, IRect, Picture)>),
 }
 
+impl PendingPictures {
+    /// Takes one of the pictures of a frame that was received, for a thread to destroy ([`Band::spent`]).
+    fn take_spent(spent: &mut Option<Self>) -> Option<Picture> {
+        if let Some(Self::PerBand(pictures)) = spent {
+            return pictures.pop().map(|(.., picture)| picture);
+        }
+        match spent.take() {
+            Some(Self::Whole(picture)) => Some(picture),
+            _ => None,
+        }
+    }
+}
+
 /// A frame whose bands were sent and whose answers were not received yet.
 struct PendingFrame {
     /// The bands of the frame that were played: those the frame's dirty rows touch.
@@ -1790,8 +1808,7 @@ struct PendingFrame {
     /// The time since the frame before this one was handed to the threads, when the two follow each
     /// other.
     period: Option<Duration>,
-    /// Held until the bands have answered, so that what the pictures hold is
-    /// released on the render thread, and for the bands that fail.
+    /// Held until the bands have answered, for those that fail.
     pictures: PendingPictures,
 }
 
@@ -2076,18 +2093,20 @@ impl PipelinedLayer {
     /// Receives the frame the threads are playing, which waits until it is
     /// in the context: what is drawn or read next comes after it.
     fn flush_pending(&self) {
-        let Some(previous) = self.pending.borrow_mut().take() else {
-            return;
-        };
+        drop(self.receive_pending());
+    }
+
+    /// [`flush_pending`](Self::flush_pending), which gives the pictures of the frame: the threads that get the next
+    /// frame destroy them ([`Band::spent`]).
+    fn receive_pending(&self) -> Option<PendingPictures> {
+        let previous = self.pending.borrow_mut().take()?;
         let begun = Instant::now();
         let collected = self
             .context
             .with_band_parts(|parts| collect_bands(parts, self.id, &previous));
         let waited = begun.elapsed();
         // `None`: the context is gone, and the threads with it.
-        let Some((missing, busy)) = collected else {
-            return;
-        };
+        let (missing, busy) = collected?;
         self.busy.set(busy.as_slice().iter().sum());
         if !missing.is_empty() {
             match &previous.pictures {
@@ -2106,6 +2125,7 @@ impl PipelinedLayer {
         }
         // The vector of the bands goes back to the layer for the next frame.
         *self.clips_scratch.borrow_mut() = previous.clips;
+        Some(previous.pictures)
     }
 
     /// Receives the frame the threads are playing and moves the pixels the next one has moved, which the
@@ -2152,7 +2172,7 @@ impl PipelinedLayer {
 
         // The frame before this one is in the threads; its recordings come
         // before this frame's.
-        self.flush_pending();
+        let mut spent = self.receive_pending();
 
         // How far apart the frames are, when one follows the other: a
         // frame after a pause tells nothing.
@@ -2201,6 +2221,7 @@ impl PipelinedLayer {
                     clip: *clip,
                     index: *index,
                     turn: 0,
+                    spent: PendingPictures::take_spent(&mut spent),
                 };
                 if pool.play(band) {
                     sent += 1;
@@ -2244,7 +2265,7 @@ impl PipelinedLayer {
         };
 
         // The frame before this one is in the threads; its recordings come before this frame's.
-        self.flush_pending();
+        let mut spent = self.receive_pending();
 
         let now = Instant::now();
         let period = self
@@ -2291,6 +2312,7 @@ impl PipelinedLayer {
                     clip: *clip,
                     index: *index,
                     turn: 0,
+                    spent: PendingPictures::take_spent(&mut spent),
                 };
                 if pool.play(band) {
                     sent += 1;

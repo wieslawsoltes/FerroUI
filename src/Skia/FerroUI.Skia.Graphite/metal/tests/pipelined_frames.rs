@@ -21,7 +21,7 @@ use super::*;
 use crate::graphite::{band_clips, band_count, GraphiteGrContext, PipelinedLayerSurface, LONG_RECORDING};
 use ferroui_skia_core::gpu::{ISkiaGpu, ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
-    GlyphRunImpl, ISkiaApiLeaseFeature, SkiaFramePipelining, SkiaOptions, TextRenderingSettings,
+    CanvasSource, GlyphRunImpl, ISkiaApiLeaseFeature, SkiaFramePipelining, SkiaOptions, TextRenderingSettings,
     DEFAULT_FRAME_PIPELINING_BANDS, MAX_FRAME_PIPELINING_BANDS,
 };
 use ferroui_base::media::text_formatting::GlyphInfo;
@@ -1185,6 +1185,68 @@ fn a_surface_drawn_within_a_frame_is_sent_with_the_frame() {
         assert_eq!(1, alone.commits, "{alone:?}");
         target.dispose();
         layers.dispose();
+    }
+}
+
+/// Whether nobody else has the picture.
+fn is_only_holder(picture: &skia_safe::Picture) -> bool {
+    // SAFETY: a handle of a picture is `repr(transparent)` over the pointer to the native picture, which begins
+    // with its reference count.
+    unsafe {
+        let native = *(picture as *const skia_safe::Picture).cast::<*const skia_bindings::SkRefCntBase>();
+        skia_bindings::C_SkRefCntBase_unique(native)
+    }
+}
+
+/// The pictures of a frame go with the next frame to the threads, which destroy them: the render thread
+/// only receives the answers. Where no frame follows, nothing is kept.
+#[test]
+fn the_bands_destroy_the_pictures_of_the_frame_before() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    for by_band in [true, false] {
+        let layers = Layers::new(&device, SkiaFramePipelining::On);
+        let target = window(&layers, WIDTH, HEIGHT);
+        // Records a frame and returns its pictures.
+        let frame = || {
+            let mut pictures = Vec::new();
+            let mut record = |source: CanvasSource| {
+                let CanvasSource::Recorder { mut recorder, on_finished, .. } = source else { panic!("a recorder") };
+                recorder.recording_canvas().expect("a canvas").clear(skia_safe::Color::GREEN);
+                let picture = recorder.finish_recording_as_picture(None);
+                pictures.extend(picture.clone());
+                on_finished(picture);
+            };
+            if by_band {
+                assert!(layers.surface.record_in_bands(None, &mut |_, source| record(source)));
+            } else {
+                record(layers.surface.begin_recorded_frame().expect("a recorded frame"));
+            }
+            assert!(layers.is_pending());
+            pictures
+        };
+        let show = || {
+            let mut context = target.create_drawing_context();
+            layers.pipelined.blit(&mut *context);
+            context.dispose();
+            layers.gr_context.flush();
+        };
+        let first = frame();
+        assert_eq!(if by_band { BANDS } else { 1 }, first.len());
+        show();
+        // The first frame is received, and its pictures wait in the threads until they are told to insert the
+        // second one.
+        let second = frame();
+        assert!(!first.iter().any(is_only_holder), "by band: {by_band}: the render thread let go of a picture");
+        show();
+        layers.pipelined.complete_pending_frame();
+        assert!(second.iter().all(is_only_holder), "by band: {by_band}: a picture is kept although no frame follows");
+        target.dispose();
+        // The end of the context waits for the threads.
+        layers.dispose();
+        assert!(first.iter().all(is_only_holder), "by band: {by_band}: the threads kept a picture");
     }
 }
 
