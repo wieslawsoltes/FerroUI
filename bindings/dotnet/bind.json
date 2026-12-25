@@ -214,6 +214,7 @@
     "Avalonia.Controls.CarouselPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
     "Avalonia.Controls.TabbedPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
     "Avalonia.Controls.DefinitionList`1.new()": "{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }",
+    "Avalonia.Controls.Templates.DataTemplates.new()": "{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; Validate = static item => { if (item is ITypedDataTemplate { DataType: null }) throw new global::System.InvalidOperationException(\"DataTemplate inside of DataTemplates must have a DataType set. Set DataType property or use ItemTemplate with single template instead.\"); }; }",
     "Avalonia.Controls.Mixins.PressedMixin.Attach()": "=> global::FerroUI.Avalonia.Interop.FerroClasses.Declare(static () => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinPressed((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)))));",
     "Avalonia.Controls.Mixins.SelectableMixin.Attach(AvaloniaProperty`1)": "{ global::System.ArgumentNullException.ThrowIfNull(isSelected); global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinSelectable((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)), isSelected.Watched, isSelected.Number))); }",
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
@@ -666,8 +667,8 @@
       "ferro_avalonia_cursor_new_bitmap"
     ],
     "Avalonia.Controls": [
-      "ferro_avalonia_input_element_next_element",
       "ferro_avalonia_control_command_bound",
+      "ferro_avalonia_input_element_next_element",
       "ferro_avalonia_embeddable_control_root_dispose",
       "ferro_avalonia_popup_flyout_base_create_presenter",
       "ferro_avalonia_screen_helper_screen_from_rect",

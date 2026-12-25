@@ -414,6 +414,14 @@ internal static partial class Program
             "xmlns:l='clr-namespace:Avalonia.Own.Things' x:DataType='l:Shelf'><TextBlock Text='{CompiledBinding Books[1]}'/><TextBlock Text='{CompiledBinding Places[top]}'/><TextBlock Text='{CompiledBinding AvaloniaNotes}'/></StackPanel>", typeof(global::Avalonia.Own.Things.Shelf).Assembly);
         books.DataContext = new global::Avalonia.Own.Things.Shelf();
         Assert(books.Children is [TextBlock { Text: "second" }, TextBlock { Text: "3" }, TextBlock { Text: "note" }], $"The books are {string.Join(", ", books.Children.Select(static one => ((TextBlock)one).Text))}");
+
+        Assert(Refuses<InvalidOperationException>(static () => new DataTemplates { new global::Avalonia.Markup.Xaml.Templates.DataTemplate() }), "A template without a type can not be found in a list");
+        var words = new global::Avalonia.Media.TextFormatting.Unicode.WordBreakEnumerator("two words");
+        List<string> parts = [];
+        while (words.MoveNext(out var word)) parts.Add($"{word.Offset} {word.Text}");
+        Assert(string.Join(", ", parts) == "0 two, 3  , 4 words", $"The words are {string.Join(", ", parts)}");
+        Assert(!PixelSize.TryParse("1024x768", out var size) && size == default, $"The size is {size}");
+        Assert(!Color.TryParse("no color", out var color) && color == default, $"The color is {color}");
     }
 
     private sealed class Doing(bool can) : System.Windows.Input.ICommand
