@@ -92,6 +92,8 @@ impl IPlatformRenderInterfaceContext for Context {
         if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
             crate::drawing::trim_path_cache();
             crate::fonts::trim_font_caches();
+            #[cfg(feature = "media3d")]
+            crate::scene3d::trim_caches();
         }
         let native_level = match level {
             MemoryTrimLevel::Idle => 0,
