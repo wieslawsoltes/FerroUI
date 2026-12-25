@@ -110,10 +110,9 @@ impl AnimationInstanceBase {
         let Some(compositor) = self.compositor().filter(|compositor| compositor.animations().drew_nothing()) else { return false };
         let (Some(target), Some(property)) = (self.target(), self.property()) else { return false };
         let Some(visual) = target.as_server_object_dyn().as_any().downcast_ref::<ServerCompositionVisual>() else { return false };
-        // The animation of the visibility itself shows it.
-        property.id() != ServerCompositionVisualProps::id_of_visible_property().base().id()
+        let of_visibility = property.id() == ServerCompositionVisualProps::id_of_visible_property().base().id();
+        visual.is_unseen(of_visibility)
             && !target.server_object().animations().is_some_and(|animations| animations.is_read(property))
-            && visual.is_unseen()
             && !compositor.has_visual_surfaces()
     }
 

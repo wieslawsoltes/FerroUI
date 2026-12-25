@@ -82,6 +82,11 @@ impl ServerCompositorAnimations {
         self.resting.set(if rests { self.resting.get() + 1 } else { self.resting.get() - 1 });
     }
 
+    /// Whether an animation rests, and may have to be told that it is seen.
+    pub(crate) fn has_resting(&self) -> bool {
+        self.resting.get() != 0
+    }
+
     /// The last tick drew a scene, or did not.
     pub(crate) fn scene_was_drawn(&self, drawn: bool) {
         self.drew_nothing.set(!drawn);

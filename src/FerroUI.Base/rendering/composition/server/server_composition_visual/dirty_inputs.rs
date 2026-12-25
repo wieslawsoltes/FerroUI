@@ -177,7 +177,7 @@ impl ServerCompositionVisual {
         if clip_to_bounds || is_opacity || size_is_drawn {
             self.trigger_composition_fields_dirty();
         }
-        if is_opacity {
+        if is_opacity && self.visible() {
             self.is_shown_or_hidden();
         }
 
@@ -215,6 +215,7 @@ impl ServerCompositionVisual {
         }
 
         if is(P::id_of_visible_property().base()) {
+            self.is_shown_or_hidden();
             self.trigger_visible_dirty();
         }
     }
@@ -245,15 +246,17 @@ impl ServerCompositionVisual {
         self.clip_size_dirty.set(true);
     }
 
-    /// What is below the visual may be seen from now on, or not.
+    /// An animation may have shown the visual or hidden it, and all below it. Not where one above hides it whatever its own opacity is:
+    /// an animation of that, which says this at each of its steps, would never rest there.
     fn is_shown_or_hidden(&self) {
-        if let Some(compositor) = self.compositor() {
-            compositor.animations().visibility_changed();
+        if let Some(compositor) = self.compositor().filter(|compositor| compositor.animations().has_resting()) {
+            if !self.is_hidden_from_above() {
+                compositor.animations().visibility_changed();
+            }
         }
     }
 
     pub(crate) fn trigger_visible_dirty(&self) {
-        self.is_shown_or_hidden();
         self.enqueue_for_readback_update();
         self.enqueue_for_own_bounds_recompute();
     }

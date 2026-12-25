@@ -218,16 +218,21 @@ fn shows_what_is_behind_it_when_it_comes_into_view() {
     acrylic.set_background(Some((*glass.s.compositor.create_backdrop_brush()).clone().as_brush()));
     sheet.add(&acrylic);
     window.add(&sheet);
+    // It is another one in each frame, so what holds it and the sheet is not kept instead of the sheet.
+    let clock = TestBorder::filled(185.0, 90.0, 10.0, 5.0);
+    window.add(&clock);
     glass.panel.add(&behind);
     glass.panel.add(&window);
-    for _ in 0..3 * KEPT_SETTLED_FRAMES {
-        glass.frame(200.0);
-    }
+    let frame = |index: usize| {
+        clock.set_background(Some(if index % 2 == 0 { Brushes::blue() } else { Brushes::yellow() }));
+        glass.frame(200.0)
+    };
+    let kept = (0..3 * KEPT_SETTLED_FRAMES as usize).filter(|index| frame(*index) < 40).count();
     let log = glass.s.render_interface.log();
-    glass.frame(200.0);
     let without = log.count("DrawRectangle Green");
     sheet.set_bounds(Rect::new(-200.0, 0.0, 400.0, 100.0));
     glass.tiles_drawn();
+    assert_eq!(0, kept, "the sheet is drawn in each frame");
     assert!(log.count("DrawRectangle Green") > without, "what is behind is drawn for the sheet as well: {:?}", log.entries());
 }
 
