@@ -193,6 +193,12 @@ impl Dispatcher {
         let Some(local) = self.try_local() else {
             return;
         };
+        #[cfg(feature = "language-binding")]
+        if local.passes_timers.take() {
+            return;
+        }
+        #[cfg(feature = "language-binding")]
+        self.take_what_waits_for_timers(&local);
         if local.timers.borrow().is_empty() {
             let st = self.lock();
             if !st.due_time_found {

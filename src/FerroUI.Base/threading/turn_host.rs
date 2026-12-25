@@ -98,6 +98,36 @@ impl Dispatcher {
         self.lock().turn_host.replace(host.clone())
     }
 
+    /// Has `take` run before the dispatcher looks at its timers the next time: a host in another language notes what becomes of its timers, and that counts as
+    /// if the host had said it at once. At the latest it runs as a job of the highest priority, for the platform to hear of the timers. No look follows that
+    /// job, which is none of the program: a timer that is due ticks after one of those, or when the platform calls for it, and who runs the jobs that are
+    /// there, and has none, hears of no timer. The thread of the dispatcher only.
+    pub fn before_timers(&self, take: impl FnOnce() + 'static) {
+        let Some(local) = self.try_local() else { return };
+        local.before_timers.borrow_mut().push(Box::new(take));
+        self.lock().waits_for_timers = true;
+        // A look follows the job that runs, also where another one of its priority waits.
+        self.end_row();
+        let dispatcher = self.to_arc();
+        let run = move || {
+            if let Some(local) = dispatcher.try_local() {
+                dispatcher.take_what_waits_for_timers(&local);
+                local.passes_timers.set(true);
+            }
+        };
+        self.post_local(run, DispatcherPriority::SEND);
+    }
+
+    /// Runs what waits for the next look at the timers.
+    #[inline]
+    pub(crate) fn take_what_waits_for_timers(&self, local: &DispatcherLocal) {
+        if !local.before_timers.borrow().is_empty() {
+            self.lock().waits_for_timers = false;
+            let all = local.before_timers.take();
+            all.into_iter().for_each(|take| take());
+        }
+    }
+
     /// Asks the platform to call for the jobs that wait. Any thread.
     pub fn wake(&self) {
         self.request_processing();
@@ -153,6 +183,53 @@ mod tests {
         assert!(timer.time_left().is_some_and(|left| (4_000..=5_000).contains(&left)));
         timer.stop();
         assert_eq!(timer.time_left(), None);
+    }
+
+    #[test]
+    fn what_a_host_notes_of_its_timers_counts_after_the_job_that_runs_and_is_no_job_itself() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let ran = Rc::new(RefCell::new(Vec::new()));
+        let note = |name: &'static str| {
+            let ran = ran.clone();
+            move || ran.borrow_mut().push(name)
+        };
+        let timer = DispatcherTimer::with_priority_and_dispatcher(DispatcherPriority::SEND, &dispatcher);
+        timer.set_interval(std::time::Duration::from_secs(1000));
+        let ticks = note("tick");
+        timer
+            .tick(move |timer| {
+                ticks();
+                timer.stop();
+            })
+            .detach();
+        let starts = || {
+            let timer = timer.clone();
+            let of = dispatcher.clone();
+            move || of.before_timers(move || timer.start_after(0))
+        };
+        let runs = |expected: &[&str]| {
+            dispatcher.run_jobs(None);
+            assert_eq!(std::mem::take(&mut *ran.borrow_mut()), expected);
+        };
+        // Nobody has a job: the timer is due, and the platform calls for it.
+        starts()();
+        runs(&[]);
+        assert!(timer.is_enabled() && dispatcher.lock().os_timer_set_to.is_some());
+        dispatcher.post_local(note("job"), DispatcherPriority::BACKGROUND);
+        runs(&["job", "tick"]);
+        // One that waits already, before and behind the note.
+        for priority in [DispatcherPriority::SEND, DispatcherPriority::BACKGROUND] {
+            dispatcher.post_local(note("job"), priority);
+            starts()();
+            dispatcher.post_local(note("next"), DispatcherPriority::BACKGROUND);
+            runs(&["job", "tick", "next"]);
+        }
+        // Within a job, where another one of the highest priority waits: the tick is behind it.
+        dispatcher.post_local(starts(), DispatcherPriority::SEND);
+        dispatcher.post_local(note("job"), DispatcherPriority::SEND);
+        dispatcher.post_local(note("next"), DispatcherPriority::NORMAL);
+        runs(&["job", "tick", "next"]);
     }
 
     #[test]
@@ -256,6 +333,65 @@ mod tests {
         let expected: Vec<_> = (0..100).step_by(2).map(|job| (HIGH, job)).chain((1..100).step_by(2).map(|job| (LOW, job))).collect();
         assert_eq!(*binding.done.lock().unwrap(), expected);
         assert_eq!((binding.posts.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (2, 2));
+    }
+
+    crate::ferro_thread_local! {
+        static TIMER: RefCell<Option<Rc<DispatcherTimer>>> = const { RefCell::new(None) };
+    }
+
+    /// A timer ticks after the job it is due at the end of, as if each had a turn of its own: one that was due before the first job, for nobody ran one for a
+    /// while, and one that a job of the row starts, or a host notes in it.
+    #[test]
+    fn a_timer_that_is_due_ends_the_row_of_the_job_that_runs() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |binding, job| {
+            let started = || TIMER.with_borrow(|timer| timer.clone().unwrap());
+            match job {
+                4 => binding.post(DispatcherPriority::SEND, 5),
+                6 => started().start_after(0),
+                7 => {
+                    let started = started();
+                    binding.dispatcher.before_timers(move || started.start_after(0));
+                }
+                _ => {}
+            }
+        });
+        const TICK: (DispatcherPriority, u32) = (DispatcherPriority::SEND, 9);
+        let timer = DispatcherTimer::with_priority_and_dispatcher(TICK.0, &dispatcher);
+        timer.set_interval(std::time::Duration::from_secs(1000));
+        let heard = Arc::downgrade(&binding);
+        timer
+            .tick(move |timer| {
+                heard.upgrade().unwrap().done.lock().unwrap().push(TICK);
+                timer.stop();
+            })
+            .detach();
+        TIMER.set(Some(timer.clone()));
+        for (is_started, is_noted, jobs, expected) in [
+            (true, false, [(HIGH, 0), (HIGH, 1)], vec![(HIGH, 0), TICK, (HIGH, 1)]),
+            (false, true, [(LOW, 0), (LOW, 1)], vec![(LOW, 0), TICK, (LOW, 1)]),
+            (false, true, [(TICK.0, 3), (TICK.0, 4)], vec![(TICK.0, 3), (TICK.0, 4), TICK, (TICK.0, 5)]),
+            (false, false, [(HIGH, 6), (HIGH, 1)], vec![(HIGH, 6), TICK, (HIGH, 1)]),
+            (false, false, [(HIGH, 7), (HIGH, 1)], vec![(HIGH, 7), TICK, (HIGH, 1)]),
+            // Nothing is due: one row.
+            (false, false, [(HIGH, 0), (HIGH, 1)], vec![(HIGH, 0), (HIGH, 1)]),
+        ] {
+            for (priority, job) in jobs {
+                binding.post(priority, job);
+            }
+            let started = timer.clone();
+            if is_noted {
+                dispatcher.before_timers(move || started.start_after(0));
+            } else if is_started {
+                started.start_after(0);
+            }
+            binding.turns.store(0, Ordering::Relaxed);
+            dispatcher.run_jobs(None);
+            assert_eq!(std::mem::take(&mut *binding.done.lock().unwrap()), expected);
+            assert_eq!(binding.turns.load(Ordering::Relaxed) == 1, !expected.contains(&TICK));
+        }
+        TIMER.take();
     }
 
     #[test]

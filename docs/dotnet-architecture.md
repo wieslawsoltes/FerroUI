@@ -522,14 +522,17 @@ word both sides have: a job of the same priority is one more, which .NET writes.
 (`JoinedTurns.lean`: the same jobs run in the same order as with an item for each). A turn has no operation and no closure in FerroUI, and its item is used
 again. FerroUI calls .NET for the first turn of an item. .NET runs the next ones at once, and takes them from the number, while the item is the first one
 of its priority, no job of a higher one waits, and nothing else has happened in the dispatcher of FerroUI: no job, no change of a timer, no shutdown. The
-last turn, and each at a priority that yields to input, is a call of FerroUI. After a millisecond FerroUI looks at its timers in any case.
+last turn, and each at a priority that yields to input, is a call of FerroUI. After a millisecond FerroUI looks at its timers in any case,
+and after the first job where one is due already.
 `Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for, and so are a loop and what the platform calls for. Each ends at the
 first job of .NET that fails, and throws what it threw; the others keep their places for the next call.
 
 **Timers of .NET.** What becomes of a `DispatcherTimer` is noted in a table both sides have, and one job of the highest priority waits for all notes. Of a
 timer only the last note is there, so one that starts and stops again before the next job costs no call and no timer of FerroUI. FerroUI takes the notes before
-a tick too, and .NET hears none of a timer that has ended or begun again since it was due (`TimersAsked.lean`). Another thread sends a job that notes it,
-and one that starts a timer has it start in that job: a tick from before finds none to run. The timers end with their dispatcher.
+it looks at the timers after a job, so one that is due then ticks before the next job. The job that takes them is none of the program, and no look follows
+it: `RunJobs` has a timer tick where a job ran, and not where there is none. FerroUI takes the notes before a tick too, and .NET hears none of a timer that
+has ended or begun again since it was due (`TimersAsked.lean`). Another thread sends a job that notes it, and one that starts a timer has it start in that
+job: a tick from before finds none to run. The timers end with their dispatcher.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
