@@ -18,7 +18,6 @@ mod setter_binding_entry;
 pub(crate) mod shared_boxes;
 mod template_shape;
 // The rows of the transitions are its users.
-#[allow(dead_code)]
 mod transition_frame;
 #[cfg(all(test, feature = "language-binding"))]
 mod inherited_version_tests;

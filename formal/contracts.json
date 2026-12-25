@@ -64066,6 +64066,30 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTransitions.one_that_begins_under_another_has_to_move"
     },
     {
+      "id": "src.ferro_ui_base.clock_rows_once",
+      "file": "src/FerroUI.Base/animation/clock_rows.rs",
+      "pattern": "for \\(number, row\\) in self\\.rows\\.snapshot\\(\\)\\.iter\\(\\) \\{\\s*row\\.tick\\(&Tick \\{ time, number: \\*number, is_for_new_ones \\}\\);",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.each_has_the_tick_once_in_the_order_they_came"
+    },
+    {
+      "id": "src.ferro_ui_base.clock_rows_left",
+      "file": "src/FerroUI.Base/animation/clock_rows.rs",
+      "pattern": "if self\\.number\\.get\\(\\) != tick\\.number \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.one_that_left_has_no_tick"
+    },
+    {
+      "id": "src.ferro_ui_base.clock_rows_rest",
+      "file": "src/FerroUI.Base/animation/clock_rows.rs",
+      "pattern": "let rests = resting > 0 && resting == self\\.rows\\.len\\(\\);",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.the_clock_rests_when_all_rows_do"
+    },
+    {
+      "id": "src.ferro_ui_base.transition_row_begins_again",
+      "file": "src/FerroUI.Base/animation/transition_row.rs",
+      "pattern": "if is_over && self\\.place\\.number\\(\\) == number \\{\\s*self\\.end\\(\\);",
+      "law": "FerroLean.Src.FerroUIBase.ClockRows.one_that_begins_again_is_new"
+    },
+    {
       "id": "src.ferro_ui_base.style_template_list_covered",
       "file": "src/FerroUI.Base/property_store/template_part.rs",
       "pattern": "\\} else \\{\\s*self\\.put_template_value\\(index, property, &value\\);\\s*\\}\\s*\\}",

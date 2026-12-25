@@ -101,7 +101,7 @@ impl Drop for Frames {
 }
 
 /// The width from 0 to 1000 in ten seconds: 0.1 in a millisecond.
-fn growing() -> Ref<Animation> {
+pub(super) fn growing() -> Ref<Animation> {
     let animation = Animation::new();
     animation.set_duration(seconds(10.0));
     animation.set_playback_behavior(PlaybackBehavior::OnlyIfVisible);

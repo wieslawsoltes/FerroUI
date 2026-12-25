@@ -49,7 +49,6 @@ fn validate_transform_tracks(
     Ok(())
 }
 
-/// The rejection of a property no animator is registered for.
 /// Rejects an animation: the steps applied before are removed with it.
 fn reject<T>(subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError) -> Result<T, AnimationError> {
     for subscription in subscriptions {
@@ -58,6 +57,7 @@ fn reject<T>(subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError) -> 
     Err(error)
 }
 
+/// The rejection of a property no animator is registered for.
 fn no_animator_message(property: &'static FerroProperty) -> String {
     format!(
         "No animator registered for the property {property}. Add an animator to the \

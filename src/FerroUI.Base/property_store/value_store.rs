@@ -40,7 +40,6 @@ mod style_part;
 #[path = "template_part.rs"]
 mod template_part;
 #[path = "transitions.rs"]
-#[allow(dead_code)]
 mod transitions;
 pub(crate) use style_part::is_one_going;
 #[cfg(any(test, feature = "testing"))]
