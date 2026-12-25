@@ -40,7 +40,7 @@ What each platform supports today, before an engine is made
 | Platform | Modes | Why |
 |---|---|---|
 | Windows | `Embedded`, `GpuSurface`, `Offscreen` | The composition controller renders into a `Windows.UI.Composition` visual that is shown nowhere; `Windows.Graphics.Capture` captures it into D3D11 textures, each copied on the GPU into a texture shared by an NT handle and shown in FerroUI's scene (#1752). Direct2D, Vello and ProGPU import those frames; a renderer on another adapter, or one that takes no NT handles, reports an error on the control. Where the system has no capture of visuals (before Windows 10 1903), `GpuSurface` is a DirectComposition visual of the host window composed beside FerroUI's swap chain, and `Offscreen` falls back to `Embedded`. Without composition controllers every mode is `Embedded`. |
-| macOS | `Embedded` | `WKWebView` has no public API that hands out its frames as GPU textures. Capturing the web view's window with ScreenCaptureKit needs the Screen Recording permission and shows the system's recording indicator, so it is not a default (section 2.4, #1755). |
+| macOS | `Embedded` | `WKWebView` has no public API that hands out its frames as GPU textures. ScreenCaptureKit was measured against a real `WKWebView` and dropped even as an opt-in: off-screen, transparent, ordered-out, and child-below windows deliver no live frames, while a window occluded behind FerroUI freezes `requestAnimationFrame` (`document.visibilityState == "hidden"`) and evicts its backing store (section 2.4, #1755). |
 | iOS | `Embedded` | No public API gives the frames of a `WKWebView` as GPU textures, and the private layer-sharing interfaces are not used (section 2.4). |
 | Linux | `Embedded`; `GpuSurface`, `Offscreen` with WPE WebKit | WebKitGTK draws through GTK and gives out no frames. Built with the `wpe` feature and with WPE WebKit installed, the frame modes use a WPE WebKit engine with DMA-BUF frames (section 2.2), on X11 and Wayland. |
 | Android | `Embedded`, `GpuSurface`, `Offscreen` | The frame modes where the renderer of the window imports shared GLES textures (Skia on GLES): the page is drawn into the `Surface` of a `SurfaceTexture` and shown in FerroUI's scene (section 2.3). With another renderer (Vello, Vulkan), or before the window has drawn its first frame, the engine reports `Embedded` only. |
@@ -217,24 +217,24 @@ What WebKit and the system offer:
   view's content. An `SCStream` with a content filter of one window
   (`SCContentFilter(desktopIndependentWindow:)`) delivers the window as the window server composed
   it, as `CMSampleBuffer`s whose `CVPixelBuffer`s are backed by IOSurfaces, which the media stack
-  imports without a copy into Skia Graphite on Metal, Skia on CGL, Vello on Metal and Quartz.
+  imports without a copy into Skia Graphite on Metal, Skia Ganesh on Metal, Vello on Metal, Quartz
+  on Metal, and ProGPU on Metal.
 
 What capturing the web view's window costs:
 
 - **The Screen Recording permission.** A stream starts only after the user allows the application
   in Privacy & Security, Screen & System Audio Recording, also for a window of the application
-  itself. The first request shows the system's prompt; once denied, the user must change it in
-  System Settings, and the application must be restarted to see the change. Recent macOS versions
-  ask the user again, periodically, whether the application may keep recording. The content
-  sharing picker of macOS 14 avoids the permission but requires the user to pick what is shared
-  each time, which a control cannot ask for.
+  itself on macOS versions that gate same-process capture. The first request shows the system's
+  prompt; once denied, the user must change it in System Settings, and the application must be
+  restarted to see the change. Recent macOS versions ask the user again periodically whether the
+  application may keep recording. The content sharing picker of macOS 14 avoids the permission but
+  requires the user to pick what is shared each time, which a control cannot ask for.
 - **The recording indicator.** While a stream runs, macOS shows that the application records the
   screen. A web page in a window must not look like a screen recording to the user.
 - **A composited window.** The window server composes only windows that are on screen: a window
   ordered out or minimized delivers no frames. The captured window must stay ordered in, so it is
   a second window of the application that the user could find (Mission Control, the window list),
-  unless it is hidden in ways whose capture behaviour must be measured (off the screen's bounds,
-  fully transparent, behind FerroUI's window).
+  unless it is hidden.
 - **At least one composition of delay.** A frame reaches the stream after the window server
   composed the captured window, and reaches FerroUI's scene at FerroUI's next frame: the page
   trails scrolling and pointer input by at least one display refresh beyond `Embedded`.
@@ -243,21 +243,40 @@ What capturing the web view's window costs:
   find the page in a window the user does not see. Each is work of its own, and accessibility
   cannot be made seamless with public interfaces.
 
-Outcome:
+Measured prototype results (Apple Silicon):
 
-- **macOS.** `Embedded` stays the mode of `WKWebView`. The permission prompt, the recording
-  indicator and the hidden second window rule ScreenCaptureKit out as a default. It is kept only
-  as a possible opt-in `GpuSurface` that names the Screen Recording permission, and it is not
-  offered until a prototype is measured on the build Mac: latency from a page change to FerroUI's
-  frame, the GPU time of the import in each backend, the behaviour of the permission (first
-  request, denial, the periodic confirmation), and whether an off-screen, transparent or covered
-  window still delivers frames. If an off-screen window delivers none, the opt-in is dropped,
-  because a visible second window cannot be shipped.
+A standalone `SCShareableContent.getCurrentProcessShareableContent` + `SCContentFilter(desktopIndependentWindow:)` + `SCStream` (`kCVPixelFormatType_32BGRA`, `IOSurface`-backed `CVPixelBuffer`) prototype capturing a live `WKWebView` cycling 5 solid background colors at 400 ms intervals was measured on two Apple Silicon Macs:
+
+- **M3 Pro**, macOS 26.6 (Build 25G72), `CGPreflightScreenCaptureAccess() == true`
+- **M1 Air**, macOS 27.2.1 (Build 26B131), `CGPreflightScreenCaptureAccess() == false` (same-process window capture succeeded without preflight grant on 27.2.1, but the system recording indicator still applies)
+
+| Window state | M3 Pro (macOS 26.6) | M1 Air (macOS 27.2.1) | Usable? |
+|---|---|---|---|
+| `visible` (on-screen) | 5/5 flips delivered; 15.0–34.3 ms DOM-to-IOSurface latency; `BGRA8` IOSurface (`CVBuffer` primaries/transfer unset) | 5/5 flips delivered; 10.8–31.3 ms DOM-to-IOSurface latency | No — visible second window cannot ship |
+| `offscreen_-10000` (ordered in at `(-10000, -10000)`, both `.accessory` and `.regular`) | 0/5 flips (`0xffffffff` blank white) | 0/5 flips (`0xffffffff` blank white) | No |
+| `alpha_0.0` / `alpha_0.004` (`NSWindow.alphaValue`) | 0/5 flips (`0x00000000` / `0x01010101` premultiplied destroyed) | 0/5 flips (`0x00000000` / `0x01010101`) | No |
+| `ordered_out` (`orderOut(nil)`) | 0 complete frames | 0 complete frames | No |
+| `covered_child_below` (`addChildWindow:ordered:.below`) | 0/5 flips (WindowServer composites parent host pixels `0xff0088ff` instead of child `WKWebView`) | 0/5 flips (parent host pixels) | No |
+| `covered_behind_host` (`order(.below, relativeTo: host)`, 3.2 s hold in `.regular` foreground activation) | `document.visibilityState == "hidden"`, `requestAnimationFrame` count = `0`, backing store evicted to blank white `0xffffffff` after ~2.8 s | `document.visibilityState == "hidden"`, `requestAnimationFrame` count = `0`, stalled after 2 of 8 flips | No — freezes animations/WebGL/video and evicts backing store |
+
+Real GPU `IOSurfaceRef` import + draw + readback + completion-gated retirement was verified separately across all five Apple Metal render backends (including cold GPU/pipeline setup in each unit test):
+
+- **Quartz Metal:** `1.92 ms` (M1 Air) / `58.0 ms` (M3 Pro)
+- **Skia Graphite Metal:** `30.3 ms` (M1 Air)
+- **Skia Ganesh Metal:** `155.1 ms` (M1 Air)
+- **Vello Metal:** `200.8 ms` (M1 Air) / `1.05 s` (M3 Pro)
+- **ProGPU Metal:** `762.0 ms` (M3 Pro)
+
+The shared-frame `IOSurfaceRef` GPU path itself works across every Metal backend (and is used by video and `PdfView`), so the limitation is strictly that `WKWebView` + WindowServer cannot produce live hidden-window frames through public APIs.
+
+Outcome (#1755):
+
+- **macOS.** `Embedded` stays the sole mode of `WKWebView`. The ScreenCaptureKit opt-in is **dropped**: every hidden-window strategy either delivers zero live frames (off-screen, transparent, ordered-out, child-below) or triggers WebKit occlusion throttling (`document.visibilityState == "hidden"`, `requestAnimationFrame` frozen at 0) and WindowServer backing-store eviction behind the host window, and a visible second window cannot be shipped.
 - **iOS.** There is no public frame path: ScreenCaptureKit does not exist there, and ReplayKit
   records the whole screen of the application with a prompt, not one view. `Embedded` stays, and
   FerroUI content cannot draw above the page in its rectangle.
-- **Both.** No CPU image of the page is ever displayed: snapshots stay a way to save the page, not
-  to show it.
+- **Both.** No private interfaces are used, and no CPU image of the page is ever displayed:
+  snapshots stay a way to save the page, not to show it.
 
 ## 3. The browser engine
 
