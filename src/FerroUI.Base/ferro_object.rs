@@ -1482,7 +1482,7 @@ impl FerroObject {
             return false;
         }
         let old = field.replace(value.clone());
-        self.raise_property_changed(property, Some(&old), &value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, &old, &value);
         true
     }
 
@@ -1499,7 +1499,7 @@ impl FerroObject {
             return false;
         }
         field.set(value);
-        self.raise_property_changed(property, Some(&old), &value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, &old, &value);
         true
     }
 
@@ -1809,7 +1809,7 @@ impl FerroObject {
     /// [`raise_property_changed`](Self::raise_property_changed) with values
     /// that are already untyped (compiled once, not per value type).
     ///
-    /// One function for all who set a value, not a part of each of them (docs/porting/desktop-performance.md, section 9.r8-motion-4).
+    /// One function for all who set a styled value, not a part of each of them (docs/porting/desktop-performance.md, section 9.r8-motion-4).
     #[inline(never)]
     pub(crate) fn raise_property_changed_values(
         &self,
@@ -1862,9 +1862,24 @@ impl FerroObject {
     /// anybody is asked here, and a call is made for those who hear alone: most changes are heard by nobody.
     #[inline(always)]
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        // A selector asks what the property is: those who hear of the change later than others are not up to date before it is told
-        // ([`is_tested_property_told`]).
-        let _told = e.property().is_tested().then(TestedTold::begin);
+        if e.property().is_tested() {
+            self.tell_tested_change(e);
+        } else {
+            self.tell_change(e);
+        }
+    }
+
+    /// A selector asks what the property is: those who hear of the change later than others are not up to date before it is told
+    /// ([`is_tested_property_told`]).
+    #[cold]
+    #[inline(never)]
+    fn tell_tested_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let _told = TestedTold::begin();
+        self.tell_change(e);
+    }
+
+    #[inline(always)]
+    fn tell_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         #[cfg(feature = "language-binding")]
         if e.is_effective_value_change() && crate::language_binding::settle(self, e) {
             return;
@@ -1909,7 +1924,13 @@ impl FerroObject {
         old_value: &T,
         new_value: &T,
     ) {
-        self.raise_property_changed(property, Some(old_value), new_value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, old_value, new_value);
+    }
+
+    /// The same for every value type. A direct value is always the one that holds, and it is a local one: who sets it does not say so each time.
+    #[inline(never)]
+    fn raise_direct_value_changed(&self, property: &'static FerroProperty, old_value: &dyn Any, new_value: &dyn Any) {
+        self.notify_property_changed(&FerroPropertyChangedEventArgs::new(self, property, Some(old_value), new_value, BindingPriority::LocalValue, true));
     }
 
     pub(crate) fn validate_priority(priority: BindingPriority) {
@@ -1928,8 +1949,6 @@ crate::ferro_thread_local! {
 struct TestedTold;
 
 impl TestedTold {
-    #[cold]
-    #[inline(never)]
     fn begin() -> Self {
         TESTED_TOLD.with(|told| told.set(told.get() + 1));
         Self
@@ -1937,7 +1956,6 @@ impl TestedTold {
 }
 
 impl Drop for TestedTold {
-    #[inline(never)]
     fn drop(&mut self) {
         TESTED_TOLD.with(|told| told.set(told.get() - 1));
     }

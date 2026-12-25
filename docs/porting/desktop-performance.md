@@ -11206,3 +11206,23 @@ two of this section, that of section 9.r8-motion-8 and six more that are not in 
 
 The number of instructions decides. `cargo test -p ferroui-base` has the tests: a value that stands
 for another is asked once, each value is validated once, and a comparison that does not know the table finds the type.
+
+### 9.r8-motion-8 A direct value has a raise of its own
+
+A direct number that is set still took four instructions more than on main (section 9.r8-motion-4). All four belong to one question that main does not ask: whether a
+selector asks for the property. Such a change is counted while it is told, so a value kept a register and a second question for the end of the telling, for every change of
+every property.
+
+The question is asked once now, and what is told while the count is held is told by a function of its own (`FerroObject::tell_tested_change`). A direct value is always the
+one that holds and always a local one, so its setters no longer say so each time: `raise_direct_value_changed` is one function for all of them.
+
+| Instructions, `dist`, Apple M3 Pro | Main | Section 5 | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A direct number that is set | 74 | 78 | 73 | 1.01x |
+| A change of a number (`Opacity`) | 559 | 381 | 377 | 1.48x |
+| A change of a number that may be refused (`MinWidth`) | 518 | 355 | 351 | 1.48x |
+| A change of a flag | 340 | 212 | 209 | 1.63x |
+| A change of an object | 589 | 382 | 380 | 1.55x |
+
+The same program as in section 9.r8-motion-4. "This" is a state with this commit, the three before it (section 9.r8-motion-6 and the cases of the gate) and six more that are not in here, counted
+together. In it a direct number of an object by itself is no longer above main.
