@@ -55,7 +55,7 @@ SUMS = frozenset("""abs acos asin atan atan2 cbrt ceil clamp copysign cos cosh e
 WORDS = frozenset("if while match for return in fn move loop as let else unsafe dyn impl where mut ref pub cfg any all not".split())
 
 # What a function of the binding that is a leaf may call. First what the standard library has: it calls what it is given, whose source is there.
-STANDARD = frozenset("""add add_assign all and and_then any as_any as_deref as_deref_mut as_mut as_mut_ptr as_ptr as_ref as_str bits borrow borrow_mut cast cast_const cast_mut chain clone cloned
+STANDARD = frozenset("""add add_assign all and and_then any as_any as_deref as_deref_mut as_mut as_mut_ptr as_ptr as_ref as_str bits borrow borrow_mut byte_add cast cast_const cast_mut chain clone cloned
     collect is_ok ok_or_else contains contains_key copied count default downcast downcast_ref downgrade enumerate eq expect extend fetch_and fetch_or filter filter_map find find_map first flatten fold
     for_each from from_bits from_ref from_raw_parts from_raw_parts_mut get get_mut get_or_insert_with insert into into_iter is_empty is_finite is_none is_none_or is_null is_some
     is_some_and iter iter_mut last last_mut len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read retain

@@ -97,11 +97,11 @@ def placesOf : Area → Places
       tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
   | .tree => {
       code := [⟨"src/FerroUI.Base/language_binding.rs", "TreePlaces"⟩, ⟨"src/FerroUI.Base/collections/ferro_list.rs", "ListView"⟩,
-        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_tree_distance",
-        native "managed_trees" "ferro_avalonia_tree_common", native "managed_trees" "ferro_avalonia_tree_children",
+        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_take",
+        native "shared" "distance", native "shared" "common", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
         native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
-        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
+        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "LeavesFor"]
       tests := ["TestVisualTreeAndPanelOps", "TestWalksWhileTheTreeChanges", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders", "TestPeersAndWalks"]
       laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
         ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,

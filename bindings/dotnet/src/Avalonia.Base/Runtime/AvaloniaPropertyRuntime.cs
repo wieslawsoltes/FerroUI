@@ -163,18 +163,10 @@ namespace Avalonia
         internal static AvaloniaProperty Own(Type type, Type owner, string name, uint says, object? value = null, Delegate? first = null, Delegate? second = null)
         {
             var made = (AvaloniaProperty)RuntimeHelpers.GetUninitializedObject(type);
-            made.Name = name;
-            made.OwnerType = owner;
-            made._ferroId = -1;
-            made._says = says;
-            made._default = value;
-            made._first = first;
-            made._second = second;
-            made.Inherits = (says & 1 << 8) != 0;
-            made.IsDirect = (says & 4 << 8) != 0;
-            made.IsAttached = (says & Attached) != 0;
+            (made.Name, made.OwnerType, made._ferroId, made._says) = (name, owner, -1, says);
+            (made._default, made._first, made._second) = (value, first, second);
+            (made.Inherits, made.IsDirect, made.IsAttached, made._isThere) = ((says & 1 << 8) != 0, (says & 4 << 8) != 0, (says & Attached) != 0, (says & There) != 0);
             made.IsReadOnly = made.IsDirect && second is null;
-            made._isThere = (says & There) != 0;
             made.Id = made.Number = made.TakeNumber();
             AvaloniaPropertyRegistry.Instance.Register(owner, made);
             if (made.IsAttached) AvaloniaPropertyRegistry.Instance.RegisterAttached(typeof(AvaloniaObject), made);
@@ -336,18 +328,10 @@ namespace Avalonia
     public unsafe partial class StyledProperty<TValue>
     {
         /// <summary>Whether a value is an object to FerroUI, which has its place: what has no form both sides know.</summary>
-        internal static bool HasObjects
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ValueKind<TValue>.Of == FerroSlots.Object;
-        }
+        internal static bool HasObjects { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => ValueKind<TValue>.Of == FerroSlots.Object; }
 
         /// <summary>The bytes of a value in a slot, for one that is no object: an enumeration is a number in 64 bits.</summary>
-        internal static int SlotSize
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ValueKind<TValue>.Of == ValueKind<TValue>.Number ? sizeof(long) : Unsafe.SizeOf<TValue>();
-        }
+        internal static int SlotSize { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => ValueKind<TValue>.Of == ValueKind<TValue>.Number ? sizeof(long) : Unsafe.SizeOf<TValue>(); }
 
         internal static void ToSlot(TValue value, void* room)
         {

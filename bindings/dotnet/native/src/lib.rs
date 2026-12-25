@@ -142,6 +142,8 @@ mod records;
 // What is for .NET alone is run by the tests of this package only.
 #[allow(dead_code)]
 pub(crate) mod shared;
+#[cfg(all(test, feature = "headless", feature = "skia"))]
+mod next_object_tests;
 #[cfg(test)]
 mod shared_tests;
 mod net_metadata;
@@ -301,6 +303,7 @@ mod tests {
         options::tests::options_of_net_are_what_ferroui_starts_with();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
+        managed::tests::an_element_is_connected_once();
         records::tests::a_record_goes_with_the_last_handle();
         shared_tests::what_dotnet_does_in_the_memory_is_what_ferroui_has();
         shared_tests::a_place_is_for_another_object_where_nobody_else_has_it();
@@ -308,6 +311,7 @@ mod tests {
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
+        managed_collected::tests::a_weak_handle_is_free_once_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();
@@ -315,6 +319,7 @@ mod tests {
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         store::tests::what_a_theme_changes_is_told_once();
         store::tests::what_nobody_hears_is_taken_away_from_both();
+        store::tests::a_change_is_told_once_to_the_next_object_of_an_element();
         shown::tests::net_hears_what_a_property_shows();
         values::current_tests::a_current_value_of_every_kind_ends_with_that_of_a_theme();
         managed_content::tests::texts_come_as_forms();
@@ -385,12 +390,14 @@ mod tests {
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
             managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
+            managed_trees::tests::those_on_a_way_down_are_taken_together();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             members_layout::tests::a_root_has_a_layout_manager_of_dotnet();
             assets_of_dotnet_are_read();
             managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
             managed_hits::tests::a_window_has_the_tester_it_was_given();
             managed_resources::tests::an_application_begins_with_tool_tips_of_its_own();
+            next_object_tests::the_next_object_of_an_element_hears_what_the_first_did();
         }
     }
 

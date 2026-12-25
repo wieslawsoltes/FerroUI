@@ -2,10 +2,10 @@
 //! the elements ([`ferro_avalonia_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
-use crate::managed::{class_of, leaf, managed_of, original_table, status_of};
+use crate::managed::{class_of, leaf, managed_of, original_table, status_of, Addresses, Made};
 use crate::managed_calls::{HOOK_PLACES, HOOK_ROOT};
 use crate::records::{record_of, Record};
-use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
+use ferroui_base::collections::{FerroList, ListView, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::interactivity::Interactive;
 use ferroui_base::language_binding::{Marks, TreePlaces};
 use ferroui_base::layout::Layoutable;
@@ -16,7 +16,7 @@ use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FER
 use ferroui_controls::documents::{Inline, InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
 
@@ -79,6 +79,8 @@ const UNKNOWN: isize = 1;
 ferroui_base::ferro_thread_local! {
     /// Whether an element that is no window is a root of its own.
     static HAS_ROOTS: Cell<bool> = const { Cell::new(false) };
+    /// The numbers of the types of the objects .NET took, by their addresses.
+    static NUMBERS: RefCell<Addresses<i64>> = RefCell::new(Addresses::default());
 }
 
 /// Where .NET reads how many elements wait for its collector, and behind it how many may until it asks for a collection: it writes the largest
@@ -180,87 +182,80 @@ pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: 
     above_in_net(unsafe { &*object }, what).map_or(std::ptr::null(), |found| &*found)
 }
 
+/// A way down a tree: each element comes before those below it. It reads the lists where they are ([`ListView`]) and holds nothing, as nothing changes one
+/// meanwhile.
+struct Down {
+    /// Where an element has its list.
+    word: usize,
+    /// The next child to go on with, and how many there are from it on, for each element on the way.
+    way: Vec<(*const u8, u32)>,
+    at: *const FerroObject,
+}
+
+impl Down {
+    /// What is below an element, from one of its children on; nothing for an object that has no place in the tree.
+    fn new(object: &FerroObject, from: u32, is_visual: bool) -> Self {
+        let word = if is_visual { TreePlaces::ALL.visual_children } else { TreePlaces::ALL.logical_children } as usize;
+        let mut down = Self { word, way: Vec::with_capacity(32), at: std::ptr::null() };
+        if object.is::<StyledElement>() && (!is_visual || object.is::<Visual>()) {
+            // SAFETY: it has a place.
+            unsafe { down.enter(object, from) };
+        }
+        down
+    }
+
+    /// # Safety
+    /// `element` is the address of an element, of a visual for the visual tree.
+    unsafe fn enter(&mut self, element: *const FerroObject, from: u32) {
+        // SAFETY: an element has the word, which is 0 before it has a list, and a list its view and as many references as that says.
+        unsafe {
+            let list = element.byte_add(self.word).cast::<*const u8>().read();
+            if list.is_null() {
+                return;
+            }
+            let view = &*list.byte_add(TreePlaces::ALL.object as usize).cast::<ListView>();
+            if view.count.get() > from {
+                self.way.push((view.items.get().byte_add(from as usize * TreePlaces::ALL.child as usize), view.count.get() - from));
+            }
+        }
+    }
+}
+
+impl Iterator for Down {
+    type Item = *const FerroObject;
+
+    #[inline]
+    fn next(&mut self) -> Option<*const FerroObject> {
+        if !self.at.is_null() {
+            // SAFETY: it is an element of the tree.
+            unsafe { self.enter(self.at, 0) };
+        }
+        let last = self.way.last_mut()?;
+        // SAFETY: there is one, which the list has.
+        unsafe {
+            self.at = last.0.cast::<*const u8>().read().byte_add(TreePlaces::ALL.object as usize).cast();
+            if last.1 > 1 {
+                *last = (last.0.byte_add(TreePlaces::ALL.child as usize), last.1 - 1);
+            } else {
+                self.way.pop();
+            }
+        }
+        Some(self.at)
+    }
+}
+
 /// The address of the first element of a class below another one, in the visual tree or in the logical one, null for none: each element comes
-/// before those below it. It reads, and calls nobody; UI thread only.
+/// before those below it. It reads the lists where they are, as nothing changes one meanwhile, and calls nobody; UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object, and `class` a type this library gave.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_find(object: *const FerroObject, is_visual: bool, class: *const TypeInfo) -> *const FerroObject {
     let _leaf = leaf();
-    /// `list` has the children of an element. What is still to be gone through waits as the lists and the places in them.
-    fn find<T: ObjectType + Upcast<FerroObject>>(from: &T, class: &TypeInfo, list: fn(&T) -> Option<Rc<Vec<Ref<T>>>>) -> *const FerroObject {
-        let mut way: Vec<(Rc<Vec<Ref<T>>>, usize)> = list(from).map(|all| (all, 0)).into_iter().collect();
-        while let Some((all, next)) = way.last_mut() {
-            let Some(child) = all.get(*next) else {
-                way.pop();
-                continue;
-            };
-            *next += 1;
-            let object: &FerroObject = (**child).upcast();
-            if class.is_assignable_from(object.get_type()) {
-                return object;
-            }
-            let below = list(child).filter(|all| !all.is_empty());
-            way.extend(below.map(|all| (all, 0)));
-        }
-        std::ptr::null()
-    }
     // SAFETY: the caller's.
-    let (object, class) = unsafe { (&*object, &*class) };
-    let found = if is_visual {
-        object.downcast_ref::<Visual>().map(|from| find(from, class, Visual::visual_children_snapshot))
-    } else {
-        object.downcast_ref::<StyledElement>().map(|from| find(from, class, StyledElement::logical_children_snapshot))
-    };
-    found.unwrap_or(std::ptr::null())
-}
-
-/// How many steps up a tree it is from an element to another one, 0 to itself and -1 where that is not above it; to the top of the tree where `above` is
-/// null. The tree is the visual one or the logical one. It reads, and calls nobody; UI thread only.
-///
-/// # Safety
-/// `object` is the address of an object, `above` one too or null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_distance(object: *const FerroObject, above: *const FerroObject, is_visual: bool) -> i32 {
-    let _leaf = leaf();
-    let what = if is_visual { VISUAL_PARENT } else { PARENT };
-    // SAFETY: the caller's.
-    let (mut at, mut steps) = (unsafe { &*object }.to_ref(), 0);
-    while !std::ptr::eq(&*at, above) {
-        let Some(next) = above_in_net(&at, what) else {
-            return if above.is_null() { steps } else { -1 };
-        };
-        at = next;
-        steps += 1;
-    }
-    steps
-}
-
-/// The address of the nearest element of the visual tree two elements are in, which may be one of them, null for none. It reads, and calls nobody; UI
-/// thread only.
-///
-/// # Safety
-/// Both are addresses of objects.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_common(one: *const FerroObject, other: *const FerroObject) -> *const FerroObject {
-    let _leaf = leaf();
-    // SAFETY: the caller's.
-    let (mut one, mut other) = unsafe { ((&*one).to_ref(), (&*other).to_ref()) };
-    let depth = |from: &Ref<FerroObject>| std::iter::successors(Some(from.clone()), |at| above_in_net(at, VISUAL_PARENT)).count();
-    let (mut left, mut right) = (depth(&one), depth(&other));
-    // The deeper one goes up first, then both: they meet in the first element that has both.
-    while !one.ptr_eq(&other) {
-        let (is_one, is_other) = (left >= right, right >= left);
-        for (at, left, goes) in [(&mut one, &mut left, is_one), (&mut other, &mut right, is_other)] {
-            if goes {
-                let Some(next) = above_in_net(at, VISUAL_PARENT) else { return std::ptr::null() };
-                *at = next;
-                *left -= 1;
-            }
-        }
-    }
-    &*one
+    let (from, class) = unsafe { (&*object, &*class) };
+    // SAFETY: what is on the way is in a list.
+    Down::new(from, 0, is_visual).find(|element| class.is_assignable_from(unsafe { &**element }.get_type())).unwrap_or(std::ptr::null())
 }
 
 /// The .NET object of the element .NET made that is the nearest around one FerroUI made: that one keeps what .NET has for the other. 0 for
@@ -272,7 +267,11 @@ pub unsafe extern "C" fn ferro_avalonia_tree_common(one: *const FerroObject, oth
 pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> isize {
     let _leaf = leaf();
     // SAFETY: the caller's.
-    let mut at = unsafe { &*object }.to_ref();
+    owner_of(unsafe { &*object })
+}
+
+fn owner_of(object: &FerroObject) -> isize {
+    let mut at = object.to_ref();
     loop {
         let Some(element) = at.downcast_ref::<StyledElement>() else { return 0 };
         // The host of a window is around it, and its logical parent is the window.
@@ -285,18 +284,81 @@ pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> 
     }
 }
 
-/// The object at an address, for which .NET makes one of its own: the number of its type, as `ferro_type_of` gives it, and its handle with one more
-/// reference. UI thread only.
+/// What .NET has to know to make its object for one of FerroUI, beside what [`Made`] says.
+#[repr(C)]
+pub struct Taken {
+    /// The number of its type, as `ferro_type_of` gives it.
+    pub class: i64,
+    /// The object that keeps the one .NET makes ([`ferro_avalonia_owner_of`]).
+    pub owner: isize,
+}
+
+impl Taken {
+    fn of(object: &FerroObject, handle: FerroHandle) -> Self {
+        let class = std::ptr::from_ref(object.get_type()).addr();
+        Self { class: NUMBERS.with(|numbers| *numbers.borrow_mut().entry(class).or_insert_with(|| ferroui_capi::ferro_type_of(handle))), owner: owner_of(object) }
+    }
+}
+
+/// How many objects .NET takes at most with one call.
+const AT_ONCE: usize = 64;
+
+/// Makes the object at an address ready for the one .NET makes for it, and as many more as there is room for of those that come after it on a way down the
+/// tree and have none: it is the child `from` of the element `below` then. Each gets its handle with one more reference, and its record with a weak
+/// `GCHandle` nobody uses, or without one where .NET makes it; it tells .NET what happens to it from now on, and `hooks` are the members .NET hears.
+/// When it has made its objects, .NET adds them to those it looks at ([`ferro_avalonia_elements_made`](crate::managed_collected::ferro_avalonia_elements_made)).
+/// One it asks for again until then has the same handle and the same weak one.
+/// How many there are: 0 for an object .NET can not hear, and for none. UI thread only.
 ///
 /// # Safety
-/// `object` is the address of an object, and `handle` one of a handle or null.
+/// `object` is the address of an object or null, and `below` that of one where there is room for more than one; `made` and `taken` have `room`, one at least, or are null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_take_at(object: *const FerroObject, handle: *mut FerroHandle) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_take(object: *const FerroObject, below: *const FerroObject, from: u32, is_visual: bool, hooks: u32, made: *mut Made, taken: *mut Taken, room: i32) -> i32 {
+    if object.is_null() || made.is_null() || taken.is_null() {
+        return 0;
+    }
     // SAFETY: the caller's.
-    let Some(handle) = (unsafe { handle.as_mut() }) else { return 0 };
-    // SAFETY: as above.
-    *handle = handle_of(unsafe { &*object }.to_ref()).unwrap_or_default();
-    ferroui_capi::ferro_type_of(*handle)
+    let first = unsafe { &*object };
+    if let Some((record, handle)) = record_of(first).filter(|record| record.is_due()).and_then(|record| Some((record, ferroui_capi::known_handle(first)?))) {
+        // Who is about to make it holds it.
+        // SAFETY: as above.
+        unsafe {
+            made.write(Made { object, record, handle });
+            taken.write(Taken::of(first, handle));
+        }
+        return 1;
+    }
+    let mut places = [object; AT_ONCE];
+    let (room, mut count) = (room.clamp(1, AT_ONCE as i32) as usize, 1);
+    if room > 1 {
+        // Few are passed that have one, so that no call goes through a tree for the last ones.
+        // SAFETY: the caller's; what is on the way is in a list.
+        let others = Down::new(unsafe { &*below }, from, is_visual).skip(1).take(4 * room).filter(|place| record_of(unsafe { &**place }).is_none_or(|record| record.data.get().is_null()));
+        for place in others.take(room - 1) {
+            places[count] = place;
+            count += 1;
+        }
+    }
+    // SAFETY: the caller's; the objects are those of the trees, and nothing here changes one.
+    let ready = places[..count].iter().enumerate().take_while(|(at, place)| unsafe { take(&***place, hooks, &mut *made.add(*at), &mut *taken.add(*at)) }).count();
+    // SAFETY: as many are written, each with its record, which lives as long as the process.
+    let new = unsafe { std::slice::from_raw_parts(made, ready) };
+    crate::managed_released::give_unused(new);
+    ready as i32
+}
+
+/// See [`ferro_avalonia_take`]: all but the weak handle. `false` for an object that can not call the members of `hooks`.
+fn take(object: &FerroObject, hooks: u32, made: &mut Made, taken: &mut Taken) -> bool {
+    let Some(handle) = handle_of(object.to_ref()) else { return false };
+    let Some((record, connects)) = crate::managed::know(object, std::ptr::null_mut(), hooks) else {
+        ferroui_capi::ferro_release(handle);
+        return false;
+    };
+    // What it has already is told to the object of .NET, which is not there yet.
+    record.set_due(connects);
+    *made = Made { object, record, handle };
+    *taken = Taken::of(object, handle);
+    true
 }
 
 /// A child for .NET: its object, 1 without one, and where it is.
@@ -744,7 +806,7 @@ pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEvent
     if class_of(this).is_some() {
         crate::store::changed_slot(this, change);
     } else {
-        (original_table(this).on_property_changed_core)(this, change);
+        crate::store::made_slot(this, change);
     }
     fn parents<T: ObjectType + Upcast<FerroObject>>(change: &FerroPropertyChangedEventArgs<'_>) -> (*const FerroObject, *const FerroObject) {
         let old = change.old_value().and_then(|old| old.downcast_ref::<Option<Ref<T>>>());

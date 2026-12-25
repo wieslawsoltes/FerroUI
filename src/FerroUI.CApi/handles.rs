@@ -232,15 +232,24 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
     }
 }
 
+/// The bytes the processor brings from the memory at once.
+const LINE: usize = if cfg!(all(target_arch = "aarch64", target_vendor = "apple")) { 128 } else { 64 };
+
+/// The lines of the processor some memory lies in, each once: asked for twice, a line has the processor wait for it.
+#[inline]
+fn lines(memory: std::ops::Range<usize>) -> impl Iterator<Item = usize> {
+    (memory.start & !(LINE - 1)..memory.end).step_by(LINE)
+}
+
 /// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
-/// would be waited for on its own.
+/// would be waited for on its own. They go where many can be on their way at a time, which is not the nearest place.
 #[inline]
 fn fetch(object: &Ref<FerroObject>) {
-    for line in object.memory().step_by(64) {
+    for line in lines(object.memory()) {
         // SAFETY: a hint about memory that is there, which reads and writes nothing.
         #[cfg(target_arch = "aarch64")]
         unsafe {
-            std::arch::asm!("prfm pstl1keep, [{}]", in(reg) line, options(nostack, preserves_flags, readonly));
+            std::arch::asm!("prfm pstl2keep, [{}]", in(reg) line, options(nostack, preserves_flags, readonly));
         }
         // SAFETY: as above.
         #[cfg(target_arch = "x86_64")]
@@ -380,4 +389,31 @@ pub fn known_handle(object: &FerroObject) -> Option<FerroHandle> {
 /// [`ferro_create`] would have returned for it. `None` off the UI thread.
 pub fn handle_of(object: Ref<FerroObject>) -> Option<FerroHandle> {
     insert(object).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{lines, LINE};
+
+    /// Each byte of an object is in a line that is fetched, and no line is asked for twice.
+    #[test]
+    fn each_line_of_an_object_is_fetched_once() {
+        for (from, size) in [(LINE, LINE), (LINE + 8, 1), (3 * LINE - 8, 16), (5 * LINE + 64, 1016), (6 * LINE - 16, 2 * LINE + 32)] {
+            let mut wanted: Vec<usize> = (from..from + size).map(|at| at / LINE * LINE).collect();
+            wanted.dedup();
+            assert_eq!(lines(from..from + size).collect::<Vec<_>>(), wanted, "{size} bytes at {from}");
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_line_is_as_long_as_the_system_says() {
+        extern "C" {
+            fn sysctlbyname(name: *const std::ffi::c_char, value: *mut usize, size: *mut usize, new: *const u8, new_size: usize) -> i32;
+        }
+        let (mut line, mut size) = (0_usize, std::mem::size_of::<usize>());
+        // SAFETY: the name ends with a zero, and there is room for the value, a number of 64 bits.
+        assert_eq!(unsafe { sysctlbyname(c"hw.cachelinesize".as_ptr(), &mut line, &mut size, std::ptr::null(), 0) }, 0);
+        assert_eq!(LINE, line);
+    }
 }

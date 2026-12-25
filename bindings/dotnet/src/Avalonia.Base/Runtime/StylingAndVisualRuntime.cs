@@ -35,7 +35,7 @@ namespace Avalonia
             var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : (FerroHooks)s_classes.GetOrAdd(GetType(), static (type, first) => (object)first.Introduce(type), this);
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
             // One of FerroUI goes on as it was: .NET only hears of it.
-            Request(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
+            RequestHooks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
             if ((hooks & FerroHooks.Children) != 0) HearChildren();
         }
 
@@ -50,14 +50,14 @@ namespace Avalonia
                     if (AvaloniaPropertyRegistry.Instance.FindRegistered(type, name) is { IsDirect: false } property) _ = property.Slot;
         }
 
-        private protected override void RequestHooks(FerroHooks hooks) => Request(hooks);
-        private void Request(FerroHooks hooks)
+        private protected sealed override void RequestHooks(FerroHooks hooks)
         {
-            var record = (FerroRecord*)NativeRecord;
+            if (FerroHandle == 0) return;
+            var record = NativeRecord != 0 ? (FerroRecord*)NativeRecord : FerroTrees.Record(_address);
             // Mostly FerroUI tells all of it already, and nobody looks what the element is.
-            uint more = record != null && record->IsKnown ? (uint)hooks & ~record->Hooks : uint.MaxValue;
+            uint more = record->IsKnown ? (uint)hooks & ~record->Hooks : uint.MaxValue;
             if (more != 0 && this is not Visual) (hooks, more) = (hooks & ~FerroHooks.Bounds, more & ~(uint)FerroHooks.Bounds);
-            if (more != 0 && FerroHandle != 0) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
+            if (more != 0) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
         }
 
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
@@ -90,5 +90,16 @@ namespace Avalonia
             }
         }
         internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
+    }
+
+    /// <summary>What few elements have: handlers, resources and styles of their own, the look of a drawing. An element has one reference to it, made with the
+    /// first of these, so that the others are no larger for what they do not use. The handlers and the resources are written with the members that use them.</summary>
+    internal sealed partial class ElementExtra
+    {
+        public Styles? Styles;
+        public Input.GestureRecognizers.GestureRecognizerCollection? GestureRecognizers;
+        public List<KeyBinding>? KeyBindings;
+        /// <summary>What a control has: its data templates, its automation peer, and the parts templates of .NET built last for it.</summary>
+        public object? DataTemplates, AutomationPeer, Parts;
     }
 }

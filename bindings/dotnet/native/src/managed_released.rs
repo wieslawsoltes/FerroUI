@@ -250,7 +250,8 @@ pub(crate) fn release(handles: &[FerroHandle], peers: &[*mut c_void]) -> usize {
     released
 }
 
-/// Nobody in FerroUI knows an object of .NET by this weak handle any more. UI thread only.
+/// The next object of .NET gets this weak handle. UI thread only.
+#[cfg(test)]
 pub(crate) fn reuse(weak: *mut c_void) {
     // At the end of the thread no object comes any more.
     let _ = UNUSED.try_with(|unused| unused.borrow_mut().push(weak));

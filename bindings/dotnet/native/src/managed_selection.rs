@@ -830,6 +830,7 @@ impl ManagedModel {
     fn new(control: &Ref<SelectingItemsControl>, own: Option<Rc<SelectionModel<BoxedValue>>>) -> Rc<dyn ISelectionModel> {
         let control: Ref<FerroObject> = control.clone().upcast();
         let events = Rc::new(ModelEvents { changed: Event::new(), selection_changed: HandlerList::new(), lost: HandlerList::new() });
+        crate::records::hold(&control);
         EVENTS.with(|all| all.borrow_mut().insert(address_of(&control), Rc::downgrade(&events)));
         Rc::new(Self { control: control.downgrade(), own, events })
     }

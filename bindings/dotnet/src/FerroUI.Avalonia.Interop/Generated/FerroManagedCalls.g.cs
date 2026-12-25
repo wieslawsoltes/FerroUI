@@ -898,13 +898,13 @@ public static unsafe class FerroTrees
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsEffectivelyVisible(nint element) { return *(bool*)(element + s_isEffectivelyVisible); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsEffectivelyEnabled(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isEffectivelyEnabled); }
+    public static bool IsEffectivelyEnabled(nint element) { return *(bool*)(element + s_isEffectivelyEnabled); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsFocused(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isFocused); }
+    public static bool IsFocused(nint element) { return *(bool*)(element + s_isFocused); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsKeyboardFocusWithin(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isKeyboardFocusWithin); }
+    public static bool IsKeyboardFocusWithin(nint element) { return *(bool*)(element + s_isKeyboardFocusWithin); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsPointerOver(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isPointerOver); }
+    public static bool IsPointerOver(nint element) { return *(bool*)(element + s_isPointerOver); }
 
     /// <summary>The address of the object at a place of a list.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

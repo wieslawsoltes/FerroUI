@@ -1122,10 +1122,19 @@ fn is_for_listeners(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'
     !answers.concerns(record.class()).or_else(ask).unwrap_or(true)
 }
 
-/// [`changed_slot`] for an object whose table is not one of .NET, as that of an element FerroUI made: a handler of the object, after its class.
-pub(crate) fn changed_made(change: &FerroPropertyChangedEventArgs<'_>) {
-    if !give_back(change.sender(), change) {
-        tell(change.sender(), change);
+/// [`changed_slot`] for an object that is not of a class of .NET, as an element FerroUI made: .NET hears it after its class and after the handlers of
+/// the property.
+pub(crate) fn made_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    fn told(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+        if !give_back(this, change) {
+            tell(this, change);
+        }
+    }
+    (original(this).on_property_changed_core)(this, change);
+    if change.is_effective_value_change() && change.property().changed().has_observers() {
+        after_handlers(told);
+    } else {
+        told(this, change);
     }
 }
 

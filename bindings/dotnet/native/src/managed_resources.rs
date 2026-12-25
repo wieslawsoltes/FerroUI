@@ -635,20 +635,10 @@ fn variant_at(number: i32) -> Option<ThemeVariant> {
     VARIANTS.with(|variants| variants.borrow().get(at).cloned())
 }
 
-/// Whether two variants are the same one. Those with one key are equal, and may still inherit from others: each has its own resources then.
-fn is_same_variant(one: &ThemeVariant, other: &ThemeVariant) -> bool {
-    one == other
-        && match (one.inherit_variant(), other.inherit_variant()) {
-            (Some(one), Some(other)) => is_same_variant(&one, &other),
-            (None, None) => true,
-            _ => false,
-        }
-}
-
 fn number_of(variant: Option<&ThemeVariant>) -> i32 {
     let Some(variant) = variant else { return 0 };
     VARIANTS.with(|variants| {
-        let known = variants.borrow().iter().position(|known| is_same_variant(known, variant));
+        let known = variants.borrow().iter().position(|known| known.finds_the_same(variant));
         known.unwrap_or_else(|| {
             let mut variants = variants.borrow_mut();
             variants.push(variant.clone());
