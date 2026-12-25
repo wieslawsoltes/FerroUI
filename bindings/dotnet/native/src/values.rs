@@ -20,7 +20,7 @@ use ferroui_base::media::{
 };
 use ferroui_base::refusal;
 use ferroui_base::utilities::{CultureInfo, SpanStringTokenizer};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledProperty, StyledValue};
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, shim,
     FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
@@ -80,11 +80,45 @@ pub(crate) unsafe fn has_text(object: &FerroObject, property: &'static FerroProp
     })
 }
 
+/// Writes a property of FerroUI for .NET. What is a current value there (`SetCurrentValue`) is one here too: who gives the property its value ends both with
+/// another one, where a local value would hide that for good.
+#[derive(Clone, Copy)]
+struct Giving<'a> {
+    object: &'a FerroObject,
+    is_current: bool,
+}
+
+impl Giving<'_> {
+    #[inline(always)]
+    fn set<T: StyledValue>(self, property: &'static StyledProperty<T>, value: T) {
+        if self.is_current { self.object.set_current_value_untyped(property.as_property(), &value) } else { self.object.set_value(property, value) }
+    }
+
+    /// Gives a property a current number, if its values are numbers of the kind or members of an enumeration.
+    fn set_number(self, property: &'static FerroProperty, own: &Counterpart) -> bool {
+        let (of, number) = (property.property_type(), own.value as i64);
+        let give = |value: &dyn Any| {
+            self.object.set_current_value_untyped(property, value);
+            true
+        };
+        match own.kind {
+            4 if of == TypeId::of::<f64>() => give(&f64::from_bits(own.value)),
+            5 if of == TypeId::of::<bool>() => give(&(own.value != 0)),
+            5 if of == TypeId::of::<Option<bool>>() => give(&Some(own.value != 0)),
+            1 | 6 if of == TypeId::of::<i32>() => i32::try_from(number).is_ok_and(|number| give(&number)),
+            1 | 6 => property.members().and_then(|members| members.member(number)).is_some_and(|member| give(member)),
+            _ => false,
+        }
+    }
+}
+
 /// Gives a property of FerroUI what a value of .NET is there. One the property does not take changes nothing: .NET has the value.
 ///
 /// # Safety
-/// `own` names a property of the classes of the object, and what it has the address of is there through the call.
-pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, given: Option<&'static FerroProperty>) -> FerroStatus {
+/// `own` names a property of the classes of the object, and what it has the address of is there through the call. `is_current` says that .NET has it as a
+/// current value.
+pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, given: Option<&'static FerroProperty>, is_current: bool) -> FerroStatus {
+    let giving = Giving { object, is_current };
     // SAFETY: the caller's; a property lives as long as the program.
     let property: Option<&'static FerroProperty> = unsafe { own.property.as_ref() };
     let (id, number) = (own.id, own.value as i64);
@@ -102,24 +136,24 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
         match (own.kind, property) {
             (1, Some(property)) => {
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
-                    return object.set_value(property, Some(cached_solid_brush(own.value as u32)));
+                    return giving.set(property, Some(cached_solid_brush(own.value as u32)));
                 }
             }
             (2, Some(property)) if own.value == 0 => {
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
-                    return object.set_value(property, None);
+                    return giving.set(property, None);
                 }
             }
             (3, Some(property)) => {
                 if let Some(property) = property.as_styled::<Option<String>>() {
-                    return object.set_value(property, Some(text_of(units())));
+                    return giving.set(property, Some(text_of(units())));
                 } else if let Some(property) = property.as_styled::<String>() {
-                    return object.set_value(property, text_of(units()));
+                    return giving.set(property, text_of(units()));
                 } else if let Some(property) = property.as_styled::<char>() {
                     // No letter is one without a text: a box shows its text again.
-                    return object.set_value(property, text_of(units()).chars().next().unwrap_or('\0'));
+                    return giving.set(property, text_of(units()).chars().next().unwrap_or('\0'));
                 } else if let Some(property) = property.as_styled::<Option<CultureInfo>>() {
-                    return object.set_value(property, Some(CultureInfo::get_culture_info(&text_of(units()))));
+                    return giving.set(property, Some(CultureInfo::get_culture_info(&text_of(units()))));
                 }
             }
             (8, Some(property)) => {
@@ -129,44 +163,45 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 let known = form.map(|form| ManagedObject::new(*form)).or_else(object_there);
                 let Some(known) = known else { return };
                 if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
-                    object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                    giving.set(property, Some(Rc::new(known) as BoxedValue));
                 } else if let Some(property) = property.as_styled::<Option<AssignedBinding>>() {
-                    object.set_value(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
+                    giving.set(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
-                    object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
+                    giving.set(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ICommand>>>() {
-                    object.set_value(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
+                    giving.set(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
                 } else if let Some(value) = match crate::class_parts::object_value(property.property_type()) {
                     Some(make) => Some(make(known)),
                     None => crate::beside::of_object(property.property_type(), known),
                 } {
-                    object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
+                    if is_current { object.set_current_value_untyped(property, (*value).as_any()) } else { _ = object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue) }
                 }
                 return;
             }
             (9, Some(property)) => {
                 let template = crate::managed::template_numbered(number);
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IDataTemplate>>>() {
-                    object.set_value(property, template.map(|template| template as Rc<dyn IDataTemplate>));
+                    giving.set(property, template.map(|template| template as Rc<dyn IDataTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IControlTemplate>>>() {
                     let template = crate::managed::control_template(number);
                     if template.is_some() {
                         crate::managed::hear_template(object);
                     }
-                    object.set_value(property, template);
+                    giving.set(property, template);
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                    giving.set(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn IWindowDrawnDecorationsTemplate>));
+                    giving.set(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn IWindowDrawnDecorationsTemplate>));
                 } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
                     match template {
-                        Some(template) => object.set_value(property, crate::managed::part_template(object, template)),
+                        Some(template) => giving.set(property, crate::managed::part_template(object, template)),
                         None => object.clear_value(property),
                     }
                 }
                 return;
             }
             (0, Some(property)) if !property.is_direct() => return object.clear_value_untyped(property),
+            (1 | 4..=6, Some(property)) if is_current && giving.set_number(property, own) => return,
             _ => {}
         }
         let Some(handle) = known_handle(object) else { return };
