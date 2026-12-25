@@ -1406,7 +1406,7 @@ impl ValueStore {
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
         if priority == BindingPriority::LocalValue {
-            self.set_local_checked_value(owner, property, value);
+            self.set_local_stored_value(owner, property, value, true);
             return None;
         }
         if !property.is_valid(&value) {
@@ -1414,18 +1414,6 @@ impl ValueStore {
             return None;
         }
         self.set_frame_value(owner, property.as_property(), value, priority)
-    }
-
-    /// [`set_local_stored_value`](Self::set_local_stored_value) of a value the property may refuse. The check is here, once for each type of
-    /// storage, and not in each of the thousand functions that set a property (docs/binary-size.md, section 4.44).
-    #[inline(never)]
-    fn set_local_checked_value<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>, value: S) {
-        if !property.is_valid(&value) {
-            return property.as_property().value_not_valid();
-        }
-        #[cfg(all(debug_assertions, feature = "hot-reload"))]
-        self.record_local_write(property.as_property());
-        self.set_local_stored_value(owner, property, value);
     }
 
     /// The value of `property` with a priority other than the local value, as the store keeps
@@ -1522,7 +1510,7 @@ impl ValueStore {
     pub fn set_local_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(property.as_property());
-        self.set_local_stored_value(owner, property.stored(), value.into_storage());
+        self.set_local_stored_value(owner, property.stored(), value.into_storage(), false);
     }
 
     /// Fast local write path targeting [`InlinePropertySlot`] when eligible (zero heap blocks for
@@ -1535,14 +1523,26 @@ impl ValueStore {
     ///
     /// It counts no local write (`local_write_version`): the value may be that of the binding expression the
     /// property has ([`on_entry_changed`](Self::on_entry_changed)), which nobody assigned. Who writes counts it.
+    ///
+    /// The validation of the property is asked where the value `may_be_refused`: one that an application sets. A binding has asked before, and goes on with
+    /// another value. It is asked here, and neither in each of the thousand functions that set a property nor in one more call before this one.
     #[inline(never)]
     pub(crate) fn set_local_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
         property: &'static StoredProperty<S>,
-        value: S,
+        mut value: S,
+        may_be_refused: bool,
     ) {
         let prop = property.as_property();
+        if may_be_refused {
+            if property.is_checked() {
+                let Some(accepted) = property.accepted(value) else { return };
+                value = accepted;
+            }
+            #[cfg(all(debug_assertions, feature = "hot-reload"))]
+            self.record_local_write(prop);
+        }
         self.value_changes(owner);
 
         let id = prop.id();

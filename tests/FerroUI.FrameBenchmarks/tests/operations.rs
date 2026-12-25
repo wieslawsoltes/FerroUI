@@ -89,7 +89,7 @@ use ferroui_controls::testing::{CompositorTestServices, MockWindowImpl, MockWind
 use ferroui_controls::{
     Application, AssignedBinding, Border, Button, Canvas, CheckBox, ColumnDefinitions, ComboBox, Control, Flyout, Grid, GridSplitter,
     ItemsControl, ItemsSource, ListBox, Menu, MenuItem, Panel, ProgressBar, RowDefinitions, ScrollViewer, SelectionMode, Slider, StackPanel, TabControl,
-    TabItem, TableView, TableViewColumnHeader, TableViewTextColumn, TextBlock, TextBox, TreeView, TreeViewItem, Window, WindowResizeReason, WrapPanel,
+    TabItem, TableView, TableViewColumnHeader, TableViewTextColumn, TextBlock, TextBox, ToolTip, TreeView, TreeViewItem, Window, WindowResizeReason, WrapPanel,
 };
 use ferroui_frame_benchmarks::{page_in_the_program, Roboto};
 use ferroui_themes_fluent::FluentTheme;
@@ -621,7 +621,7 @@ enum Picture {
 /// What the pictures of an operation have to say, by its name.
 fn picture_of(name: &str) -> Picture {
     match name {
-        "nothing" | "an unused resource" | "a local value" | "jobs" | "a timer" | "a hidden progress bar"
+        "nothing" | "an unused resource" | "a local value" | "a number" | "a number that may be refused" | "jobs" | "a timer" | "a hidden progress bar"
         | "paused animations of the compositor" => Picture::None,
         "a content" | "a form" | "a content that comes back" => Picture::Alike,
         // Boxes that lie over one another, and styles of which a stronger one may be on.
@@ -2010,6 +2010,20 @@ operations! {
         let shown = boxes.clone();
         Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| item.set_tag(Some(Rc::new(time as i32) as BoxedValue))))
             .seen(move |_, _| format!("{:?}", shown[0].tag().and_then(|tag| tag.downcast_ref::<i32>().copied())))
+    };
+    a_number: "a number", PAIR, Whole, 1, 60, |_, size| {
+        // Every box gets another number that nothing shows: the write of a local value, and nothing beside it.
+        let (canvas, boxes) = boxes(size);
+        let shown = boxes.clone();
+        Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| ToolTip::set_show_delay(item, 400 + (time % 2) as i32)))
+            .seen(move |_, _| ToolTip::get_show_delay(&shown[0]).to_string())
+    };
+    a_number_that_may_be_refused: "a number that may be refused", PAIR, Whole, 1, 60, |_, size| {
+        // As before, of a property with a validation. The boxes are in no grid.
+        let (canvas, boxes) = boxes(size);
+        let shown = boxes.clone();
+        Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| Grid::set_row(item, (time % 2) as i32)))
+            .seen(move |_, _| Grid::get_row(&shown[0]).to_string())
     };
 
     // Layout.
