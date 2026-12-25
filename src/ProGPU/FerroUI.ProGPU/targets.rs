@@ -590,6 +590,7 @@ export function progpuJsPendingAsyncPipelineCount() {
             let native_format = match format {
                 TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
                 TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
+                TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => format.engine_format(),
             };
             let target_id = surface.target_id();
             let scene = self.scene.borrow_mut().take().unwrap_or_default();

@@ -194,7 +194,7 @@ FerroStatus ferro_view_render_metal(FerroHandle view, const void *params);
 FerroStatus ferro_view_render_offscreen_rgba(FerroHandle view, void *out_rgba, int64_t capacity_bytes, int64_t *out_written);
 int32_t ferro_view_inject_pointer(FerroHandle view, int32_t kind, double x, double y, int32_t button, double wheel_x, double wheel_y, int32_t modifiers);
 int32_t ferro_view_inject_key(FerroHandle view, bool is_down, int32_t key_code, int32_t scan_code, int32_t modifiers);
-int32_t ferro_view_inject_text(FerroHandle view, const char *text_utf8, int32_t len);
+int32_t ferro_view_inject_text(FerroHandle view, const char *text_utf8, int64_t len);
 int32_t ferro_view_inject_gamepad_state(FerroHandle view, const void *packet);
 int32_t ferro_view_inject_ray3d(FerroHandle view, double uv_x, double uv_y, int32_t kind, int32_t button, int32_t modifiers);
 """.strip()

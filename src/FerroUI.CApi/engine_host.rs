@@ -266,8 +266,9 @@ fn lookup_view(view: FerroHandle) -> Result<Arc<EngineViewEntry>> {
         .ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "external engine view handle not found or destroyed"))
 }
 
-/// Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue.
-/// Does not create any OS window (`HWND`).
+/// Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue without
+/// creating any OS window (`HWND`). Returns a reference counted handle released with
+/// [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_create_external_dx12(
     device: *mut c_void,
@@ -290,6 +291,8 @@ pub unsafe extern "C" fn ferro_view_create_external_dx12(
 }
 
 /// Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`.
+/// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+/// or `0` on a failure (recorded). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_create_external_vulkan(
     device: *mut c_void,
@@ -312,6 +315,8 @@ pub unsafe extern "C" fn ferro_view_create_external_vulkan(
 }
 
 /// Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` & `MTLCommandQueue`.
+/// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+/// or `0` on a failure (recorded). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_create_external_metal(
     device: *mut c_void,
@@ -334,6 +339,8 @@ pub unsafe extern "C" fn ferro_view_create_external_metal(
 }
 
 /// Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy).
+/// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+/// or `0` on a failure (recorded). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_create_external_wgpu(
     device: *mut c_void,
@@ -356,6 +363,8 @@ pub unsafe extern "C" fn ferro_view_create_external_wgpu(
 }
 
 /// Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required).
+/// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+/// or `0` on a failure (recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_create_offscreen_rgba(
     width_px: i32,
@@ -375,7 +384,7 @@ pub extern "C" fn ferro_view_create_offscreen_rgba(
     })
 }
 
-/// Destroys an external windowless engine view handle.
+/// Destroys an external windowless engine view handle. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_destroy_external(view: FerroHandle) -> FerroStatus {
     status(|| {
@@ -393,7 +402,7 @@ pub extern "C" fn ferro_view_destroy_external(view: FerroHandle) -> FerroStatus 
     })
 }
 
-/// Attaches a FerroUI root control handle to a windowless engine view (`0` detaches).
+/// Attaches a FerroUI root control handle to a windowless engine view (`0` detaches). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_set_root_external(view: FerroHandle, root: FerroHandle) -> FerroStatus {
     status(|| {
@@ -409,6 +418,7 @@ pub extern "C" fn ferro_view_set_root_external(view: FerroHandle, root: FerroHan
 }
 
 /// Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host input).
+/// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_set_modal_capture(view: FerroHandle, modal_active: bool) -> FerroStatus {
     status(|| {
@@ -425,7 +435,7 @@ pub extern "C" fn ferro_view_set_modal_capture(view: FerroHandle, modal_active: 
     })
 }
 
-/// Resizes a windowless engine view in physical pixels and updates its DPI scale factor.
+/// Resizes a windowless engine view in physical pixels and updates its DPI scale factor. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_resize(
     view: FerroHandle,
@@ -451,7 +461,7 @@ pub extern "C" fn ferro_view_resize(
     })
 }
 
-/// Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`).
+/// Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_set_hdr_options(
     view: FerroHandle,
@@ -474,7 +484,8 @@ pub unsafe extern "C" fn ferro_view_set_hdr_options(
     })
 }
 
-/// Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to `FerroEngineUpscaleConfig`).
+/// Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to
+/// `FerroEngineUpscaleConfig`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_set_upscale_options(
     view: FerroHandle,
@@ -497,7 +508,8 @@ pub unsafe extern "C" fn ferro_view_set_upscale_options(
     })
 }
 
-/// Updates ProGPU color-vision accessibility filter options (`config` points to `FerroEngineColorVisionConfig`).
+/// Updates ProGPU color-vision accessibility filter options (`config` points to
+/// `FerroEngineColorVisionConfig`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_set_color_vision(
     view: FerroHandle,
@@ -521,7 +533,8 @@ pub unsafe extern "C" fn ferro_view_set_color_vision(
 }
 
 /// Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an immutable
-/// snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be NULL).
+/// snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be
+/// NULL). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_update(
     view: FerroHandle,
@@ -606,7 +619,7 @@ fn validate_render_entry(view: FerroHandle, expected_backend: u32) -> Result<(Ar
 
 /// Renders the latest published UI frame snapshot inline into the host's DirectX 12
 /// `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`).
-/// Safe to call on the Render thread concurrently with `ferro_view_update`.
+/// Safe concurrently with `ferro_view_update`. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_render_dx12(
     view: FerroHandle,
@@ -630,7 +643,7 @@ pub unsafe extern "C" fn ferro_view_render_dx12(
 }
 
 /// Renders the latest published UI frame snapshot inline into the host's Vulkan `VkCommandBuffer`
-/// (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`.
+/// (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_render_vulkan(
     view: FerroHandle,
@@ -654,7 +667,7 @@ pub unsafe extern "C" fn ferro_view_render_vulkan(
 }
 
 /// Renders the latest published UI frame snapshot inline into the host's Metal `MTLCommandBuffer`
-/// (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`.
+/// (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_render_metal(
     view: FerroHandle,
@@ -678,7 +691,7 @@ pub unsafe extern "C" fn ferro_view_render_metal(
 }
 
 /// Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view
-/// (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`.
+/// (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_render_wgpu(
     view: FerroHandle,
@@ -702,7 +715,7 @@ pub unsafe extern "C" fn ferro_view_render_wgpu(
 }
 
 /// Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer
-/// (`width_px * height_px * 4` bytes). Safe to call on any thread concurrently with `ferro_view_update`.
+/// (`width_px * height_px * 4` bytes). Safe concurrently with `ferro_view_update`. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_render_offscreen_rgba(
     view: FerroHandle,
@@ -743,7 +756,7 @@ pub unsafe extern "C" fn ferro_view_render_offscreen_rgba(
 
 /// Injects a host 2D pointer event into a windowless engine view.
 /// Returns a bitmask of `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a
-/// negative [`FerroStatus`] error code.
+/// negative status on a failure (recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_inject_pointer(
     view: FerroHandle,
@@ -786,7 +799,8 @@ pub extern "C" fn ferro_view_inject_pointer(
 }
 
 /// Injects a host keyboard event into a windowless engine view.
-/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+/// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_inject_key(
     view: FerroHandle,
@@ -815,12 +829,13 @@ pub extern "C" fn ferro_view_inject_key(
 }
 
 /// Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated).
-/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+/// UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_inject_text(
     view: FerroHandle,
     text_utf8: *const c_char,
-    len: i32,
+    len: i64,
 ) -> i32 {
     guard_i32(|| {
         if text_utf8.is_null() {
@@ -832,8 +847,10 @@ pub unsafe extern "C" fn ferro_view_inject_text(
                 .to_str()
                 .map_err(|_| Error::new(crate::FERRO_INVALID_UTF8, "text_utf8 is not valid UTF-8"))?
         } else {
+            let byte_len = usize::try_from(len)
+                .map_err(|_| Error::new(FERRO_INVALID_ARGUMENT, "text_utf8 length overflows usize"))?;
             // SAFETY: caller passed `len` valid bytes.
-            let bytes = unsafe { std::slice::from_raw_parts(text_utf8 as *const u8, len as usize) };
+            let bytes = unsafe { std::slice::from_raw_parts(text_utf8 as *const u8, byte_len) };
             std::str::from_utf8(bytes)
                 .map_err(|_| Error::new(crate::FERRO_INVALID_UTF8, "text_utf8 is not valid UTF-8"))?
         };
@@ -859,7 +876,8 @@ pub unsafe extern "C" fn ferro_view_inject_text(
 }
 
 /// Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`).
-/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code.
+/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+/// UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_inject_gamepad_state(
     view: FerroHandle,
@@ -897,7 +915,8 @@ pub unsafe extern "C" fn ferro_view_inject_gamepad_state(
 
 /// Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's
 /// 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7).
-/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative [`FerroStatus`].
+/// Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative status on a
+/// failure (recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_view_inject_ray3d(
     view: FerroHandle,

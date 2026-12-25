@@ -6624,7 +6624,7 @@
       "type": "f64"
      }
     ],
-    "doc": "Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue. Does not create any OS window (`HWND`)."
+    "doc": "Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue without creating any OS window (`HWND`). Returns a reference counted handle released with [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_create_external_vulkan",
@@ -6651,7 +6651,7 @@
       "type": "f64"
      }
     ],
-    "doc": "Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`."
+    "doc": "Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`. Returns a reference counted handle released with [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_create_external_metal",
@@ -6678,7 +6678,7 @@
       "type": "f64"
      }
     ],
-    "doc": "Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` & `MTLCommandQueue`."
+    "doc": "Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` & `MTLCommandQueue`. Returns a reference counted handle released with [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_create_external_wgpu",
@@ -6705,7 +6705,7 @@
       "type": "f64"
      }
     ],
-    "doc": "Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy)."
+    "doc": "Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy). Returns a reference counted handle released with [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_create_offscreen_rgba",
@@ -6724,7 +6724,7 @@
       "type": "f64"
      }
     ],
-    "doc": "Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required)."
+    "doc": "Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required). Returns a reference counted handle released with [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_destroy_external",
@@ -6735,7 +6735,7 @@
       "type": "handle"
      }
     ],
-    "doc": "Destroys an external windowless engine view handle."
+    "doc": "Destroys an external windowless engine view handle. UI thread only."
    },
    {
     "name": "ferro_view_set_root_external",
@@ -6750,7 +6750,7 @@
       "type": "handle"
      }
     ],
-    "doc": "Attaches a FerroUI root control handle to a windowless engine view (`0` detaches)."
+    "doc": "Attaches a FerroUI root control handle to a windowless engine view (`0` detaches). UI thread only."
    },
    {
     "name": "ferro_view_set_modal_capture",
@@ -6765,7 +6765,7 @@
       "type": "bool"
      }
     ],
-    "doc": "Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host input)."
+    "doc": "Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host input). UI thread only."
    },
    {
     "name": "ferro_view_resize",
@@ -6788,7 +6788,7 @@
       "type": "f64"
      }
     ],
-    "doc": "Resizes a windowless engine view in physical pixels and updates its DPI scale factor."
+    "doc": "Resizes a windowless engine view in physical pixels and updates its DPI scale factor. UI thread only."
    },
    {
     "name": "ferro_view_set_hdr_options",
@@ -6803,7 +6803,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`)."
+    "doc": "Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`). UI thread only."
    },
    {
     "name": "ferro_view_set_upscale_options",
@@ -6818,7 +6818,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to `FerroEngineUpscaleConfig`)."
+    "doc": "Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to `FerroEngineUpscaleConfig`). UI thread only."
    },
    {
     "name": "ferro_view_set_color_vision",
@@ -6833,7 +6833,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Updates ProGPU color-vision accessibility filter options (`config` points to `FerroEngineColorVisionConfig`)."
+    "doc": "Updates ProGPU color-vision accessibility filter options (`config` points to `FerroEngineColorVisionConfig`). UI thread only."
    },
    {
     "name": "ferro_view_update",
@@ -6852,7 +6852,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an immutable snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be NULL)."
+    "doc": "Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an immutable snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be NULL). UI thread only."
    },
    {
     "name": "ferro_view_render_dx12",
@@ -6867,7 +6867,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Renders the latest published UI frame snapshot inline into the host's DirectX 12 `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`). Safe to call on the Render thread concurrently with `ferro_view_update`."
+    "doc": "Renders the latest published UI frame snapshot inline into the host's DirectX 12 `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`). Safe concurrently with `ferro_view_update`. Any thread."
    },
    {
     "name": "ferro_view_render_vulkan",
@@ -6882,7 +6882,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Renders the latest published UI frame snapshot inline into the host's Vulkan `VkCommandBuffer` (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`."
+    "doc": "Renders the latest published UI frame snapshot inline into the host's Vulkan `VkCommandBuffer` (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`. Any thread."
    },
    {
     "name": "ferro_view_render_metal",
@@ -6897,7 +6897,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Renders the latest published UI frame snapshot inline into the host's Metal `MTLCommandBuffer` (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`."
+    "doc": "Renders the latest published UI frame snapshot inline into the host's Metal `MTLCommandBuffer` (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`. Any thread."
    },
    {
     "name": "ferro_view_render_wgpu",
@@ -6912,7 +6912,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`."
+    "doc": "Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`. Any thread."
    },
    {
     "name": "ferro_view_render_offscreen_rgba",
@@ -6935,7 +6935,7 @@
       "type": "out_i64"
      }
     ],
-    "doc": "Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer (`width_px * height_px * 4` bytes). Safe to call on any thread concurrently with `ferro_view_update`."
+    "doc": "Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer (`width_px * height_px * 4` bytes). Safe concurrently with `ferro_view_update`. Any thread."
    },
    {
     "name": "ferro_view_inject_pointer",
@@ -6974,7 +6974,7 @@
       "type": "i32"
      }
     ],
-    "doc": "Injects a host 2D pointer event into a windowless engine view. Returns a bitmask of `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a negative [`FerroStatus`] error code."
+    "doc": "Injects a host 2D pointer event into a windowless engine view. Returns a bitmask of `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a negative status on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_inject_key",
@@ -7001,7 +7001,7 @@
       "type": "i32"
      }
     ],
-    "doc": "Injects a host keyboard event into a windowless engine view. Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code."
+    "doc": "Injects a host keyboard event into a windowless engine view. Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_inject_text",
@@ -7017,10 +7017,10 @@
      },
      {
       "name": "len",
-      "type": "i32"
+      "type": "i64"
      }
     ],
-    "doc": "Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated). Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code."
+    "doc": "Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated). Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_inject_gamepad_state",
@@ -7035,7 +7035,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`). Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative [`FerroStatus`] error code."
+    "doc": "Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`). Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_view_inject_ray3d",
@@ -7066,7 +7066,7 @@
       "type": "i32"
      }
     ],
-    "doc": "Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7). Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative [`FerroStatus`]."
+    "doc": "Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7). Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative status on a failure (recorded). UI thread only."
    },
    {
     "name": "ferro_set_str",
@@ -9870,8 +9870,8 @@
     "engine-host"
    ],
    "default": false,
-   "budget_bytes": null,
-   "budget_rule": "windowless split-thread game engine host API (#1731 Epics E4.1-E4.2); opt-in feature engine-host"
+   "budget_bytes": 131072,
+   "budget_rule": "windowless split-thread game engine host API (#1731 Epics E4.1-E4.2), estimated section budget + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
