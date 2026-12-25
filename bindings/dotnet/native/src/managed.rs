@@ -886,9 +886,8 @@ const AT_ONCE: usize = 64;
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
-    match managed.and_then(|class| class.maker.get()) {
-        Some(maker) => crate::managed_released::for_making(maker.size),
-        None => crate::managed_released::if_waiting(),
+    if managed.and_then(|class| class.maker.get()).is_none() {
+        crate::managed_released::if_waiting();
     }
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
@@ -899,7 +898,6 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let is_style = made_as.derives_from(ferroui_base::styling::StyleBase::IDENTITY);
     let is_application = made_as.derives_from(Application::IDENTITY);
     let connects = needs_connection(made_as, hooks.unwrap_or(0));
-    let before = refusal::count();
     let mut ready = 0;
     let status = status_of(|| {
         if !can_wait && !PlatformManager::can_make(made_as) {
@@ -909,7 +907,12 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         let mut objects = [const { None }; AT_ONCE];
         let mut count_made = 0;
         for place in objects.iter_mut().take(count) {
-            let object = match maker() {
+            let maker = maker();
+            if let Some(maker) = &maker {
+                crate::managed_released::for_making(maker.size);
+            }
+            let before = refusal::count();
+            let object = match maker {
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;

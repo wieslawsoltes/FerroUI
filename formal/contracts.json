@@ -61519,7 +61519,7 @@
     {
       "id": "dotnet.release.memory_of_the_next_ones",
       "file": "bindings/dotnet/native/src/managed_released.rs",
-      "pattern": "let after = from\\.min\\(left - count\\)\\.min\\(next\\.len\\(\\)\\);\\s*next\\[\\.\\.after\\]\\.copy_from_slice\\(&rest\\[from - after\\.\\.\\]\\);",
+      "pattern": "let after = from\\.min\\(next\\.len\\(\\)\\);\\s*next\\[\\.\\.after\\]\\.copy_from_slice\\(&rest\\[from - after\\.\\.\\]\\);",
       "law": "FerroLean.Bindings.DotNet.FetchedAhead.what_is_fetched_goes_next"
     },
     {
