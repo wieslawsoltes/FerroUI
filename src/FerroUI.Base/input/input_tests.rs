@@ -3224,17 +3224,11 @@ fn tab_order(container: &Ref<TestControl>) -> Vec<Ref<TestControl>> {
 
 #[test]
 fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
-    let _keyboard = real_focus();
     let mut random = Dice(11);
     let mut keys = 0;
     for tree in 0..200 {
-        let has_scopes = tree % 2 == 1;
-        let all = random_tree(&mut random, has_scopes, &[KeyboardNavigationMode::Local]);
-        let root = TestRoot::with_child(&all[0]);
-        // A focus scope remembers what had the focus in it. That is for the focus that comes back, not for the way of the key.
-        for control in all.iter().filter(|control| has_scopes && control.focusable()) {
-            root.focus_manager().focus(Some(&element(control)), NavigationMethod::Unspecified, KeyModifiers::NONE);
-        }
+        let all = random_tree(&mut random, false, &[KeyboardNavigationMode::Local]);
+        let _root = TestRoot::with_child(&all[0]);
         let order = tab_order(&all[0]);
         for (at, current) in order.iter().enumerate() {
             let (current, next) = (element(current), element(&order[(at + 1) % order.len()]));

@@ -1,4 +1,6 @@
-use crate::input::{FocusHelpers, InputElement, KeyboardNavigation, KeyboardNavigationMode};
+use crate::input::{
+    FocusHelpers, FocusManager, InputElement, KeyboardNavigation, KeyboardNavigationMode,
+};
 use crate::Ref;
 
 type Element = Ref<InputElement>;
@@ -19,7 +21,8 @@ pub(crate) struct TreeWalk {
 }
 
 impl TreeWalk {
-    /// The children `e` is one of. They are read when the walk did not come down through them: at its start.
+    /// The children `e` is one of. They are read when the walk did not come down through them: at its start, and
+    /// after a focus scope went straight to the element that has its focus.
     fn level_of(&mut self, e: &Element) -> Option<&mut Level> {
         let parent = TabNavigation::get_parent(e)?;
         match self.levels.iter().rposition(|level| level.parent == parent) {
@@ -36,9 +39,11 @@ impl TreeWalk {
         Some(level)
     }
 
-    /// Goes to the child of `e` that `find` gives the place of. That a focus scope remembers what had the focus in it does not
-    /// matter here: what is before that element would be passed over.
+    /// Goes to the child of `e` that `find` gives the place of, or to the element that has the focus of the scope `e`.
     fn child(&mut self, e: &Element, find: fn(&[Element]) -> Option<usize>) -> Option<Element> {
+        if let Some(focused_element) = TabNavigation::focused_element(e) {
+            return Some(focused_element);
+        }
         if !TabNavigation::is_visible_and_enabled(e) {
             return None;
         }
@@ -303,6 +308,30 @@ impl TabNavigation {
         Self::get_prev_tab(Some(&first), None, false)
     }
 
+    fn focused_element(e: &Element) -> Option<Element> {
+        // Focus delegation is enabled only if keyboard focus is outside the
+        // container
+        if !e.is_keyboard_focus_within() && e.is_focus_scope() && Self::is_visible_and_enabled(e) {
+            let focus_manager = FocusManager::get_focus_manager(e);
+            let focused_element = focus_manager.and_then(|m| m.get_focused_element_in_scope(e));
+
+            if let Some(focused_element) = focused_element {
+                // Verify if focused_element is a visible, enabled visual descendant of e and not itself a nested focus scope
+                // FerroLean: tabNavigation_focused_element_dead_branch
+                if !Self::is_focus_scope(&focused_element)
+                    && focused_element != *e
+                    && focused_element.is_effectively_visible()
+                    && focused_element.is_effectively_enabled()
+                    && e.is_visual_ancestor_of(&focused_element)
+                {
+                    return Some(focused_element);
+                }
+            }
+        }
+
+        None
+    }
+
     pub(crate) fn get_first_tab_in_group(container: &Element) -> Option<Element> {
         let mut first_tab_element: Option<Element> = None;
         let mut min_index_first_tab = i32::MIN;
@@ -544,6 +573,10 @@ impl TabNavigation {
 
     fn get_key_navigation_mode(e: &Element) -> KeyboardNavigationMode {
         e.get_value(KeyboardNavigation::tab_navigation_property())
+    }
+
+    fn is_focus_scope(e: &Element) -> bool {
+        FocusManager::get_is_focus_scope(e) || Self::get_parent(e).is_none()
     }
 
     fn is_group(e: &Element) -> bool {
