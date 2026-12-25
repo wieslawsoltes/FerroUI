@@ -624,10 +624,40 @@
       "primaryLaw": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound"
     },
     {
+      "path": "src/FerroUI.Gaming.Console",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_safe_area_and_xag_bounds"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Handheld",
+      "domain": "coreFramework",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_profile_and_idle_governor_sound"
+    },
+    {
       "path": "src/FerroUI.Gaming.Input",
       "domain": "coreFramework",
       "fileCount": 9,
       "primaryLaw": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound"
+    },
+    {
+      "path": "src/FerroUI.Gaming.PartnerSpi",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Steam",
+      "domain": "coreFramework",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_deck_glyphs_and_osk_bounds"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Xbox",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_live_toast_and_progress_bounds"
     },
     {
       "path": "src/FerroUI.HotPatch",
@@ -976,6 +1006,12 @@
       "domain": "textAndEdit",
       "fileCount": 2,
       "primaryLaw": "FerroLean.Src.FerroUITextMateGrammars.Root.textmate_grammars_full_catalog_dominates_demo"
+    },
+    {
+      "path": "src/FerroUI.Themes.Console",
+      "domain": "controlsAndThemes",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_variants_and_typography_monotone"
     },
     {
       "path": "src/FerroUI.Themes.Fluent",

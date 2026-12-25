@@ -63958,6 +63958,111 @@
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_media3d_diegetic_pointer_discriminants_sound",
       "pattern": "DiegeticPointerKind",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_console.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Console/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_lib_exports_complete",
+      "pattern": "pub mod lifecycle_and_narration;[\\s\\S]*?pub mod safe_area_and_xag;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_console.safe_area_and_xag_contract",
+      "file": "src/FerroUI.Gaming.Console/safe_area_and_xag.rs",
+      "law": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_safe_area_and_xag_bounds",
+      "pattern": "pub struct ConsoleInsetsManager[\\s\\S]*?pub fn audit_xag_text_size",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_console.lifecycle_and_narration_contract",
+      "file": "src/FerroUI.Gaming.Console/lifecycle_and_narration.rs",
+      "law": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_lifecycle_and_narration_bounds",
+      "pattern": "pub enum ConsoleAppState[\\s\\S]*?pub struct ClosedCaptionOverlayState",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_themes_console.lib_exports_contract",
+      "file": "src/FerroUI.Themes.Console/lib.rs",
+      "law": "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_lib_exports_complete",
+      "pattern": "pub mod console_theme;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_themes_console.theme_typography_contract",
+      "file": "src/FerroUI.Themes.Console/console_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_variants_and_typography_monotone",
+      "pattern": "pub enum ConsoleThemeVariant[\\s\\S]*?pub struct ConsoleTheme",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_xbox.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Xbox/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_lib_exports_complete",
+      "pattern": "pub mod playfab;[\\s\\S]*?pub mod xbox_live;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_xbox.xbox_live_contract",
+      "file": "src/FerroUI.Gaming.Xbox/xbox_live.rs",
+      "law": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_live_toast_and_progress_bounds",
+      "pattern": "pub struct XboxUserService[\\s\\S]*?pub struct AchievementToastHost",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_xbox.playfab_contract",
+      "file": "src/FerroUI.Gaming.Xbox/playfab.rs",
+      "law": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_playfab_purchase_conservation",
+      "pattern": "pub struct PlayFabFoundationAdapter[\\s\\S]*?pub fn purchase_item",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_handheld.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Handheld/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_lib_exports_complete",
+      "pattern": "pub mod profile;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_handheld.profile_and_governor_contract",
+      "file": "src/FerroUI.Gaming.Handheld/profile.rs",
+      "law": "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_profile_and_idle_governor_sound",
+      "pattern": "pub enum HandheldFormFactor[\\s\\S]*?pub struct IdlePowerGovernor",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_steam.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Steam/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_lib_exports_complete",
+      "pattern": "pub mod steam_deck;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_steam.steam_deck_contract",
+      "file": "src/FerroUI.Gaming.Steam/steam_deck.rs",
+      "law": "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_deck_glyphs_and_osk_bounds",
+      "pattern": "pub enum SteamInputOriginGlyph[\\s\\S]*?pub struct SteamGamepadTextInputAdapter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_partner_spi.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.PartnerSpi/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_lib_exports_complete",
+      "pattern": "pub mod conformance;[\\s\\S]*?pub mod spi;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_partner_spi.spi_contract",
+      "file": "src/FerroUI.Gaming.PartnerSpi/spi.rs",
+      "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_version_and_targets_valid",
+      "pattern": "pub const PARTNER_SPI_ABI_VERSION: u32 = 1;[\\s\\S]*?pub trait IConsolePlatformServices",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_partner_spi.conformance_contract",
+      "file": "src/FerroUI.Gaming.PartnerSpi/conformance.rs",
+      "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound",
+      "pattern": "pub struct PartnerConformanceReport[\\s\\S]*?pub fn run_partner_spi_conformance_suite",
+      "dotall": true
     }
   ]
 }

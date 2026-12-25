@@ -3146,6 +3146,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-gaming-console"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-handheld"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-gaming-console",
+ "serde",
+]
+
+[[package]]
 name = "ferroui-gaming-input"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3154,6 +3171,31 @@ dependencies = [
  "ferroui-controls",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ferroui-gaming-partner-spi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-gaming-console",
+ "ferroui-gaming-input",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-steam"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-gaming-console",
+ "ferroui-gaming-input",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-xbox"
+version = "0.7.0-preview.1"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -4436,6 +4478,15 @@ dependencies = [
 [[package]]
 name = "ferroui-textmate-grammars"
 version = "0.7.0-preview.1"
+
+[[package]]
+name = "ferroui-themes-console"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-gaming-console",
+ "serde",
+]
 
 [[package]]
 name = "ferroui-themes-fluent"
