@@ -110,9 +110,10 @@ theorem keyboard_nav_mode_to_nat_injective (a b : KeyboardNavigationMode)
     (h : a.toNat = b.toNat) : a = b := by
   cases a <;> cases b <;> simp [KeyboardNavigationMode.toNat] at h <;> rfl
 
-/-- **BUG B4 PROOF (`tab_navigation.rs:200-208`)**:
-    Line 200 requires `isScopeFlag = true`, and line 206 requires `!(isScopeFlag || isRoot) = true`.
-    For ALL booleans `(isScopeFlag, isRoot)`, `p && !(p || q)` is tautologically `false`! -/
+/-- **The focus of a scope and a Tab key (`tab_navigation.rs`, `TreeWalk::child`)**:
+    The original asks for the element that had the focus of a scope only where `isScopeFlag = true`, and goes there only
+    where `!(isScopeFlag || isRoot) = true`. For all booleans `p && !(p || q)` is `false`: that way is never taken, so
+    FerroUI has none, and the key goes to the children of the scope in their order. -/
 theorem tab_navigation_focused_element_dead_branch (isScopeFlag isRoot : Bool) :
     (isScopeFlag && !(isScopeFlag || isRoot)) = false := by
   cases isScopeFlag <;> cases isRoot <;> rfl

@@ -62,6 +62,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **A Tab key goes through a focus scope in the order of its elements** (`ferroui-base`), as in the official packages: it went straight to the element that had the focus of the scope before, and passed over what is before that element, a closed flyout for example.
 - **What is seen through acrylic stays.** A part of a window that is drawn in many frames is kept in a surface, and nothing is behind it while that surface is made: a sheet whose fill, pen, mask or shadow shows what is behind it (a brush of acrylic, the host backdrop) came out empty there after some frames. Everything that draws what is behind it now says so at one place, and such a part is not kept. Found by 300 random courses of a window (size, scale, fades, sheets that open and close), each compared with a window drawn anew.
 - **Rust 1.101.** A class several levels below `Window` in a crate of its own no longer needs `#![recursion_limit]`: the constant table of a class asks for the table of its parent first, so the depth of the compiler's queries grows with the levels and not with each level times the levels above it (three levels below `Window`: below 32 instead of above 96, of 128). An `Rc` is also known by `alloc::rcs::rc::Rc`, where 1.101 moved it (the markup compiler, the inspector and the designer).
 - `samples/LinuxDesktop/tests/smoke.sh` closes the shell only when its window is the active one, and says so when a window does not close instead of waiting for the limit of the run.
