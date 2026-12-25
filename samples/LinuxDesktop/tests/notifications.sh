@@ -9,7 +9,9 @@ binary=$(realpath -- "$1")
 mkdir -p -- "$2"; output=$(realpath -- "$2")
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 if [[ -z ${FERRO_NOTICE_PRIVATE_DISPLAY:-} || ${DISPLAY:-} != "$FERRO_NOTICE_PRIVATE_DISPLAY" ]]; then
-  exec timeout 90s env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- \
+  # Without -noreset the display starts anew when its last client leaves, and refuses who comes meanwhile: a search
+  # for a window that is not there yet is such a client.
+  exec timeout 90s env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp -noreset' dbus-run-session -- \
     bash -c 'export FERRO_NOTICE_PRIVATE_DISPLAY=$DISPLAY; exec "$@"' bash "$0" "$binary" "$output" "$profile"
 fi
 scratch=$(mktemp -d)
@@ -35,6 +37,16 @@ until_ok() {
   # What was on the display, for whoever looks at the captures.
   import -window root "$output/timed-out.png" || :
   echo "Timed out waiting for $*" >&2; return 1
+}
+# A search ends with an error when any window closes while it looks through them, so it is made again.
+await_window() {
+  local attempt id
+  for ((attempt=0; attempt<200; ++attempt)); do
+    id=$(xdotool search --onlyvisible --name "$1" 2>/dev/null | head -1) || :
+    if [[ -n $id ]]; then echo "$id"; return 0; fi
+    sleep .1
+  done
+  echo "Window did not appear: $1" >&2; return 1
 }
 no_toast() { [[ -z $(toast || :) ]]; }
 signal_seen() { grep -Fq -- "$1" "$output/signals.log"; }
@@ -88,7 +100,7 @@ notify() {
 }
 # An ordinary preview must leave the session-bus name available.
 "$binary" >"$output/preview.log" 2>&1 & preview=$!
-timeout 20 xdotool search --onlyvisible --sync --name '^Ferro Desktop$' >/dev/null
+await_window '^Ferro Desktop$' >/dev/null
 gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
   --method org.freedesktop.DBus.NameHasOwner "$name" | grep -q false
 kill "$preview"; wait "$preview" 2>/dev/null || true; preview=
@@ -98,11 +110,11 @@ call GetServerInformation | grep -q 'Ferro Desktop'
 call GetCapabilities | grep -q "'actions'"
 stdbuf -oL gdbus monitor --session --dest "$name" --object-path "$path" >"$output/signals.log" & monitor=$!
 until_ok signal_seen 'Monitoring signals'
-shell_window=$(timeout 20 xdotool search --onlyvisible --sync --name '^Ferro Desktop$' | head -1)
+shell_window=$(await_window '^Ferro Desktop$')
 # Keep an independent client focused while the notification is mapped and replaced.
 python3 "$here/julia.py" > "$scratch/study.ppm"
 display -immutable -title 'Ferro notification focus probe' -geometry +140+110 "$scratch/study.ppm" >"$output/client.log" 2>&1 & client=$!
-client_window=$(timeout 10 xdotool search --onlyvisible --sync --name '^Ferro notification focus probe$' | head -1)
+client_window=$(await_window '^Ferro notification focus probe$')
 xdotool windowactivate --sync "$client_window"
 import -window root "$scratch/before-banner.png"
 id=$(notify 0 'Compiling workspace' 'Compiling the desktop shell' '[]' 0)
@@ -161,8 +173,13 @@ call CloseNotification "$recalled" >/dev/null
 until_ok signal_seen "NotificationClosed (uint32 $recalled, uint32 3)"
 until_ok no_toast
 kill "$client"; wait "$client" 2>/dev/null || true; client=
+# The window manager makes the shell the active window some time after it has the input focus.
+# A key before that finds no focused control in the shell and reaches nobody.
+shell_is_active() { [[ $(xdotool getactivewindow 2>/dev/null || :) == "$shell_window" ]]; }
+xdotool windowfocus --sync "$shell_window"
+until_ok shell_is_active
 # Opening the center focuses its first control, Do Not Disturb.
-xdotool windowfocus --sync "$shell_window" key --clearmodifiers ctrl+n
+xdotool key --clearmodifiers ctrl+n
 # The shell can take longer than any pause to get to the key. Space before the
 # center is open would press what had the focus: the launcher on the desktop.
 scene_is() { [[ $("$binary" --current-scene 2>/dev/null || :) == "$1" ]]; }
