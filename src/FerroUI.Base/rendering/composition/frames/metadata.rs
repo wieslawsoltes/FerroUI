@@ -32,11 +32,11 @@ pub enum FrameColor {
     Srgb,
     Rec709Limited,
     Rec709Full,
+    Unsupported,
     /// ITU-R BT.2020 primaries with SMPTE ST.2084 PQ EOTF in studio limited range (`64..=940`).
     Bt2020PqLimited,
     /// ITU-R BT.2020 primaries with SMPTE ST.2084 PQ EOTF in full range (`0..=1023`).
     Bt2020PqFull,
-    Unsupported,
 }
 /// Optional HDR10 static mastering metadata (`MaxCLL` / `MaxFALL` in nits).
 #[derive(Clone, Copy, Debug, PartialEq)]

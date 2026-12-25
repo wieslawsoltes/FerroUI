@@ -109,7 +109,7 @@ pub enum TargetFormat {
 }
 
 impl TargetFormat {
-    fn engine_format(self) -> u32 {
+    pub(crate) fn engine_format(self) -> u32 {
         match self {
             TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
             TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
