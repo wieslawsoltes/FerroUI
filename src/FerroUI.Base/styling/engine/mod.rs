@@ -200,7 +200,9 @@ impl Asks {
         hosts.get_mut(..lists.len())?.copy_from_slice(lists);
         Some(Self { facts, theme, parent_theme, count: lists.len() as u32, hosts })
     }
+}
 
+impl Question for Asks {
     #[inline]
     fn place(&self) -> usize {
         let near = self.hosts[(self.count as usize).saturating_sub(1)] ^ self.theme.rotate_left(7) ^ self.parent_theme.rotate_left(13);
@@ -209,24 +211,77 @@ impl Asks {
     }
 }
 
-/// The lists that were asked for last, which most elements ask for: found with one comparison. It holds what the engine
+/// What a [`Table`] is asked.
+trait Question: Copy + PartialEq {
+    /// The place where the answer is looked for first, below [`PLACES`].
+    fn place(&self) -> usize;
+}
+
+/// So many places a table has: a bit for each is in the [lists](Last::lists).
+const PLACES: usize = 64;
+/// So many of them are compared for a question.
+const NEAR: usize = 4;
+
+/// The last answers, each at one of the few places from that of its question on. The place of a question follows from the address of a type, which is another
+/// one with every link and every start, so any two kinds of elements may have the same one: with one place for each question they would take it from each
+/// other for as long as elements of both come in turn.
+struct Table<Q, A> {
+    /// [`PLACES`] as soon as there is one.
+    all: Vec<Option<(Q, A)>>,
+    /// Which of its places the next question takes that finds all of them taken.
+    next: usize,
+}
+
+impl<Q, A> Default for Table<Q, A> {
+    fn default() -> Self {
+        Self { all: Vec::new(), next: 0 }
+    }
+}
+
+impl<Q: Question, A> Table<Q, A> {
+    #[inline]
+    fn get(&self, question: &Q) -> Option<&A> {
+        if self.all.is_empty() {
+            return None;
+        }
+        let first = question.place();
+        (0..NEAR).find_map(|next| match &self.all[(first + next) % PLACES] {
+            Some((known, answer)) if known == question => Some(answer),
+            _ => None,
+        })
+    }
+
+    /// Keeps an answer: its place, and what was there, for the caller to let go of once nothing is borrowed.
+    fn put(&mut self, question: Q, answer: A) -> (usize, Option<(Q, A)>) {
+        if self.all.is_empty() {
+            self.all.resize_with(PLACES, || None);
+        }
+        let first = question.place();
+        let mut near = (0..NEAR).map(|next| (first + next) % PLACES);
+        let is_its_own = |place: &usize| self.all[*place].as_ref().is_some_and(|(known, _)| *known == question);
+        let place = near.clone().find(is_its_own).or_else(|| near.find(|place| self.all[*place].is_none())).unwrap_or_else(|| {
+            self.next = self.next.wrapping_add(1);
+            (first + self.next % NEAR) % PLACES
+        });
+        (place, self.all[place].replace((question, answer)))
+    }
+}
+
+/// The lists that were asked for last, which most elements ask for: found with one comparison, or a few. It holds what the engine
 /// holds, and is emptied with every change of a list.
 #[derive(Default)]
 struct Last {
     generation: (u32, u32),
     /// The lists that something here is made from, in their order, each with the places it is at: a bit for each of `places` and of `likes`.
     lists: Vec<(u32, [u64; 2])>,
-    places: Vec<Option<(Asks, Rc<RuleList>)>>,
+    places: Table<Asks, Rc<RuleList>>,
     /// The same by the scope above an element ([`Like`]), with all lists of the scope: one that has nothing for elements like it may have something
     /// after a change.
     #[cfg(not(feature = "language-binding"))]
-    likes: Vec<Option<(Like, SmallVec<[u32; 6]>, Rc<RuleList>)>>,
+    likes: Table<Like, (SmallVec<[u32; 6]>, Rc<RuleList>)>,
 }
 
 impl Last {
-    /// So many places each table has.
-    const PLACES: usize = 64;
-
     /// Drops what is of another generation, for the caller to let go of once nothing is borrowed.
     fn renew(&mut self) -> Option<Self> {
         let now = generation();
@@ -270,7 +325,10 @@ impl Like {
     fn has(&self, theme: u32) -> bool {
         self.theme == theme || self.parent_theme == theme
     }
+}
 
+#[cfg(not(feature = "language-binding"))]
+impl Question for Like {
     #[inline]
     fn place(&self) -> usize {
         let near = self.scope ^ self.theme.rotate_left(7) ^ self.parent_theme.rotate_left(13);
@@ -515,8 +573,8 @@ pub(crate) fn known(
     let like = Like { facts: facts(element), theme: theme_number(theme), parent_theme: theme_number(parent_theme), scope };
     let known = LAST.with(|last| {
         let last = last.borrow();
-        let (known, _, list) = last.likes.get(like.place())?.as_ref()?;
-        (*known == like && last.generation == generation()).then(|| list.clone())
+        let (_, list) = last.likes.get(&like)?;
+        (last.generation == generation()).then(|| list.clone())
     });
     known.or_else(|| known_by_lists(element, like, hosts()))
 }
@@ -535,11 +593,9 @@ fn known_by_lists(element: &StyledElement, like: Like, hosts: SmallVec<[StyleHos
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
         let old = last.renew();
-        last.note(all.iter().copied().chain([like.theme, like.parent_theme]), 1, like.place());
-        if last.likes.is_empty() {
-            last.likes.resize_with(Last::PLACES, || None);
-        }
-        (last.likes[like.place()].replace((like, all, list.clone())), old)
+        let (place, gone) = last.likes.put(like, (all.clone(), list.clone()));
+        last.note(all.into_iter().chain([like.theme, like.parent_theme]), 1, place);
+        (gone, old)
     });
     drop(gone);
     Some(list)
@@ -831,9 +887,9 @@ fn forget_last_of(lists: &[u32]) {
                 let Ok(at) = last.lists.binary_search_by_key(list, |known| known.0) else { continue };
                 let (_, of) = last.lists.remove(at);
                 // What another one asked for may have come to the place since.
-                gone.extend(ones(of[0]).filter_map(|at| last.places[at].take_if(|(asks, _)| asks.has(*list))).map(|(_, found)| found));
+                gone.extend(ones(of[0]).filter_map(|at| last.places.all[at].take_if(|(asks, _)| asks.has(*list))).map(|(_, found)| found));
                 #[cfg(not(feature = "language-binding"))]
-                gone.extend(ones(of[1]).filter_map(|at| last.likes[at].take_if(|(like, all, _)| like.has(*list) || all.contains(list))).map(|(_, _, found)| found));
+                gone.extend(ones(of[1]).filter_map(|at| last.likes.all[at].take_if(|(like, (all, _))| like.has(*list) || all.contains(list))).map(|(_, (_, found))| found));
             }
             gone
         })
@@ -848,8 +904,8 @@ fn last_found(asks: &Asks) -> Option<Rc<RuleList>> {
     LOOKS.set(LOOKS.get() + 1);
     LAST.with(|last| {
         let last = last.borrow();
-        let (known, list) = last.places.get(asks.place())?.as_ref()?;
-        (known == asks && last.generation == generation() && !HAS_FOREIGN.with(Cell::get)).then(|| list.clone())
+        let list = last.places.get(asks)?;
+        (last.generation == generation() && !HAS_FOREIGN.with(Cell::get)).then(|| list.clone())
     })
 }
 
@@ -857,11 +913,9 @@ fn keep_last(asks: Asks, list: &Rc<RuleList>) {
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
         let old = last.renew();
-        last.note(asks.hosts[..asks.count as usize].iter().copied().chain([asks.theme, asks.parent_theme]), 0, asks.place());
-        if last.places.is_empty() {
-            last.places.resize_with(Last::PLACES, || None);
-        }
-        (last.places[asks.place()].replace((asks, list.clone())), old)
+        let (place, gone) = last.places.put(asks, list.clone());
+        last.note(asks.hosts[..asks.count as usize].iter().copied().chain([asks.theme, asks.parent_theme]), 0, place);
+        (gone, old)
     });
     drop(gone);
 }

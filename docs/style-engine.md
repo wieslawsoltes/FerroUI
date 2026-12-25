@@ -53,7 +53,8 @@ parent) are its `Facts`. For each list and each kind of element the engine makes
 (`part`), kept by the facts that making it read and by which those are: a list that never looked at a
 name or at the templated parent serves every element of the kind. It joins the lists of an element
 (`join`, cached by the facts and the lists), and keeps the
-last lists asked for in `LAST`, found with one comparison.
+last lists asked for in `LAST`, found with one comparison, or up to four: the place of a question follows from the address of
+a type, which changes with every link and every start, so kinds of elements that have the same place are kept beside each other (`Table`).
 
 **Lists that say nothing about an element.** A template whose root has styles of its own (`Border.Styles`
 for one part) makes a list for each instance of the control. If that list were one of those every part is
