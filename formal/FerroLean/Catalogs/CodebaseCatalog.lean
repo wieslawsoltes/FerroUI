@@ -70,7 +70,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
   ⟨"src/FerroUI.Automation", .designerAndDevTools, 30, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1849, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1850, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,

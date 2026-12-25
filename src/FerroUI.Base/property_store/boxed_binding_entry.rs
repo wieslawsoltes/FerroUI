@@ -201,3 +201,141 @@ impl IObserver<BoxedValue> for BoxedBindingObserver {
         }
     }
 }
+
+/// A value entry in a value frame for an animation whose observable always
+/// produces owned boxes of `property`'s exact value type (never `UnsetValue`
+/// or `BindingValue<T>`).
+///
+/// Compiled once for all animated property types instead of once per value
+/// type like [`BindingEntry`](super::BindingEntry), without re-wrapping or
+/// re-boxing on each animation frame.
+pub(crate) struct AnimationBindingEntry {
+    // Drop the subscription before any of the objects its callbacks can use.
+    state: BindingEntryState,
+    this: Weak<AnimationBindingEntry>,
+    property: &'static FerroProperty,
+    source: Rc<dyn IObservable<BoxedValue>>,
+    value: RefCell<Option<BoxedValue>>,
+    default_value: RefCell<Option<BoxedValue>>,
+}
+
+impl AnimationBindingEntry {
+    pub(crate) fn new(
+        target: &FerroObject,
+        frame: Weak<dyn ValueFrame>,
+        property: &'static FerroProperty,
+        source: Rc<dyn IObservable<BoxedValue>>,
+    ) -> Rc<Self> {
+        assert!(!property.is_direct(), "direct properties have no value entries");
+        let has_data_validation = property.routes().route_enable_data_validation(target) == Some(true);
+        Rc::new_cyclic(|this| Self {
+            this: this.clone(),
+            state: BindingEntryState::new(frame, has_data_validation),
+            property,
+            source,
+            value: RefCell::new(None),
+            default_value: RefCell::new(None),
+        })
+    }
+
+    pub(crate) fn start(&self) {
+        self.start_core(true)
+    }
+
+    #[inline]
+    fn start_core(&self, produce_value: bool) {
+        if self.state.begin(produce_value) {
+            self.subscribe();
+        }
+    }
+
+    #[inline(never)]
+    fn subscribe(&self) {
+        let observer = Rc::new(AnimationBindingObserver(self.this.clone()));
+        let subscription = self.source.subscribe(observer);
+        self.state.finish(subscription);
+    }
+
+    fn receive(self: &Rc<Self>, input: BoxedValue) {
+        debug_assert_eq!(input.as_any().type_id(), self.property.property_type());
+        let Some(bound) = self.state.bound_frame() else { return };
+        let next = if self.property.is_valid_value(input.as_any()) {
+            self.state.set_validation(BindingValueType::VALUE, None);
+            input
+        } else {
+            let error = invalid_value_error(self.property);
+            self.state.set_validation(BindingValueType::BINDING_ERROR, Some(&error));
+            boxed_binding_default(self.property, &bound.owner, &self.default_value)
+        };
+        let changed = !matches!(&*self.value.borrow(), Some(current) if **current == *next);
+        if changed {
+            // `replace` releases the borrow before the previous value is dropped.
+            self.value.replace(Some(next));
+            if self.state.publishes() {
+                bound.publish(self.clone());
+            }
+        }
+    }
+
+    fn binding_completed(&self) {
+        self.state.completed(self.property);
+    }
+}
+
+impl IValueEntry for AnimationBindingEntry {
+    fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    fn has_value(&self) -> bool {
+        self.start_core(false);
+        self.value.borrow().is_some()
+    }
+
+    fn try_get_value(&self, out: &mut dyn Any) -> bool {
+        self.start_core(false);
+        match &*self.value.borrow() {
+            Some(value) => self.property.routes().route_copy_value(value.as_any(), out),
+            None => false,
+        }
+    }
+
+    fn get_value_boxed(&self) -> Option<BoxedValue> {
+        self.start_core(false);
+        self.value.borrow().clone()
+    }
+
+    fn get_data_validation_state(&self) -> Option<(BindingValueType, Option<BindingError>)> {
+        self.state.validation()
+    }
+
+    fn unsubscribe(&self) {
+        self.state.unsubscribe();
+    }
+}
+
+impl IDisposable for AnimationBindingEntry {
+    fn dispose(&self) {
+        self.unsubscribe();
+        self.binding_completed();
+    }
+}
+
+struct AnimationBindingObserver(Weak<AnimationBindingEntry>);
+
+impl IObserver<BoxedValue> for AnimationBindingObserver {
+    fn on_next(&self, value: BoxedValue) {
+        let Some(entry) = self.0.upgrade() else { return };
+        entry.receive(value);
+    }
+    fn on_error(&self, _error: ObservableError) {
+        if let Some(entry) = self.0.upgrade() {
+            entry.binding_completed()
+        }
+    }
+    fn on_completed(&self) {
+        if let Some(entry) = self.0.upgrade() {
+            entry.binding_completed()
+        }
+    }
+}

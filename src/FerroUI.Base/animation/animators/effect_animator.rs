@@ -1,5 +1,8 @@
-use crate::animation::animators::{apply_with_visual, Animator, AnimatorBase, ColorAnimator, DoubleAnimator};
-use crate::animation::{Animatable, Animation, AnimatorFactory, AnimatorKeyFrame, IAnimator, IClock};
+use crate::animation::animators::{
+    apply_with_visual, boxed_interpolate, Animator, AnimatorBase, ColorAnimator, DoubleAnimator, NeutralKind,
+    SimpleAnimator, SimpleAnimatorSpec,
+};
+use crate::animation::{Animatable, Animation, AnimatorKeyFrame, IAnimator, IClock};
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::media::effects::{
     EffectExtensions, IBlurEffect, IDropShadowEffect, IEffect, ImmutableBlurEffect, ImmutableDropShadowDirectionEffect,
@@ -7,7 +10,6 @@ use crate::media::effects::{
 };
 use crate::reactive::{IDisposable, IObservable};
 use crate::Visual;
-use std::any::TypeId;
 use std::rc::Rc;
 
 type EffectValue = Option<Rc<dyn IEffect>>;
@@ -29,25 +31,27 @@ impl EffectAnimator {
         Self::default()
     }
 
-    fn try_create_animator<TAnimator: Animator + Default>(
+    fn try_create_simple_animator(
         &self,
-        is_kind: impl Fn(&dyn IEffect) -> bool,
+        spec: SimpleAnimatorSpec,
+        is_kind: fn(&dyn IEffect) -> bool,
     ) -> Option<Rc<dyn IAnimator>> {
-        let mut created_animator: Option<Rc<TAnimator>> = None;
-        let factory: AnimatorFactory = Rc::new(|| Rc::new(TAnimator::default()));
+        let mut created_animator: Option<Rc<SimpleAnimator>> = None;
+        let mut factory = None;
 
         for key_frame in self.base.to_vec() {
             if !effect_of(&key_frame).is_some_and(|effect| is_kind(&*effect)) {
                 return None;
             }
 
+            let factory = factory.get_or_insert_with(|| SimpleAnimator::factory(spec));
             let animator = created_animator.get_or_insert_with(|| {
-                let animator = Rc::new(TAnimator::default());
-                animator.base().set_property(self.base.property());
+                let animator = Rc::new(SimpleAnimator::new(spec));
+                animator.set_property(self.base.property());
                 animator
             });
             let copy = AnimatorKeyFrame::new(
-                Some(TypeId::of::<TAnimator>()),
+                Some(spec.animator_type),
                 Some(factory.clone()),
                 key_frame.cue(),
                 key_frame.key_spline().cloned(),
@@ -73,14 +77,32 @@ impl Animator for EffectAnimator {
         &self.base
     }
 
+    #[inline(never)]
     fn specialized_animator(&self) -> Option<Rc<dyn IAnimator>> {
-        self.try_create_animator::<BlurEffectAnimator>(|effect| effect.as_blur_effect().is_some())
-            .or_else(|| self.try_create_animator::<DropShadowEffectAnimator>(|effect| effect.as_drop_shadow_effect().is_some()))
-            .or_else(|| {
-                self.try_create_animator::<CustomEffectAnimator>(|effect| {
-                    effect.as_custom_effect().is_some() || EffectExtensions::to_custom_effect(effect).is_some()
-                })
-            })
+        self.try_create_simple_animator(
+            SimpleAnimatorSpec::new::<BlurEffectAnimator, EffectValue>(NeutralKind::BaseOrCurrent, |p, o, n| {
+                boxed_interpolate::<EffectValue>(BlurEffectAnimator::interpolate_core, p, o, n)
+            }),
+            |effect| effect.as_blur_effect().is_some(),
+        )
+        .or_else(|| {
+            self.try_create_simple_animator(
+                SimpleAnimatorSpec::new::<DropShadowEffectAnimator, EffectValue>(
+                    NeutralKind::BaseOrCurrent,
+                    |p, o, n| boxed_interpolate::<EffectValue>(DropShadowEffectAnimator::interpolate_core, p, o, n),
+                ),
+                |effect| effect.as_drop_shadow_effect().is_some(),
+            )
+        })
+        .or_else(|| {
+            self.try_create_simple_animator(
+                SimpleAnimatorSpec::new::<CustomEffectAnimator, EffectValue>(
+                    NeutralKind::BaseOrCurrent,
+                    |p, o, n| boxed_interpolate::<EffectValue>(CustomEffectAnimator::interpolate_core, p, o, n),
+                ),
+                |effect| effect.as_custom_effect().is_some() || EffectExtensions::to_custom_effect(effect).is_some(),
+            )
+        })
     }
 
     fn apply(
@@ -102,7 +124,7 @@ impl Animator for EffectAnimator {
 
         let visual_target = control.downcast_ref::<Visual>().map(Visual::to_ref);
         Ok(Some(apply_with_visual(
-            this,
+            this.clone(),
             animation,
             control,
             clock,

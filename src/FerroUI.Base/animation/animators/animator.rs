@@ -1,5 +1,5 @@
 use crate::animation::{
-    Animatable, Animation, AnimationError, AnimationInstance, AnimatorKeyFrame, Clock,
+    Animatable, Animation, AnimationError, AnimationInstance, AnimatorFactory, AnimatorKeyFrame, Clock,
     DisposeAnimationInstanceSubject, IAnimator, IClock, KeySpline,
 };
 use crate::data::BindingPriority;
@@ -72,17 +72,31 @@ impl AnimatorBase {
     /// when the animator has no property or the property has another type
     /// (#567).
     pub fn try_styled_property<T: PropertyValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
+        let property = self.try_styled_property_erased(TypeId::of::<T>(), std::any::type_name::<T>())?;
+        Ok(property
+            .as_styled::<T>()
+            .expect("try_styled_property_erased checked styled codec and property type"))
+    }
+
+    /// Non-generic target property check shared by every animator.
+    pub(crate) fn try_styled_property_erased(
+        &self,
+        value_type: TypeId,
+        value_type_name: &'static str,
+    ) -> Result<&'static FerroProperty, AnimationError> {
         let Some(property) = self.property.get() else {
             return Err(AnimationError(NO_PROPERTY.to_owned()));
         };
-        property.as_styled::<T>().ok_or_else(|| {
-            AnimationError(format!(
+        if property.styled_codec_if_any().is_some() && property.property_type() == value_type {
+            Ok(property)
+        } else {
+            Err(AnimationError(format!(
                 "Unable to animate property '{}' of type {} as {}.",
                 property,
                 property.property_type_name(),
-                std::any::type_name::<T>()
-            ))
-        })
+                value_type_name
+            )))
+        }
     }
 }
 
@@ -162,27 +176,308 @@ pub trait Animator: Sized + 'static {
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
     ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
-        this.base().try_styled_property::<Self::Value>()?;
-        crate::animation::animation_instance::validate_timing(animation)?;
-        let visual_target = control.downcast_ref::<Visual>().map(Visual::to_ref);
-        Ok(Some(apply_with_visual(
-            this,
+        apply_erased(
+            this.clone(),
             animation,
             control,
             clock,
             match_,
             on_complete,
             should_pause_on_invisible,
-            visual_target,
-        )))
+        )
     }
+}
+
+/// Type-erased interface consumed by the single shared animation engine
+/// ([`AnimationInstance`], [`DisposeAnimationInstanceSubject`], key-frame
+/// interpolation and preview sampling), avoiding per-value-type monomorphization.
+pub(crate) trait ErasedAnimator: 'static {
+    fn base(&self) -> &AnimatorBase;
+    fn value_type_id(&self) -> TypeId;
+    fn value_type_name(&self) -> &'static str;
+    fn default_value_boxed(&self) -> BoxedValue;
+    fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue;
+    fn resolve_frame_value(&self, frame: &AnimatorKeyFrame, neutral_value: &BoxedValue) -> BoxedValue;
+    fn interpolate_boxed(
+        &self,
+        progress: f64,
+        old_value: &dyn AnyValue,
+        new_value: &dyn AnyValue,
+    ) -> BoxedValue;
+
+    fn bind_animation_boxed(
+        &self,
+        control: &Animatable,
+        instance: Rc<dyn IObservable<BoxedValue>>,
+    ) -> Rc<dyn IDisposable> {
+        let property = self.base().property().expect(NO_PROPERTY);
+        control.values().add_animation_binding(control, property, instance)
+    }
+
+    fn apply_final_fill_boxed(&self, control: &Animatable, value: &BoxedValue) {
+        let property = self.base().property().expect(NO_PROPERTY);
+        property
+            .routes()
+            .route_set_value(control, value.as_any(), BindingPriority::LocalValue);
+    }
+}
+
+impl<A: Animator> ErasedAnimator for A {
+    fn base(&self) -> &AnimatorBase {
+        Animator::base(self)
+    }
+
+    fn value_type_id(&self) -> TypeId {
+        TypeId::of::<A::Value>()
+    }
+
+    fn value_type_name(&self) -> &'static str {
+        std::any::type_name::<A::Value>()
+    }
+
+    fn default_value_boxed(&self) -> BoxedValue {
+        Rc::new(A::Value::default())
+    }
+
+    fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue {
+        Rc::new(self.neutral_value(control))
+    }
+
+    fn resolve_frame_value(&self, frame: &AnimatorKeyFrame, neutral_value: &BoxedValue) -> BoxedValue {
+        frame
+            .with_value(|value| {
+                value
+                    .and_then(|value| self.typed_value(value))
+                    .map(|typed| Rc::new(typed) as BoxedValue)
+            })
+            .unwrap_or_else(|| neutral_value.clone())
+    }
+
+    fn interpolate_boxed(
+        &self,
+        progress: f64,
+        old_value: &dyn AnyValue,
+        new_value: &dyn AnyValue,
+    ) -> BoxedValue {
+        let old = old_value
+            .downcast_ref::<A::Value>()
+            .expect("animator keyframe old value matches animator type");
+        let new = new_value
+            .downcast_ref::<A::Value>()
+            .expect("animator keyframe new value matches animator type");
+        Rc::new(self.interpolate(progress, old, new))
+    }
+}
+
+/// How a [`SimpleAnimator`] obtains its neutral value for missing key frames.
+#[derive(Clone, Copy)]
+pub(crate) enum NeutralKind {
+    /// Base value when present, otherwise the current effective value.
+    BaseOrCurrent,
+    /// Base value when present, otherwise the inherited or default value
+    /// (ignoring active animations).
+    Unanimated,
+}
+
+/// Descriptor for a single-type built-in animator instantiated through
+/// [`SimpleAnimator`] so built-in value types share one [`IAnimator`] and
+/// [`ErasedAnimator`] implementation instead of ~25 monomorphized copies.
+#[derive(Clone, Copy)]
+pub(crate) struct SimpleAnimatorSpec {
+    pub animator_type: TypeId,
+    pub value_type: TypeId,
+    pub value_type_name: &'static str,
+    pub neutral_kind: NeutralKind,
+    pub default_value: fn() -> BoxedValue,
+    pub interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> BoxedValue,
+}
+
+impl SimpleAnimatorSpec {
+    #[inline]
+    pub(crate) fn new<A: 'static, T: crate::StyledValue + Default>(
+        neutral_kind: NeutralKind,
+        interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> BoxedValue,
+    ) -> Self {
+        Self {
+            animator_type: TypeId::of::<A>(),
+            value_type: TypeId::of::<T>(),
+            value_type_name: std::any::type_name::<T>(),
+            neutral_kind,
+            default_value: || Rc::new(T::default()),
+            interpolate,
+        }
+    }
+}
+
+/// Type-erased wrapper calling a typed `interpolate(progress, old, new)` helper
+/// for [`SimpleAnimatorSpec`].
+#[inline]
+pub(crate) fn boxed_interpolate<T: PropertyValue>(
+    f: fn(f64, &T, &T) -> T,
+    progress: f64,
+    old_value: &dyn AnyValue,
+    new_value: &dyn AnyValue,
+) -> BoxedValue {
+    let old = old_value
+        .downcast_ref::<T>()
+        .expect("animator keyframe old value matches animator type");
+    let new = new_value
+        .downcast_ref::<T>()
+        .expect("animator keyframe new value matches animator type");
+    Rc::new(f(progress, old, new))
+}
+
+/// Non-generic runtime animator backing built-in single-type animators.
+pub(crate) struct SimpleAnimator {
+    base: AnimatorBase,
+    spec: SimpleAnimatorSpec,
+}
+
+impl SimpleAnimator {
+    pub(crate) fn new(spec: SimpleAnimatorSpec) -> Self {
+        Self { base: AnimatorBase::new(), spec }
+    }
+
+    pub(crate) fn factory(spec: SimpleAnimatorSpec) -> AnimatorFactory {
+        Rc::new(move || Rc::new(Self::new(spec)))
+    }
+}
+
+impl ErasedAnimator for SimpleAnimator {
+    fn base(&self) -> &AnimatorBase {
+        &self.base
+    }
+
+    fn value_type_id(&self) -> TypeId {
+        self.spec.value_type
+    }
+
+    fn value_type_name(&self) -> &'static str {
+        self.spec.value_type_name
+    }
+
+    fn default_value_boxed(&self) -> BoxedValue {
+        (self.spec.default_value)()
+    }
+
+    fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue {
+        let property = self
+            .base
+            .try_styled_property_erased(self.spec.value_type, self.spec.value_type_name)
+            .unwrap_or_else(|error| panic!("{error}"));
+        match self.spec.neutral_kind {
+            NeutralKind::BaseOrCurrent => default_neutral_value_boxed(control, property),
+            NeutralKind::Unanimated => control.values().unanimated_value_boxed(control, property),
+        }
+    }
+
+    fn resolve_frame_value(&self, frame: &AnimatorKeyFrame, neutral_value: &BoxedValue) -> BoxedValue {
+        frame
+            .boxed_value_of_type(self.spec.value_type)
+            .unwrap_or_else(|| neutral_value.clone())
+    }
+
+    fn interpolate_boxed(
+        &self,
+        progress: f64,
+        old_value: &dyn AnyValue,
+        new_value: &dyn AnyValue,
+    ) -> BoxedValue {
+        (self.spec.interpolate)(progress, old_value, new_value)
+    }
+}
+
+impl IAnimator for SimpleAnimator {
+    fn property(&self) -> Option<&'static FerroProperty> {
+        self.base.property()
+    }
+
+    fn set_property(&self, value: Option<&'static FerroProperty>) {
+        self.base.set_property(value)
+    }
+
+    fn count(&self) -> usize {
+        self.base.count()
+    }
+
+    fn get(&self, index: usize) -> Ref<AnimatorKeyFrame> {
+        self.base.get(index)
+    }
+
+    fn add(&self, item: Ref<AnimatorKeyFrame>) {
+        self.base.push(item)
+    }
+
+    fn animator_type(&self) -> TypeId {
+        self.spec.animator_type
+    }
+
+    fn sample_for_preview(&self, control: &Animatable, positions: &[f64]) -> Option<Vec<BoxedValue>> {
+        sample_for_preview_erased(self, None, control, positions)
+    }
+
+    fn apply(
+        self: Rc<Self>,
+        animation: &Animation,
+        control: &Animatable,
+        clock: Option<Rc<dyn IClock>>,
+        match_: Rc<dyn IObservable<bool>>,
+        on_complete: Option<Rc<dyn Fn()>>,
+        should_pause_on_invisible: bool,
+    ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
+        apply_erased(
+            self,
+            animation,
+            control,
+            clock,
+            match_,
+            on_complete,
+            should_pause_on_invisible,
+        )
+    }
+}
+
+fn default_neutral_value_boxed(control: &Animatable, property: &'static FerroProperty) -> BoxedValue {
+    control
+        .values()
+        .get_effective_value(property)
+        .and_then(|effective| effective.boxed_base_value())
+        .unwrap_or_else(|| property.routes().route_get_value(control))
+}
+
+/// Validates the target property and timing, then applies `animator` to `control`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn apply_erased(
+    animator: Rc<dyn ErasedAnimator>,
+    animation: &Animation,
+    control: &Animatable,
+    clock: Option<Rc<dyn IClock>>,
+    match_: Rc<dyn IObservable<bool>>,
+    on_complete: Option<Rc<dyn Fn()>>,
+    should_pause_on_invisible: bool,
+) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
+    animator
+        .base()
+        .try_styled_property_erased(animator.value_type_id(), animator.value_type_name())?;
+    crate::animation::animation_instance::validate_timing(animation)?;
+    let visual_target = control.downcast_ref::<Visual>().map(Visual::to_ref);
+    Ok(Some(apply_with_visual(
+        animator,
+        animation,
+        control,
+        clock,
+        match_,
+        on_complete,
+        should_pause_on_invisible,
+        visual_target,
+    )))
 }
 
 /// Applies an animation to `control`, tying its lifetime and visibility
 /// handling to `visual_target`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn apply_with_visual<A: Animator>(
-    animator: &Rc<A>,
+pub(crate) fn apply_with_visual(
+    animator: Rc<dyn ErasedAnimator>,
     animation: &Animation,
     control: &Animatable,
     clock: Option<Rc<dyn IClock>>,
@@ -192,7 +487,7 @@ pub(crate) fn apply_with_visual<A: Animator>(
     visual_target: Option<Ref<Visual>>,
 ) -> Rc<dyn IDisposable> {
     let subject = Rc::new(DisposeAnimationInstanceSubject::new(
-        animator.clone(),
+        animator,
         animation.to_ref(),
         control.to_ref(),
         clock,
@@ -210,8 +505,8 @@ pub(crate) fn apply_with_visual<A: Animator>(
 
 /// Runs the animation once: creates the instance that produces the values
 /// and binds it to the control.
-pub(crate) fn run<A: Animator>(
-    animator: &Rc<A>,
+pub(crate) fn run(
+    animator: &Rc<dyn ErasedAnimator>,
     animation: &Ref<Animation>,
     control: &Ref<Animatable>,
     clock: Option<Rc<dyn IClock>>,
@@ -245,21 +540,22 @@ pub(crate) fn run<A: Animator>(
         });
         let producer = instance.subscribe(values.clone());
         animation.retain_preview_subscription(&producer);
-        let binding = animator.bind_animation(control, values);
+        let binding = animator.bind_animation_boxed(control, values);
         Rc::new(CompositeDisposable::from_disposables([producer, binding]))
     } else {
-        animator.bind_animation(control, instance)
+        animator.bind_animation_boxed(control, instance)
     }
 }
 
-struct ScopedAnimationValue<T> {
-    value: RefCell<Option<T>>,
-    subject: LightweightSubject<T>,
+struct ScopedAnimationValue {
+    value: RefCell<Option<BoxedValue>>,
+    subject: LightweightSubject<BoxedValue>,
     complete: Cell<bool>,
     error: RefCell<Option<ObservableError>>,
 }
-impl<T: Clone + 'static> IObservable<T> for ScopedAnimationValue<T> {
-    fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
+
+impl IObservable<BoxedValue> for ScopedAnimationValue {
+    fn subscribe(&self, observer: Rc<dyn IObserver<BoxedValue>>) -> Rc<dyn IDisposable> {
         if self.complete.get() {
             let error = self.error.borrow().clone();
             if let Some(error) = error {
@@ -277,8 +573,9 @@ impl<T: Clone + 'static> IObservable<T> for ScopedAnimationValue<T> {
         subscription
     }
 }
-impl<T: Clone> IObserver<T> for ScopedAnimationValue<T> {
-    fn on_next(&self, value: T) {
+
+impl IObserver<BoxedValue> for ScopedAnimationValue {
+    fn on_next(&self, value: BoxedValue) {
         if !self.complete.get() {
             self.value.replace(Some(value.clone()));
             self.subject.on_next(value);
@@ -295,68 +592,15 @@ impl<T: Clone> IObserver<T> for ScopedAnimationValue<T> {
     }
 }
 
-struct KeyFrameInfo<T> {
-    time: f64,
-    value: T,
-    key_spline: Option<Ref<KeySpline>>,
+struct KeyFrameSegment {
+    from_time: f64,
+    from_frame: Option<usize>,
+    to_time: f64,
+    to_frame: Option<usize>,
+    to_spline: Option<Ref<KeySpline>>,
 }
 
-impl<T: Clone> KeyFrameInfo<T> {
-    fn from_key_frame<A: Animator<Value = T>>(
-        animator: &A,
-        source: &AnimatorKeyFrame,
-        neutral_value: &T,
-    ) -> Self {
-        Self {
-            time: source.cue().cue_value(),
-            value: get_typed_value(animator, source, neutral_value),
-            key_spline: source.key_spline().cloned(),
-        }
-    }
-}
-
-#[inline]
-fn get_typed_value<A: Animator>(
-    animator: &A,
-    frame: &AnimatorKeyFrame,
-    neutral_value: &A::Value,
-) -> A::Value {
-    frame
-        .with_value(|value| value.and_then(|value| animator.typed_value(value)))
-        .unwrap_or_else(|| neutral_value.clone())
-}
-
-/// Computes the value of the animation at `animation_time`, the eased
-/// position within an iteration. `neutral_value` stands in for the parts of
-/// the iteration that no key frame covers.
-pub(crate) fn interpolation_handler<A: Animator>(
-    animator: &A,
-    animation_time: f64,
-    neutral_value: &A::Value,
-) -> A::Value {
-    let (from, to) = {
-        let key_frames = animator.base().key_frames.borrow();
-        if key_frames.is_empty() {
-            return neutral_value.clone();
-        }
-        get_key_frames(animator, &key_frames, animation_time, neutral_value)
-    };
-
-    let mut progress = (animation_time - from.time) / (to.time - from.time);
-
-    if let Some(key_spline) = &to.key_spline {
-        progress = key_spline.get_spline_progress(progress);
-    }
-
-    animator.interpolate(progress, &from.value, &to.value)
-}
-
-fn get_key_frames<A: Animator>(
-    animator: &A,
-    key_frames: &[Ref<AnimatorKeyFrame>],
-    time: f64,
-    neutral_value: &A::Value,
-) -> (KeyFrameInfo<A::Value>, KeyFrameInfo<A::Value>) {
+fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> KeyFrameSegment {
     debug_assert!(!key_frames.is_empty());
     let count = key_frames.len();
 
@@ -364,70 +608,122 @@ fn get_key_frames<A: Animator>(
     let first_frame = &key_frames[0];
     let first_time = first_frame.cue().cue_value();
     if time <= first_time && first_time > 0.0 {
-        let before_value = if first_frame.fill_before() {
-            get_typed_value(animator, first_frame, neutral_value)
-        } else {
-            neutral_value.clone()
+        return KeyFrameSegment {
+            from_time: 0.0,
+            from_frame: first_frame.fill_before().then_some(0),
+            to_time: first_time,
+            to_frame: Some(0),
+            to_spline: first_frame.key_spline().cloned(),
         };
-        return (
-            KeyFrameInfo {
-                time: 0.0,
-                value: before_value,
-                key_spline: first_frame.key_spline().cloned(),
-            },
-            KeyFrameInfo::from_key_frame(animator, first_frame, neutral_value),
-        );
     }
 
     // Between two frames: interpolate between the previous frame and the next frame.
     for i in 1..count {
         let frame = &key_frames[i];
-        if time <= frame.cue().cue_value() {
-            return (
-                KeyFrameInfo::from_key_frame(animator, &key_frames[i - 1], neutral_value),
-                KeyFrameInfo::from_key_frame(animator, frame, neutral_value),
-            );
+        let cue = frame.cue().cue_value();
+        if time <= cue {
+            return KeyFrameSegment {
+                from_time: key_frames[i - 1].cue().cue_value(),
+                from_frame: Some(i - 1),
+                to_time: cue,
+                to_frame: Some(i),
+                to_spline: frame.key_spline().cloned(),
+            };
         }
     }
 
     // Past the last frame which is at time 1.0: interpolate between the last two frames.
     let last_frame = &key_frames[count - 1];
-    if last_frame.cue().cue_value() >= 1.0 {
+    let last_time = last_frame.cue().cue_value();
+    if last_time >= 1.0 {
         if count == 1 {
-            let before_value = if last_frame.fill_before() {
-                get_typed_value(animator, last_frame, neutral_value)
-            } else {
-                neutral_value.clone()
+            return KeyFrameSegment {
+                from_time: 0.0,
+                from_frame: last_frame.fill_before().then_some(0),
+                to_time: last_time,
+                to_frame: Some(0),
+                to_spline: last_frame.key_spline().cloned(),
             };
-            return (
-                KeyFrameInfo {
-                    time: 0.0,
-                    value: before_value,
-                    key_spline: last_frame.key_spline().cloned(),
-                },
-                KeyFrameInfo::from_key_frame(animator, last_frame, neutral_value),
-            );
         }
 
-        return (
-            KeyFrameInfo::from_key_frame(animator, &key_frames[count - 2], neutral_value),
-            KeyFrameInfo::from_key_frame(animator, last_frame, neutral_value),
-        );
+        return KeyFrameSegment {
+            from_time: key_frames[count - 2].cue().cue_value(),
+            from_frame: Some(count - 2),
+            to_time: last_time,
+            to_frame: Some(count - 1),
+            to_spline: last_frame.key_spline().cloned(),
+        };
     }
 
     // Past the last frame which isn't at time 1.0: interpolate between the last frame and 1.0.
-    let after_value = if last_frame.fill_after() {
-        get_typed_value(animator, last_frame, neutral_value)
-    } else {
-        neutral_value.clone()
+    KeyFrameSegment {
+        from_time: last_time,
+        from_frame: Some(count - 1),
+        to_time: 1.0,
+        to_frame: last_frame.fill_after().then_some(count - 1),
+        to_spline: last_frame.key_spline().cloned(),
+    }
+}
+
+/// Computes the value of the animation at `animation_time`, the eased
+/// position within an iteration. `neutral_value` stands in for the parts of
+/// the iteration that no key frame covers.
+pub(crate) fn interpolate_erased(
+    animator: &dyn ErasedAnimator,
+    animation_time: f64,
+    neutral_value: &BoxedValue,
+) -> BoxedValue {
+    let (from_time, from_value, to_time, to_value, to_spline) = {
+        let key_frames = animator.base().key_frames.borrow();
+        if key_frames.is_empty() {
+            return neutral_value.clone();
+        }
+        let seg = select_key_frame_segment(&key_frames, animation_time);
+        let from_value = match seg.from_frame {
+            Some(idx) => animator.resolve_frame_value(&key_frames[idx], neutral_value),
+            None => neutral_value.clone(),
+        };
+        let to_value = match seg.to_frame {
+            Some(idx) if seg.from_frame == Some(idx) => from_value.clone(),
+            Some(idx) => animator.resolve_frame_value(&key_frames[idx], neutral_value),
+            None => neutral_value.clone(),
+        };
+        (seg.from_time, from_value, seg.to_time, to_value, seg.to_spline)
     };
-    (
-        KeyFrameInfo::from_key_frame(animator, last_frame, neutral_value),
-        KeyFrameInfo {
-            time: 1.0,
-            value: after_value,
-            key_spline: last_frame.key_spline().cloned(),
-        },
+
+    let mut progress = (animation_time - from_time) / (to_time - from_time);
+
+    if let Some(key_spline) = &to_spline {
+        progress = key_spline.get_spline_progress(progress);
+    }
+
+    animator.interpolate_boxed(progress, &*from_value, &*to_value)
+}
+
+pub(crate) fn sample_for_preview_erased(
+    animator: &dyn ErasedAnimator,
+    specialized: Option<Rc<dyn IAnimator>>,
+    target: &Animatable,
+    positions: &[f64],
+) -> Option<Vec<BoxedValue>> {
+    let property = animator.base().property()?;
+    if property.styled_codec_if_any().is_none()
+        || property.property_type() != animator.value_type_id()
+        || (!property.is_attached()
+            && !property.owner_type().is_assignable_from(target.get_type())
+            && !FerroPropertyRegistry::instance().is_registered_for(target, property))
+    {
+        return None;
+    }
+    if let Some(specialized) = specialized {
+        return specialized.sample_for_preview(target, positions);
+    }
+    let base = animator.neutral_value_boxed(target);
+    Some(
+        positions
+            .iter()
+            .map(|&position| interpolate_erased(animator, position, &base))
+            .collect(),
     )
 }
 
@@ -458,21 +754,8 @@ impl<A: Animator> IAnimator for A {
     }
 
     fn sample_for_preview(&self, control: &Animatable, positions: &[f64]) -> Option<Vec<BoxedValue>> {
-        let property = self.property()?;
         let target = self.preview_target(control)?;
-        if property.as_styled::<A::Value>().is_none()
-            || (!property.is_attached() && !property.owner_type().is_assignable_from(target.get_type())
-                && !FerroPropertyRegistry::instance().is_registered_for(&target, property))
-        {
-            return None;
-        }
-        if let Some(animator) = self.specialized_animator() {
-            return animator.sample_for_preview(&target, positions);
-        }
-        let base = self.neutral_value(&target);
-        Some(positions.iter().map(|&position| {
-            Rc::new(interpolation_handler(self, position, &base)) as BoxedValue
-        }).collect())
+        sample_for_preview_erased(self, self.specialized_animator(), &target, positions)
     }
 
     fn apply(
