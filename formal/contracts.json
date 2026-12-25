@@ -64002,7 +64002,7 @@
     {
       "id": "base.styles.a_nested_style_of_a_table_has_one_object",
       "file": "src/FerroUI.Base/styling/style_table.rs",
-      "pattern": "if let Some\\(\\(known, _\\)\\) = self\\.known\\(row\\) \\{\\s*return known;\\s*\\}[\\s\\S]*?self\\.nested\\.borrow_mut\\(\\)\\.push\\(\\(made\\.clone\\(\\), source\\)\\);",
+      "pattern": "if let Some\\(\\(known, _\\)\\) = self\\.known\\(row\\) \\{\\s*return known;\\s*\\}[\\s\\S]*?let mut nested = self\\.nested\\.borrow_mut\\(\\);[\\s\\S]*?nested\\.insert\\(place, \\(made\\.clone\\(\\), source\\)\\);",
       "law": "FerroLean.Src.FerroUIBase.StyleTables.a_nested_style_has_one_object"
     },
     {
