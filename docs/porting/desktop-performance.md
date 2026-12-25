@@ -11092,3 +11092,33 @@ A transition that is replaced costs 2,322 instructions, where it had 2,370.
 The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
 
 Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.
+
+### 9.r9-pixels-1 An element that only moves: its handles are read where they are, and a wrapping panel asks it less
+
+When a panel gives its children other places and nothing else, two things were done for each child that no result depended on.
+
+**Handles.** `OptionCell::get` takes the value out of the cell, clones it and puts it back, because the clone of a type it does not know may read the cell. For a handle that is counted (`Rc`, `Arc`, a weak one, a
+reference to an object) the clone only raises a count, so there is nothing to protect it from: the empty cell that is written, the value that is read again before it is replaced, and the code that would drop it are work for
+nothing. `OptionCell::handle` clones such a handle where it is. The types it takes are a closed list inside the crate (`CountedHandle`), so a type of a program never is one of them, and `get` stays what it was for every type.
+The handles of a visual that layout and the renderer ask every element for use it: the presentation source for the layout scale, the composition visual, the drawing item, the child composition visual. Whether a visual that
+moved has a composition visual or an item is asked without a clone. The other cells are read with `get` as before.
+
+**The wrapping panel.** Its measure and its arrange each asked a child twice in one turn of the loop whether it is visible, and the arrange a third time after the child had its place. The answer matters for the spacing beside
+the child alone. It is asked once in each loop now, and not at all where there is no spacing. Where a line ends it is asked again: the code of a program runs while the line is arranged, and can hide the child the next line
+begins with.
+
+| Instructions for a pass, `dist`, Apple M3 Pro, three runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `SizeChange.wrap`, 1,000 leaves | 1,209,578 | 1,218,389 | 1,155,017 | 1.05x |
+| `Text.narrow_and_lay_out`, 2,000 labels | 653,155 | 660,725 | 629,289 | 1.04x |
+| `PanelMeasureArrange.wrap`, 1,000 children | 1,691,437 | 1,613,882 | 1,533,972 | 1.10x |
+| `PanelMeasureArrange.stack_vertical`, 1,000 children | 1,570,967 | 1,493,495 | 1,468,418 | 1.07x |
+| `SizeChange.stretch_stack`, 1,000 leaves | 1,370,307 | 1,350,708 | 1,334,049 | 1.03x |
+
+- The runs of a line lie within 0.02 % of each other, but for `PanelMeasureArrange.wrap` (0.5 %).
+- The panels that do not wrap show what the handles give alone: 17 to 25 instructions for each child. The rest of the two wrapping lines is the panel.
+- The code of the benchmark program is 1,984 bytes smaller.
+
+Tests: `a_handle_is_cloned_where_it_is` and `the_handles_of_an_element_are_read_where_they_are` count the reads that take the value out; `a_value_whose_clone_reads_its_cell_finds_the_cell_empty` holds `get` to what it does for
+every other type; `an_item_is_asked_whether_it_is_visible_only_for_the_spacing_beside_it` counts the questions of the panel, and `an_item_hidden_while_the_line_above_is_arranged_takes_no_spacing` hides a child from the arrange of
+the line above.
