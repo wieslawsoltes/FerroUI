@@ -494,7 +494,8 @@ fn root_type_name(root: &std::rc::Rc<dyn xamlx::ast::IXamlAstNode>) -> Option<St
 /// link from a line of generated Rust (where rustc reports an error) back to
 /// the XAML node it was emitted for. `functions` are the build functions of
 /// the file with their documents; the build functions of their deferred
-/// content (`<function>_deferred_<n>`) and the parts of a split function
+/// content (`<function>_deferred_<n>`), those of the content that waits for its first reader
+/// (`<function>_content_<n>`) and the parts of a split function
 /// (`<function>_part_<n>`) belong to the same documents. Inside
 /// a build function every position
 /// marker the emitter writes (`// <document>(<line>,<position>) <what>`)
@@ -530,6 +531,7 @@ pub fn position_map(source: &str, functions: &[(String, String)]) -> String {
                 let rest = text.strip_prefix("fn ")?.strip_prefix(function.as_str())?;
                 let rest = rest
                     .strip_prefix("_deferred_")
+                    .or_else(|| rest.strip_prefix("_content_"))
                     .or_else(|| rest.strip_prefix("_part_"))
                     .or_else(|| rest.strip_prefix("_unit_"))?;
                 rest.trim_start_matches(|c: char| c.is_ascii_digit()).starts_with('(').then_some(rest)

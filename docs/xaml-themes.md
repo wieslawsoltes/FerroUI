@@ -321,6 +321,43 @@ ways, from the table and from the same document loaded at run time, and compares
 A setter value costs time at load when it is a `{StaticResource}` or needs statements. A `{DynamicResource}` and a constant
 cost nothing until they are used.
 
+### 2.7 The items of a menu that is a resource wait for their first reader
+
+A theme gives every text control a context menu. The menu is a resource, so it is made when the first text control is styled,
+but its items are needed only when somebody opens the menu. The generated code therefore gives such a menu its items as a
+function that runs when somebody first asks for them.
+
+This is a property of the class, not of the menus of a theme. A class takes part when it
+
+- marks a collection property with the attribute `ContentOnDemand` in its markup metadata, and
+- implements `IContentOnDemand` (`src/FerroUI.Controls/templates/content_on_demand.rs`) and calls `ContentOnDemand::add_to`
+  wherever its code reads the collection.
+
+`MenuFlyout.Items` is the first such property. Every way to the items goes through `MenuFlyout::items()`: reading, changing,
+counting and enumerating them, opening the menu, the menu of the platform, a binding, the designer and the C ABI. The items
+are then added in the order of the document, before the reader gets the collection, so whoever listens to the collection hears
+only of later changes, as with a menu that was filled at once.
+
+The compiler leaves elements to the first reader when all of this holds:
+
+- They are the last statements for the object, and the object is part of a resource, a template or a setter value.
+- They ask the place they are declared at for nothing but their parents, compiled bindings, `{DynamicResource}` and
+  `{StaticResource}` with a text as its key.
+
+Otherwise the elements are added at once. That is the case for an item with an `x:Name`, an event handler, a template or another
+markup extension.
+
+What this means for the values of the items:
+
+| Value | When it is decided |
+|---|---|
+| `{StaticResource}` | When the menu is made. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
+| `{DynamicResource}`, bindings | As always: they follow their source from the moment the item exists |
+| `{x:Static}`, constants | When the items are read |
+| An error in an item, such as a value of the wrong type | When the items are read, with the same text. The menu then has no items, and the next reader tries again. |
+
+A document loaded at run time (`RuntimeXamlLoader`) adds the items at once.
+
 ## 3. Units and theme trimming
 
 **Units.** The documents a theme merges (`MergeResourceInclude`) are each a unit, such as
