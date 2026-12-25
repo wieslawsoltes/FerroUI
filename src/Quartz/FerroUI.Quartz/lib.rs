@@ -20,6 +20,8 @@ mod memory_counters;
 mod drawing;
 mod ffi;
 mod fonts;
+#[cfg(feature = "media3d")]
+mod scene3d;
 pub use fonts::{typeface_simulator_of, FontManager as QuartzFontManager, TextShaper as QuartzTextShaper};
 mod geometry;
 mod path_measure;

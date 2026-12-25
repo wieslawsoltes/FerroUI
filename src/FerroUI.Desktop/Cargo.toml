@@ -39,6 +39,8 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
+# WPF-style 3D scenes (`Viewport3D`, #608, #2327) on whichever desktop render backend is enabled.
+media3d = ["ferroui-skia?/media3d", "ferroui-vello?/media3d", "ferroui-quartz?/media3d", "ferroui-direct2d?/media3d"]
 # The text range accessibility of an editor's text provider on macOS (`ferroui-native/text-editor`).
 # `ferroui-edit` turns it on through `ferroui-native`; this forwards it for an application that
 # implements span operations of its own.
