@@ -604,6 +604,16 @@ public unsafe partial struct IndexRange
     public int End;
 }
 
+/// <summary>What .NET has to know to make its object for one of FerroUI, beside what <c>Made</c>
+/// says.</summary>
+public unsafe partial struct Taken
+{
+    /// <summary>The number of its type, as <c>ferro_type_of</c> gives it.</summary>
+    public long Class;
+    /// <summary>The object that keeps the one .NET makes (<c>ferro_avalonia_owner_of</c>).</summary>
+    public nint Owner;
+}
+
 /// <summary>A child for .NET: its object, 1 without one, and where it is.</summary>
 public unsafe partial struct TreeChild
 {
@@ -1315,6 +1325,9 @@ public unsafe partial struct TreePlaces
     public uint IsFocused;
     public uint IsKeyboardFocusWithin;
     public uint IsPointerOver;
+    /// <summary>Whether the element is the root of what is below it, which it stays when it is
+    /// closed.</summary>
+    public uint IsRoot;
 }
 
 /// <summary>Where the items of a list are now, for a language binding that reads them there: the first of
@@ -3662,24 +3675,11 @@ public static unsafe partial class FerroImports
     public static partial void* Above(void* @object, int what);
 
     /// <summary>The address of the first element of a class below another one, in the visual tree or in the
-    /// logical one, null for none: each element comes before those below it. It reads, and calls nobody; UI
-    /// thread only.</summary>
+    /// logical one, null for none: each element comes before those below it. It reads the lists where they
+    /// are, as nothing changes one meanwhile, and calls nobody; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_find")]
     [SuppressGCTransition]
     public static partial void* TreeFind(void* @object, [MarshalAs(UnmanagedType.U1)] bool isVisual, void* @class);
-
-    /// <summary>How many steps up a tree it is from an element to another one, 0 to itself and -1 where that
-    /// is not above it; to the top of the tree where <c>above</c> is null. The tree is the visual one or the
-    /// logical one. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_distance")]
-    [SuppressGCTransition]
-    public static partial int TreeDistance(void* @object, void* above, [MarshalAs(UnmanagedType.U1)] bool isVisual);
-
-    /// <summary>The address of the nearest element of the visual tree two elements are in, which may be one
-    /// of them, null for none. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_common")]
-    [SuppressGCTransition]
-    public static partial void* TreeCommon(void* one, void* other);
 
     /// <summary>The .NET object of the element .NET made that is the nearest around one FerroUI made: that
     /// one keeps what .NET has for the other. 0 for none. It reads, and calls nobody; UI thread
@@ -3688,10 +3688,16 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial nint OwnerOf(void* @object);
 
-    /// <summary>The object at an address, for which .NET makes one of its own: the number of its type, as
-    /// <c>ferro_type_of</c> gives it, and its handle with one more reference. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take_at")]
-    public static partial long TakeAt(void* @object, ulong* handle);
+    /// <summary>Makes the object at an address ready for the one .NET makes for it, and as many more as
+    /// there is room for of those that come after it on a way down the tree and have none: it is the child
+    /// <c>from</c> of the element <c>below</c> then. Each gets its handle with one more reference, and its
+    /// record with a weak <c>GCHandle</c> nobody uses, or without one where .NET makes it; it tells .NET
+    /// what happens to it from now on, and <c>hooks</c> are the members .NET hears. When it has made its
+    /// objects, .NET adds them to those it looks at (<c>ferro_avalonia_elements_made</c>). One it asks for
+    /// again until then has the same handle and the same weak one. How many there are: 0 for an object .NET
+    /// can not hear, and for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take")]
+    public static partial int Take(void* @object, void* below, uint from, [MarshalAs(UnmanagedType.U1)] bool isVisual, uint hooks, FerroMade* made, Taken* taken, int room);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
@@ -3871,10 +3877,12 @@ public static unsafe partial class FerroImports
     public static partial void* ElementsAdd(ulong handle, nint peer);
 
     /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made without a
-    /// weak handle, whose records have those .NET made for them by now. The others are in the list since
-    /// they were made. Any thread.</summary>
+    /// weak handle, whose records have those .NET made for them by now: the others are in the list since
+    /// they were made. Any thread. And on the UI thread for those .NET took (<c>ferro_avalonia_take</c>),
+    /// whose objects are there already, but for one that was added by who asked for it while those before it
+    /// were made.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_made")]
-    public static partial void ElementsMade(FerroMade* made, int count);
+    public static partial void ElementsMade(FerroMade* made, int count, [MarshalAs(UnmanagedType.U1)] bool isThere);
 
     /// <summary>The elements a collection may have taken, of which <c>count</c> says how many: .NET looks at
     /// each and adds to the address of its record 1 for one only a full collection takes from now on, and 2

@@ -39,6 +39,105 @@ public unsafe partial struct FerroObjectForm
     public readonly int Place { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => (int)(Number & 0xffff); }
 }
 
+/// <summary>The ways up the trees of the elements, from the address of one to that of the next
+/// (<c>TreePlaces</c>): whether one is above another, how far, and where two meet. Nobody holds what is on
+/// the way, as nothing changes a tree meanwhile.</summary>
+public static unsafe class FerroWays
+{
+    private static readonly TreePlaces s_places = Read();
+    private static readonly nint s_object = (nint)s_places.Object;
+    private static readonly nint s_isRoot = (nint)s_places.IsRoot;
+    private static readonly nint s_visualParent = (nint)s_places.VisualParent;
+    private static readonly nint s_parent = (nint)s_places.Parent;
+
+    private static TreePlaces Read()
+    {
+        FerroNative.EnsureLoaded();
+        return FerroImports.TreePlaces();
+    }
+
+    /// <summary>A word of an element with the address of the counts of another one, null for none.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte* Word(byte* element, nint place) => *(byte**)((byte*)element + place);
+
+    /// <summary>What FerroUI has above an element, null for nothing. The first count of one that is gone is
+    /// 0.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte* Above(byte* element, nint place)
+    {
+        var counts = Word(element, place);
+        return counts == null || *(nint*)counts == 0 ? null : (byte*)counts + s_object;
+    }
+
+    /// <summary>Whether what is above a root is the host FerroUI has a window in: for .NET nothing is above
+    /// a root but what it put it into itself.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsHost(byte* element, byte* above) => *((byte*)element + s_isRoot) != 0 && FerroTrees.Record((nint)above)->Class == 0;
+
+    /// <summary>The next one on the way, null at its end.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte* Next(byte* element, nint place)
+    {
+        var above = Above(element, place);
+        return above != null && IsHost(element, above) ? null : above;
+    }
+
+    /// <summary>Whether an element is the next one above another. Somebody holds both, so neither is
+    /// gone.</summary>
+    public static bool IsAbove(byte* element, byte* above, bool isVisual) => Word(element, isVisual ? s_visualParent : s_parent) + s_object == above;
+
+    /// <summary>How many steps up the visual tree or the logical one it is from an element to another one: 0
+    /// to itself, and -1 where that is not above it.</summary>
+    public static int Distance(byte* from, byte* to, bool isVisual)
+    {
+        var place = isVisual ? s_visualParent : s_parent;
+        var element = from;
+        var below = from;
+        var steps = 0;
+        while (element != to)
+        {
+            var counts = Word(element, place);
+            if (counts == null || *(nint*)counts == 0) return -1;
+            below = element;
+            element = (byte*)counts + s_object;
+            steps = steps + 1;
+        }
+        // Nothing is above a host, so a way that goes on through one ends without the other.
+        return steps > 0 && IsHost(below, to) ? -1 : steps;
+    }
+
+    /// <summary>How many elements are above one.</summary>
+    public static int Depth(byte* from, bool isVisual)
+    {
+        var place = isVisual ? s_visualParent : s_parent;
+        var element = Next(from, place);
+        var steps = 0;
+        while (element != null)
+        {
+            element = Next(element, place);
+            steps = steps + 1;
+        }
+        return steps;
+    }
+
+    /// <summary>The nearest element of the visual tree that has two elements in it, which may be one of
+    /// them; null for none. Each of the two goes up, and from the top on it goes the way of the other: then
+    /// both have made as many steps where the ways meet, and where they do not, both are at the end at
+    /// once.</summary>
+    public static byte* Common(byte* one, byte* other)
+    {
+        var place = s_visualParent;
+        var left = one;
+        var right = other;
+        while (left != right)
+        {
+            left = left == null ? other : Next(left, place);
+            right = right == null ? one : Next(right, place);
+        }
+        return left;
+    }
+}
+
 /// <summary>The values of properties where FerroUI keeps them (<c>slots.rs</c>): an object has eight slots,
 /// each with the number of its property. Reading one takes no call and no copy, nor does writing one nobody
 /// in FerroUI has to hear of at once.</summary>
