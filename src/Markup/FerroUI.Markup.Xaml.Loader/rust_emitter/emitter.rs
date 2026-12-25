@@ -55,6 +55,8 @@ use super::emit_types::{
 };
 use super::source::rust_string_literal;
 
+#[path = "on_demand.rs"]
+mod on_demand;
 #[path = "binding_program.rs"]
 mod binding_program;
 
@@ -1075,6 +1077,12 @@ struct Emitter<'a> {
     /// order their content appears in the document (a slot is reserved when
     /// the content starts, so nested content follows the content around it).
     deferred_functions: Vec<String>,
+    /// The functions of the content that waits for its first reader, in the order of the objects it belongs to
+    /// ([`Self::leave_content`]).
+    content_functions: Vec<String>,
+    /// The statements written for the object that is being initialised that add to a property whose content can
+    /// wait.
+    additions: Vec<on_demand::Addition>,
     /// The Rust types of the locals whose type the emitter states (`let` of
     /// an object created with its default constructor): what a part of a
     /// split function can be passed ([`split_into_parts`]).
@@ -2447,8 +2455,11 @@ impl<'a> Emitter<'a> {
             let Some(manipulation) = imperative.cast::<XamlAstImperativeValueManipulation>() else {
                 return Err(unsupported(&imperative, "no emitter for this imperative node"));
             };
+            let start = self.lines.len();
             let value = self.value(&manipulation.value().as_node())?;
-            return self.manipulation(&manipulation.manipulation().as_node(), &value);
+            self.manipulation(&manipulation.manipulation().as_node(), &value)?;
+            on_demand::add_initialization(&mut self.additions, &self.lines, start, &value.expr);
+            return Ok(());
         }
         if let Some(n) = node.cast::<FerroNameScopeRegistrationXamlIlNode>() {
             return self.name_scope_registration(node, &n, target);
@@ -2553,7 +2564,11 @@ impl<'a> Emitter<'a> {
                 self.push_parent_statement(target);
             }
         }
-        self.manipulation(&init.manipulation().as_node(), target)?;
+        let outer = std::mem::take(&mut self.additions);
+        let result = self.manipulation(&init.manipulation().as_node(), target);
+        let additions = std::mem::replace(&mut self.additions, outer);
+        result?;
+        self.leave_content(node, target, &additions)?;
         if supports_initialize && self.shares_element_statements(target) {
             // The end of the initialisation of a styled element (after it leaves the parent
             // stack): one function for every element, with the error path of the member.
@@ -2572,6 +2587,102 @@ impl<'a> Emitter<'a> {
             self.line(format!("{};", invoked(format!("{}.try_end_init()", target.expr), true, node)));
         }
         Ok(())
+    }
+
+    /// The class that declares the property of `assignment`, if what the assignment adds to it can wait for the first
+    /// reader of the property: an element, added by content that is built on demand itself to an object that is not
+    /// initialised as a whole.
+    fn content_can_wait(&self, assignment: &XamlPropertyAssignmentNode, target: &Typed<'a>) -> Option<String> {
+        if self.deferred_depth == 0 || self.documents.backend.uses_construction_programs() || !is_identifier(&target.expr) {
+            return None;
+        }
+        let Kind::Class(_) = target.kind else { return None };
+        let property = &assignment.property;
+        if !on_demand::can_wait(property) || self.supports_initialize(&property.declaring_type()) {
+            return None;
+        }
+        let added = assignment.values.borrow().last()?.type_().get_clr_type().ok()?;
+        if !self.types.class_of(&*added).is_some_and(|class| self.types.is_styled_element(class)) {
+            return None;
+        }
+        Some(absolute(self.types.class_of(&*property.declaring_type())?.rust_path()?))
+    }
+
+    /// Leaves the elements the last statements for `target` add to a property whose content can wait to the first
+    /// reader of the property (docs/xaml-themes.md, 2.7): the statements become a function of their own, and
+    /// `rt::content_on_demand` gives it to the object, with the static resources it names, which are looked up
+    /// where the content is declared. Statements that ask the place for more stay as they are ([`on_demand`]).
+    fn leave_content(&mut self, node: &Rc<dyn IXamlAstNode>, target: &Typed<'a>, additions: &[on_demand::Addition]) -> EmitResult<()> {
+        let start = on_demand::start_of_last(additions, self.lines.len());
+        let (Some(last), Kind::Class(class)) = (additions.last().filter(|last| last.lines.end == self.lines.len()), target.kind) else {
+            return Ok(());
+        };
+        let extensions = (
+            self.types.framework_path(FrameworkType::StaticResourceExtension),
+            self.types.framework_path(FrameworkType::DynamicResourceExtension),
+        );
+        let (Some(static_resource), Some(dynamic_resource), Some(path)) = (extensions.0, extensions.1, class.rust_path()) else {
+            return Ok(());
+        };
+        let extensions = on_demand::Extensions { static_resource, dynamic_resource };
+        let (before, added) = self.lines.split_at(start);
+        let Some(resources) = on_demand::static_resources(before, added, &target.expr, &extensions) else {
+            return Ok(());
+        };
+        let statements = self.lines.split_off(start);
+        let function = self.content_function(node, &target.expr, &absolute(path), statements);
+        self.uses_context = true;
+        self.line(format!(
+            "rt::content_on_demand(&context, {}.upcast_ref::<{}>(), &[{}], {function}, {}, {})?;",
+            target.expr,
+            last.class,
+            resources.join(", "),
+            node.line(),
+            node.position()
+        ));
+        Ok(())
+    }
+
+    /// Writes the function that adds the content `statements` add to the object in the local `owner`, of the class at
+    /// `path`, and returns its name.
+    fn content_function(&mut self, node: &Rc<dyn IXamlAstNode>, owner: &str, path: &str, statements: Vec<String>) -> String {
+        let function = format!("{}_content_{}", self.function_name, self.content_functions.len());
+        let document = self.document_name.replace('`', "'").replace(['\r', '\n'], " ");
+        let aliases = self.namespace_aliases.clone();
+        let (document_info, _) = self.deferred_document(&aliases);
+        let statements = theme_styles::dynamic_resource_runs(&mut self.theme_styles, statements);
+        let statements = template_values(shared_static_resource_values(self.types, statements));
+        let mut text = format!(
+            "/// Adds the content of the object at `{document}({},{})` when somebody first reads it.\nfn {function}(\n",
+            node.line(),
+            node.position()
+        );
+        text.push_str("    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,\n");
+        text.push_str(
+            ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
+        );
+        text.push_str(&format!("    let context = rt::deferred_context(service_provider, &{document_info});\n"));
+        text.push_str(&format!("    let {owner} = rt::content_owner::<{path}>(service_provider);\n"));
+        text.push_str(&format!("    context.push_parent(rt::to_value({owner}.clone()));\n"));
+        for line in statements {
+            text.push_str(&line);
+            text.push('\n');
+        }
+        text.push_str("    ::core::result::Result::Ok(::core::option::Option::None)\n}\n");
+        self.content_functions.push(text);
+        function
+    }
+
+    /// The document of a function that builds deferred content declared where `aliases` are the XML namespaces: the
+    /// expression of its `rt::DocumentInfo`, and the table of the namespaces if it is not the one of the document.
+    /// Content of a unit with reflection-binding paths builds with the unit's table (#612, root D).
+    fn deferred_document(&mut self, aliases: &HashMap<String, String>) -> (String, Option<String>) {
+        let table = (*aliases != self.root_namespace_aliases || self.entry_path_types.is_some()).then(|| self.scoped_namespace_table(aliases));
+        let document = match &table {
+            Some(table) => format!("rt::DocumentInfo {{ base_uri: {}.base_uri, namespaces: {table} }}", self.document),
+            None => self.document.clone(),
+        };
+        (document, table)
     }
 
     /// Whether the statements of a styled element `target` that are the same at every element
@@ -2618,7 +2729,12 @@ impl<'a> Emitter<'a> {
             _ => return self.dynamic_assignment(node, assignment, &setters, &value_types, target),
         };
         if let Some(adder) = setter.as_any().downcast_ref::<AdderSetter>() {
-            return self.adder_assignment(node, assignment, adder, target);
+            let start = self.lines.len();
+            self.adder_assignment(node, assignment, adder, target)?;
+            if let Some(class) = self.content_can_wait(assignment, target) {
+                self.additions.push(on_demand::Addition { lines: start..self.lines.len(), class });
+            }
+            return Ok(());
         }
         if let Some(adder) = setter.as_any().downcast_ref::<ResourceAdderSetter>() {
             // An entry a merge inlined from a document of a unit of the theme (#568) is written
@@ -3722,13 +3838,7 @@ impl<'a> Emitter<'a> {
         text.push_str(
             ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
         );
-        // Content of a unit with reflection-binding paths builds with the unit's table (#612, root D).
-        let scoped_table = (declaration_aliases != self.root_namespace_aliases || self.entry_path_types.is_some())
-            .then(|| self.scoped_namespace_table(&declaration_aliases));
-        let document_info = match &scoped_table {
-            Some(table) => format!("rt::DocumentInfo {{ base_uri: {}.base_uri, namespaces: {table} }}", self.document),
-            None => self.document.clone(),
-        };
+        let (document_info, scoped_table) = self.deferred_document(&declaration_aliases);
         // Content in one of the shapes of the rows of theme resources: its addition to a
         // dictionary can be written as a row, and then this function is not emitted.
         if let Some(paths) = self.row_paths.as_ref().filter(|_| !uses_name_scope) {
@@ -5859,6 +5969,8 @@ pub fn emit_function<'a>(
         documents,
         function_name,
         deferred_functions: Vec::new(),
+        content_functions: Vec::new(),
+        additions: Vec::new(),
         local_types: HashMap::new(),
         namespace_aliases: root.namespace_scope().or_else(|| root_value.namespace_scope()).map(|scope| scope.aliases().clone()).unwrap_or_default(),
         root_namespace_aliases: root.namespace_scope().or_else(|| root_value.namespace_scope()).map(|scope| scope.aliases().clone()).unwrap_or_default(),
@@ -6001,7 +6113,8 @@ pub fn emit_function<'a>(
         source.push_str(item);
     }
     // The build functions of deferred rows were cleared: their rows build them.
-    for function in emitter.deferred_functions.iter().filter(|function| !function.is_empty()) {
+    let deferred = emitter.deferred_functions.iter().filter(|function| !function.is_empty());
+    for function in deferred.chain(&emitter.content_functions) {
         source.push('\n');
         source.push_str(function);
     }

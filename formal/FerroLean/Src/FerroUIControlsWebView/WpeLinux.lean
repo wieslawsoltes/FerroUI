@@ -43,4 +43,32 @@ theorem webview_wpe_input_modifier_bitflags_disjoint :
     (wpeAllModifiers.all fun a => wpeAllModifiers.all fun b => !(a != b) || (a &&& b) == 0) = true := by
   decide
 
+/-- WPE Linux DRM render-node EGL constant and presentation-pacing watchdog interval. -/
+def wpeEglDrmRenderNodeFileExt : Nat := 0x3377
+def wpeWatchdogFrameIntervalMs : Nat := 50
+
+/-- Negative DMA-BUF plane fds are rejected before `BorrowedFd::borrow_raw`. -/
+def isValidDmaBufFd (fd : Int) : Bool := decide (0 ≤ fd)
+
+/-- Presentation-paced `frame_presented(seq)` deduplicates repeated or older sequences
+    against `lastDispatched` and ignores sequence `0`. -/
+def advancePresentedSequence (lastDispatched seq : Nat) : Bool × Nat :=
+  if seq != 0 && lastDispatched < seq then (true, seq) else (false, lastDispatched)
+
+theorem webview_linux_wpe_dmabuf_fd_guard_and_pacing (fd : Int) (last seq : Nat) :
+    wpeEglDrmRenderNodeFileExt = 0x3377 ∧
+    0 < wpeWatchdogFrameIntervalMs ∧
+    (isValidDmaBufFd fd = true ↔ 0 ≤ fd) ∧
+    ((advancePresentedSequence last seq).1 = true ↔ seq ≠ 0 ∧ last < seq) ∧
+    (advancePresentedSequence (advancePresentedSequence last seq).2 seq).1 = false ∧
+    last ≤ (advancePresentedSequence last seq).2 := by
+  refine ⟨rfl, by decide, ?_, ?_, ?_, ?_⟩
+  · unfold isValidDmaBufFd; simp
+  · unfold advancePresentedSequence
+    by_cases h0 : seq = 0 <;> by_cases hlt : last < seq <;> simp [h0, hlt]
+  · unfold advancePresentedSequence
+    by_cases h0 : seq = 0 <;> by_cases hlt : last < seq <;> simp [h0, hlt]
+  · unfold advancePresentedSequence
+    by_cases h0 : seq = 0 <;> by_cases hlt : last < seq <;> simp [h0, hlt] <;> omega
+
 end FerroLean.Src.FerroUIControlsWebView.WpeLinux

@@ -47,6 +47,11 @@ pub(crate) trait StyleActivator: 'static {
         None
     }
 
+    /// Whether the activator is told of each change of what it depends on, so that what it saw last holds until then.
+    fn hears_every_change(&self) -> bool {
+        false
+    }
+
     /// Called in response to a subscription to allow the activator to
     /// subscribe to its inputs.
     fn initialize(&self);
@@ -109,6 +114,11 @@ impl<T: StyleActivator> IStyleActivator for T {
         };
         self.base().seen.set(Some(value));
         value
+    }
+
+    #[inline]
+    fn kept(&self) -> Option<bool> {
+        self.base().seen.get().filter(|_| self.hears_every_change())
     }
 
     fn subscribe(&self, sink: Weak<dyn IStyleActivatorSink>) {

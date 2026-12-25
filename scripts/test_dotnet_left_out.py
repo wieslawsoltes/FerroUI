@@ -30,7 +30,14 @@ public class Tests : Base
     private class Own : Hidden
     {
         public int Size { get; set; } = 2;
+
+        [Obsolete]
+        protected internal override void Opens(int count)
+        {
+        }
     }
+
+    public override string ToString() => "";
 }
 """
 
@@ -43,6 +50,12 @@ class LeftOut(unittest.TestCase):
     def test_a_line_is_in_the_innermost_part(self):
         self.assertEqual([self.part(line) for line in (2, 7, 9, 11, 14, 18, 20, 22)],
                          ["using A.Hidden", "Tests", "Tests._one", "Tests.Opens()", "Tests.Opens()", "Tests.Closes(count)", "Tests.Own", "Tests.Own.Size"])
+
+    def test_an_override_goes_with_its_type(self):
+        text = left_out.source.plain(FILE)
+        starts = [0, *(at + 1 for at, sign in enumerate(text) if sign == "\n")]
+        gone = [left_out.left_with(left_out.parts_of(text), starts[line - 1], starts[line], text).name for line in (2, 14, 22, 25, 26, 30)]
+        self.assertEqual(gone, ["using A.Hidden", "Tests.Opens()", "Tests.Own.Size", "Tests.Own", "Tests.Own", "Tests.ToString()"])
 
     def test_the_other_lines_stay_where_they_are(self):
         text = left_out.without(FILE, ["Tests.Closes(count)", "using A.Hidden"])

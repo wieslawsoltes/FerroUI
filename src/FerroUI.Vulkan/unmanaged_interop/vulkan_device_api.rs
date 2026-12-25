@@ -16,6 +16,7 @@ pub struct VulkanDeviceApi {
     swapchain: ash::khr::swapchain::DeviceFn,
     external_semaphore_fd: ash::khr::external_semaphore_fd::DeviceFn,
     external_semaphore_win32: ash::khr::external_semaphore_win32::DeviceFn,
+    external_memory_win32: ash::khr::external_memory_win32::DeviceFn,
 }
 
 /// Turns the result of a creating function and what it wrote into a value.
@@ -48,6 +49,7 @@ impl VulkanDeviceApi {
             swapchain: ash::khr::swapchain::DeviceFn::load(proc_loader(lookup)),
             external_semaphore_fd: ash::khr::external_semaphore_fd::DeviceFn::load(proc_loader(lookup)),
             external_semaphore_win32: ash::khr::external_semaphore_win32::DeviceFn::load(proc_loader(lookup)),
+            external_memory_win32: ash::khr::external_memory_win32::DeviceFn::load(proc_loader(lookup)),
         }
     }
 
@@ -186,6 +188,13 @@ impl VulkanDeviceApi {
         // SAFETY: the pointers and counts of the structure are those of the
         // slices, which outlive the call.
         unsafe { (self.fp.queue_submit)(queue, 1, &submit_info, fence) }
+    }
+
+    /// `vkQueueSubmit` with zero batches, signalling `fence` once every preceding submission on
+    /// `queue` has completed on the GPU.
+    pub fn queue_submit_empty_fence(&self, queue: vk::Queue, fence: vk::Fence) -> vk::Result {
+        // SAFETY: zero submit infos, valid fence owned by the caller.
+        unsafe { (self.fp.queue_submit)(queue, 0, ptr::null(), fence) }
     }
 
     /// `vkCreateImage`.
@@ -523,5 +532,24 @@ impl VulkanDeviceApi {
     ) -> vk::Result {
         // SAFETY: the structure outlives the call.
         unsafe { (self.external_semaphore_win32.import_semaphore_win32_handle_khr)(device, info) }
+    }
+
+    /// `vkGetMemoryWin32HandlePropertiesKHR`.
+    pub fn get_memory_win32_handle_properties_khr(
+        &self,
+        device: vk::Device,
+        handle_type: vk::ExternalMemoryHandleTypeFlags,
+        handle: vk::HANDLE,
+        properties: &mut vk::MemoryWin32HandlePropertiesKHR<'_>,
+    ) -> vk::Result {
+        // SAFETY: the output structure is valid for the duration of the call.
+        unsafe {
+            (self.external_memory_win32.get_memory_win32_handle_properties_khr)(
+                device,
+                handle_type,
+                handle,
+                properties,
+            )
+        }
     }
 }

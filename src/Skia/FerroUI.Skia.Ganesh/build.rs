@@ -12,6 +12,13 @@ fn main() {
     let is_apple = env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple");
     let has_metal = env::var_os("CARGO_FEATURE_METAL").is_some();
     if is_apple && has_metal {
+        println!("cargo:rerun-if-changed=metal/frame_completion.m");
+        cc::Build::new()
+            .file("metal/frame_completion.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .flag("-fvisibility=hidden")
+            .compile("ferroui_ganesh_frame_completion");
         println!("cargo:rustc-link-lib=framework=Metal");
         println!("cargo:rustc-link-lib=framework=IOSurface");
         println!("cargo:rustc-link-lib=framework=Foundation");

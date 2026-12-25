@@ -25,6 +25,8 @@ pub(crate) use pipelined_layer::{band_clips, band_count};
 pub(crate) use pipelined_layer::BandInsert;
 #[cfg(all(test, target_os = "macos", feature = "metal"))]
 pub(crate) use pipelined_layer::LONG_RECORDING;
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
+pub(crate) use graphite_gr_context::FRAME_IS_WAITED_FOR;
 pub use pipelined_layer::{IPipelinedLayerTexture, LayerTexture, PipelinedLayerSurface};
 
 #[cfg(all(target_vendor = "apple", feature = "metal"))]

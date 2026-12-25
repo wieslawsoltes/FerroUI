@@ -1,6 +1,8 @@
 use super::activators::IStyleActivator;
+use super::engine::compile::{Open, When};
 use super::{
-    empty_styles, DuplicateSetterError, IStyle, Setter, SetterBase, StyleChildren, StyleInstance, ThemeVariant,
+    empty_styles, ControlTheme, DuplicateSetterError, IStyle, Selector, Setter, SetterBase, Style, StyleChildren, StyleInstance,
+    ThemeVariant,
 };
 use crate::metadata::{from_markup_value, IAddChild};
 use crate::controls::{
@@ -36,7 +38,7 @@ pub struct StyleBase {
     /// What the setters come to, made when the style is first instanced.
     plan: RefCell<Option<Rc<SetterPlan>>>,
     /// Gives the style its setters and animations when they are first needed.
-    source: OptionCell<Rc<dyn Fn(&StyleBase)>>,
+    source: OptionCell<Rc<dyn StyleSource>>,
     /// Whether the engine made something of the style.
     known: super::engine::Known,
     rule: OptionCell<Weak<super::engine::Rule>>,
@@ -50,6 +52,63 @@ struct SetterPlan {
     version: u32,
     entries: SharedEntries,
     others: Vec<Rc<dyn SetterBase>>,
+}
+
+/// Where a style has its setters and animations from while they are not needed: a function that adds them, or a table that
+/// the nested styles and the selector are in too (`style_table`).
+pub(super) trait StyleSource {
+    /// Gives `style` its setters and animations.
+    fn load(&self, style: &StyleBase);
+
+    fn has_setters(&self) -> bool {
+        true
+    }
+
+    /// Whether the style asks the source again when it has its setters.
+    fn stays(&self) -> bool {
+        false
+    }
+
+    fn has_nested(&self) -> bool {
+        false
+    }
+
+    /// The nested styles, as objects from now on.
+    fn nested(&self, style: &StyleBase) -> Vec<Rc<dyn IStyle>> {
+        let _ = style;
+        Vec::new()
+    }
+
+    /// Visits the nested styles that are objects.
+    fn made(&self, visit: &mut dyn FnMut(&Ref<Style>)) {
+        let _ = visit;
+    }
+
+    fn selector(&self) -> Option<Selector> {
+        None
+    }
+
+    /// The style was given another selector.
+    fn selector_changed(&self) {}
+
+    /// Gives `found` the styles nested in `theme`, at any depth, that match `element` or may, in the order they are applied
+    /// in: the condition, and whether an instance may be given to other elements. `None` where the objects have to be asked.
+    fn matching(&self, theme: &ControlTheme, element: &StyledElement, found: &mut Found<'_>) -> Option<Result<(), Open>> {
+        let _ = (theme, element, found);
+        None
+    }
+}
+
+/// What is told of a nested style that matches ([`StyleSource::matching`]).
+pub(super) type Found<'a> = dyn FnMut(&Style, Result<Option<When>, Open>, bool) -> Result<(), Open> + 'a;
+
+/// A function that adds the setters and animations of a style.
+struct AddSetters(Rc<dyn Fn(&StyleBase)>);
+
+impl StyleSource for AddSetters {
+    fn load(&self, style: &StyleBase) {
+        (self.0)(style)
+    }
 }
 
 impl SetterPlan {
@@ -173,20 +232,61 @@ impl StyleBase {
     /// Has `source` add the setters and animations of the style when they are first needed: when the style matches an
     /// element, or when somebody asks for them. A style that never matches makes none.
     pub fn set_setters_source(&self, source: Rc<dyn Fn(&StyleBase)>) {
-        self.source.set(Some(source));
+        if self.source().is_some() {
+            // A table has more than setters, and stays. The style has its setters from now on, and these as well.
+            self.load_setters();
+            return source(self);
+        }
+        self.source.set(Some(Rc::new(AddSetters(source))));
         // Setters made anew: the instance that elements share has those from before.
         *self.shared_instance.borrow_mut() = None;
         *self.shared_instances.borrow_mut() = None;
         self.known.touched();
     }
 
+    /// Has the style its setters, and what else it gives, from `source`: a style that has nothing yet.
+    pub(super) fn set_source(&self, source: Rc<dyn StyleSource>) {
+        self.source.set(Some(source));
+    }
+
+    #[inline]
+    pub(super) fn source(&self) -> Option<&dyn StyleSource> {
+        // SAFETY: one that stays is never taken or replaced, and only what stays is asked twice.
+        unsafe { self.source.peek() }.map(|source| &**source).filter(|source| source.stays())
+    }
+
+    /// The style is nested in `parent`, whose source gives it `source`.
+    pub(super) fn nest_in(&self, parent: &StyleBase, source: Rc<dyn StyleSource>) {
+        self.set_source(source);
+        *self.parent.borrow_mut() = Some(parent.to_ref().downgrade());
+        self.known.join(parent.known.list());
+        self.has_rules.set(true);
+    }
+
     #[inline]
     pub(crate) fn load_setters(&self) {
         if self.source.is_some() {
-            if let Some(source) = self.source.take() {
-                source(self);
-            }
+            self.load_from_source();
         }
+    }
+
+    fn load_from_source(&self) {
+        if let Some(source) = self.source() {
+            if self.setters.get().is_none() {
+                source.load(self);
+            }
+        } else if let Some(source) = self.source.take() {
+            source.load(self);
+        }
+    }
+
+    /// The setters of the style, for a source that knows all of them.
+    pub(super) fn begin_setters(&self, setters: Vec<Rc<dyn SetterBase>>) {
+        let list = FerroList::from_items(setters);
+        if self.has_rules.get() {
+            list.note_rules();
+        }
+        let _ = self.setters.set(list);
     }
 
     fn setter_plan(&self) -> Rc<SetterPlan> {
@@ -204,7 +304,29 @@ impl StyleBase {
 
     /// The children of the style.
     pub fn children(&self) -> StyleChildren {
-        self.children.get_or_init(|| StyleChildren::new(self.to_ref().downgrade())).clone()
+        let begin = || {
+            let nested = self.source().filter(|source| source.has_nested()).map(|source| source.nested(self));
+            StyleChildren::with(self.to_ref().downgrade(), nested.unwrap_or_default())
+        };
+        self.children.get_or_init(begin).clone()
+    }
+
+    /// Visits the nested styles that are objects.
+    #[inline]
+    pub(super) fn made_children(&self, visit: &mut dyn FnMut(&dyn IStyle)) {
+        // Most styles have none, and every style of a list comes by here.
+        if self.children.get().is_some() || self.source.is_some() {
+            self.visit_made_children(visit);
+        }
+    }
+
+    #[inline(never)]
+    fn visit_made_children(&self, visit: &mut dyn FnMut(&dyn IStyle)) {
+        match (self.children.get(), self.source()) {
+            (Some(children), _) => children.snapshot().iter().for_each(|child| visit(&**child)),
+            (None, Some(source)) => source.made(&mut |style| visit(&StyleBaseHandle(style.clone().upcast()))),
+            _ => {}
+        }
     }
 
     /// The owner of the style: the resource host whose styles collection the
@@ -374,14 +496,21 @@ impl StyleBase {
 
     #[inline]
     pub(crate) fn has_children(&self) -> bool {
-        self.children.get().is_some_and(|c| !c.is_empty())
+        match self.children.get() {
+            Some(children) => !children.is_empty(),
+            None => self.source.is_some() && self.source().is_some_and(StyleSource::has_nested),
+        }
     }
 
     #[inline]
     pub(crate) fn has_setters_or_animations(&self) -> bool {
         self.setters.get().is_some_and(|s| !s.is_empty())
             || self.animations.get().is_some_and(|a| !a.is_empty())
-            || self.source.is_some()
+            || self.source.is_some() && self.source_has_setters()
+    }
+
+    fn source_has_setters(&self) -> bool {
+        self.source().is_none_or(|source| self.setters.get().is_none() && source.has_setters())
     }
 
     #[doc(hidden)]
@@ -670,16 +799,16 @@ impl IStyle for StyleBaseHandle {
     }
 
     fn children_for_target<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
-        match self.0.children.get() {
-            Some(children) => children.candidates(target),
-            None => super::StyleCandidates::all(empty_styles()),
+        match self.0.has_children() {
+            true => self.0.children().candidates(target),
+            false => super::StyleCandidates::all(empty_styles()),
         }
     }
 
     fn children(&self) -> Rc<Vec<Rc<dyn IStyle>>> {
-        match self.0.children.get() {
-            Some(children) => children.snapshot(),
-            None => empty_styles(),
+        match self.0.has_children() {
+            true => self.0.children().snapshot(),
+            false => empty_styles(),
         }
     }
 

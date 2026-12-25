@@ -1,6 +1,7 @@
 //! Tests for the input core: input elements, focus, devices, pointer-over
 //! tracking, gestures and hit testing.
 
+use super::keyboard_device::LOOKED_THROUGH;
 use super::navigation::TreeWalk;
 use super::raw::*;
 use super::*;
@@ -3241,7 +3242,8 @@ fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
 }
 
 /// Where the focus goes from one element of a tree to any other, the elements that had it within and do not have it any more are
-/// told so once, from the innermost to the outermost, and then those that have it now.
+/// told so once, from the innermost to the outermost, and then those that have it now. They are found on the way up: the children of
+/// an element are looked through only where that element itself had the focus.
 #[test]
 fn only_what_the_focus_leaves_and_enters_is_told_so() {
     let _keyboard = real_focus();
@@ -3271,6 +3273,7 @@ fn only_what_the_focus_leaves_and_enters_is_told_so() {
         let mut before = Vec::new();
         for _ in 0..60 {
             let index = random.below(all.len());
+            LOOKED_THROUGH.set(0);
             if !root.focus_manager().focus(Some(&element(&all[index])), NavigationMethod::Unspecified, KeyModifiers::NONE) {
                 assert!(told.borrow().is_empty());
                 continue;
@@ -3279,6 +3282,8 @@ fn only_what_the_focus_leaves_and_enters_is_told_so() {
             let left = before.iter().filter(|index| !now.contains(index)).map(|&index| (index, false));
             let entered = now.iter().filter(|index| !before.contains(index)).map(|&index| (index, true));
             assert_eq!(told.take(), left.chain(entered).collect::<Vec<_>>());
+            let goes_below = before.first().is_some_and(|had| *had != index && now.contains(had));
+            assert_eq!(LOOKED_THROUGH.get(), usize::from(goes_below));
             assert!((0..all.len()).all(|index| all[index].is_keyboard_focus_within() == now.contains(&index)));
             before = now;
             moves += 1;

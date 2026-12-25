@@ -146,9 +146,9 @@ namespace Avalonia.Data
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte ConvertCalled(FerroObjectForm* p0, byte p1, ValueForm* p2, byte p3)
+        private static byte ConvertCalled(FerroObjectForm* p0, byte p1, ValueForm* p2, int p3)
         {
-            try { return default(FerroHeld).Read(in *p0, 0) is Converters.IValueConverter o0 ? (Convert(o0, p1 != 0, p2, p3 != 0) ? (byte)1 : (byte)0) : default; }
+            try { return default(FerroHeld).Read(in *p0, 0) is Converters.IValueConverter o0 ? (Convert(o0, p1 != 0, p2, p3) ? (byte)1 : (byte)0) : default; }
             catch (Exception) { return default; }
         }
     }
@@ -630,7 +630,7 @@ namespace Avalonia.Controls
     {
         static NativeResources()
         {
-            var calls = new ResourceCalls { Has = &HasResourcesCalled, Find = &TryGetResourceCalled, Owned = &OwnedCalled, Build = &BuildCalled, Native = &NativeCalled, Adapt = &AdaptCalled, Told = &ToldCalled, OwnerTold = &NotifyHostedResourcesChangedCalled };
+            var calls = new ResourceCalls { Has = &HasResourcesCalled, Find = &TryGetResourceCalled, Owned = &OwnedCalled, Build = &BuildCalled, Native = &NativeCalled, Adapt = &AdaptCalled, Told = &ToldCalled, OwnerTold = &NotifyHostedResourcesChangedCalled, Each = &EachCalled };
             FerroImports.ResourceCalls(&calls);
             Started();
         }
@@ -684,6 +684,12 @@ namespace Avalonia.Controls
         {
             try { if (default(FerroHeld).Read(in *p0, 0) is IResourceHost o0) o0.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs(p1)); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static int EachCalled(FerroObjectForm* p0, FerroObjectForm* p1, int p2)
+        {
+            try { return Each(p0, p1, p2); }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
     }
 }

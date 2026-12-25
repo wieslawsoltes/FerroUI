@@ -1299,3 +1299,297 @@ fn metal_render_target_returns_not_ready_when_surface_not_ready_or_drawable_miss
     assert!(matches!(target.try_create_drawing_context(&scene_info), Err(RenderTargetError::NotReady(_))));
     assert_eq!(1, gated.begun.get());
 }
+
+#[test]
+fn real_io_surface_is_imported_drawn_and_retired_on_vello_metal_gpu() {
+    use ferroui_base::platform::{
+        IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceContext,
+        KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
+        PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    };
+    use ferroui_base::rendering::composition::{
+        frames::*, CompositionGpuImportedImageSynchronizationCapabilities,
+    };
+    use ferroui_metal::{IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent};
+    use std::ffi::c_char;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::{Duration, Instant};
+
+    #[link(name = "IOSurface", kind = "framework")]
+    extern "C" {
+        static kIOSurfaceWidth: *const c_void;
+        static kIOSurfaceHeight: *const c_void;
+        static kIOSurfaceBytesPerElement: *const c_void;
+        static kIOSurfaceBytesPerRow: *const c_void;
+        static kIOSurfacePixelFormat: *const c_void;
+        fn IOSurfaceCreate(properties: *const c_void) -> *mut c_void;
+        fn IOSurfaceGetAllocSize(buffer: *mut c_void) -> usize;
+        fn IOSurfaceLock(buffer: *mut c_void, options: u32, seed: *mut u32) -> i32;
+        fn IOSurfaceUnlock(buffer: *mut c_void, options: u32, seed: *mut u32) -> i32;
+        fn IOSurfaceGetBaseAddress(buffer: *mut c_void) -> *mut c_void;
+        fn IOSurfaceGetBytesPerRow(buffer: *mut c_void) -> usize;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        static kCFTypeDictionaryKeyCallBacks: c_void;
+        static kCFTypeDictionaryValueCallBacks: c_void;
+        fn CFNumberCreate(allocator: *const c_void, the_type: isize, value_ptr: *const c_void) -> *const c_void;
+        fn CFDictionaryCreate(
+            allocator: *const c_void,
+            keys: *const *const c_void,
+            values: *const *const c_void,
+            num_values: isize,
+            key_callbacks: *const c_void,
+            value_callbacks: *const c_void,
+        ) -> *const c_void;
+        fn CFRelease(cf: *const c_void);
+    }
+    #[link(name = "objc")]
+    extern "C" {
+        fn sel_registerName(name: *const c_char) -> *mut c_void;
+        fn objc_getClass(name: *const c_char) -> *mut c_void;
+        fn objc_msgSend();
+    }
+
+    struct OwnedIoSurface {
+        ptr: *mut c_void,
+        drops: Arc<AtomicUsize>,
+    }
+    unsafe impl Send for OwnedIoSurface {}
+    unsafe impl Sync for OwnedIoSurface {}
+    impl Drop for OwnedIoSurface {
+        fn drop(&mut self) {
+            unsafe { CFRelease(self.ptr) };
+            self.drops.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    struct RealIoSurfaceTex {
+        raw: *mut c_void,
+        width: i32,
+        height: i32,
+    }
+    impl IMetalExternalTexture for RealIoSurfaceTex {
+        fn width(&self) -> i32 {
+            self.width
+        }
+        fn height(&self) -> i32 {
+            self.height
+        }
+        fn samples(&self) -> i32 {
+            1
+        }
+        fn handle(&self) -> *mut c_void {
+            self.raw
+        }
+        fn dispose(&self) {}
+    }
+    impl Drop for RealIoSurfaceTex {
+        fn drop(&mut self) {
+            unsafe {
+                let rel_sel = sel_registerName(b"release\0".as_ptr() as *const c_char);
+                let release: unsafe extern "C" fn(*mut c_void, *mut c_void) =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                release(self.raw, rel_sel);
+            }
+        }
+    }
+
+    struct RealIoSurfaceObjects {
+        mtl_device: *mut c_void,
+        luid: Vec<u8>,
+    }
+    impl IMetalExternalObjectsFeature for RealIoSurfaceObjects {
+        fn supported_image_handle_types(&self) -> Vec<String> {
+            vec![KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF.into()]
+        }
+        fn supported_semaphore_types(&self) -> Vec<String> {
+            vec![]
+        }
+        fn device_luid(&self) -> Option<Vec<u8>> {
+            Some(self.luid.clone())
+        }
+        fn get_synchronization_capabilities(&self, _: &str) -> CompositionGpuImportedImageSynchronizationCapabilities {
+            CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
+        }
+        fn import_image(
+            &self,
+            handle: Rc<dyn IPlatformHandle>,
+            properties: PlatformGraphicsExternalImageProperties,
+        ) -> Rc<dyn IMetalExternalTexture> {
+            assert_eq!(
+                handle.handle_descriptor(),
+                Some(KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF)
+            );
+            let pf: usize = match properties.format {
+                PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm => 80,
+                PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm => 70,
+            };
+            let tex = unsafe {
+                let class = objc_getClass(b"MTLTextureDescriptor\0".as_ptr() as *const c_char);
+                let make_sel = sel_registerName(b"texture2DDescriptorWithPixelFormat:width:height:mipmapped:\0".as_ptr() as *const c_char);
+                let make: unsafe extern "C" fn(*mut c_void, *mut c_void, usize, usize, usize, bool) -> *mut c_void =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                let desc = make(class, make_sel, pf, properties.width as usize, properties.height as usize, false);
+                let usage_sel = sel_registerName(b"setUsage:\0".as_ptr() as *const c_char);
+                let set_usage: unsafe extern "C" fn(*mut c_void, *mut c_void, usize) =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                set_usage(desc, usage_sel, 0x1);
+                let new_sel = sel_registerName(b"newTextureWithDescriptor:iosurface:plane:\0".as_ptr() as *const c_char);
+                let new_fn: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, *mut c_void, usize) -> *mut c_void =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                new_fn(self.mtl_device, new_sel, desc, handle.handle() as *mut c_void, 0)
+            };
+            assert!(!tex.is_null(), "Metal failed to wrap real IOSurfaceRef");
+            Rc::new(RealIoSurfaceTex { raw: tex, width: properties.width, height: properties.height })
+        }
+        fn import_shared_event(&self, _: Rc<dyn IPlatformHandle>) -> Rc<dyn IMetalSharedEvent> {
+            unreachable!()
+        }
+        fn submit_wait(&self, _: &dyn IMetalSharedEvent, _: u64) {
+            unreachable!()
+        }
+        fn submit_signal(&self, _: &dyn IMetalSharedEvent, _: u64) {
+            unreachable!()
+        }
+    }
+
+    let Some(device) = TestMetalDevice::new("real_io_surface_is_imported_drawn_and_retired_on_vello_metal_gpu") else {
+        return;
+    };
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let luid = device.device.registryID().to_be_bytes().to_vec();
+    let raw_dev = Retained::as_ptr(&device.device) as *mut c_void;
+    *device.external.borrow_mut() = Some(Rc::new(RealIoSurfaceObjects { mtl_device: raw_dev, luid: luid.clone() }));
+
+    let probe = VelloMetalGpu::new(device.clone()).unwrap();
+    let mode = window_modes(probe.device())
+        .into_iter()
+        .find(|m| *m != VelloRenderingMode::Cpu)
+        .expect("a GPU mode");
+    let window = Window::new(&device, mode, PixelSize::new(32, 32), 1.0);
+    let context = crate::vello_backend_context::VelloContext::with_gpu(window.gpu.clone(), vec![mode]);
+    let feature = context
+        .public_features()
+        .remove(&TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>())
+        .and_then(|f| f.downcast::<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>().ok())
+        .map(|f| (*f).clone())
+        .expect("Vello Metal external objects feature");
+    assert_eq!(feature.device_luid(), Some(luid.clone()));
+
+    let (w, h) = (16i32, 16i32);
+    let bpr = w * 4;
+    let bpe = 4i32;
+    let fourcc = u32::from_be_bytes(*b"BGRA") as i32;
+    let surf_ptr = unsafe {
+        const CF_SINT32: isize = 3;
+        let keys = [kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfaceBytesPerRow, kIOSurfacePixelFormat];
+        let nums = [
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&w as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&h as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&bpe as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&bpr as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&fourcc as *const i32).cast()),
+        ];
+        let dict = CFDictionaryCreate(
+            std::ptr::null(),
+            keys.as_ptr(),
+            nums.as_ptr(),
+            keys.len() as isize,
+            &kCFTypeDictionaryKeyCallBacks,
+            &kCFTypeDictionaryValueCallBacks,
+        );
+        let surf = IOSurfaceCreate(dict);
+        CFRelease(dict);
+        for n in nums {
+            CFRelease(n);
+        }
+        assert!(!surf.is_null());
+        IOSurfaceLock(surf, 0, std::ptr::null_mut());
+        let base = IOSurfaceGetBaseAddress(surf) as *mut u8;
+        let pitch = IOSurfaceGetBytesPerRow(surf);
+        for y in 0..(h as usize) {
+            for x in 0..(w as usize) {
+                let off = y * pitch + x * 4;
+                *base.add(off) = 200;
+                *base.add(off + 1) = 100;
+                *base.add(off + 2) = 50;
+                *base.add(off + 3) = 255;
+            }
+        }
+        IOSurfaceUnlock(surf, 0, std::ptr::null_mut());
+        surf
+    };
+    let alloc_size = unsafe { IOSurfaceGetAllocSize(surf_ptr) } as u64;
+    let drops = Arc::new(AtomicUsize::new(0));
+    let budget = FrameBudget::new(FrameBudgetLimits::default());
+    let frame = budget
+        .lease(
+            FrameMetadata {
+                identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+                width: w as u32,
+                height: h as u32,
+                visible: FrameRegion { x: 0, y: 0, width: w as u32, height: h as u32 },
+                format: FrameFormat::Bgra8,
+                color: FrameColor::Srgb,
+                alpha: FrameAlpha::Opaque,
+                rotation: FrameRotation::None,
+                mirrored: false,
+                top_left_origin: true,
+                timestamp: Duration::ZERO,
+                device: Some(DeviceIdentity::Luid(luid)),
+                device_generation: feature.shared_context_generation(),
+                planes: vec![FramePlane { offset: 0, stride: (w * 4) as u64, length: (w * h * 4) as u64 }],
+                retained_bytes: alloc_size.max((w * h * 4) as u64),
+            },
+            OwnedIoSurface { ptr: surf_ptr, drops: drops.clone() },
+        )
+        .unwrap();
+    let counters = frame.counters();
+
+    let t0 = Instant::now();
+    let handle: Rc<dyn IPlatformHandle> = Rc::new(LeasedPlatformHandle::new(
+        surf_ptr as isize,
+        Some(KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF),
+        frame.clone(),
+    ));
+    let imported = feature.import_image(
+        handle,
+        PlatformGraphicsExternalImageProperties {
+            width: w,
+            height: h,
+            format: PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            memory_size: alloc_size,
+            memory_offset: 0,
+            top_left_origin: true,
+            vulkan_properties: None,
+            dma_buf_properties: None,
+        },
+    );
+    let bitmap = imported.acquire_shared_bitmap(frame).expect("acquire Vello IOSurface bitmap");
+    let scene_info = RenderTargetSceneInfo::new(PixelSize::new(32, 32), 1.0, CompositionTransparencyLevel::None);
+    let (mut dc, _) = window.render_target.create_drawing_context(&scene_info);
+    dc.clear(Colors::WHITE);
+    dc.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 16.0, 16.0), Rect::new(0.0, 0.0, 16.0, 16.0));
+    dc.dispose();
+    let elapsed_us = t0.elapsed().as_micros();
+    eprintln!("vello-metal ({mode:?}) real IOSurfaceRef import+convert+draw: {elapsed_us} us");
+
+    let (size, pixels) = window.read_back();
+    let drawn = pixel(size, &pixels, 6, 6);
+    assert!((i32::from(drawn[0]) - 50).abs() <= 2 && (i32::from(drawn[1]) - 100).abs() <= 2 && (i32::from(drawn[2]) - 200).abs() <= 2 && drawn[3] == 255, "got {drawn:?}");
+    let counts = counters.snapshot();
+    assert_eq!(1, counts.gpu_imports);
+    assert_eq!(1, counts.gpu_conversions);
+    assert_eq!(0, counts.preview.attempts);
+
+    bitmap.dispose();
+    drop(bitmap);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while window.gpu.device().poll_frame_reads() {
+        assert!(Instant::now() < deadline, "Vello real IOSurface frame did not retire");
+        std::thread::yield_now();
+    }
+    assert_eq!(1, drops.load(Ordering::SeqCst));
+    assert_eq!(0, budget.usage().frames);
+}

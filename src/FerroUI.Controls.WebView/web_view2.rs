@@ -493,13 +493,16 @@ impl WebView2 {
         let path = FramePath::new(self, producer.clone(), presenter.clone());
         path.text_client.set_producer(&producer);
         let weak = self.to_ref().downgrade();
-        *self.frame_presented.borrow_mut() = Some(presenter.frame_presented().subscribe(move |_| {
+        *self.frame_presented.borrow_mut() = Some(presenter.frame_presented().subscribe(move |meta| {
             if let Some(view) = weak.upgrade() {
+                if let Some(producer) = view.frame_producer() {
+                    producer.frame_presented(meta.identity.sequence);
+                }
                 view.invalidate_arrange();
             }
         }));
         *self.frame_path.borrow_mut() = Some(path);
-        self.visual_children().add(presenter.upcast());
+        self.visual_children().add(presenter.clone().upcast());
         self.set_clip_to_bounds(true);
         self.set_focusable(true);
         let weak = self.to_ref().downgrade();
@@ -517,6 +520,31 @@ impl WebView2 {
                 }
             });
             self.frame_subscriptions.borrow_mut().push(scaling);
+            if let Some(element) = ferroui_base::rendering::composition::ElementComposition::get_element_visual(&presenter.to_ref()) {
+                let compositor = element.compositor().clone();
+                let bind = |compositor: std::rc::Rc<ferroui_base::rendering::composition::Compositor>,
+                            weak_view: ferroui_base::WeakRef<WebView2>| {
+                    ferroui_base::threading::Dispatcher::ui_thread().spawn_local(async move {
+                        let Some(interop) = compositor.try_get_composition_gpu_interop().await else {
+                            return;
+                        };
+                        if let Some(view) = weak_view.upgrade() {
+                            if let Some(path) = view.frame_path.borrow().as_ref() {
+                                path.producer.configure_interop(&*interop);
+                            }
+                        }
+                    });
+                };
+                bind(compositor.clone(), self.to_ref().downgrade());
+                let weak_view = self.to_ref().downgrade();
+                let compositor_for_event = compositor.clone();
+                let context_sub = compositor.render_context_changed(move |event| {
+                    if matches!(event, ferroui_base::rendering::composition::RenderContextState::Created) {
+                        bind(compositor_for_event.clone(), weak_view.clone());
+                    }
+                });
+                self.frame_subscriptions.borrow_mut().push(context_sub.into());
+            }
         }
         self.update_frame_path();
         self.try_update_native_control_position();

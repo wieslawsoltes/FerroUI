@@ -6865,3 +6865,9 @@
 6864	method ferroui_controls::FlexBasis::value_hash
 6865	constructor ferroui_controls::FlexBasis::value_default
 6866	method ferroui_controls::Controls::index_of
+6867	trait ferroui_controls::templates::IContentOnDemand
+6868	trait_method ferroui_controls::templates::IContentOnDemand::withdraw_content
+6869	struct ferroui_controls::templates::ContentOnDemand
+6870	struct ferroui_controls::templates::ContentOwner
+6871	constructor ferroui_controls::templates::ContentOnDemand::new
+6872	method ferroui_controls::templates::ContentOnDemand::is_waiting

@@ -3,10 +3,12 @@
 
 use crate::direct_x::{ID3D11Texture2D, IDXGIKeyedMutex, IDXGIResource, D3D11_TEXTURE2D_DESC};
 use ferroui_base::platform::{
-    IPlatformGraphicsContext, IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsExternalImageFormat,
-    PlatformGraphicsExternalImageProperties, PlatformHandle,
+    IPlatformGraphicsContext, IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes,
+    PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, PlatformHandle,
 };
 use ferroui_base::reactive::IDisposable;
+use ferroui_base::rendering::composition::frames::{FrameError, FrameLease};
+use ferroui_base::utilities::ThreadBound;
 use ferroui_microcom::ComPtr;
 use ferroui_opengl::egl::egl_consts::{
     EGL_BACK_BUFFER, EGL_D3D_TEXTURE_ANGLE, EGL_HEIGHT, EGL_NONE, EGL_TEXTURE_2D, EGL_TEXTURE_FORMAT,
@@ -14,16 +16,50 @@ use ferroui_opengl::egl::egl_consts::{
 };
 use ferroui_opengl::egl::{EglContext, EglSurface};
 use ferroui_opengl::gl_consts::{GL_RGBA, GL_RGBA8, GL_TEXTURE_2D};
-use ferroui_opengl::{IGlContext, IGlExportableExternalImageTexture, IGlExternalImageTexture, OpenGlError};
+use ferroui_opengl::{
+    IGlContext, IGlExportableExternalImageTexture, IGlExternalImageTexture, OpenGlError,
+    SharedGlTextureRetirementQueue,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// What a texture holds until it is disposed.
 struct Objects {
     egl_surface: Rc<EglSurface>,
     /// Kept for the life of the texture, as the reference keeps it.
     _texture2d: ComPtr<ID3D11Texture2D>,
-    mutex: ComPtr<IDXGIKeyedMutex>,
+    mutex: Option<ComPtr<IDXGIKeyedMutex>>,
+}
+
+struct AngleFrameOwner {
+    queue: SharedGlTextureRetirementQueue,
+    texture_id: i32,
+    objects: Option<ThreadBound<Objects>>,
+    frame: Option<FrameLease>,
+}
+
+impl Drop for AngleFrameOwner {
+    fn drop(&mut self) {
+        let texture_id = self.texture_id;
+        let objects = self.objects.take();
+        let frame = self.frame.take();
+        self.queue.retire_native(move |gl| {
+            if let Some(gl) = gl {
+                if texture_id != 0 {
+                    gl.delete_texture(texture_id);
+                }
+            }
+            if let Some(objects) = objects {
+                if objects.is_on_thread() {
+                    let objects = objects.into_inner();
+                    objects.egl_surface.dispose();
+                    drop(objects);
+                }
+            }
+            drop(frame);
+        });
+    }
 }
 
 pub(crate) struct AngleExternalMemoryD3D11Texture2D {
@@ -32,6 +68,7 @@ pub(crate) struct AngleExternalMemoryD3D11Texture2D {
     texture_id: Cell<i32>,
     internal_format: i32,
     properties: PlatformGraphicsExternalImageProperties,
+    frame_owner: RefCell<Option<Arc<AngleFrameOwner>>>,
 }
 
 impl AngleExternalMemoryD3D11Texture2D {
@@ -41,10 +78,12 @@ impl AngleExternalMemoryD3D11Texture2D {
         context: &Rc<EglContext>,
         texture2d: &ComPtr<ID3D11Texture2D>,
         props: PlatformGraphicsExternalImageProperties,
+        frame: Option<FrameLease>,
     ) -> Result<AngleExternalMemoryD3D11Texture2D, OpenGlError> {
-        let mutex = texture2d
-            .cast::<IDXGIKeyedMutex>()
-            .map_err(|error| OpenGlError::new(format!("The texture has no keyed mutex: {error}")))?;
+        let mutex = texture2d.cast::<IDXGIKeyedMutex>().ok();
+        if frame.is_none() && mutex.is_none() {
+            return Err(OpenGlError::new("The texture has no keyed mutex"));
+        }
 
         let attrs = [
             EGL_WIDTH,
@@ -77,12 +116,27 @@ impl AngleExternalMemoryD3D11Texture2D {
             return Err(error);
         }
 
+        let objects = Objects { egl_surface, _texture2d: texture2d.clone(), mutex };
+        let (objects, frame_owner) = match (frame, context.shared_frame_retirement_queue()) {
+            (Some(frame), Some(queue)) => (
+                None,
+                Some(Arc::new(AngleFrameOwner {
+                    queue,
+                    texture_id,
+                    objects: Some(ThreadBound::new(objects)),
+                    frame: Some(frame),
+                })),
+            ),
+            _ => (Some(objects), None),
+        };
+
         Ok(AngleExternalMemoryD3D11Texture2D {
             context: context.clone(),
-            objects: RefCell::new(Some(Objects { egl_surface, _texture2d: texture2d.clone(), mutex })),
+            objects: RefCell::new(objects),
             texture_id: Cell::new(texture_id),
             internal_format: GL_RGBA8,
             properties: props,
+            frame_owner: RefCell::new(frame_owner),
         })
     }
 
@@ -90,14 +144,24 @@ impl AngleExternalMemoryD3D11Texture2D {
     /// Panics on a texture that was disposed (the
     /// `ObjectDisposedException` of the reference).
     fn with_mutex<R>(&self, f: impl FnOnce(&IDXGIKeyedMutex) -> R) -> R {
-        match self.objects.borrow().as_ref() {
-            Some(objects) => f(&objects.mutex),
-            None => panic!("Cannot access a disposed object.\nObject name: 'AngleExternalMemoryD3D11Texture2D'."),
+        match self.objects.borrow().as_ref().and_then(|objects| objects.mutex.as_ref()) {
+            Some(mutex) => f(mutex),
+            None => panic!("Cannot access a disposed object or texture without a keyed mutex.\nObject name: 'AngleExternalMemoryD3D11Texture2D'."),
         }
     }
 }
 
 impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
+    fn acquire_frame_lease(&self, frame: FrameLease) -> Result<FrameLease, FrameError> {
+        let owner = self.frame_owner.borrow().clone().ok_or(FrameError::MissingImporter)?;
+        if !owner.frame.as_ref().is_some_and(|source| source.same_storage(&frame)) {
+            return Err(FrameError::DeviceMismatch);
+        }
+        if frame.metadata().device_generation != self.context.shared_frame_context_generation() || !frame.is_current() {
+            return Err(FrameError::StaleGeneration);
+        }
+        Ok(frame.with_keep_alive(owner))
+    }
     /// # Panics
     /// Panics when the mutex cannot be acquired (the exception of the
     /// reference).
@@ -133,6 +197,11 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
     }
 
     fn dispose(&self) {
+        if let Some(owner) = self.frame_owner.borrow_mut().take() {
+            self.texture_id.set(0);
+            drop(owner);
+            return;
+        }
         if !IPlatformGraphicsContext::is_lost(&*self.context) && self.texture_id.get() != 0 {
             // A context that cannot be made current is lost, and its textures with it.
             if let Ok(current) = IGlContext::try_ensure_current(&*self.context) {
@@ -184,7 +253,7 @@ impl AngleExternalMemoryD3D11ExportedTexture2D {
             ..Default::default()
         };
         Ok(AngleExternalMemoryD3D11ExportedTexture2D {
-            base: AngleExternalMemoryD3D11Texture2D::new(context, texture2d, properties)?,
+            base: AngleExternalMemoryD3D11Texture2D::new(context, texture2d, properties, None)?,
             handle,
         })
     }

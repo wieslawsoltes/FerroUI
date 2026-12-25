@@ -25,7 +25,7 @@ use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{FlyoutBase, OverlayPopupHost, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, DataValidationErrors, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
     ToolTip, TopLevel, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingCarouselPanel, VirtualizingPanel,
 };
 use std::any::TypeId;
@@ -61,8 +61,6 @@ pub(crate) struct ClassPart {
     items: Option<ItemsOf>,
     /// Calls a function with the collection of an object that has its parts (`ferro_avalonia_set_parts`).
     parts: Option<PartsOf>,
-    /// The container of the selected item, for a control that shows the content of it.
-    selected: Option<fn(&FerroObject) -> Option<Ref<Control>>>,
     /// What reads a transition between pages from its text, for a class with a property for one.
     page_transition: Option<PageTransitionOf>,
     /// What an object of .NET is made as whose class derives from this one, which can not be made. Its constructor is known then.
@@ -77,7 +75,7 @@ pub(crate) struct ClassPart {
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
+        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
     }
 }
 
@@ -126,12 +124,6 @@ pub(crate) fn items(object: &FerroObject) -> Option<ItemsOf> {
 /// Calls a function with the collection of parts of an object; not at all for an object without one.
 pub(crate) fn with_parts(object: &Ref<FerroObject>, with: &mut dyn FnMut(&dyn PartList)) {
     PARTS.iter().filter_map(|part| part.parts).any(|parts| parts(object, with));
-}
-
-/// The container of the selected item of a control that shows the content of it: its data context is the one of what is shown.
-pub(crate) fn selected(host: &FerroObject) -> Option<Ref<Control>> {
-    let of = PARTS.iter().filter(|part| host.get_type().derives_from(part.class)).find_map(|part| part.selected)?;
-    of(host)
 }
 
 /// The transition between pages a text says, for a property of an object: none for one of a class without such a property.
@@ -204,6 +196,10 @@ class_parts! {
     ferro_avalonia_class_context_menu: ContextMenu {
         connect: Some(|object| if let Some(menu) = object.downcast_ref::<ContextMenu>() { crate::managed_popups::connect_menu(object, menu); }),
         object_value: PLACEMENT,
+    }
+    // The themes show the errors of a control, and give them to a box in it.
+    ferro_avalonia_class_data_validation_errors: DataValidationErrors {
+        object_value: Some((TypeId::of::<Option<Vec<BoxedValue>>>, crate::managed_resources::entries_of)),
     }
     ferro_avalonia_class_drawer_page: DrawerPage {
         events: &[
@@ -280,11 +276,8 @@ class_parts! {
             ("PaneOpening", || SplitView::pane_opening_event().as_routed_event()),
         ],
     }
+    ferro_avalonia_class_tab_control: TabControl { page_transition: Some(transitions_of) }
     // The styles of .NET show which tab is selected.
-    ferro_avalonia_class_tab_control: TabControl {
-        selected: Some(|object| object.downcast_ref::<TabControl>().and_then(|tabs| tabs.container_from_index(tabs.selected_index()))),
-        page_transition: Some(transitions_of),
-    }
     ferro_avalonia_class_tab_item: TabItem {
         connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
     }

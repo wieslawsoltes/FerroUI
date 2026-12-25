@@ -24,7 +24,7 @@ use smallvec::SmallVec;
 
 use ferroui_base::controls::INameScope;
 use ferroui_base::metadata::{service, IServiceProvider, MarkupValue};
-use ferroui_base::{BoxedValue, FerroObject, Ref};
+use ferroui_base::{BoxedValue, FerroObject, Ref, StyledElement};
 
 use crate::converters::ITypeDescriptorContext;
 use crate::{IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions};
@@ -236,6 +236,8 @@ pub struct XamlIlContext {
     /// What [`for_stack`](Self::for_stack) computed last for each kind, with the stack it was
     /// computed at.
     stack_values: RefCell<[Option<(StackKey, Rc<dyn Any>)>; STACK_KINDS]>,
+    /// Whether the content of a control template is built, and the state of the services it was asked at.
+    in_control_template: Cell<Option<((u64, u64), bool)>>,
     /// The last capture of deferred content declared in the context, with the
     /// [`capture_generation`](Self::capture_generation) it was taken at: what the next
     /// declaration takes while the generation is the same (#1519).
@@ -302,6 +304,7 @@ impl XamlIlContext {
             services_generation: Cell::new(0),
             outer_context: OnceCell::new(),
             stack_values: RefCell::default(),
+            in_control_template: Cell::new(None),
             deferred_capture: RefCell::new(None),
         })
     }
@@ -599,6 +602,37 @@ impl XamlIlContext {
             return None;
         }
         self.parents.borrow().last().and_then(|parent| parent.value().clone())
+    }
+
+    /// Whether the target object of [`IProvideValueTarget`] is an element, where the context itself is asked for that
+    /// service: without a box for it.
+    pub(crate) fn target_is_element(&self) -> Option<bool> {
+        if !self.definition.provide_value_target || matches!(*self.inner_service_provider.borrow(), Inner::Given(_)) {
+            return None;
+        }
+        let is_element = |value: &MarkupValue| {
+            value.as_ref().and_then(crate::object_casts::as_object).is_some_and(|object| object.is::<StyledElement>())
+        };
+        if let Some(target) = &*self.target_object.borrow() {
+            return Some(is_element(target));
+        }
+        Some(self.parents.borrow().last().is_some_and(|parent| match &parent.element {
+            Some(element) => element.is::<StyledElement>(),
+            None => is_element(parent.value()),
+        }))
+    }
+
+    /// Whether the content of a control template is built: asked once for each state of the services of the context.
+    pub(crate) fn is_in_control_template(&self) -> bool {
+        let services = (self.services_generation.get(), self.outer_change_count());
+        if let Some((at, is_in)) = self.in_control_template.get() {
+            if at == services {
+                return is_in;
+            }
+        }
+        let is_in = (self as &dyn IServiceProvider).is_in_control_template();
+        self.in_control_template.set(Some((services, is_in)));
+        is_in
     }
 
     pub fn set_target_object(&self, value: MarkupValue) {

@@ -28,7 +28,8 @@
 //! APIs) and requests for new windows (`create`) are as in WebKitGTK.
 //!
 //! Left for later (recorded in docs/webview.md): accessibility (WPE has its own AT-SPI tree, not
-//! attached to the window's), and frames paced by the presentation rather than a timer.
+//! attached to the window's). Frame completion is paced by compositor presentation via
+//! `IWebViewFrameProducer::frame_presented` with a watchdog fallback timer.
 
 use super::bridge;
 use super::wpe_input::{self, Preedit, PreeditSignal, WpePointer};
@@ -37,7 +38,9 @@ use crate::engine::{
     IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion, WebViewAirspaceMode, WebViewCapabilities,
     WebViewError, WebViewNavigation,
 };
-use crate::frames::{IWebViewFrameProducer, WebViewKeyEvent, WebViewPointerEvent, WebViewViewport};
+use crate::frames::{
+    IWebViewFrameProducer, WebViewKeyEvent, WebViewPointerEvent, WebViewPointerEventKind, WebViewViewport,
+};
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::native_functions;
 use ferroui_base::platform::native_library::{NativeLibrary, NativeLibraryError};
@@ -91,18 +94,22 @@ const NETWORK_PROXY_MODE_CUSTOM: c_int = 2;
 const ACTIVITY_VISIBLE: u32 = 1 << 0;
 const ACTIVITY_FOCUSED: u32 = 1 << 1;
 const ACTIVITY_IN_WINDOW: u32 = 1 << 2;
-/// `EGL_PLATFORM_SURFACELESS_MESA`.
+/// `EGL_PLATFORM_DEVICE_EXT`, `EGL_PLATFORM_SURFACELESS_MESA`, and DRM device query constants.
+const EGL_PLATFORM_DEVICE_EXT: c_uint = 0x313F;
 const EGL_PLATFORM_SURFACELESS_MESA: c_uint = 0x31DD;
-/// The time between two frames the engine lets WebKit render: about 60 a second.
+const EGL_DRM_DEVICE_FILE_EXT: c_int = 0x3233;
+const EGL_DRM_RENDER_NODE_FILE_EXT: c_int = 0x3377;
+/// Fallback interval for unpublished/hidden frames: about 60 a second.
 const FRAME_INTERVAL_MS: c_uint = 16;
+/// Watchdog fallback if compositor presentation stalls (minimized/throttled window).
+const WATCHDOG_FRAME_INTERVAL_MS: c_uint = 50;
 /// The source number of the frames of web views in the frame identities.
 const SOURCE: u64 = 0x5745_4256; // "WEBV"
 
 native_functions! {
-    /// The functions, as C declares them (a `gboolean` is an `int`). The script message handler
-    /// functions take the world name of the 2.0 API, which the 1.x APIs ignore as an extra
-    /// argument.
-    pub(crate) struct WpeApi(webkit, wpe, fdo, gobject, glib, egl, x11) {
+    /// Common WebKit, GObject, and GLib functions shared by both the modern WPE Platform 2.0 API
+    /// (WPE WebKit 2.50+) and the legacy `libwpe-1.0` + `WPEBackend-fdo` API.
+    pub(crate) struct WpeApi(webkit, gobject, glib) {
         glib::g_main_context_new: unsafe extern "C" fn() -> *mut c_void;
         glib::g_main_context_push_thread_default: unsafe extern "C" fn(*mut c_void);
         glib::g_main_loop_new: unsafe extern "C" fn(*mut c_void, c_int) -> *mut c_void;
@@ -123,38 +130,13 @@ native_functions! {
         gobject::g_object_new: unsafe extern "C" fn(usize, *const c_char, ...) -> *mut c_void;
         gobject::g_object_get_type: unsafe extern "C" fn() -> usize;
         gobject::g_type_query: unsafe extern "C" fn(usize, *mut GTypeQuery);
+        gobject::g_type_check_instance_is_a: unsafe extern "C" fn(*mut c_void, usize) -> c_int;
         gobject::g_type_register_static_simple:
             unsafe extern "C" fn(usize, *const c_char, c_uint, *const c_void, c_uint, *const c_void, c_int) -> usize;
         gobject::g_signal_emit_by_name: unsafe extern "C" fn(*mut c_void, *const c_char, ...);
         glib::g_strdup: unsafe extern "C" fn(*const c_char) -> *mut c_char;
         glib::g_list_append: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void;
         glib::g_bytes_get_data: unsafe extern "C" fn(*mut c_void, *mut usize) -> *const c_void;
-        egl::eglGetDisplay: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
-        egl::eglInitialize: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> c_uint;
-        x11::XOpenDisplay: unsafe extern "C" fn(*const c_char) -> *mut c_void;
-        x11::XDefaultRootWindow: unsafe extern "C" fn(*mut c_void) -> c_ulong;
-        x11::XCreateSimpleWindow:
-            unsafe extern "C" fn(*mut c_void, c_ulong, c_int, c_int, c_uint, c_uint, c_uint, c_ulong, c_ulong) -> c_ulong;
-        x11::XDestroyWindow: unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int;
-        x11::XFlush: unsafe extern "C" fn(*mut c_void) -> c_int;
-        wpe::wpe_loader_init: unsafe extern "C" fn(*const c_char) -> bool;
-        wpe::wpe_view_backend_dispatch_set_size: unsafe extern "C" fn(*mut c_void, u32, u32);
-        wpe::wpe_view_backend_dispatch_set_device_scale_factor: unsafe extern "C" fn(*mut c_void, f32);
-        wpe::wpe_view_backend_add_activity_state: unsafe extern "C" fn(*mut c_void, u32);
-        wpe::wpe_view_backend_remove_activity_state: unsafe extern "C" fn(*mut c_void, u32);
-        wpe::wpe_view_backend_dispatch_pointer_event: unsafe extern "C" fn(*mut c_void, *mut WpePointerEvent);
-        wpe::wpe_view_backend_dispatch_axis_event: unsafe extern "C" fn(*mut c_void, *mut WpeAxisEvent);
-        wpe::wpe_view_backend_dispatch_keyboard_event: unsafe extern "C" fn(*mut c_void, *mut WpeKeyboardEvent);
-        fdo::wpe_fdo_initialize_for_egl_display: unsafe extern "C" fn(*mut c_void) -> bool;
-        fdo::wpe_view_backend_exportable_fdo_create:
-            unsafe extern "C" fn(*const ExportableClient, *mut c_void, u32, u32) -> *mut c_void;
-        fdo::wpe_view_backend_exportable_fdo_get_view_backend: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
-        fdo::wpe_view_backend_exportable_fdo_dispatch_frame_complete: unsafe extern "C" fn(*mut c_void);
-        fdo::wpe_view_backend_exportable_fdo_dispatch_release_buffer: unsafe extern "C" fn(*mut c_void, *mut c_void);
-        fdo::wpe_view_backend_exportable_fdo_dispatch_release_shm_exported_buffer:
-            unsafe extern "C" fn(*mut c_void, *mut c_void);
-        fdo::wpe_view_backend_exportable_fdo_destroy: unsafe extern "C" fn(*mut c_void);
-        webkit::webkit_web_view_backend_new: unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void) -> *mut c_void;
         webkit::webkit_web_view_get_type: unsafe extern "C" fn() -> usize;
         webkit::webkit_web_view_load_uri: unsafe extern "C" fn(*mut c_void, *const c_char);
         webkit::webkit_web_view_load_html: unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char);
@@ -199,6 +181,89 @@ native_functions! {
         webkit::webkit_policy_decision_ignore: unsafe extern "C" fn(*mut c_void);
         webkit::webkit_network_error_quark: unsafe extern "C" fn() -> c_uint;
     }
+}
+
+native_functions! {
+    /// Modern WPE Platform 2.0 API built directly into `libWPEWebKit-2.0.so.1` (WPE WebKit 2.50+):
+    /// headless DRM/DMA-BUF display, `WPEView`, `WPEBufferDMABuf`, and `WPEEvent`.
+    pub(crate) struct WpePlatformApi(webkit) {
+        webkit::wpe_display_headless_new: unsafe extern "C" fn() -> *mut c_void;
+        webkit::wpe_display_connect: unsafe extern "C" fn(*mut c_void, *mut *mut GError) -> c_int;
+        webkit::webkit_web_view_get_wpe_view: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+        webkit::wpe_view_get_toplevel: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+        webkit::wpe_view_map: unsafe extern "C" fn(*mut c_void);
+        webkit::wpe_view_unmap: unsafe extern "C" fn(*mut c_void);
+        webkit::wpe_view_closed: unsafe extern "C" fn(*mut c_void);
+        webkit::wpe_view_set_visible: unsafe extern "C" fn(*mut c_void, c_int);
+        webkit::wpe_view_resized: unsafe extern "C" fn(*mut c_void, c_int, c_int);
+        webkit::wpe_view_focus_in: unsafe extern "C" fn(*mut c_void);
+        webkit::wpe_view_focus_out: unsafe extern "C" fn(*mut c_void);
+        webkit::wpe_view_buffer_rendered: unsafe extern "C" fn(*mut c_void, *mut c_void);
+        webkit::wpe_view_buffer_released: unsafe extern "C" fn(*mut c_void, *mut c_void);
+        webkit::wpe_view_event: unsafe extern "C" fn(*mut c_void, *mut c_void);
+        webkit::wpe_view_compute_press_count: unsafe extern "C" fn(*mut c_void, f64, f64, u32, u32) -> u32;
+        webkit::wpe_buffer_get_width: unsafe extern "C" fn(*mut c_void) -> c_int;
+        webkit::wpe_buffer_get_height: unsafe extern "C" fn(*mut c_void) -> c_int;
+        webkit::wpe_buffer_dma_buf_get_type: unsafe extern "C" fn() -> usize;
+        webkit::wpe_buffer_dma_buf_get_format: unsafe extern "C" fn(*mut c_void) -> u32;
+        webkit::wpe_buffer_dma_buf_get_n_planes: unsafe extern "C" fn(*mut c_void) -> u32;
+        webkit::wpe_buffer_dma_buf_get_fd: unsafe extern "C" fn(*mut c_void, u32) -> c_int;
+        webkit::wpe_buffer_dma_buf_get_offset: unsafe extern "C" fn(*mut c_void, u32) -> u32;
+        webkit::wpe_buffer_dma_buf_get_stride: unsafe extern "C" fn(*mut c_void, u32) -> u32;
+        webkit::wpe_buffer_dma_buf_get_modifier: unsafe extern "C" fn(*mut c_void) -> u64;
+        webkit::wpe_event_pointer_move_new:
+            unsafe extern "C" fn(c_int, *mut c_void, c_int, u32, u32, f64, f64, f64, f64) -> *mut c_void;
+        webkit::wpe_event_pointer_button_new:
+            unsafe extern "C" fn(c_int, *mut c_void, c_int, u32, u32, u32, f64, f64, u32) -> *mut c_void;
+        webkit::wpe_event_scroll_new:
+            unsafe extern "C" fn(*mut c_void, c_int, u32, u32, f64, f64, c_int, c_int, f64, f64) -> *mut c_void;
+        webkit::wpe_event_keyboard_new:
+            unsafe extern "C" fn(c_int, *mut c_void, c_int, u32, u32, u32, u32) -> *mut c_void;
+        webkit::wpe_event_unref: unsafe extern "C" fn(*mut c_void);
+    }
+}
+
+native_functions! {
+    /// Legacy `libwpe-1.0` + `WPEBackend-fdo-1.0` + EGL backend functions (WPE WebKit 1.x / 2.40–2.48).
+    pub(crate) struct WpeFdoApi(webkit, wpe, fdo, egl) {
+        egl::eglGetDisplay: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+        egl::eglInitialize: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> c_uint;
+        wpe::wpe_loader_init: unsafe extern "C" fn(*const c_char) -> bool;
+        wpe::wpe_view_backend_dispatch_set_size: unsafe extern "C" fn(*mut c_void, u32, u32);
+        wpe::wpe_view_backend_dispatch_set_device_scale_factor: unsafe extern "C" fn(*mut c_void, f32);
+        wpe::wpe_view_backend_add_activity_state: unsafe extern "C" fn(*mut c_void, u32);
+        wpe::wpe_view_backend_remove_activity_state: unsafe extern "C" fn(*mut c_void, u32);
+        wpe::wpe_view_backend_dispatch_pointer_event: unsafe extern "C" fn(*mut c_void, *mut WpePointerEvent);
+        wpe::wpe_view_backend_dispatch_axis_event: unsafe extern "C" fn(*mut c_void, *mut WpeAxisEvent);
+        wpe::wpe_view_backend_dispatch_keyboard_event: unsafe extern "C" fn(*mut c_void, *mut WpeKeyboardEvent);
+        fdo::wpe_fdo_initialize_for_egl_display: unsafe extern "C" fn(*mut c_void) -> bool;
+        fdo::wpe_view_backend_exportable_fdo_create:
+            unsafe extern "C" fn(*const ExportableClient, *mut c_void, u32, u32) -> *mut c_void;
+        fdo::wpe_view_backend_exportable_fdo_get_view_backend: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+        fdo::wpe_view_backend_exportable_fdo_dispatch_frame_complete: unsafe extern "C" fn(*mut c_void);
+        fdo::wpe_view_backend_exportable_fdo_dispatch_release_buffer: unsafe extern "C" fn(*mut c_void, *mut c_void);
+        fdo::wpe_view_backend_exportable_fdo_dispatch_release_shm_exported_buffer:
+            unsafe extern "C" fn(*mut c_void, *mut c_void);
+        fdo::wpe_view_backend_exportable_fdo_destroy: unsafe extern "C" fn(*mut c_void);
+        webkit::webkit_web_view_backend_new: unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void) -> *mut c_void;
+    }
+}
+
+/// Active WPE view/frame backend: prefers built-in WPE Platform 2.0 (WPE WebKit 2.50+), falling
+/// back to legacy `libwpe-1.0` + `WPEBackend-fdo` on older distributions.
+pub(crate) enum WpeBackendApi {
+    Platform {
+        api: WpePlatformApi,
+        toplevel_resize: Option<unsafe extern "C" fn(*mut c_void, c_int, c_int)>,
+        toplevel_scale_changed: Option<unsafe extern "C" fn(*mut c_void, f64)>,
+    },
+    Fdo {
+        api: WpeFdoApi,
+        /// `eglGetPlatformDisplay` of EGL 1.5, for DRM device / surfaceless displays.
+        get_platform_display: Option<unsafe extern "C" fn(c_uint, *mut c_void, *const isize) -> *mut c_void>,
+        /// `eglGetProcAddress` for EGL device enumeration (`EGL_EXT_device_enumeration`).
+        egl_get_proc_address: Option<unsafe extern "C" fn(*const c_char) -> *const c_void>,
+    },
 }
 
 /// `GError` of GLib.
@@ -286,20 +351,39 @@ static CLIENT: ExportableClient = ExportableClient {
     reserved1: None,
 };
 
+native_functions! {
+    /// Optional X11 functions, loaded only when `libX11.so.6` is present (not required on pure Wayland).
+    pub(crate) struct X11Api(x11) {
+        x11::XOpenDisplay: unsafe extern "C" fn(*const c_char) -> *mut c_void;
+        x11::XDefaultRootWindow: unsafe extern "C" fn(*mut c_void) -> c_ulong;
+        x11::XCreateSimpleWindow:
+            unsafe extern "C" fn(*mut c_void, c_ulong, c_int, c_int, c_uint, c_uint, c_uint, c_ulong, c_ulong) -> c_ulong;
+        x11::XDestroyWindow: unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int;
+        x11::XFlush: unsafe extern "C" fn(*mut c_void) -> c_int;
+    }
+}
+
 /// The libraries, and what differs between the API versions of WPE WebKit.
 pub(crate) struct WpeLibraries {
     api: WpeApi,
+    /// Active WPE backend (WPE Platform 2.0 or legacy WPEBackend-fdo).
+    backend: WpeBackendApi,
+    /// Optional X11 functions for X11 placeholder windows (`None` on pure Wayland systems).
+    x11: Option<X11Api>,
     /// `webkit_javascript_result_get_js_value` of the 1.x APIs, whose script messages are
     /// `WebKitJavascriptResult`s; the 2.0 API passes the `JSCValue` itself.
     javascript_result_value: Option<unsafe extern "C" fn(*mut c_void) -> *mut c_void>,
-    /// `eglGetPlatformDisplay` of EGL 1.5, for a surfaceless display.
-    get_platform_display: Option<unsafe extern "C" fn(c_uint, *mut c_void, *const isize) -> *mut c_void>,
     /// `WebKitInputMethodContext` (WebKit 2.28 and later).
     input_method: Option<InputMethodApi>,
     /// Snapshots as `WebKitImage`s (the 2.0 API, WebKit 2.52 and later).
     snapshot: Option<SnapshotApi>,
     /// What a view of its own is made with: a proxy and a profile folder.
     session: Option<SessionApi>,
+    /// Optional default `WebKitWebContext` and `WebKitNetworkSession` getters, retained once on
+    /// the WPE thread so WebKit's `atexit` static unref never runs `~WebProcessPool` on the
+    /// process main thread (which trips `WTF::isMainRunLoop()`).
+    web_context_get_default: Option<unsafe extern "C" fn() -> *mut c_void>,
+    network_session_get_default: Option<unsafe extern "C" fn() -> *mut c_void>,
 }
 
 /// The functions of `WebKitInputMethodContext`.
@@ -412,6 +496,7 @@ const RTLD_DEEPBIND: c_int = 0x0008;
 
 fn open_local(name: &'static CStr) -> Result<NativeLibrary, NativeLibraryError> {
     NativeLibrary::open_with_flags(name, RTLD_LAZY | RTLD_LOCAL | RTLD_DEEPBIND)
+        .or_else(|_| NativeLibrary::open_with_flags(name, RTLD_LAZY | RTLD_LOCAL))
 }
 
 fn libraries() -> Result<&'static WpeLibraries, WebViewError> {
@@ -421,27 +506,68 @@ fn libraries() -> Result<&'static WpeLibraries, WebViewError> {
             let webkit = open_local(c"libWPEWebKit-2.0.so.1")
                 .or_else(|_| open_local(c"libWPEWebKit-1.1.so.0"))
                 .or_else(|_| open_local(c"libWPEWebKit-1.0.so.3"))?;
-            let wpe = open_local(c"libwpe-1.0.so.1")?;
-            let fdo = open_local(FDO_BACKEND)?;
             let gobject = NativeLibrary::open(c"libgobject-2.0.so.0")?;
             let glib = NativeLibrary::open(c"libglib-2.0.so.0")?;
-            let egl = NativeLibrary::open(c"libEGL.so.1")?;
-            let x11 = NativeLibrary::open(c"libX11.so.6")?;
-            let api = WpeApi::load(&webkit, &wpe, &fdo, &gobject, &glib, &egl, &x11)?;
+            let api = WpeApi::load(&webkit, &gobject, &glib)?;
+            // Prefer built-in WPE Platform 2.0 (WPE WebKit 2.50+); fall back to legacy libwpe + FDO.
+            let backend = match WpePlatformApi::load(&webkit) {
+                Ok(platform) => {
+                    // SAFETY: optional WPE Platform toplevel symbols, when exported.
+                    let (toplevel_resize, toplevel_scale_changed) = unsafe {
+                        (
+                            optional(&webkit, "wpe_toplevel_resize"),
+                            optional(&webkit, "wpe_toplevel_scale_changed"),
+                        )
+                    };
+                    WpeBackendApi::Platform { api: platform, toplevel_resize, toplevel_scale_changed }
+                }
+                Err(_) => {
+                    let wpe = open_local(c"libwpe-1.0.so.1")?;
+                    let fdo = open_local(FDO_BACKEND)?;
+                    let egl = NativeLibrary::open(c"libEGL.so.1")?;
+                    let fdo_api = WpeFdoApi::load(&webkit, &wpe, &fdo, &egl)?;
+                    let get_platform_display = egl.symbol("eglGetPlatformDisplay").ok().map(|address| unsafe {
+                        std::mem::transmute::<
+                            *const c_void,
+                            unsafe extern "C" fn(c_uint, *mut c_void, *const isize) -> *mut c_void,
+                        >(address)
+                    });
+                    let egl_get_proc_address = egl.symbol("eglGetProcAddress").ok().map(|address| unsafe {
+                        std::mem::transmute::<*const c_void, unsafe extern "C" fn(*const c_char) -> *const c_void>(
+                            address,
+                        )
+                    });
+                    WpeBackendApi::Fdo { api: fdo_api, get_platform_display, egl_get_proc_address }
+                }
+            };
+            let x11 = NativeLibrary::open(c"libX11.so.6").ok().and_then(|lib| X11Api::load(&lib).ok());
             // SAFETY: the symbols, when present, have these C declarations.
-            let javascript_result_value = webkit
-                .symbol("webkit_javascript_result_get_js_value")
-                .ok()
-                .map(|address| unsafe { std::mem::transmute::<*const c_void, unsafe extern "C" fn(*mut c_void) -> *mut c_void>(address) });
-            let get_platform_display = egl.symbol("eglGetPlatformDisplay").ok().map(|address| unsafe {
-                std::mem::transmute::<*const c_void, unsafe extern "C" fn(c_uint, *mut c_void, *const isize) -> *mut c_void>(
-                    address,
-                )
+            let javascript_result_value = webkit.symbol("webkit_javascript_result_get_js_value").ok().map(|address| {
+                unsafe {
+                    std::mem::transmute::<*const c_void, unsafe extern "C" fn(*mut c_void) -> *mut c_void>(address)
+                }
             });
             // SAFETY: the function types are the C declarations of these symbols.
-            let (input_method, snapshot, session) =
-                unsafe { (InputMethodApi::load(&webkit), SnapshotApi::load(&webkit), SessionApi::load(&webkit)) };
-            Ok(WpeLibraries { api, javascript_result_value, get_platform_display, input_method, snapshot, session })
+            let (input_method, snapshot, session, web_context_get_default, network_session_get_default) = unsafe {
+                (
+                    InputMethodApi::load(&webkit),
+                    SnapshotApi::load(&webkit),
+                    SessionApi::load(&webkit),
+                    optional(&webkit, "webkit_web_context_get_default"),
+                    optional(&webkit, "webkit_network_session_get_default"),
+                )
+            };
+            Ok(WpeLibraries {
+                api,
+                backend,
+                x11,
+                javascript_result_value,
+                input_method,
+                snapshot,
+                session,
+                web_context_get_default,
+                network_session_get_default,
+            })
         })
         .as_ref()
         .map_err(|error| WebViewError::Unavailable(format!("WPE WebKit could not be loaded: {error}")))
@@ -482,27 +608,119 @@ fn wpe_thread() -> Result<&'static WpeThread, WebViewError> {
         .map_err(|error| WebViewError::Unavailable(format!("WPE WebKit could not be started: {error}")))
 }
 
-/// Chooses WPEBackend-fdo for libwpe and gives it an EGL display (a surfaceless one where Mesa
-/// has it), through which it offers linux-dmabuf to the web process.
+/// Shared headless `WPEDisplay*` used on the WPE thread when running the WPE Platform 2.0 API.
+static PLATFORM_DISPLAY: AtomicUsize = AtomicUsize::new(0);
+
+/// Attempts to initialize `WPEBackend-fdo` on a hardware DRM render-node EGL display via
+/// `EGL_EXT_device_enumeration` + `EGL_PLATFORM_DEVICE_EXT`, so WPE exports real hardware DMA-BUFs
+/// even when surfaceless EGL would bind a software device.
+///
+/// # Safety
+/// Called once, on the thread of WPE.
+unsafe fn try_initialize_drm_device_display(
+    fdo: &WpeFdoApi,
+    get_platform_display: Option<unsafe extern "C" fn(c_uint, *mut c_void, *const isize) -> *mut c_void>,
+    egl_get_proc_address: Option<unsafe extern "C" fn(*const c_char) -> *const c_void>,
+) -> bool {
+    let (Some(get_platform_display), Some(get_proc)) = (get_platform_display, egl_get_proc_address) else {
+        return false;
+    };
+    let query_devices_ptr = get_proc(c"eglQueryDevicesEXT".as_ptr());
+    let query_device_string_ptr = get_proc(c"eglQueryDeviceStringEXT".as_ptr());
+    if query_devices_ptr.is_null() {
+        return false;
+    }
+    let query_devices: unsafe extern "C" fn(c_int, *mut *mut c_void, *mut c_int) -> c_uint =
+        std::mem::transmute(query_devices_ptr);
+    let query_device_string: Option<unsafe extern "C" fn(*mut c_void, c_int) -> *const c_char> =
+        (!query_device_string_ptr.is_null()).then(|| std::mem::transmute(query_device_string_ptr));
+
+    let mut devices = [std::ptr::null_mut::<c_void>(); 16];
+    let mut num_devices: c_int = 0;
+    if query_devices(devices.len() as c_int, devices.as_mut_ptr(), &mut num_devices) == 0 || num_devices <= 0 {
+        return false;
+    }
+    let count = (num_devices as usize).min(devices.len());
+    // Prefer devices that expose a DRM render node (hardware GPU), then other DRM devices.
+    for prefer_render_node in [true, false] {
+        for &dev in &devices[..count] {
+            if dev.is_null() {
+                continue;
+            }
+            let has_drm = if let Some(query_str) = query_device_string {
+                let render = query_str(dev, EGL_DRM_RENDER_NODE_FILE_EXT);
+                let primary = query_str(dev, EGL_DRM_DEVICE_FILE_EXT);
+                if prefer_render_node {
+                    !render.is_null()
+                } else {
+                    !primary.is_null() && render.is_null()
+                }
+            } else {
+                !prefer_render_node
+            };
+            if !has_drm {
+                continue;
+            }
+            let display = get_platform_display(EGL_PLATFORM_DEVICE_EXT, dev, std::ptr::null());
+            if !display.is_null()
+                && (fdo.eglInitialize)(display, std::ptr::null_mut(), std::ptr::null_mut()) != 0
+                && (fdo.wpe_fdo_initialize_for_egl_display)(display)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Initializes either the modern WPE Platform 2.0 headless DRM display or the legacy
+/// `WPEBackend-fdo` EGL display on the WPE thread.
 ///
 /// # Safety
 /// Called once, on the thread of WPE.
 unsafe fn initialize_backend(libraries: &WpeLibraries) -> Result<(), String> {
-    if !(libraries.wpe_loader_init)(FDO_BACKEND.as_ptr()) {
-        return Err("libwpe did not take WPEBackend-fdo".to_owned());
+    match &libraries.backend {
+        WpeBackendApi::Platform { api, .. } => {
+            let display = (api.wpe_display_headless_new)();
+            if display.is_null() {
+                return Err("wpe_display_headless_new returned null".to_owned());
+            }
+            let mut error = std::ptr::null_mut::<GError>();
+            if (api.wpe_display_connect)(display, &mut error) == 0 {
+                let message = if error.is_null() {
+                    "wpe_display_connect failed".to_owned()
+                } else {
+                    let msg = text_of((*error).message);
+                    (libraries.g_error_free)(error);
+                    msg
+                };
+                (libraries.g_object_unref)(display);
+                return Err(message);
+            }
+            PLATFORM_DISPLAY.store(display as usize, Ordering::Release);
+            Ok(())
+        }
+        WpeBackendApi::Fdo { api, get_platform_display, egl_get_proc_address } => {
+            if !(api.wpe_loader_init)(FDO_BACKEND.as_ptr()) {
+                return Err("libwpe did not take WPEBackend-fdo".to_owned());
+            }
+            if try_initialize_drm_device_display(api, *get_platform_display, *egl_get_proc_address) {
+                return Ok(());
+            }
+            let display = match get_platform_display {
+                Some(get) => get(EGL_PLATFORM_SURFACELESS_MESA, std::ptr::null_mut(), std::ptr::null()),
+                None => std::ptr::null_mut(),
+            };
+            let display = if display.is_null() { (api.eglGetDisplay)(std::ptr::null_mut()) } else { display };
+            if display.is_null() || (api.eglInitialize)(display, std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
+                return Err("no EGL display".to_owned());
+            }
+            if !(api.wpe_fdo_initialize_for_egl_display)(display) {
+                return Err("WPEBackend-fdo did not take the EGL display".to_owned());
+            }
+            Ok(())
+        }
     }
-    let display = match libraries.get_platform_display {
-        Some(get) => get(EGL_PLATFORM_SURFACELESS_MESA, std::ptr::null_mut(), std::ptr::null()),
-        None => std::ptr::null_mut(),
-    };
-    let display = if display.is_null() { (libraries.eglGetDisplay)(std::ptr::null_mut()) } else { display };
-    if display.is_null() || (libraries.eglInitialize)(display, std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
-        return Err("no EGL display".to_owned());
-    }
-    if !(libraries.wpe_fdo_initialize_for_egl_display)(display) {
-        return Err("WPEBackend-fdo did not take the EGL display".to_owned());
-    }
-    Ok(())
 }
 
 type WpeAction = Box<dyn FnOnce(&'static WpeLibraries) + Send>;
@@ -566,6 +784,44 @@ unsafe fn text_of(text: *const c_char) -> String {
 
 // --- Frames ----------------------------------------------------------------------------------
 
+/// Map from `WPEView*` pointer (as `usize`) to its `ViewFrames` when using WPE Platform 2.0.
+fn platform_views() -> &'static Mutex<HashMap<usize, Arc<ViewFrames>>> {
+    static VIEWS: OnceLock<Mutex<HashMap<usize, Arc<ViewFrames>>>> = OnceLock::new();
+    VIEWS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+type PlatformRenderBufferFn =
+    unsafe extern "C" fn(*mut c_void, *mut c_void, *const c_void, u32, *mut *mut GError) -> c_int;
+
+/// Original `WPEViewHeadless::render_buffer` vfunc saved before installing our interceptor.
+static PREV_PLATFORM_RENDER_BUFFER: OnceLock<Option<PlatformRenderBufferFn>> = OnceLock::new();
+
+/// Installs `on_platform_render_buffer` on `WPEViewClass::render_buffer` once, preserving the
+/// original vfunc for any view not registered in `platform_views()`.
+///
+/// # Safety
+/// Called on the WPE thread with a live `WPEView*` instance.
+unsafe fn install_platform_render_buffer_hook(libraries: &WpeLibraries, wpe_view: *mut c_void) {
+    let klass = *(wpe_view as *const *mut u8);
+    if klass.is_null() {
+        return;
+    }
+    let mut query = GTypeQuery { _type: 0, _type_name: std::ptr::null(), class_size: 0, instance_size: 0 };
+    (libraries.g_type_query)((libraries.g_object_get_type)(), &mut query);
+    if query.class_size == 0 {
+        return;
+    }
+    // `WPEViewClass` layout (`WPEView.h`): `GObjectClass parent_class`, `buffers_changed` ptr,
+    // then `render_buffer` ptr.
+    let offset = query.class_size as usize + std::mem::size_of::<*const c_void>();
+    let slot = klass.add(offset) as *mut Option<PlatformRenderBufferFn>;
+    PREV_PLATFORM_RENDER_BUFFER.get_or_init(|| {
+        let prev = *slot;
+        *slot = Some(on_platform_render_buffer);
+        prev
+    });
+}
+
 /// The frames of one view: shared by the thread of WPE, which publishes them, and the frames
 /// themselves, which give their buffers back when they are retired.
 pub(crate) struct ViewFrames {
@@ -573,10 +829,22 @@ pub(crate) struct ViewFrames {
     budget: FrameBudget,
     sequence: AtomicU64,
     active: AtomicBool,
-    /// The exportable of the view; 0 once it is destroyed (read and written on the thread of WPE).
+    /// In FDO mode: `wpe_view_backend_exportable_fdo*`; in Platform 2.0 mode: `WPEView*`.
+    /// 0 once destroyed (read and written on the thread of WPE).
     exportable: AtomicUsize,
-    /// Whether a completion of the frame is scheduled.
+    /// In Platform 2.0 mode: `WPEBuffer*` (holding an extra `g_object_ref`) awaiting
+    /// `wpe_view_buffer_rendered` dispatch.
+    pending_platform_buffer: AtomicUsize,
+    /// Whether a fallback/watchdog completion timer is currently scheduled.
     completion_scheduled: AtomicBool,
+    /// Latest published frame sequence waiting for compositor presentation.
+    pending_presentation_seq: AtomicU64,
+    /// Highest published sequence for which frame_complete has already been dispatched.
+    last_completed_seq: AtomicU64,
+    /// Monotonic origin for frame timestamps (`FrameMetadata::timestamp`).
+    started: Instant,
+    /// Active renderer identity and generation from `ICompositionGpuInterop`.
+    interop_target: Mutex<(Option<ferroui_base::rendering::composition::frames::DeviceIdentity>, u64)>,
 }
 
 impl ViewFrames {
@@ -587,19 +855,86 @@ impl ViewFrames {
             sequence: AtomicU64::new(0),
             active: AtomicBool::new(false),
             exportable: AtomicUsize::new(0),
+            pending_platform_buffer: AtomicUsize::new(0),
             completion_scheduled: AtomicBool::new(false),
+            pending_presentation_seq: AtomicU64::new(0),
+            last_completed_seq: AtomicU64::new(0),
+            started: Instant::now(),
+            interop_target: Mutex::new((None, 0)),
         })
     }
 
-    /// Lets WebKit render the next frame after the frame interval (about 60 frames a second).
+    fn set_interop(&self, interop: &dyn ICompositionGpuInterop) {
+        use ferroui_base::rendering::composition::frames::DeviceIdentity;
+        let device = interop
+            .device_uuid()
+            .map(DeviceIdentity::Uuid)
+            .or_else(|| interop.device_luid().map(DeviceIdentity::Luid))
+            .or_else(|| interop.shared_context_id().map(DeviceIdentity::Context));
+        let generation = interop.shared_context_generation();
+        *self.interop_target.lock().unwrap_or_else(PoisonError::into_inner) = (device, generation);
+    }
+
+    /// Dispatches frame-complete (`wpe_view_buffer_rendered` in Platform 2.0 mode, or
+    /// `wpe_view_backend_exportable_fdo_dispatch_frame_complete` in FDO mode).
+    ///
+    /// # Safety
+    /// Called on the thread of WPE.
+    unsafe fn dispatch_frame_complete(&self, libraries: &WpeLibraries) {
+        let target = self.exportable.load(Ordering::Acquire);
+        match &libraries.backend {
+            WpeBackendApi::Platform { api, .. } => {
+                let buf = self.pending_platform_buffer.swap(0, Ordering::AcqRel);
+                if buf != 0 {
+                    if target != 0 {
+                        (api.wpe_view_buffer_rendered)(target as *mut c_void, buf as *mut c_void);
+                    }
+                    (libraries.g_object_unref)(buf as *mut c_void);
+                }
+            }
+            WpeBackendApi::Fdo { api, .. } => {
+                if target != 0 {
+                    (api.wpe_view_backend_exportable_fdo_dispatch_frame_complete)(target as *mut c_void);
+                }
+            }
+        }
+    }
+
+    /// Dispatches frame completion to WPE immediately when the compositor has presented `sequence`,
+    /// deduplicating against the watchdog fallback timer.
+    fn frame_presented(self: &Arc<Self>, sequence: u64) {
+        let mut prev = self.last_completed_seq.load(Ordering::Acquire);
+        loop {
+            if sequence <= prev {
+                return;
+            }
+            match self.last_completed_seq.compare_exchange_weak(
+                prev,
+                sequence,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => break,
+                Err(actual) => prev = actual,
+            }
+        }
+        let frames = self.clone();
+        on_wpe(move |libraries| {
+            // SAFETY: called on the WPE thread for this view.
+            unsafe { frames.dispatch_frame_complete(libraries) };
+        });
+    }
+
+    /// Schedules a timer completion on the WPE thread (`delay_ms`: 16ms for skipped/hidden frames,
+    /// `WATCHDOG_FRAME_INTERVAL_MS` as a watchdog when waiting for compositor presentation).
     ///
     /// # Safety
     /// On the thread of WPE.
-    unsafe fn schedule_frame_complete(self: &Arc<Self>, libraries: &WpeLibraries) {
+    unsafe fn schedule_frame_complete(self: &Arc<Self>, libraries: &WpeLibraries, delay_ms: c_uint) {
         if self.completion_scheduled.swap(true, Ordering::AcqRel) {
             return;
         }
-        let source = (libraries.g_timeout_source_new)(FRAME_INTERVAL_MS);
+        let source = (libraries.g_timeout_source_new)(delay_ms);
         let data = Arc::into_raw(self.clone()) as *mut c_void;
         (libraries.g_source_set_callback)(source, complete_frame as *const c_void, data, release_frames as *const c_void);
         if let Ok(thread) = wpe_thread() {
@@ -608,24 +943,135 @@ impl ViewFrames {
         (libraries.g_source_unref)(source);
     }
 
-    /// Gives a buffer back to the web process.
+    /// Gives a buffer back to the web process once its GPU lease retires.
     ///
     /// # Safety
-    /// On the thread of WPE; `buffer` is a buffer resource of this view's exportable.
+    /// On the thread of WPE; `buffer` is a buffer resource of this view's exportable or a
+    /// ref-counted `WPEBuffer*` in Platform 2.0 mode.
     unsafe fn release_buffer(&self, libraries: &WpeLibraries, buffer: *mut c_void) {
-        let exportable = self.exportable.load(Ordering::Acquire);
-        if exportable != 0 && !buffer.is_null() {
-            (libraries.wpe_view_backend_exportable_fdo_dispatch_release_buffer)(exportable as *mut c_void, buffer);
+        if buffer.is_null() {
+            return;
         }
+        let target = self.exportable.load(Ordering::Acquire);
+        match &libraries.backend {
+            WpeBackendApi::Platform { api, .. } => {
+                if target != 0 {
+                    (api.wpe_view_buffer_released)(target as *mut c_void, buffer);
+                }
+                (libraries.g_object_unref)(buffer);
+            }
+            WpeBackendApi::Fdo { api, .. } => {
+                if target != 0 {
+                    (api.wpe_view_backend_exportable_fdo_dispatch_release_buffer)(target as *mut c_void, buffer);
+                }
+            }
+        }
+    }
+
+    /// Clones DMA-BUF plane fds, reserves frame budget, and publishes the GPU frame into the
+    /// mailbox. Returns `true` if published (caller retains `buffer` until `WpeFrame::drop`).
+    ///
+    /// # Safety
+    /// Called on the thread of WPE; `raw_fds` are valid open file descriptors (or `< 0`).
+    unsafe fn publish_dmabuf(
+        self: &Arc<Self>,
+        width: u32,
+        height: u32,
+        drm_format: u32,
+        raw_fds: &[i32],
+        strides: &[u32],
+        offsets: &[u32],
+        modifier: u64,
+        buffer: *mut c_void,
+    ) -> bool {
+        let format = wpe_input::frame_format(drm_format);
+        if !(self.active.load(Ordering::Acquire) && !raw_fds.is_empty() && width > 0 && height > 0) {
+            return false;
+        }
+        let Some((frame_format, alpha, _)) = format else {
+            return false;
+        };
+        let stride = u64::from(strides[0]).max(u64::from(width) * 4);
+        let bytes = stride * u64::from(height);
+        let sequence = self.sequence.load(Ordering::Relaxed) + 1;
+        let (device, device_generation) = self
+            .interop_target
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let metadata = FrameMetadata {
+            identity: FrameIdentity { source: SOURCE, generation: 1, sequence },
+            width,
+            height,
+            visible: FrameRegion { x: 0, y: 0, width, height },
+            format: frame_format,
+            color: FrameColor::Srgb,
+            alpha,
+            rotation: FrameRotation::None,
+            mirrored: false,
+            top_left_origin: true,
+            timestamp: self.started.elapsed(),
+            device,
+            device_generation,
+            planes: vec![FramePlane { offset: 0, stride, length: bytes }],
+            retained_bytes: bytes,
+        };
+        let Ok(reservation) = self.budget.reserve(metadata) else {
+            return false;
+        };
+        let owned: Result<Vec<OwnedFd>, std::io::Error> = raw_fds
+            .iter()
+            .map(|fd| {
+                if *fd < 0 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "negative DMA-BUF plane fd",
+                    ));
+                }
+                // SAFETY: `*fd >= 0` is a valid file descriptor borrowed for this callback.
+                BorrowedFd::borrow_raw(*fd).try_clone_to_owned()
+            })
+            .collect();
+        let Ok(owned) = owned else {
+            return false;
+        };
+        self.sequence.store(sequence, Ordering::Relaxed);
+        let fds = owned.iter().map(AsRawFd::as_raw_fd).collect();
+        let lease = reservation.lease(WpeFrame {
+            owned,
+            fds,
+            strides: strides.to_vec(),
+            offsets: offsets.to_vec(),
+            modifier,
+            drm_format,
+            buffer: buffer as usize,
+            frames: self.clone(),
+        });
+        self.pending_presentation_seq.store(sequence, Ordering::Release);
+        let _ = self.mailbox.publish(lease);
+        true
     }
 }
 
 unsafe extern "C" fn complete_frame(data: *mut c_void) -> c_int {
     let frames = &*(data as *const ViewFrames);
     frames.completion_scheduled.store(false, Ordering::Release);
-    let exportable = frames.exportable.load(Ordering::Acquire);
-    if let (Ok(libraries), true) = (libraries(), exportable != 0) {
-        (libraries.wpe_view_backend_exportable_fdo_dispatch_frame_complete)(exportable as *mut c_void);
+    let pending = frames.pending_presentation_seq.load(Ordering::Acquire);
+    let completed = frames.last_completed_seq.load(Ordering::Acquire);
+    // If a published frame was already completed by compositor presentation, skip duplicate dispatch.
+    if pending > 0 && pending <= completed {
+        return 0;
+    }
+    if pending > completed {
+        let _ = frames.last_completed_seq.compare_exchange(
+            completed,
+            pending,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        );
+    }
+    if let Ok(libraries) = libraries() {
+        frames.dispatch_frame_complete(libraries);
     }
     0 // G_SOURCE_REMOVE
 }
@@ -653,13 +1099,86 @@ impl Drop for WpeFrame {
         self.fds.clear();
         self.owned.clear();
         let (frames, buffer) = (self.frames.clone(), self.buffer);
-        // SAFETY: on the thread of WPE, which destroys the exportable too, so the buffer is one
-        // of a live exportable when `exportable` is not 0.
+        // SAFETY: on the thread of WPE, which destroys the exportable/view too.
         on_wpe(move |libraries| unsafe { frames.release_buffer(libraries, buffer as *mut c_void) });
     }
 }
 
-/// A buffer of the web process: as a DMA-BUF, it becomes a frame.
+/// WPE Platform 2.0 `WPEViewClass::render_buffer` interceptor: exports `WPEBufferDMABuf` frames
+/// with presentation-paced `wpe_view_buffer_rendered` and GPU-lease-retired `wpe_view_buffer_released`.
+unsafe extern "C" fn on_platform_render_buffer(
+    view: *mut c_void,
+    buffer: *mut c_void,
+    damage_rects: *const c_void,
+    n_damage_rects: u32,
+    error: *mut *mut GError,
+) -> c_int {
+    let frames = platform_views()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&(view as usize))
+        .cloned();
+    let Some(frames) = frames else {
+        return match PREV_PLATFORM_RENDER_BUFFER.get().copied().flatten() {
+            Some(prev) => prev(view, buffer, damage_rects, n_damage_rects, error),
+            None => 0,
+        };
+    };
+    let Ok(libraries) = libraries() else { return 0 };
+    let WpeBackendApi::Platform { api, .. } = &libraries.backend else { return 0 };
+    if buffer.is_null() {
+        return 0;
+    }
+    let is_dmabuf = (libraries.g_type_check_instance_is_a)(buffer, (api.wpe_buffer_dma_buf_get_type)()) != 0;
+    if !is_dmabuf {
+        report_non_dma_buf("a non-DMA-BUF WPE Platform buffer");
+        (api.wpe_view_buffer_rendered)(view, buffer);
+        (api.wpe_view_buffer_released)(view, buffer);
+        return 1;
+    }
+    let width = (api.wpe_buffer_get_width)(buffer).max(0) as u32;
+    let height = (api.wpe_buffer_get_height)(buffer).max(0) as u32;
+    let drm_format = (api.wpe_buffer_dma_buf_get_format)(buffer);
+    let planes = ((api.wpe_buffer_dma_buf_get_n_planes)(buffer) as usize).min(4);
+    let modifier = (api.wpe_buffer_dma_buf_get_modifier)(buffer);
+    let mut raw_fds = [0i32; 4];
+    let mut strides = [0u32; 4];
+    let mut offsets = [0u32; 4];
+    for plane in 0..planes {
+        raw_fds[plane] = (api.wpe_buffer_dma_buf_get_fd)(buffer, plane as u32);
+        strides[plane] = (api.wpe_buffer_dma_buf_get_stride)(buffer, plane as u32);
+        offsets[plane] = (api.wpe_buffer_dma_buf_get_offset)(buffer, plane as u32);
+    }
+    // Hold a ref for `WpeFrame` (released in `WpeFrame::drop` -> `release_buffer`).
+    (libraries.g_object_ref)(buffer);
+    if frames.publish_dmabuf(
+        width,
+        height,
+        drm_format,
+        &raw_fds[..planes],
+        &strides[..planes],
+        &offsets[..planes],
+        modifier,
+        buffer,
+    ) {
+        // Hold a second ref for presentation-paced `wpe_view_buffer_rendered` dispatch.
+        (libraries.g_object_ref)(buffer);
+        let prev = frames.pending_platform_buffer.swap(buffer as usize, Ordering::AcqRel);
+        if prev != 0 {
+            (api.wpe_view_buffer_rendered)(view, prev as *mut c_void);
+            (libraries.g_object_unref)(prev as *mut c_void);
+        }
+        frames.schedule_frame_complete(libraries, WATCHDOG_FRAME_INTERVAL_MS);
+        return 1;
+    }
+    // Not shown (hidden, unsupported format, or full budget): release immediately so WebKit can continue.
+    (libraries.g_object_unref)(buffer);
+    (api.wpe_view_buffer_rendered)(view, buffer);
+    (api.wpe_view_buffer_released)(view, buffer);
+    1
+}
+
+/// A buffer of the web process (legacy FDO): as a DMA-BUF, it becomes a frame.
 unsafe extern "C" fn on_export_dmabuf_resource(data: *mut c_void, resource: *const DmaBufResource) {
     let Ok(libraries) = libraries() else { return };
     // SAFETY: the data is the frames of the view, which the exportable holds while it exists.
@@ -668,63 +1187,23 @@ unsafe extern "C" fn on_export_dmabuf_resource(data: *mut c_void, resource: *con
     let resource = &*resource;
     let buffer = resource.buffer_resource;
     let planes = usize::from(resource.n_planes).min(4);
-    let format = wpe_input::frame_format(resource.format);
-    let publish = frames.active.load(Ordering::Acquire) && planes > 0 && format.is_some();
-    if publish {
-        let (frame_format, alpha, _) = format.expect("checked above");
-        let (width, height) = (resource.width, resource.height);
-        // The budget counts the first plane as a linear image; the import takes the real layout
-        // (offsets, strides and modifier of every plane).
-        let stride = u64::from(resource.strides[0]).max(u64::from(width) * 4);
-        let bytes = stride * u64::from(height);
-        let sequence = frames.sequence.load(Ordering::Relaxed) + 1;
-        let metadata = FrameMetadata {
-            identity: FrameIdentity { source: SOURCE, generation: 1, sequence },
-            width,
-            height,
-            visible: FrameRegion { x: 0, y: 0, width, height },
-            format: frame_format,
-            color: FrameColor::Srgb,
-            alpha,
-            rotation: FrameRotation::None,
-            mirrored: false,
-            top_left_origin: true,
-            timestamp: std::time::Duration::ZERO,
-            device: None,
-            device_generation: 0,
-            planes: vec![FramePlane { offset: 0, stride, length: bytes }],
-            retained_bytes: bytes,
-        };
-        if let Ok(reservation) = frames.budget.reserve(metadata) {
-            // Descriptors of the frame's own: the buffer's stay with the web process.
-            let owned: Result<Vec<OwnedFd>, _> = resource.fds[..planes]
-                .iter()
-                .map(|fd| BorrowedFd::borrow_raw(*fd).try_clone_to_owned())
-                .collect();
-            if let Ok(owned) = owned {
-                frames.sequence.store(sequence, Ordering::Relaxed);
-                let fds = owned.iter().map(AsRawFd::as_raw_fd).collect();
-                let lease = reservation.lease(WpeFrame {
-                    owned,
-                    fds,
-                    strides: resource.strides[..planes].to_vec(),
-                    offsets: resource.offsets[..planes].to_vec(),
-                    modifier: resource.modifiers[0],
-                    drm_format: resource.format,
-                    buffer: buffer as usize,
-                    frames: frames.clone(),
-                });
-                // The frame gives the buffer back when it is retired, published or not.
-                let _ = frames.mailbox.publish(lease);
-                frames.schedule_frame_complete(libraries);
-                return;
-            }
-        }
+    if frames.publish_dmabuf(
+        resource.width,
+        resource.height,
+        resource.format,
+        &resource.fds[..planes],
+        &resource.strides[..planes],
+        &resource.offsets[..planes],
+        resource.modifiers[0],
+        buffer,
+    ) {
+        frames.schedule_frame_complete(libraries, WATCHDOG_FRAME_INTERVAL_MS);
+        return;
     }
     // Not shown (hidden, a format the import does not take, a full budget): the buffer goes back
     // at once, and WebKit renders on.
     frames.release_buffer(libraries, buffer);
-    frames.schedule_frame_complete(libraries);
+    frames.schedule_frame_complete(libraries, FRAME_INTERVAL_MS);
 }
 
 static NON_DMA_BUF_REPORTED: AtomicBool = AtomicBool::new(false);
@@ -748,7 +1227,7 @@ unsafe extern "C" fn on_export_buffer_resource(data: *mut c_void, buffer: *mut c
     Arc::increment_strong_count(data as *const ViewFrames);
     let frames = Arc::from_raw(data as *const ViewFrames);
     frames.release_buffer(libraries, buffer);
-    frames.schedule_frame_complete(libraries);
+    frames.schedule_frame_complete(libraries, FRAME_INTERVAL_MS);
 }
 
 /// A buffer in shared memory: the CPU path, which is never shown.
@@ -758,14 +1237,16 @@ unsafe extern "C" fn on_export_shm_buffer(data: *mut c_void, buffer: *mut c_void
     Arc::increment_strong_count(data as *const ViewFrames);
     let frames = Arc::from_raw(data as *const ViewFrames);
     let exportable = frames.exportable.load(Ordering::Acquire);
-    if exportable != 0 {
-        (libraries.wpe_view_backend_exportable_fdo_dispatch_release_shm_exported_buffer)(exportable as *mut c_void, buffer);
+    if let (WpeBackendApi::Fdo { api, .. }, true) = (&libraries.backend, exportable != 0) {
+        (api.wpe_view_backend_exportable_fdo_dispatch_release_shm_exported_buffer)(exportable as *mut c_void, buffer);
     }
-    frames.schedule_frame_complete(libraries);
+    frames.schedule_frame_complete(libraries, FRAME_INTERVAL_MS);
 }
 
 /// Imports the frames of a WPE view: DMA-BUFs, on a renderer that takes them.
-struct WpeFrameImporter;
+struct WpeFrameImporter {
+    frames: Arc<ViewFrames>,
+}
 
 fn unsupported(message: &str) -> MediaError {
     MediaError::new(MediaErrorKind::Unsupported, message)
@@ -773,6 +1254,7 @@ fn unsupported(message: &str) -> MediaError {
 
 impl TextureFrameImporter for WpeFrameImporter {
     fn import(&self, interop: &dyn ICompositionGpuInterop, frame: &FrameLease) -> Result<ImportedTextureFrame, MediaError> {
+        self.frames.set_interop(interop);
         let handle_type = KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR;
         if !interop.supported_image_handle_types().iter().any(|value| value == handle_type) {
             return Err(unsupported("the renderer takes no DMA-BUF"));
@@ -1064,16 +1546,33 @@ unsafe extern "C" fn on_snapshot_finished(source: *mut c_void, task: *mut c_void
 
 // --- The input method context ----------------------------------------------------------------
 
+struct PreeditEntry {
+    engine: u64,
+    preedit: Preedit,
+}
+
 /// The compositions of the input method contexts of the views, by context; touched on the thread
 /// of WPE only.
-fn preedits() -> &'static Mutex<HashMap<usize, Preedit>> {
-    static PREEDITS: OnceLock<Mutex<HashMap<usize, Preedit>>> = OnceLock::new();
+fn preedits() -> &'static Mutex<HashMap<usize, PreeditEntry>> {
+    static PREEDITS: OnceLock<Mutex<HashMap<usize, PreeditEntry>>> = OnceLock::new();
     PREEDITS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 /// Runs `action` on the composition of `context`, if it is one of the engine's.
 fn with_preedit<T>(context: *mut c_void, action: impl FnOnce(&mut Preedit) -> T) -> Option<T> {
-    preedits().lock().unwrap_or_else(PoisonError::into_inner).get_mut(&(context as usize)).map(action)
+    preedits()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_mut(&(context as usize))
+        .map(|entry| action(&mut entry.preedit))
+}
+
+fn preedit_engine(context: *mut c_void) -> Option<u64> {
+    preedits()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&(context as usize))
+        .map(|entry| entry.engine)
 }
 
 /// The slots of `WebKitInputMethodContextClass` the class of the engine fills.
@@ -1129,7 +1628,7 @@ unsafe extern "C" fn input_method_class_init(class: *mut c_void, _data: *mut c_v
     set(wpe_input::IM_GET_PREEDIT, im_get_preedit as *const c_void);
     set(wpe_input::IM_FILTER_KEY_EVENT, im_filter_key_event as *const c_void);
     set(wpe_input::IM_NOTIFY_FOCUS_IN, im_nothing as *const c_void);
-    set(wpe_input::IM_NOTIFY_FOCUS_OUT, im_nothing as *const c_void);
+    set(wpe_input::IM_NOTIFY_FOCUS_OUT, im_notify_focus_out as *const c_void);
     set(wpe_input::IM_NOTIFY_CURSOR_AREA, im_notify_cursor_area as *const c_void);
     set(wpe_input::IM_NOTIFY_SURROUNDING, im_notify_surrounding as *const c_void);
     set(wpe_input::IM_RESET, im_reset as *const c_void);
@@ -1172,14 +1671,36 @@ unsafe extern "C" fn im_filter_key_event(_context: *mut c_void, _event: *mut c_v
 
 unsafe extern "C" fn im_nothing(_context: *mut c_void) {}
 
-/// The caret is reported by `CARET_SCRIPT`.
+/// Focus left an editable element in WebKit: clear preedit state and caret area.
+unsafe extern "C" fn im_notify_focus_out(context: *mut c_void) {
+    let _ = with_preedit(context, Preedit::reset);
+    if let Some(engine) = preedit_engine(context) {
+        report(engine, Report::Caret(None));
+    }
+}
+
+/// Reports the native WebKit IME cursor area (covering iframes and shadow DOM in addition to
+/// `CARET_SCRIPT`) so the window input method places candidates at the caret.
 unsafe extern "C" fn im_notify_cursor_area(
-    _context: *mut c_void,
-    _x: c_int,
-    _y: c_int,
-    _width: c_int,
-    _height: c_int,
+    context: *mut c_void,
+    x: c_int,
+    y: c_int,
+    width: c_int,
+    height: c_int,
 ) {
+    if width > 0 || height > 0 {
+        if let Some(engine) = preedit_engine(context) {
+            report(
+                engine,
+                Report::Caret(Some(ferroui_base::Rect::new(
+                    f64::from(x),
+                    f64::from(y),
+                    f64::from(width.max(1)),
+                    f64::from(height.max(1)),
+                ))),
+            );
+        }
+    }
 }
 
 /// The text of the page stays in the engine (`supports_surrounding_text` is `false`).
@@ -1375,7 +1896,9 @@ unsafe extern "C" fn destroy_backend(data: *mut c_void) {
     let frames = Arc::from_raw(owner.frames);
     frames.exportable.store(0, Ordering::Release);
     if let Ok(libraries) = libraries() {
-        (libraries.wpe_view_backend_exportable_fdo_destroy)(owner.exportable as *mut c_void);
+        if let WpeBackendApi::Fdo { api, .. } = &libraries.backend {
+            (api.wpe_view_backend_exportable_fdo_destroy)(owner.exportable as *mut c_void);
+        }
     }
     drop(frames);
 }
@@ -1390,18 +1913,25 @@ unsafe fn create_view(
     frames: &Arc<ViewFrames>,
     options: &ViewOptions,
 ) -> Option<View> {
-    let frames_data = Arc::into_raw(frames.clone());
-    let exportable = (libraries.wpe_view_backend_exportable_fdo_create)(&CLIENT, frames_data as *mut c_void, 1, 1);
-    if exportable.is_null() {
-        drop(Arc::from_raw(frames_data));
-        return None;
-    }
-    frames.exportable.store(exportable as usize, Ordering::Release);
-    let backend = (libraries.wpe_view_backend_exportable_fdo_get_view_backend)(exportable);
-    let owner = Box::into_raw(Box::new(BackendOwner { exportable: exportable as usize, frames: frames_data }));
-    let view_backend = (libraries.webkit_web_view_backend_new)(backend, destroy_backend as *const c_void, owner.cast());
-
     let script = c_text(&bridge::document_script(POST_MESSAGE));
+    // Retain WebKit's default singletons once for process lifetime so their C++ `atexit`
+    // destructors do not run on the wrong thread during process exit (each `WebKitWebView` is
+    // still explicitly closed and unref'd on the WPE thread).
+    static DEFAULT_SINGLETONS_PINNED: AtomicBool = AtomicBool::new(false);
+    if !DEFAULT_SINGLETONS_PINNED.swap(true, Ordering::AcqRel) {
+        if let Some(get_ctx) = libraries.web_context_get_default {
+            let ctx = get_ctx();
+            if !ctx.is_null() {
+                (libraries.g_object_ref)(ctx);
+            }
+        }
+        if let Some(get_session) = libraries.network_session_get_default {
+            let ns = get_session();
+            if !ns.is_null() {
+                (libraries.g_object_ref)(ns);
+            }
+        }
+    }
     let data = engine as usize as *mut c_void;
     let manager = (libraries.webkit_user_content_manager_new)();
     let user_script = (libraries.webkit_user_script_new)(
@@ -1427,37 +1957,109 @@ unsafe fn create_view(
     (libraries.webkit_user_content_manager_add_script)(manager, caret_user_script);
     (libraries.webkit_user_script_unref)(caret_user_script);
     (libraries.webkit_user_content_manager_register_script_message_handler)(manager, CARET_HANDLER.as_ptr(), std::ptr::null());
-    // The backend, the content manager and the network session or web context of a view of its
-    // own are construct properties; without the last the list ends before it.
+    // The backend/display, content manager and network session/web context are construct properties.
     let session = options.create_session(libraries);
     let (session_property, session_object) = match session {
         Some((property, object)) => (property.as_ptr(), object),
         None => (std::ptr::null(), std::ptr::null_mut()),
     };
-    let web_view = (libraries.g_object_new)(
-        (libraries.webkit_web_view_get_type)(),
-        c"backend".as_ptr(),
-        view_backend,
-        c"user-content-manager".as_ptr(),
-        manager,
-        session_property,
-        session_object,
-        std::ptr::null::<c_char>(),
-    );
-    if !session_object.is_null() {
-        // The view holds it.
-        (libraries.g_object_unref)(session_object);
-    }
-    if web_view.is_null() {
-        (libraries.g_object_unref)(manager);
-        return None;
-    }
+
+    let (web_view, backend) = match &libraries.backend {
+        WpeBackendApi::Platform { api, .. } => {
+            let display = PLATFORM_DISPLAY.load(Ordering::Acquire) as *mut c_void;
+            if display.is_null() {
+                if !session_object.is_null() {
+                    (libraries.g_object_unref)(session_object);
+                }
+                (libraries.g_object_unref)(manager);
+                return None;
+            }
+            let web_view = (libraries.g_object_new)(
+                (libraries.webkit_web_view_get_type)(),
+                c"display".as_ptr(),
+                display,
+                c"user-content-manager".as_ptr(),
+                manager,
+                session_property,
+                session_object,
+                std::ptr::null::<c_char>(),
+            );
+            if !session_object.is_null() {
+                (libraries.g_object_unref)(session_object);
+            }
+            if web_view.is_null() {
+                (libraries.g_object_unref)(manager);
+                return None;
+            }
+            let wpe_view = (api.webkit_web_view_get_wpe_view)(web_view);
+            if wpe_view.is_null() {
+                (libraries.g_object_unref)(web_view);
+                (libraries.g_object_unref)(manager);
+                return None;
+            }
+            install_platform_render_buffer_hook(libraries, wpe_view);
+            platform_views()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(wpe_view as usize, frames.clone());
+            frames.exportable.store(wpe_view as usize, Ordering::Release);
+            (api.wpe_view_map)(wpe_view);
+            (web_view, wpe_view)
+        }
+        WpeBackendApi::Fdo { api, .. } => {
+            let frames_data = Arc::into_raw(frames.clone());
+            let exportable = (api.wpe_view_backend_exportable_fdo_create)(&CLIENT, frames_data as *mut c_void, 1, 1);
+            if exportable.is_null() {
+                drop(Arc::from_raw(frames_data));
+                if !session_object.is_null() {
+                    (libraries.g_object_unref)(session_object);
+                }
+                (libraries.g_object_unref)(manager);
+                return None;
+            }
+            frames.exportable.store(exportable as usize, Ordering::Release);
+            let backend = (api.wpe_view_backend_exportable_fdo_get_view_backend)(exportable);
+            let owner = Box::into_raw(Box::new(BackendOwner { exportable: exportable as usize, frames: frames_data }));
+            let view_backend =
+                (api.webkit_web_view_backend_new)(backend, destroy_backend as *const c_void, owner.cast());
+            if view_backend.is_null() {
+                destroy_backend(owner.cast());
+                if !session_object.is_null() {
+                    (libraries.g_object_unref)(session_object);
+                }
+                (libraries.g_object_unref)(manager);
+                return None;
+            }
+            let web_view = (libraries.g_object_new)(
+                (libraries.webkit_web_view_get_type)(),
+                c"backend".as_ptr(),
+                view_backend,
+                c"user-content-manager".as_ptr(),
+                manager,
+                session_property,
+                session_object,
+                std::ptr::null::<c_char>(),
+            );
+            if !session_object.is_null() {
+                (libraries.g_object_unref)(session_object);
+            }
+            if web_view.is_null() {
+                (libraries.g_object_unref)(manager);
+                return None;
+            }
+            (api.wpe_view_backend_add_activity_state)(backend, ACTIVITY_IN_WINDOW);
+            (web_view, backend)
+        }
+    };
     // The composition of the input method, shown in the page.
     let input_method = match (input_method_type(libraries), libraries.input_method.as_ref()) {
         (Some(type_), Some(api)) => {
             let context = (libraries.g_object_new)(type_, std::ptr::null::<c_char>());
             if !context.is_null() {
-                preedits().lock().unwrap_or_else(PoisonError::into_inner).insert(context as usize, Preedit::default());
+                preedits()
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert(context as usize, PreeditEntry { engine, preedit: Preedit::default() });
                 (api.set_context)(web_view, context);
                 // The view holds it.
                 (libraries.g_object_unref)(context);
@@ -1488,7 +2090,6 @@ unsafe fn create_view(
     );
     // The caret reports carry the number of the engine; nothing to free.
     let caret_signal = connect(manager, CARET_SIGNAL, on_caret_message as *const c_void);
-    (libraries.wpe_view_backend_add_activity_state)(backend, ACTIVITY_IN_WINDOW);
     Some(View {
         web_view: web_view as usize,
         manager: manager as usize,
@@ -1534,19 +2135,21 @@ struct PlaceholderWindow {
 /// The connection of the placeholder windows, opened with the first.
 fn placeholder_display(libraries: &WpeLibraries) -> Option<usize> {
     static DISPLAY: OnceLock<usize> = OnceLock::new();
+    let x11 = libraries.x11.as_ref()?;
     // SAFETY: opens the display of `DISPLAY` once, kept for the process.
-    let display = *DISPLAY.get_or_init(|| unsafe { (libraries.XOpenDisplay)(std::ptr::null()) as usize });
+    let display = *DISPLAY.get_or_init(|| unsafe { (x11.XOpenDisplay)(std::ptr::null()) as usize });
     (display != 0).then_some(display)
 }
 
 impl PlaceholderWindow {
     fn create(libraries: &WpeLibraries) -> Option<Rc<PlaceholderWindow>> {
+        let x11 = libraries.x11.as_ref()?;
         let display = placeholder_display(libraries)? as *mut c_void;
         // SAFETY: a live display; a 1 by 1 child of the root, never mapped by this code.
         let window = unsafe {
-            let root = (libraries.XDefaultRootWindow)(display);
-            let window = (libraries.XCreateSimpleWindow)(display, root, 0, 0, 1, 1, 0, 0, 0);
-            (libraries.XFlush)(display);
+            let root = (x11.XDefaultRootWindow)(display);
+            let window = (x11.XCreateSimpleWindow)(display, root, 0, 0, 1, 1, 0, 0, 0);
+            (x11.XFlush)(display);
             window
         };
         (window != 0).then(|| Rc::new(PlaceholderWindow { window }))
@@ -1556,11 +2159,11 @@ impl PlaceholderWindow {
 impl Drop for PlaceholderWindow {
     fn drop(&mut self) {
         if let Ok(libraries) = libraries() {
-            if let Some(display) = placeholder_display(libraries) {
+            if let (Some(x11), Some(display)) = (libraries.x11.as_ref(), placeholder_display(libraries)) {
                 // SAFETY: the window of this placeholder, destroyed once.
                 unsafe {
-                    (libraries.XDestroyWindow)(display as *mut c_void, self.window);
-                    (libraries.XFlush)(display as *mut c_void);
+                    (x11.XDestroyWindow)(display as *mut c_void, self.window);
+                    (x11.XFlush)(display as *mut c_void);
                 }
             }
         }
@@ -1661,12 +2264,28 @@ impl Inner {
     }
 
     fn set_activity(&self, state: u32, on: bool) {
-        // SAFETY: the backend of a live view, on its thread.
+        // SAFETY: the backend/view of a live view, on its thread.
         self.on_view(move |libraries, view| unsafe {
-            if on {
-                (libraries.wpe_view_backend_add_activity_state)(view.backend as *mut c_void, state);
-            } else {
-                (libraries.wpe_view_backend_remove_activity_state)(view.backend as *mut c_void, state);
+            let target = view.backend as *mut c_void;
+            match &libraries.backend {
+                WpeBackendApi::Platform { api, .. } => {
+                    if state == ACTIVITY_VISIBLE {
+                        (api.wpe_view_set_visible)(target, c_int::from(on));
+                    } else if state == ACTIVITY_FOCUSED {
+                        if on {
+                            (api.wpe_view_focus_in)(target);
+                        } else {
+                            (api.wpe_view_focus_out)(target);
+                        }
+                    }
+                }
+                WpeBackendApi::Fdo { api, .. } => {
+                    if on {
+                        (api.wpe_view_backend_add_activity_state)(target, state);
+                    } else {
+                        (api.wpe_view_backend_remove_activity_state)(target, state);
+                    }
+                }
             }
         });
     }
@@ -1679,9 +2298,9 @@ impl Inner {
         self.frames.active.store(false, Ordering::Release);
         self.frames.mailbox.clear();
         let view = self.view;
+        let frames = self.frames.clone();
         on_wpe(move |libraries| {
             // SAFETY: the objects of this engine, released once: `is_closed` guards this call.
-            // The view releases its backend, whose destroy notification destroys the exportable.
             unsafe {
                 let manager = view.manager as *mut c_void;
                 (libraries.g_signal_handler_disconnect)(manager, view.message_signal);
@@ -1697,6 +2316,14 @@ impl Inner {
                     std::ptr::null(),
                 );
                 (libraries.webkit_web_view_stop_loading)(view.web_view as *mut c_void);
+                if let WpeBackendApi::Platform { api, .. } = &libraries.backend {
+                    platform_views().lock().unwrap_or_else(PoisonError::into_inner).remove(&view.backend);
+                    frames.dispatch_frame_complete(libraries);
+                    frames.exportable.store(0, Ordering::Release);
+                    let wpe_view = view.backend as *mut c_void;
+                    (api.wpe_view_set_visible)(wpe_view, 0);
+                    (api.wpe_view_unmap)(wpe_view);
+                }
                 // The context goes with the view; its composition goes now.
                 preedits().lock().unwrap_or_else(PoisonError::into_inner).remove(&view.input_method);
                 (libraries.g_object_unref)(view.web_view as *mut c_void);
@@ -1732,7 +2359,24 @@ impl IWebViewFrameProducer for WpeFrameProducer {
     }
 
     fn importer(&self) -> Rc<dyn TextureFrameImporter> {
-        Rc::new(WpeFrameImporter)
+        let frames = self
+            .inner
+            .upgrade()
+            .map(|inner| inner.frames.clone())
+            .unwrap_or_else(ViewFrames::new);
+        Rc::new(WpeFrameImporter { frames })
+    }
+
+    fn configure_interop(&self, interop: &dyn ICompositionGpuInterop) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.frames.set_interop(interop);
+        }
+    }
+
+    fn frame_presented(&self, sequence: u64) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.frames.frame_presented(sequence);
+        }
     }
 
     fn resize(&self, viewport: WebViewViewport) {
@@ -1742,11 +2386,28 @@ impl IWebViewFrameProducer for WpeFrameProducer {
             viewport.size.height.max(0) as u32,
             viewport.scale,
         );
-        let scale = viewport.scale as f32;
-        // SAFETY: the backend of a live view, on its thread.
+        let scale = if viewport.scale.is_finite() && viewport.scale > 0.0 { viewport.scale } else { 1.0 };
+        // SAFETY: the backend/view of a live view, on its thread.
         inner.on_view(move |libraries, view| unsafe {
-            (libraries.wpe_view_backend_dispatch_set_device_scale_factor)(view.backend as *mut c_void, scale);
-            (libraries.wpe_view_backend_dispatch_set_size)(view.backend as *mut c_void, width, height);
+            let target = view.backend as *mut c_void;
+            match &libraries.backend {
+                WpeBackendApi::Platform { api, toplevel_resize, toplevel_scale_changed } => {
+                    let toplevel = (api.wpe_view_get_toplevel)(target);
+                    if !toplevel.is_null() {
+                        if let Some(set_scale) = toplevel_scale_changed {
+                            set_scale(toplevel, scale);
+                        }
+                        if let Some(resize_tl) = toplevel_resize {
+                            resize_tl(toplevel, width as c_int, height as c_int);
+                        }
+                    }
+                    (api.wpe_view_resized)(target, width as c_int, height as c_int);
+                }
+                WpeBackendApi::Fdo { api, .. } => {
+                    (api.wpe_view_backend_dispatch_set_device_scale_factor)(target, scale as f32);
+                    (api.wpe_view_backend_dispatch_set_size)(target, width, height);
+                }
+            }
         });
     }
 
@@ -1761,33 +2422,109 @@ impl IWebViewFrameProducer for WpeFrameProducer {
 
     fn pointer_input(&self, event: &WebViewPointerEvent) -> bool {
         let Some(inner) = self.inner.upgrade() else { return false };
-        let (x, y) = (event.position.x.round() as c_int, event.position.y.round() as c_int);
+        let (fx, fy) = (event.position.x, event.position.y);
+        let (x, y) = (fx.round() as c_int, fy.round() as c_int);
         let modifiers = wpe_input::pointer_modifiers(event);
+        let platform_modifiers = wpe_input::platform_pointer_modifiers(event);
+        let platform_button = wpe_input::platform_pointer_button(event.button);
+        let event_kind = event.kind;
         let time = inner.time();
         match wpe_input::wpe_pointer(event) {
             WpePointer::Pointer { kind, button, state } => {
-                // SAFETY: the backend of a live view, on its thread; the event lives for the call.
+                // SAFETY: the backend/view of a live view, on its thread; the event lives for the call.
                 inner.on_view(move |libraries, view| unsafe {
-                    let mut event = WpePointerEvent { kind, time, x, y, button, state, modifiers };
-                    (libraries.wpe_view_backend_dispatch_pointer_event)(view.backend as *mut c_void, &mut event);
+                    let target = view.backend as *mut c_void;
+                    match &libraries.backend {
+                        WpeBackendApi::Platform { api, .. } => {
+                            let ev = match event_kind {
+                                WebViewPointerEventKind::Moved => (api.wpe_event_pointer_move_new)(
+                                    wpe_input::WPE_PLATFORM_EVENT_POINTER_MOVE,
+                                    target,
+                                    wpe_input::WPE_PLATFORM_INPUT_SOURCE_MOUSE,
+                                    time,
+                                    platform_modifiers,
+                                    fx,
+                                    fy,
+                                    0.0,
+                                    0.0,
+                                ),
+                                WebViewPointerEventKind::Pressed | WebViewPointerEventKind::Released => {
+                                    let Some(btn) = platform_button else { return };
+                                    let ev_type = if event_kind == WebViewPointerEventKind::Pressed {
+                                        wpe_input::WPE_PLATFORM_EVENT_POINTER_DOWN
+                                    } else {
+                                        wpe_input::WPE_PLATFORM_EVENT_POINTER_UP
+                                    };
+                                    let press_count = if event_kind == WebViewPointerEventKind::Pressed {
+                                        (api.wpe_view_compute_press_count)(target, fx, fy, btn, time).max(1)
+                                    } else {
+                                        0
+                                    };
+                                    (api.wpe_event_pointer_button_new)(
+                                        ev_type,
+                                        target,
+                                        wpe_input::WPE_PLATFORM_INPUT_SOURCE_MOUSE,
+                                        time,
+                                        platform_modifiers,
+                                        btn,
+                                        fx,
+                                        fy,
+                                        press_count,
+                                    )
+                                }
+                                _ => std::ptr::null_mut(),
+                            };
+                            if !ev.is_null() {
+                                (api.wpe_view_event)(target, ev);
+                                (api.wpe_event_unref)(ev);
+                            }
+                        }
+                        WpeBackendApi::Fdo { api, .. } => {
+                            let mut event = WpePointerEvent { kind, time, x, y, button, state, modifiers };
+                            (api.wpe_view_backend_dispatch_pointer_event)(target, &mut event);
+                        }
+                    }
                 });
                 true
             }
             WpePointer::Axis { x: x_axis, y: y_axis } => {
                 // SAFETY: as above.
                 inner.on_view(move |libraries, view| unsafe {
-                    let mut event = WpeAxisEvent {
-                        kind: wpe_input::WPE_AXIS_SMOOTH_2D,
-                        time,
-                        x,
-                        y,
-                        axis: 0,
-                        value: 0,
-                        modifiers,
-                        x_axis,
-                        y_axis,
-                    };
-                    (libraries.wpe_view_backend_dispatch_axis_event)(view.backend as *mut c_void, &mut event);
+                    let target = view.backend as *mut c_void;
+                    match &libraries.backend {
+                        WpeBackendApi::Platform { api, .. } => {
+                            let ev = (api.wpe_event_scroll_new)(
+                                target,
+                                wpe_input::WPE_PLATFORM_INPUT_SOURCE_MOUSE,
+                                time,
+                                platform_modifiers,
+                                x_axis,
+                                y_axis,
+                                1,
+                                0,
+                                fx,
+                                fy,
+                            );
+                            if !ev.is_null() {
+                                (api.wpe_view_event)(target, ev);
+                                (api.wpe_event_unref)(ev);
+                            }
+                        }
+                        WpeBackendApi::Fdo { api, .. } => {
+                            let mut event = WpeAxisEvent {
+                                kind: wpe_input::WPE_AXIS_SMOOTH_2D,
+                                time,
+                                x,
+                                y,
+                                axis: 0,
+                                value: 0,
+                                modifiers,
+                                x_axis,
+                                y_axis,
+                            };
+                            (api.wpe_view_backend_dispatch_axis_event)(target, &mut event);
+                        }
+                    }
                 });
                 true
             }
@@ -1809,10 +2546,35 @@ impl IWebViewFrameProducer for WpeFrameProducer {
         let modifiers = wpe_input::key_modifiers(event.modifiers);
         let pressed = event.is_down;
         let time = inner.time();
-        // SAFETY: the backend of a live view, on its thread; the event lives for the call.
+        // SAFETY: the backend/view of a live view, on its thread; the event lives for the call.
         inner.on_view(move |libraries, view| unsafe {
-            let mut event = WpeKeyboardEvent { time, key_code, hardware_key_code, pressed, modifiers };
-            (libraries.wpe_view_backend_dispatch_keyboard_event)(view.backend as *mut c_void, &mut event);
+            let target = view.backend as *mut c_void;
+            match &libraries.backend {
+                WpeBackendApi::Platform { api, .. } => {
+                    let ev_type = if pressed {
+                        wpe_input::WPE_PLATFORM_EVENT_KEYBOARD_KEY_DOWN
+                    } else {
+                        wpe_input::WPE_PLATFORM_EVENT_KEYBOARD_KEY_UP
+                    };
+                    let ev = (api.wpe_event_keyboard_new)(
+                        ev_type,
+                        target,
+                        wpe_input::WPE_PLATFORM_INPUT_SOURCE_KEYBOARD,
+                        time,
+                        modifiers,
+                        hardware_key_code,
+                        key_code,
+                    );
+                    if !ev.is_null() {
+                        (api.wpe_view_event)(target, ev);
+                        (api.wpe_event_unref)(ev);
+                    }
+                }
+                WpeBackendApi::Fdo { api, .. } => {
+                    let mut event = WpeKeyboardEvent { time, key_code, hardware_key_code, pressed, modifiers };
+                    (api.wpe_view_backend_dispatch_keyboard_event)(target, &mut event);
+                }
+            }
         });
         true
     }
@@ -1988,9 +2750,10 @@ fn engine_capabilities() -> WebViewCapabilities {
     }
 }
 
-/// Whether WPE WebKit can be used: its libraries load and its thread started.
+/// Whether WPE WebKit libraries are installed (lazy check that avoids spawning the WPE thread
+/// until a frame mode is actually requested).
 fn is_available() -> bool {
-    libraries().is_ok() && wpe_thread().is_ok()
+    libraries().is_ok()
 }
 
 fn create_engine(
@@ -2101,5 +2864,158 @@ impl IWebViewEngineFactory for LinuxFrameEngineFactory {
         }
         // `Embedded`, or WPE WebKit is not there: WebKitGTK, whose capabilities say `Embedded`.
         self.gtk.create_with_options(parent, events, options)
+    }
+}
+
+#[cfg(test)]
+mod wpe_runtime_tests {
+    use super::*;
+    use crate::engine::{CoreWebView2WebErrorStatus, WebViewNavigation};
+    use ferroui_base::input::KeyModifiers;
+    use ferroui_base::{PixelSize, Point};
+    use std::time::Duration;
+
+    struct TestEvents;
+    impl IWebViewEngineEvents for TestEvents {
+        fn initialized(&self, _result: Result<(), WebViewError>) {}
+        fn navigation_starting(&self, _navigation: &WebViewNavigation) -> bool { true }
+        fn navigation_completed(&self, _navigation_id: u64, _is_success: bool, _status: CoreWebView2WebErrorStatus) {}
+        fn source_changed(&self, _uri: &str) {}
+        fn history_changed(&self, _can_go_back: bool, _can_go_forward: bool) {}
+        fn document_title_changed(&self, _title: &str) {}
+        fn web_message_received(&self, _source: &str, _json: &str) {}
+    }
+
+    #[test]
+    fn real_wpe_dmabuf_frame_delivery_resize_and_pacing() {
+        if !is_available() {
+            eprintln!("skipped: WPE WebKit not installed on this host");
+            return;
+        }
+        let mut options = CoreWebView2EnvironmentOptions::default();
+        options.airspace_mode = WebViewAirspaceMode::GpuSurface;
+        let engine = create_engine(Rc::new(TestEvents), false, &options)
+            .expect("create WPE engine");
+        let producer = engine.frame_producer().expect("WPE frame producer");
+        producer.set_active(true);
+        producer.resize(WebViewViewport { size: PixelSize::new(320, 240), scale: 1.0 });
+
+        let start = Instant::now();
+        engine.navigate_to_string(
+            "<body style='margin:0;background:#1e64c8;color:white'><h1>FerroUI WPE</h1>\
+             <div id='c' style='font:bold 48px sans-serif'>0</div>\
+             <script>let n=0;const el=document.getElementById('c');\
+             function f(){n++;el.textContent=n;document.body.style.background='hsl('+(n*7%360)+',65%,40%)';\
+             requestAnimationFrame(f);}requestAnimationFrame(f);</script></body>",
+        );
+
+        let mailbox = producer.frames();
+        let mut first_frame = None;
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            Dispatcher::ui_thread().run_jobs(None);
+            if let Some(frame) = mailbox.latest() {
+                first_frame = Some(frame);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let frame = first_frame.expect("WPE delivered at least one real DMA-BUF frame");
+        let first_frame_ms = start.elapsed().as_secs_f64() * 1000.0;
+        let meta = frame.metadata();
+        let wpe_frame = frame.resource::<WpeFrame>().expect("WpeFrame DMA-BUF resource");
+        assert_eq!((meta.width, meta.height), (320, 240));
+        assert!(!wpe_frame.fds.is_empty());
+        assert!(wpe_frame.fds.iter().all(|fd| *fd >= 0));
+        assert!(meta.timestamp > Duration::ZERO);
+        eprintln!(
+            "wpe real DMA-BUF frame #1: {}x{} fourcc=0x{:08x} planes={} mod=0x{:x} first_frame={:.2}ms",
+            meta.width, meta.height, wpe_frame.drm_format, wpe_frame.fds.len(), wpe_frame.modifier, first_frame_ms
+        );
+
+        // Exercise presentation pacing + resize + pointer input.
+        let first_seq = meta.identity.sequence;
+        drop(frame);
+        producer.frame_presented(first_seq);
+        let pointer = WebViewPointerEvent {
+            kind: WebViewPointerEventKind::Moved,
+            pointer_id: 1,
+            pointer_type: ferroui_base::input::PointerType::Mouse,
+            position: Point::new(80.0, 60.0),
+            button: None,
+            wheel_delta: ferroui_base::Vector::ZERO,
+            modifiers: KeyModifiers::NONE,
+            is_left_button_pressed: false,
+            is_right_button_pressed: false,
+            is_middle_button_pressed: false,
+            click_count: 0,
+            pressure: 0.0,
+        };
+        assert!(producer.pointer_input(&pointer));
+        producer.resize(WebViewViewport { size: PixelSize::new(400, 300), scale: 1.0 });
+
+        let mut resized = false;
+        let resize_deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < resize_deadline {
+            Dispatcher::ui_thread().run_jobs(None);
+            if let Some(next) = mailbox.latest() {
+                let seq = next.metadata().identity.sequence;
+                let dims = (next.metadata().width, next.metadata().height);
+                drop(next);
+                producer.frame_presented(seq);
+                if dims == (400, 300) {
+                    resized = true;
+                    break;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(resized, "WPE delivered resized 400x300 DMA-BUF frame");
+
+        // Measure steady-state animated frame delivery with presentation pacing.
+        let mut last_seq = mailbox.latest().map(|f| f.metadata().identity.sequence).unwrap_or(0);
+        let mut intervals_ms = Vec::with_capacity(20);
+        let mut prev_t = Instant::now();
+        let anim_deadline = Instant::now() + Duration::from_secs(5);
+        while intervals_ms.len() < 20 && Instant::now() < anim_deadline {
+            Dispatcher::ui_thread().run_jobs(None);
+            if let Some(next) = mailbox.latest() {
+                let seq = next.metadata().identity.sequence;
+                drop(next);
+                if seq != last_seq {
+                    let now = Instant::now();
+                    intervals_ms.push(now.duration_since(prev_t).as_secs_f64() * 1000.0);
+                    prev_t = now;
+                    last_seq = seq;
+                    producer.frame_presented(seq);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        assert!(
+            !intervals_ms.is_empty(),
+            "WPE delivered steady-state animated DMA-BUF frames under presentation pacing"
+        );
+        {
+            let mut sorted = intervals_ms.clone();
+            sorted.sort_by(|a, b| a.total_cmp(b));
+            let mean = sorted.iter().sum::<f64>() / sorted.len() as f64;
+            let p50 = sorted[sorted.len() / 2];
+            let p95 = sorted[(sorted.len() * 95 / 100).min(sorted.len() - 1)];
+            eprintln!(
+                "wpe real DMA-BUF steady-state ({} frames): mean={:.2}ms p50={:.2}ms p95={:.2}ms (~{:.1} fps)",
+                sorted.len(),
+                mean,
+                p50,
+                p95,
+                1000.0 / mean.max(0.001)
+            );
+        }
+        engine.close();
+        Dispatcher::ui_thread().run_jobs(None);
+        on_wpe_and_wait(|_| {});
+        std::thread::sleep(Duration::from_millis(50));
+        Dispatcher::ui_thread().run_jobs(None);
+        on_wpe_and_wait(|_| {});
     }
 }

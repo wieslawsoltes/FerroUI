@@ -426,6 +426,35 @@ mod template_binds {
         }
     }
 
+    /// An element looks its resources up itself: its place is asked for once, however many it has.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    #[test]
+    fn the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once() {
+        struct Asked(std::cell::Cell<usize>);
+        impl crate::xaml_il::runtime::IStaticServiceProvider for Asked {
+            fn get_static_service(&self, _: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
+                self.0.set(self.0.get() + 1);
+                None
+            }
+        }
+        let (border, context) = element(TestServiceProvider::new().in_control_template().sp());
+        let asked = Rc::new(Asked(Default::default()));
+        let _scope = context.push_static_provider(asked.clone());
+        let bind = |target: &Ref<Border>| {
+            direct(&context, target.upcast_ref::<FerroObject>(), Border::background_property(), "brush");
+            direct(&context, target.upcast_ref::<FerroObject>(), Border::border_brush_property(), "brush");
+        };
+        bind(&border);
+        let once = asked.0.get();
+        assert!(once <= 1, "{once}");
+        let child = Border::new();
+        context.push_parent(to_value(child.clone()));
+        bind(&child);
+        context.pop_parent();
+        assert_eq!(asked.0.get(), once);
+        assert_eq!(background_color(&border), Some(Colors::BLUE));
+    }
+
     #[test]
     fn a_dynamic_resource_of_an_object_that_is_no_element_finds_resources_from_its_nearest_parent() {
         for (name, bind) in BINDS {

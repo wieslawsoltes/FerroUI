@@ -153,7 +153,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2209,
+      "max_items": 2225,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -258,7 +258,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1378,
+      "max_items": 1379,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {

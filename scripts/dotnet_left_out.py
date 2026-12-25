@@ -8,7 +8,8 @@ under that name. A file of which a part does not compile comes into the suite as
 
 The first two call `dotnet build` and need what the suite needs. The project is not changed without `--write`: what is left out is given to it (`LeftOut`).
 A file without a test that compiles stays out as a whole, as a row of the project. `left-out.json` has the others: the members left out of each, by their type,
-their name and the names of their parameters. A type is left out where the error is in its head, and a line at the top of the file as it stands there.
+their name and the names of their parameters. A type is left out where the error is in its head or in one of its overrides, and a line at the top of the
+file as it stands there.
 """
 
 import argparse
@@ -28,6 +29,7 @@ SUITES = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "tests
 ROW = re.compile(r'^ *<Compile Remove="([^"]+\.cs)" />\n', re.M)
 ERROR = re.compile(r"^\s*(\S.*?\.cs)\((\d+),\d+\): error (\w+\d+: .*?)(?: \[[^\]]*\])?$", re.M)
 TEST = re.compile(r"\[[^\]]*\b(?:Fact|Theory)\b")
+OVERRIDE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(?:\w+\s+)*?override\b")
 # Properties of the assembly itself: another suite has them too. A row for a folder stays as it is as well.
 ALWAYS = "AssemblyInfo.cs"
 
@@ -83,6 +85,18 @@ def part_at(parts, start, stop):
         if one.start < stop and start < one.stop:
             return part_at(one.inner, start, stop) or one
     return None
+
+
+def left_with(parts, start, stop, text):
+    """The part that is left out for an error in a line. Nobody misses an override that is gone: its type would compile without it and do something else
+    than its tests want, so the type goes with it, and what uses the type does not compile then."""
+    part = part_at(parts, start, stop)
+    if part is None or not OVERRIDE.match(text, part.start, part.stop):
+        return part
+    outer = [one for one in parts if one.start < part.start and part.stop < one.stop]
+    while inner := [one for one in outer[-1].inner if one.start < part.start and part.stop < one.stop]:
+        outer += inner
+    return part if tests_in(text[outer[-1].start:outer[-1].stop]) else outer[-1]
 
 
 def without(text, names):
@@ -152,9 +166,10 @@ def main():
                 continue
             name, whole = known[file], read(file)
             starts = [0, *(one.end() for one in re.finditer("\n", whole)), len(whole)]
-            parts = parts_of(source.plain(whole))
+            text_of_it = source.plain(whole)
+            parts = parts_of(text_of_it)
             for line, error in lines:
-                part = part_at(parts, starts[line - 1], starts[line])
+                part = left_with(parts, starts[line - 1], starts[line], text_of_it)
                 if part and part.name not in left[name]:
                     left[name].add(part.name)
                     errors[name][part.name] = f"{line}: {error}"

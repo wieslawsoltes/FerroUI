@@ -5,11 +5,11 @@
 //! `rendering/scene_graph/`.
 
 use super::*;
-use crate::media::immutable::ImmutableSolidColorBrush;
+use crate::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use crate::media::imaging::BitmapBlendingMode;
 use crate::media::{
-    BoxShadows, Colors, DrawingContext, IBrush, ImmediateDrawingContext, IntersectionResult,
-    MediaContext, RectangleGeometry,
+    BoxShadows, Colors, DrawingContext, Geometry, IBrush, IDashStyle, IPen, ImmediateDrawingContext, IntersectionResult,
+    MediaContext, Pen, PenLineCap, PenLineJoin, RectangleGeometry, SolidColorBrush,
 };
 use crate::media::text_formatting::testing::{paragraph_properties, run_properties, utf16, TextTestScope};
 use crate::media::text_formatting::{ITextSource, TextLayout};
@@ -667,6 +667,222 @@ fn server_object_ids_are_reused_only_after_their_disposal_was_committed() {
     assert_eq!(server.object_count(), 2);
     let bounds = server.get::<ServerCompositionRenderData>(third.server()).unwrap().bounds().unwrap();
     assert_eq!(bounds.right, 3.0);
+}
+
+/// An immutable pen that counts how often a recording asks it what it is.
+struct AskedPen {
+    pen: ImmutablePen,
+    asked: Cell<usize>,
+}
+
+impl IPen for AskedPen {
+    fn brush(&self) -> Option<Rc<dyn IBrush>> {
+        self.pen.brush()
+    }
+    fn dash_style(&self) -> Option<Rc<dyn IDashStyle>> {
+        self.pen.dash_style()
+    }
+    fn line_cap(&self) -> PenLineCap {
+        self.pen.line_cap()
+    }
+    fn line_join(&self) -> PenLineJoin {
+        self.pen.line_join()
+    }
+    fn miter_limit(&self) -> f64 {
+        self.pen.miter_limit()
+    }
+    fn thickness(&self) -> f64 {
+        self.pen.thickness()
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        &self.pen
+    }
+    fn as_immutable_pen(&self) -> Option<&ImmutablePen> {
+        self.asked.set(self.asked.get() + 1);
+        Some(&self.pen)
+    }
+    fn into_immutable_pen(self: Rc<Self>) -> Rc<ImmutablePen> {
+        Rc::new(ImmutablePen::from_uint32(0xff00_0000, self.pen.thickness()))
+    }
+}
+
+#[test]
+fn a_pen_is_looked_up_once_for_the_drawings_that_follow_with_it() {
+    let fixture = Fixture::new();
+    let pens = [1.0, 2.0].map(|thickness| Rc::new(AskedPen { pen: ImmutablePen::from_uint32(0xff00_0000, thickness), asked: Cell::new(0) }));
+    let [first, second] = pens.each_ref().map(|pen| pen.clone() as Rc<dyn IPen>);
+    let geometry = RectangleGeometry::with_rect(Rect::new(1.0, 1.0, 5.0, 5.0)).upcast::<Geometry>();
+    let count = |drawings: i32| {
+        pens.iter().for_each(|pen| pen.asked.set(0));
+        fixture.record(|c| {
+            for pen in [&first, &second] {
+                for i in 0..drawings {
+                    c.draw_line(pen, Point::new(0.0, 0.0), Point::new(f64::from(i), 5.0));
+                    c.draw_rectangle(Some(&brush()), Some(pen), Rect::new(0.0, 0.0, 5.0, f64::from(i) + 1.0), 0.0, 0.0, &BoxShadows::default());
+                    c.draw_geometry(None, Some(pen), &geometry);
+                }
+            }
+        });
+        [pens[0].asked.get(), pens[1].asked.get()]
+    };
+    let once = count(1);
+    assert!(once[0] > 0 && once[0] == once[1], "{once:?}");
+    assert_eq!(count(100), once, "300 drawings with a pen look it up as often as three");
+}
+
+/// What a recording is made of does not follow from what was drawn before: in any order of pens, brushes and scopes the operations and the table of the
+/// objects are those of a recording that looks up each of them each time.
+#[test]
+fn a_pen_that_is_known_is_recorded_as_one_that_is_looked_up() {
+    use super::render_data_drawing_context::RecordedResource;
+    use super::server_resource_helper_extensions::{brush_get_server, geometry_get_server, pen_get_client, pen_get_server};
+    let fixture = Fixture::new();
+    let mut seed = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut next = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 33) as usize % below
+    };
+    let changing = [Pen::from_uint32(0xffff_0000, 1.0), Pen::from_uint32(0xff00_ff00, 2.0)];
+    let mut pens: Vec<Rc<dyn IPen>> = changing.iter().map(Into::into).collect();
+    pens.extend([3.0, 4.0].map(|thickness| Rc::new(ImmutablePen::from_uint32(0xff00_00ff, thickness)) as Rc<dyn IPen>));
+    let changing_brush = SolidColorBrush::with_color(Colors::RED);
+    let brushes: Vec<Rc<dyn IBrush>> = vec![(&changing_brush).into(), brush()];
+    let geometries = [2.0, 3.0].map(|size| RectangleGeometry::with_rect(Rect::new(1.0, 1.0, size, size)).upcast::<Geometry>());
+    let shadows = BoxShadows::default();
+
+    // One recorder for all: a recording starts with the emptied one of the drawing before.
+    let mut recorder = RenderDataDrawingContext::new(Some(fixture.compositor.clone()));
+    let mut kept: Option<Rc<CompositionRenderData>> = None;
+    for round in 0..300 {
+        let compositor = Some(&*fixture.compositor);
+        let mut by_hand = RenderDataStream::new();
+        let mut held: Vec<RecordedResource> = Vec::new();
+        let mut hold = |resource: RecordedResource| {
+            if !held.iter().any(|known| known.identity() == resource.identity()) {
+                held.push(resource);
+            }
+        };
+        let mut drawn = 0;
+        {
+            let mut c = DrawingContext::new(&mut recorder);
+            for _ in 0..next(12) + 1 {
+                // A scope nothing is drawn in is not there, and what it wrote is taken back.
+                if next(4) == 0 {
+                    let scope = c.push_opacity(0.5);
+                    c.pop(scope);
+                    continue;
+                }
+                let kind = next(4);
+                let pen = Some(&pens[next(4)]).filter(|_| kind == 0 || next(4) > 0);
+                let brush = Some(&brushes[next(2)]).filter(|_| kind > 0 && (pen.is_none() || next(2) == 0));
+                let geometry = &geometries[next(2)];
+                if let Some(brush) = brush.filter(|brush| brush.as_mutable_brush().is_some()) {
+                    hold(RecordedResource::Brush(brush.clone()));
+                }
+                if let Some(pen) = pen.filter(|pen| pen.as_immutable_pen().is_none()) {
+                    hold(RecordedResource::Pen(pen.clone()));
+                }
+                let server = |pen: Option<&Rc<dyn IPen>>| pen_get_server(pen, compositor);
+                let client = |pen: Option<&Rc<dyn IPen>>| pen_get_client(pen, compositor);
+                let (p1, p2) = (Point::new(next(9) as f64, 1.0), Point::new(20.0, next(9) as f64));
+                drawn += 1;
+                match kind {
+                    0 => {
+                        let pen = pen.expect("a line has one");
+                        c.draw_line(pen, p1, p2);
+                        by_hand.draw_line(server(Some(pen)), client(Some(pen)), p1, p2);
+                    }
+                    1 => {
+                        let rect = RoundedRect::from_rect(Rect::new(p1.x, p1.y, 5.0, 5.0));
+                        c.draw_rounded_rectangle(brush, pen, rect, &shadows);
+                        by_hand.draw_rectangle(brush_get_server(brush, compositor), server(pen), client(pen), rect, &shadows);
+                    }
+                    2 => {
+                        hold(RecordedResource::Geometry(geometry.clone()));
+                        c.draw_geometry(brush, pen, geometry);
+                        by_hand.draw_geometry(brush_get_server(brush, compositor), server(pen), client(pen), geometry_get_server(geometry, compositor));
+                    }
+                    _ => {
+                        let platform = geometry.platform_impl().expect("a rectangle has one");
+                        c.draw_geometry_impl(brush, pen, &platform);
+                        by_hand.draw_geometry(brush_get_server(brush, compositor), server(pen), client(pen), Some(RenderDataResource::GeometryImpl(platform)));
+                    }
+                }
+            }
+        }
+        if drawn == 0 || next(3) == 0 {
+            recorder.reset();
+            continue;
+        }
+        match recorder.get_render_results_for(kept.as_ref(), next(2) == 0) {
+            RecordedDrawing::New(data) => {
+                if let Some(old) = std::mem::replace(&mut kept, data) {
+                    old.dispose();
+                }
+            }
+            RecordedDrawing::Same | RecordedDrawing::Updated => {}
+        }
+        let data = kept.as_ref().expect("something was drawn");
+        assert!(data.has_recording(&by_hand, &held), "round {round}");
+        fixture.commit_and_tick();
+    }
+    if let Some(data) = kept {
+        data.dispose();
+    }
+    fixture.commit_and_tick();
+}
+
+/// Each recording has a table of its own. One that begins with the pen the one before it ended with looks it up, whatever became of that one.
+#[test]
+fn a_recording_that_begins_with_the_pen_of_the_one_before_has_it_in_its_own_table() {
+    use super::server_resource_helper_extensions::{pen_get_client, pen_get_server};
+    fn recordings() {
+        let fixture = Fixture::new();
+        let mut recorder = RenderDataDrawingContext::new(Some(fixture.compositor.clone()));
+        let (p1, p2) = (Point::new(1.0, 2.0), Point::new(3.0, 4.0));
+        let immutable: Rc<dyn IPen> = Rc::new(ImmutablePen::from_uint32(0xff00_00ff, 3.0));
+        let changing = Pen::from_uint32(0xffff_0000, 1.0);
+        // The same ones for each recording, or none would be as the one before.
+        let brushes = [0, 1, 2, 3, 4].map(|i| -> Rc<dyn IBrush> { Rc::new(ImmutableSolidColorBrush::from_uint32(0xff00_0000 + i)) });
+        for pen in [immutable, (&changing).into()] {
+            let held = if pen.as_immutable_pen().is_some() { Vec::new() } else { vec![super::render_data_drawing_context::RecordedResource::Pen(pen.clone())] };
+            let draw = |recorder: &mut RenderDataDrawingContext, others: usize| {
+                let mut c = DrawingContext::new(recorder);
+                for other in &brushes[..others] {
+                    c.draw_rectangle(Some(other), None, Rect::new(0.0, 0.0, 5.0, 5.0), 0.0, 0.0, &BoxShadows::default());
+                }
+                c.draw_line(&pen, p1, p2);
+            };
+            for ends in ["new", "discarded", "the same", "changed"] {
+                draw(&mut recorder, 3);
+                let before = recorder.get_render_results().expect("something was drawn");
+                // A pen that may change is on the compositor for as long as a recording has it.
+                let mut by_hand = RenderDataStream::new();
+                by_hand.draw_line(pen_get_server(Some(&pen), Some(&fixture.compositor)), pen_get_client(Some(&pen), Some(&fixture.compositor)), p1, p2);
+                draw(&mut recorder, if ends == "changed" { 5 } else { 3 });
+                let is_as_said = match ends {
+                    "new" => matches!(recorder.get_render_results_for(None, false), RecordedDrawing::New(Some(_))),
+                    "discarded" => {
+                        recorder.reset();
+                        true
+                    }
+                    "the same" => matches!(recorder.get_render_results_for(Some(&before), false), RecordedDrawing::Same),
+                    _ => matches!(recorder.get_render_results_for(Some(&before), false), RecordedDrawing::Updated),
+                };
+                assert!(is_as_said, "{ends}");
+                draw(&mut recorder, 0);
+                let begins_with_it = recorder.get_render_results().expect("a line was drawn");
+                assert!(begins_with_it.has_recording(&by_hand, &held), "{ends}");
+                begins_with_it.dispose();
+                before.dispose();
+            }
+        }
+        fixture.commit_and_tick();
+    }
+    recordings();
+    std::thread::spawn(recordings).join().unwrap();
 }
 
 #[test]

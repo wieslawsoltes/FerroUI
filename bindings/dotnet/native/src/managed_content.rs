@@ -14,7 +14,7 @@ use crate::store::{both, call, give_untold, net_beside, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::media::ITransform;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
@@ -105,6 +105,7 @@ ferroui_base::ferro_thread_local! {
     static BUILT: RefCell<Option<Built>> = const { RefCell::new(None) };
     static KEPT: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
     static MEMBER: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
+    static FOLLOWS: OnceCell<&'static StyledProperty<Follows>> = const { OnceCell::new() };
     /// The item of the container .NET has prepared now.
     static PREPARED: RefCell<ManagedObject> = RefCell::new(ManagedObject::default());
 }
@@ -112,6 +113,32 @@ ferroui_base::ferro_thread_local! {
 /// The property a presenter has the .NET object of its child in, which lives as long as that is shown.
 fn kept_property() -> &'static StyledProperty<ManagedObject> {
     KEPT.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("KeptChild", StyledPropertyOptions::new(ManagedObject::default()))))
+}
+
+/// What has an element follow the data context another one has in .NET, as long as it is there.
+#[derive(Clone, Default)]
+struct Follows(Option<Rc<Subscription>>);
+
+impl PartialEq for Follows {
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(one), Some(other)) => Rc::ptr_eq(one, other),
+            (one, other) => one.is_none() && other.is_none(),
+        }
+    }
+}
+
+impl std::fmt::Debug for Follows {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Follows")
+    }
+}
+
+ferroui_base::styled_value!(Follows);
+
+/// The property an element has that in.
+fn follows_property() -> &'static StyledProperty<Follows> {
+    FOLLOWS.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, Follows>("Follows", StyledPropertyOptions::new(Follows::default()))))
 }
 
 /// The property an items control has the template in that .NET made to show a member of each item (`DisplayMemberBinding`).
@@ -318,10 +345,8 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
     let object: &FerroObject = presenter.upcast();
     let value = match data {
         DataOf::Nothing => None,
-        DataOf::Given => presenter
-            .host()
-            .and_then(|host| crate::class_parts::selected(&host))
-            .map(|tab| tab.get_value(property)),
+        // It has that of the tab, which it follows ([`copied`]).
+        DataOf::Given => return,
         DataOf::Content(None) => (is_of_net(object) || made.is_some()).then(ManagedObject::default),
         DataOf::Content(Some(content)) => content
             .downcast_ref::<ManagedObject>()
@@ -339,9 +364,31 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
     }
 }
 
-/// Gives an element values for a control of FerroUI (`write`), and what .NET has beside them: that first, as what FerroUI shows for a value may ask
-/// for it. .NET hears of it when both sides have their values.
+/// Gives an element values for a control of FerroUI (`write`), and what .NET has beside them. A data context it gets from another object is that of the object
+/// from now on, until it gets another value from a control: FerroUI's own has no value for an object of .NET, and tells nobody of another one.
 pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dyn FnMut()) {
+    let follows = FOLLOWS.with(|known| known.get().copied());
+    if let Some(follows) = follows.filter(|follows| target.is_set(follows.as_property())) {
+        target.clear_value(follows);
+    }
+    give_copied(target, values, write);
+    let context = StyledElement::data_context_property().as_property();
+    let given = values.iter().find_map(|value| match value.from {
+        CopiedFrom::Property(source, from) if std::ptr::eq(value.property, context) && std::ptr::eq(from, context) => Some(source),
+        _ => None,
+    });
+    let Some((source, net)) = given.zip(net_beside(context)) else { return };
+    let shown = target.to_weak();
+    let heard = source.property_changed_for(net.id(), move |change| {
+        let Some(target) = shown.upgrade() else { return };
+        let value = Copied { property: context, from: CopiedFrom::Property(change.sender(), context), is_current: false };
+        give_copied(&target, &[value], &mut || ());
+    });
+    target.set_value(follows_property(), Follows(Some(Rc::new(heard))));
+}
+
+/// Gives the values: those of .NET first, as what FerroUI shows for one may ask for it. .NET hears of them when both sides have theirs.
+fn give_copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dyn FnMut()) {
     let mut told = Vec::new();
     for value in values {
         let Some(property) = net_beside(value.property) else { continue };

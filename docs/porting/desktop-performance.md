@@ -10775,7 +10775,7 @@ Tests: `a_press_takes_the_element_its_event_was_tested_for`, `the_args_of_a_lost
 What is left of the hit is the walk along the advances of the glyphs, a chain of additions in which each needs the one before. The result has to be the sum in this order, to the last bit: a click on the edge of a
 character is compared with it.
 
-Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs).
+Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs), `a_hit_on_or_behind_an_object_next_to_a_run_from_right_to_left_finds_what_is_there`.
 
 ### 9.r8-controls-5 Texts that differ in their brush have different hashes
 
@@ -10802,6 +10802,11 @@ pixels. Instructions of a hundredth more or less are scatter.
 | The character at a point | 1,553 | 1,099 | 1.41x | 0 | 0 |
 | A combo box opened and closed, in the window | 638,827 | 619,568 | 1.03x | 366 | 325 |
 | A combo box opened and closed, in a window of its own | 879,049 | 859,189 | 1.02x | 535 | 494 |
+
+Times, the median of eight runs of each program in turns: the focus to the next text box 20.7 us before and 5.5 after (3.77x), a press on it with the release 39.5 and 19.3 (2.05x), a press on a button 10.0 and 9.1
+(1.10x), the place of a character 372 ns and 195 (1.91x), the character at a point 129 and 99 (1.29x). The two combo boxes take the same time before and after: their runs differ by more than what was saved.
+
+Through the library for .NET, the least time: the place of a character takes 191 ns, where the official packages need 276, and the character at a point 81 ns, where they need 65.
 
 What is left of a focus change and of a press are the pseudo-classes, each set for itself, with the rules and transitions they turn: 55 of 100 samples of the focus, more than half of a press on a button. The layout of the
 content is half of a popup that opens.
@@ -10969,3 +10974,121 @@ state has them, too.
 **What is resident cannot be compared between two runs.** The system compresses what a program does not touch when memory is short, and compressed memory is not resident. The same program of `main` had 1,870 MB resident here and
 963 when four scenes were counted at once, with a footprint of 2,060 and 2,065. In one of the five rounds 133 MB of `main` were compressed: 126 less were resident, and the footprint was the same. The footprint counts what is
 compressed and is the number to compare; what is resident says something only where nothing is compressed.
+
+### 9.r8-motion-2 A transition keeps its entry in the property store
+
+A transition that started gave its element a frame for the priority of animations with one entry, looked at all that gives the property a value, and did the same when it ended. The store has one frame for all
+transitions of an element now, in which each has its entry from its first run on (`property_store/transitions.rs`). A run that begins puts its value over the base value, and one that ends takes it away; the
+other sources of the property are looked at only where one of them may have changed since. What runs on a clock belongs to it and goes with it: the table of a clock that never ticked again was kept until the
+thread ended.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before the table | With the table | This | Factor, before / this | Blocks before | Table | This |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A transition starts | 7,781 | 3,687 | 3,168 | 2.46x | 8 | 2 | 1 |
+| A transition is replaced | 11,336 | 2,326 | 2,322 | 4.88x | 10 | 1 | 1 |
+| A transition is replaced before a tick | 9,924 | 3,275 | 3,276 | 3.03x | 9 | 1 | 1 |
+| A tick of a transition | 1,240 | 1,179 | 1,183 | 1.05x | 0 | 0 | 0 |
+| A transition ends | 3,100 | 2,711 | 2,495 | 1.24x | 0 | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,730 | 2,514 | 1.24x | 0 | 0 | 0 |
+| A transition of a brush starts | 10,565 | 6,130 | 5,609 | 1.88x | 9 | 3 | 2 |
+| The first transition of an element | 8,649 | 5,859 | 5,733 | 1.51x | 14 | 8 | 8 |
+| An animation with key frames starts | 17,892 | 9,455 | 9,443 | 1.89x | 32 | 21 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,633 | 1,635 | 1.03x | 0 | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,257 | 8,291 | 1.23x | 0 | 0 | 0 |
+| Value: by a style with an animation | 21,688 | 13,244 | 13,194 | 1.64x | 36 | 25 | 25 |
+| A change without a transition | 427 | 437 | 428 | 1.00x | 0 | 0 | 0 |
+
+The three programs in turns on one machine, a thousand elements in each case, twice, the lesser of the two. "With the table" is section 9.r8-motion-1 with the store of the same day, which is why it is lower than there.
+"This" has the change of section 9.r8-motion-3, by which a transition that starts costs 36 less.
+
+An end of key frames costs 34 more than with the table: what ends an animation in the store (`ValueStore::animation_ended`) has two callers now and is a call, where it was a part of its one caller. As a part of both it
+would be there twice, with 1 KB each. A tick of a transition asks whether its run has begun, which is 4.
+
+From .NET a transition that starts takes 234 ns, and 240 ns with the official packages in the same run: one call, and no managed memory where the packages have 928 bytes.
+
+What is left of a start is spread: in a profile of starts and the ends between them the largest function has 5.6 % of the time. The store has 38 %, the transition and its row 33 %, telling the
+change 17 %, the handler list of the clock 7 % and the allocator 5 %. A start is three changes of the property, each of which is told: the base value, the value shown over it, and the first value of the run. The
+block that is left holds the base value while another one is shown over it. Three times fewer instructions than before, 2,594, would need one of these parts to go, and each is something that an application can
+hear or ask for.
+
+Tests: `a_clock_that_never_ticks_again_goes_with_what_ran_on_it`, `what_runs_on_a_clock_that_ends_stands_still`, `who_subscribes_to_the_clock_itself_comes_before_the_rows_when_others_began_since`; the random courses
+of section 9.r8-motion-1 compare the runs that keep their entry with bindings. The laws of the table are in `ClockRows.lean`.
+
+### 9.r8-themes-1 The styles of a control theme are data until an element needs them
+
+The first window of Fluent made 682 nested styles, each with a selector, setters and bindings, for the control themes of the controls it shows, and a rule for each of those that may match. The markup compiler
+had written them as a table already (`theme_styles.rs`), and the table was turned into objects when the theme was built.
+
+The control theme keeps the table now (`styling/style_table.rs`), and the engine reads the steps of a selector itself (`styling/engine/table.rs`). What depends on the place a theme is built at is still made there: the
+theme it is based on, templates and static resources, so an error has its line, position and moment as before, and a static resource is the one from when the theme was built. A nested style becomes an object when its
+selector matches or may match in another state, or when somebody reads it. For a control that is shown that is nearly every one (657 of 682), so the gain is not in the styles but in what they had: no selector is built,
+and a `{DynamicResource}` of a setter is its key until the resource is looked up.
+
+Tests: `every_control_theme_has_the_rules_of_its_document` runs over all control themes of the three themes and compares the rules of the table with those of the objects (selector, order, priority, frame, property,
+kind and value); `a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read`, `a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next`,
+`a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round`, `a_static_resource_is_the_one_from_when_the_theme_was_built`. Section 2.6 of [xaml-themes.md](../xaml-themes.md) describes the form.
+
+### 9.r8-themes-2 A resource that names another one is looked up without a context
+
+`<StaticResource x:Key="A" ResourceKey="B"/>` and a brush whose colour is a static resource are rows of a table. Building one made what a page needs for its statements: a service provider for the captured parents, a
+context with a name scope and its services, and the extension itself, for a value that is there already: 1,224 blocks in the first window of Fluent, as one names the next. The parents a row captured say where to
+look, so they are asked directly (`theme_resources::Place`). The order, the theme variant and the error with its line and position are those of the extension.
+
+Test: `a_row_that_names_a_resource_is_built_without_a_context` counts the contexts.
+
+### 9.r8-themes-3 A dynamic resource of an element does not ask for its place
+
+`{DynamicResource}` in a template asked its place for the anchor and the theme variant of a dictionary, by a service provider with a target property that was set and cleared around it. An element is its own anchor and
+has a theme variant, so nothing of it was used. The compiled context answers directly whether the target is an element, and whether the place is in a control template.
+
+Test: `the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once`.
+
+### 9.r8-themes-4 What sections 9.r8-themes-1 to 9.r8-themes-3 gave
+
+Million instructions for the first and the second window of one control of every kind, Apple M3 Pro, profile `dist`, each state measured in the same job. The column on the left is the engine of the original in the same
+build: it gets faster by the second and the third section as well, so the last factor is smaller than the gain.
+
+| Window | Original, before | Before | With 1 | With 1 and 2 | With all | Blocks, before | Blocks, after | Factor to before | Original, after | Factor to the original |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| First, Fluent | 18.12 | 18.74 | 15.53 | 14.61 | 14.26 | 21,212 | 15,897 | 1.31x | 15.55 | 1.09x |
+| First, Simple | 10.87 | 11.06 | 9.89 | 9.71 | 9.55 | 12,519 | 10,691 | 1.16x | 10.07 | 1.05x |
+| First, WinUI | 23.31 | 24.32 | 19.72 | 18.70 | 18.39 | 26,392 | 19,299 | 1.32x | 20.85 | 1.13x |
+| Second, Fluent | 8.80 | 7.08 | 7.02 | 7.02 | 6.71 | 6,452 | 6,078 | 1.05x | 8.50 | 1.27x |
+| Second, Simple | 6.49 | 5.39 | 5.32 | 5.33 | 5.20 | 4,915 | 4,750 | 1.04x | 6.34 | 1.22x |
+| Second, WinUI | 11.83 | 9.22 | 9.10 | 9.16 | 8.80 | 8,137 | 7,782 | 1.05x | 11.56 | 1.31x |
+
+What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
+the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.
+
+### 9.r8-motion-3 A value is validated in its write, and what rests on a clock is counted where it comes and goes
+
+**The validation.** The check of a value that an application sets was a function between the setter and the write, once for each type of values. For a property that refuses nothing it ran 17 instructions, nearly all of them its
+frame, before each write. The write itself (`ValueStore::set_local_stored_value`) asks the validation now, where there is one: it is made once for each type of values as well, and has a frame anyway. A binding has asked before,
+and says so.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A change of a number (`Opacity`) | 508 | 434 | 425 | 1.20x |
+| A change of a number that may be refused (`MinWidth`) | 467 | 405 | 405 | 1.15x |
+| A binding of a number with the priority of a local value | 538 | 488 | 493 | 1.09x |
+| A binding of a number, below it | 1,119 | 970 | 970 | 1.15x |
+| The same, which tells `NaN` again | 770 | 146 | 146 | 5.27x |
+| A binding of a flag, below it | 959 | 834 | 834 | 1.15x |
+| A direct property that is set, with nobody who listens | 74 | 117 | 117 | 0.63x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. None of the cases allocates. One in which an
+observable tells the change is left out: it moved between 1,058 and 1,139 from state to state, also where its code was the same. The code of the program is 852 bytes smaller than before, that of the
+style benchmarks 564.
+
+- A binding with the priority of a local value has 5 instructions more: it says that it has asked.
+- That a binding tells `NaN` once adds 2 to one that tells another number, and saves 485 where it tells `NaN` again.
+- A direct property costs more than on main, and is not repaired here. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
+  (`FerroObject::tell_listeners`) are calls now, which save their registers before they find that nobody is there: about 30 instructions, read from the machine code, for each change of any property. The rest is the setter, which on
+  main was a part of the loop of the program.
+
+**What rests.** `ClockRows::count_rest` had become a call: two for a transition that is replaced, one for each that ends. The part that always runs is in its callers again, and telling the clock, which is rare, is the call.
+A transition that is replaced costs 2,322 instructions, where it had 2,370.
+
+The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
+
+Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.

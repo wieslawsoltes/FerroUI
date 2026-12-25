@@ -1,8 +1,12 @@
 #[cfg(feature = "language-binding")]
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+#[cfg(feature = "language-binding")]
+use std::sync::Weak;
 
 use super::dispatcher_operation::OperationCore;
+#[cfg(feature = "language-binding")]
+use super::Dispatcher;
 use super::DispatcherPriority;
 
 /// Slot value stored in an operation that is not queued.
@@ -44,33 +48,39 @@ struct Node {
 
 /// What a language binding reads of a queue without its lock, and where it adds turns of its own.
 ///
-/// A turn is a job the binding has: the queue has only its place and its priority. Turns of one priority with nothing else queued since the first of them,
-/// but turns of other priorities, are one item with their number, for none of them changes its priority later. As long as nothing else is queued behind it
-/// that number is here, for each priority, so that the next turn is one more, without the lock. The item stays while its last turn runs, until the queue is
-/// looked at again: most jobs that queue another one do it with their own priority. Where the item is the first one of its priority as well, the binding runs
-/// the next turn at once after the one it was called for, and takes one from the number, as long as no job of a higher priority waits and
-/// [`QueueWords::goes_on`] says so.
+/// A turn is a job the binding has: the queue has only its place and its priority. A turn is added to the number of its priority here, without the lock. Whoever
+/// looks at the queue next gives the first of them an item, behind all that was queued before; the others are of that item, for no turn changes its priority
+/// later, until a job of FerroUI is queued. That one closes the numbers: the items keep theirs, and the next turn is behind the job. An item stays while its
+/// last turn runs, until the queue is looked at again: most jobs that queue another one do it with their own priority. Where the item is the first one of its
+/// priority as well, the binding runs the next turn at once after the one it was called for, and takes one from the number, as long as no job of a higher
+/// priority waits and [`QueueWords::goes_on`] says so.
 #[cfg(feature = "language-binding")]
 #[derive(Default)]
 #[doc(hidden)]
 pub struct QueueWords {
     /// A bit for each priority with an item, from [`DispatcherPriority::INVALID`] on.
     pub waiting: AtomicU32,
-    /// 1 while a turn runs after which the dispatcher would do nothing but look for the next job: no other job has run since, no timer has another due
-    /// time, no shutdown has begun, and there is no input to ask for at this priority.
+    /// Not 0 while a turn runs after which the dispatcher would do nothing but look for the next job: no other job has run since, no timer has another due
+    /// time, no shutdown has begun, and there is no input to ask for at this priority. 1 where a timer runs, whose tick may be due when the clock shows another
+    /// time, and 2 where none does.
     pub goes_on: AtomicU32,
-    /// For each priority, from [`DispatcherPriority::INVALID`] on, the number of the turns that another one joins, with bit 31 where no other item is before
-    /// them at this priority, and bit 30 where one was taken since the queue was looked at, so that none may be left; 0 where the next turn is an item of its
-    /// own.
+    /// For each priority, from [`DispatcherPriority::INVALID`] on, the number of the turns that another one joins, with bit 29 where they have an item. Bit 31
+    /// says that no other item is before that one at this priority, and bit 30 that a turn was taken since the queue was looked at, so that none may be left.
     pub turns: [AtomicU32; CHAIN_COUNT],
     /// A bit for each priority whose jobs the platform is asked to call for, from [`DispatcherPriority::INVALID`] on. Who adds a turn of another one asks it
     /// ([`Dispatcher::wake`](super::Dispatcher::wake)): the job that runs may be in a loop of the system, where only the platform runs the next one.
     pub calls: AtomicU32,
+    /// A bit for each priority with turns that have no item yet. Who wants to know the priorities that wait reads this one first, and then `waiting`.
+    pub arrived: AtomicU32,
 }
 
 /// The number of turns in one of [`QueueWords::turns`].
 #[cfg(feature = "language-binding")]
-pub(super) const TURNS: u32 = (1 << 30) - 1;
+pub(super) const TURNS: u32 = (1 << 29) - 1;
+
+/// The turns have an item.
+#[cfg(feature = "language-binding")]
+pub(super) const HAS_ITEM: u32 = 1 << 29;
 
 /// The item may have no turn left.
 #[cfg(feature = "language-binding")]
@@ -82,12 +92,18 @@ pub(super) const IS_FIRST: u32 = 1 << 31;
 
 #[cfg(feature = "language-binding")]
 impl QueueWords {
-    /// Has another turn join those of its priority: whether there is an item for it.
-    pub(super) fn join(&self, chain: usize) -> bool {
+    /// Adds a turn: whether the number has room for it.
+    pub(super) fn add(&self, chain: usize) -> bool {
         let mut seen = self.turns[chain].load(Ordering::Acquire);
-        while seen != 0 && seen & TURNS != TURNS {
+        while seen & TURNS != TURNS {
             match self.turns[chain].compare_exchange_weak(seen, seen + 1, Ordering::AcqRel, Ordering::Acquire) {
-                Ok(_) => return true,
+                Ok(_) => {
+                    // Not only the first one says it: what this thread queues next comes after its turn, wherever the thread with the first one is.
+                    if seen & HAS_ITEM == 0 {
+                        self.arrived.fetch_or(1 << chain, Ordering::AcqRel);
+                    }
+                    return true;
+                }
                 Err(now) => seen = now,
             }
         }
@@ -99,7 +115,7 @@ impl QueueWords {
         // A loop of `compare_exchange_weak`: `fetch_update` is deprecated, and `try_update` is newer than the minimum Rust version of the workspace.
         let mut seen = self.turns[chain].load(Ordering::Acquire);
         while seen & TURNS != 0 {
-            match self.turns[chain].compare_exchange_weak(seen, first | IS_TAKEN | ((seen & TURNS) - 1), Ordering::AcqRel, Ordering::Acquire) {
+            match self.turns[chain].compare_exchange_weak(seen, first | IS_TAKEN | HAS_ITEM | ((seen & TURNS) - 1), Ordering::AcqRel, Ordering::Acquire) {
                 Ok(_) => return seen,
                 Err(now) => seen = now,
             }
@@ -138,9 +154,12 @@ pub(crate) struct DispatcherPriorityQueue {
     non_empty_chains: u32,
     #[cfg(feature = "language-binding")]
     words: Arc<QueueWords>,
-    /// A bit for each priority whose turns may be in the words.
+    /// A bit for each priority whose last item has its turns in the words.
     #[cfg(feature = "language-binding")]
     joined_turns: u32,
+    /// Whose items for turns are.
+    #[cfg(feature = "language-binding")]
+    turns_of: Weak<Dispatcher>,
     /// Items for turns that wait for their next use, at most one for each priority.
     #[cfg(feature = "language-binding")]
     unused_turns: Vec<Arc<OperationCore>>,
@@ -160,6 +179,8 @@ impl DispatcherPriorityQueue {
             #[cfg(feature = "language-binding")]
             joined_turns: 0,
             #[cfg(feature = "language-binding")]
+            turns_of: Weak::new(),
+            #[cfg(feature = "language-binding")]
             unused_turns: Vec::new(),
             head: None,
             tail: None,
@@ -178,22 +199,58 @@ impl DispatcherPriorityQueue {
         self.words.clone()
     }
 
-    /// The turns of every priority are those there are now: something is queued behind them, or the next turn has to wake the thread.
+    /// The items for turns are those of this dispatcher. Without one no turn has an item.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn set_turns_of(&mut self, dispatcher: Weak<Dispatcher>) {
+        self.turns_of = dispatcher;
+    }
+
+    /// The turns that were added since the queue was looked at get their items, behind what is there.
+    #[cfg(feature = "language-binding")]
+    fn take_in_turns(&mut self) {
+        let arrived = self.words.arrived.load(Ordering::Acquire);
+        if arrived == 0 {
+            return;
+        }
+        let Some(dispatcher) = self.turns_of.upgrade() else { return };
+        // At each moment another thread finds the highest of them in one of the two words, for that one gets its item first. A bit that is set from here on is for
+        // the next look.
+        self.words.waiting.store(self.non_empty_chains | arrived, Ordering::Release);
+        self.words.arrived.fetch_and(!arrived, Ordering::AcqRel);
+        let mut chains = arrived & !self.joined_turns;
+        while chains != 0 {
+            let chain = 31 - chains.leading_zeros() as usize;
+            chains &= !(1 << chain);
+            // The bit of a slow thread may come when its turn has run.
+            if self.words.turns[chain].load(Ordering::Acquire) & TURNS == 0 {
+                continue;
+            }
+            let item = self.unused_turns.pop().unwrap_or_else(|| OperationCore::new_turns(&dispatcher));
+            item.store_priority(chain_priority(chain));
+            self.append(chain, item);
+            let first = if self.priority_chains[chain].count == 1 { IS_FIRST } else { 0 };
+            self.words.turns[chain].fetch_or(first | HAS_ITEM, Ordering::AcqRel);
+            self.joined_turns |= 1 << chain;
+        }
+        self.words.waiting.store(self.non_empty_chains, Ordering::Release);
+    }
+
+    /// The turns of every priority are those there are now: something is queued behind them.
     #[cfg(feature = "language-binding")]
     pub(crate) fn close_turns(&mut self) {
+        self.take_in_turns();
         while self.joined_turns != 0 {
             let chain = self.joined_turns.trailing_zeros() as usize;
             self.joined_turns &= self.joined_turns - 1;
             let seen = self.words.turns[chain].swap(0, Ordering::AcqRel);
-            if seen != 0 {
-                self.set_turns_of_last(chain, seen & TURNS);
-            }
+            self.set_turns_of_last(chain, seen & TURNS);
         }
     }
 
-    /// Lets the items go whose last turn was taken, before anybody asks what waits.
+    /// Takes the new turns in, and lets the items go whose last turn was taken, before anybody asks what waits.
     #[cfg(feature = "language-binding")]
     fn settle_turns(&mut self) {
+        self.take_in_turns();
         let mut joined = self.joined_turns;
         while joined != 0 {
             let chain = joined.trailing_zeros() as usize;
@@ -231,21 +288,18 @@ impl DispatcherPriorityQueue {
     #[cfg(feature = "language-binding")]
     pub(super) fn set_calls(&self, highest: DispatcherPriority) {
         self.words.calls.store((2 << chain_index(highest)) - 1, Ordering::Release);
+        // Who adds a turn writes `arrived` and then reads `calls`: a turn from before this is found at the next look, and who comes after it reads the new value.
+        self.words.arrived.fetch_or(0, Ordering::AcqRel);
     }
 
-    /// Queues one turn. It is an item of its own, which the next ones join, unless another thread was here since the binding looked.
+    /// Queues one turn. Where the number is full, the next one begins behind it.
     #[cfg(feature = "language-binding")]
-    pub(crate) fn enqueue_turn(&mut self, priority: DispatcherPriority, new: impl FnOnce() -> Arc<OperationCore>) {
+    pub(crate) fn enqueue_turn(&mut self, priority: DispatcherPriority) {
         let chain = chain_index(priority);
-        if self.words.join(chain) {
-            return;
+        if !self.words.add(chain) {
+            self.close_turns();
+            self.words.add(chain);
         }
-        let item = self.unused_turns.pop().unwrap_or_else(new);
-        item.store_priority(priority);
-        self.append(chain, item);
-        let first = if self.priority_chains[chain].count == 1 { IS_FIRST } else { 0 };
-        self.words.turns[chain].store(first | 1, Ordering::Release);
-        self.joined_turns |= 1 << chain;
     }
 
     /// Takes a turn of an item: whether it has one. An item that others join stays until somebody looks at the queue, any other goes with its last turn.
@@ -255,10 +309,8 @@ impl DispatcherPriorityQueue {
         if slot == NOT_QUEUED {
             return false;
         }
-        let chain = self.nodes[slot].chain.filter(|chain| self.priority_chains[*chain].tail == Some(slot));
-        let seen = chain.map_or(0, |chain| self.words.take(chain, if self.priority_chains[chain].head == Some(slot) { IS_FIRST } else { 0 }));
-        if seen != 0 {
-            return seen & TURNS != 0;
+        if let Some(chain) = self.joined_chain(slot) {
+            return self.words.take(chain, if self.priority_chains[chain].head == Some(slot) { IS_FIRST } else { 0 }) & TURNS != 0;
         }
         let left = item.turns().saturating_sub(1);
         item.set_turns(left);
@@ -266,6 +318,12 @@ impl DispatcherPriorityQueue {
             self.remove_turns(item.clone());
         }
         true
+    }
+
+    /// The priority of an item whose turns are in the words.
+    #[cfg(feature = "language-binding")]
+    fn joined_chain(&self, slot: usize) -> Option<usize> {
+        self.nodes[slot].chain.filter(|chain| self.joined_turns >> chain & 1 != 0 && self.priority_chains[*chain].tail == Some(slot))
     }
 
     fn max_chain(&self) -> Option<usize> {
@@ -343,7 +401,8 @@ impl DispatcherPriorityQueue {
 
         // All turns of an item go with it.
         #[cfg(feature = "language-binding")]
-        if let Some(chain) = self.nodes[slot].chain.filter(|chain| item.is_turns() && self.priority_chains[*chain].tail == Some(slot)) {
+        if let Some(chain) = self.joined_chain(slot) {
+            self.joined_turns &= !(1 << chain);
             self.words.turns[chain].store(0, Ordering::Release);
         }
 
@@ -587,12 +646,15 @@ impl DispatcherPriorityQueue {
     /// Empties the queue and returns the items that were in it so that the
     /// caller can drop them outside of the dispatcher lock.
     pub(crate) fn clear(&mut self) -> Vec<Arc<OperationCore>> {
+        let operations = self.peek_all();
         #[cfg(feature = "language-binding")]
         {
-            self.close_turns();
+            while self.joined_turns != 0 {
+                self.words.turns[self.joined_turns.trailing_zeros() as usize].store(0, Ordering::Release);
+                self.joined_turns &= self.joined_turns - 1;
+            }
             self.unused_turns.clear();
         }
-        let operations = self.peek_all();
         for operation in &operations {
             operation.set_queue_slot(NOT_QUEUED);
         }

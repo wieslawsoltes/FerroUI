@@ -6,7 +6,7 @@ use crate::xaml_il::runtime::IFerroXamlIlParentStackProvider;
 use crate::{
     EagerParentStackEnumerator, FromXamlObject, IProvideValueTarget, XamlLoadError, XamlResourceNode,
 };
-use ferroui_base::controls::IThemeVariantProvider;
+use ferroui_base::controls::{IThemeVariantProvider, ResourceKey, ResourceValue};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::styling::{Setter, ThemeVariant};
@@ -78,28 +78,8 @@ impl StaticResourceExtension {
             target_type = Some(ferroui_base::type_names::value_type_of(setter_property));
         }
 
-        // Look upwards though the ambient context for IResourceNodes
-        // which might be able to give us the resource.
-        if let Some(stack) = &stack {
-            // avoid allocations iterating the parents when possible
-            match stack.clone().as_eager_parent_stack_provider() {
-                Some(eager_stack) => {
-                    let mut enumerator = EagerParentStackEnumerator::new(Some(eager_stack));
-                    while let Some(node) = enumerator.try_get_next_of_type::<XamlResourceNode>() {
-                        if let Some(value) = node.try_get_resource(&key, theme_variant.as_ref()) {
-                            return Ok(ColorToBrushConverter::convert_to(value, target_type));
-                        }
-                    }
-                }
-                None => {
-                    for parent in stack.parents() {
-                        let Some(node) = XamlResourceNode::from_xaml_object(&parent) else { continue };
-                        if let Some(value) = node.try_get_resource(&key, theme_variant.as_ref()) {
-                            return Ok(ColorToBrushConverter::convert_to(value, target_type));
-                        }
-                    }
-                }
-            }
+        if let Some(value) = Self::find_above(stack.as_ref(), &key, theme_variant.as_ref()) {
+            return Ok(ColorToBrushConverter::convert_to(value, target_type));
         }
 
         if let (Some(target), Some(property)) =
@@ -114,7 +94,26 @@ impl StaticResourceExtension {
             return Ok(Some(FerroProperty::unset_value()));
         }
 
-        Err(XamlLoadError::with_message(format!("Static resource '{key}' not found.")))
+        Err(Self::not_found(&key))
+    }
+
+    /// The error of a resource that is nowhere above the place.
+    pub(crate) fn not_found(key: &ResourceKey) -> XamlLoadError {
+        XamlLoadError::with_message(format!("Static resource '{key}' not found."))
+    }
+
+    /// Looks upwards through the parents of the place for a resource node that has the resource.
+    pub(crate) fn find_above(
+        stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>,
+        key: &ResourceKey,
+        theme_variant: Option<&ThemeVariant>,
+    ) -> Option<ResourceValue> {
+        let mut found = None;
+        Self::walk_parents(stack, &mut |parent| {
+            found = XamlResourceNode::from_xaml_object(parent).and_then(|node| node.try_get_resource(key, theme_variant));
+            found.is_some()
+        });
+        found
     }
 
     /// Each parent of the place, the nearest first, until `visit` returns `true`: the walk of

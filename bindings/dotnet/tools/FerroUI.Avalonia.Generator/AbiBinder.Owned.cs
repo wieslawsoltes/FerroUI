@@ -192,8 +192,15 @@ internal sealed partial class AbiBinder
         return numbers.Length == 0 ? null : $"=> global::System.HashCode.Combine({string.Join(", ", numbers)});";
     }
 
+    /// <summary>The body of a method behind the question whether it has anything to do (<c>needless</c>), which .NET answers by itself.</summary>
+    public string Unless(Type owner, MethodInfo m, string body)
+        => table.Needless.TryGetValue(KeyOf(owner, m.Name, m.GetParameters()), out var when) ? $"{{ if ({string.Join(" && ", when.Split(' ').Select(static one => Compares().Replace(one, static by => by.Value == "=" ? " == " : $" {by.Value} ")))}) return; {body["{ ".Length..]}" : body;
+
+    [System.Text.RegularExpressions.GeneratedRegex("[<>]?=")]
+    private static partial System.Text.RegularExpressions.Regex Compares();
+
     /// <summary>The members that keep what a getter makes, and the getter over them: what a static property gives, once for each
-    /// thread, as each has its own handles; and what an object that never changes gives, with its handle.</summary>
+    /// thread, as each has its own handles, or once for all where it is a constant of FerroUI; and what an object that never changes gives, with its handle.</summary>
     public List<string> KeptMembers(Type owner, PropertyInfo p, ref string read)
     {
         if (p.GetIndexParameters().Length > 0 || read.Length == 0) return [];
@@ -211,7 +218,15 @@ internal sealed partial class AbiBinder
         var type = ListOf(p.PropertyType) is { IsSpan: true } list ? format(list.Item) + "[]" : format(p.PropertyType);
         if (p.GetMethod!.IsStatic)
         {
-            if (p.SetMethod != null || !IsOwned(p.PropertyType) || p.PropertyType.IsValueType) return [];
+            if (p.SetMethod != null) return [];
+            if (p.PropertyType.IsValueType)
+            {
+                if (Asked().Matches(read) is not [{ } asked] || !model.Constants.Contains(asked.Groups[1].Value)) return [];
+                List<string> constant = [$"private static readonly {type} s_{AbiModel.Snake(p.Name)} = Read{p.Name}();", $"private static {type} Read{p.Name}() {read}"];
+                read = $"=> s_{AbiModel.Snake(p.Name)};";
+                return constant;
+            }
+            if (!IsOwned(p.PropertyType)) return [];
             List<string> members = [$"[global::System.ThreadStatic] private static {type} t_{AbiModel.Snake(p.Name)};", $"private static {type} Make{p.Name}() {read}"];
             read = $"=> t_{AbiModel.Snake(p.Name)} ??= Make{p.Name}();";
             return members;
@@ -225,6 +240,10 @@ internal sealed partial class AbiBinder
         read = $"=> {ferro}.Kept({place}) is {type} known ? known : {ferro}.Keep({place}, Read{p.Name}());";
         return reader;
     }
+
+    /// <summary>The functions a body calls.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"\bFerroAbi\.(ferro_\w+)\(")]
+    private static partial System.Text.RegularExpressions.Regex Asked();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^=> \w+(\.\w+)+;$")]
     private static partial System.Text.RegularExpressions.Regex Path();

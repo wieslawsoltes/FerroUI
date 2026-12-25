@@ -14,6 +14,9 @@ pub(crate) struct PropertyEqualsActivator {
     control: WeakRef<StyledElement>,
     property: &'static FerroProperty,
     value: ExpectedValue,
+    /// Every change of the value is told when it is there: that of a direct property is told when its class says so, an inherited one is there before the
+    /// element is told, and a test of its own may look at more than the value.
+    is_told: bool,
     /// The token the activator listens to the property of the control with, which is never zero.
     listener: Cell<Option<NonZeroU64>>,
 }
@@ -25,6 +28,11 @@ impl PropertyEqualsActivator {
             this: this.clone(),
             control: control.to_ref().downgrade(),
             property,
+            is_told: property.is_tested()
+                && !property.is_direct()
+                && !property.inherits()
+                && property.notifying().is_none()
+                && matches!(value, ExpectedValue::Value(_)),
             value,
             listener: Cell::new(None),
         })
@@ -44,6 +52,11 @@ impl StyleActivator for PropertyEqualsActivator {
 
     fn evaluate_is_active(&self) -> bool {
         self.control.upgrade().is_some_and(|control| self.value.is_match(&control, self.property))
+    }
+
+    #[inline]
+    fn hears_every_change(&self) -> bool {
+        self.is_told && self.listener.get().is_some() && self.control.is_alive()
     }
 
     fn initialize(&self) {

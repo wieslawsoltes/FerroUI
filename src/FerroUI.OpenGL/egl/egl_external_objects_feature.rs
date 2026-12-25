@@ -7,18 +7,19 @@ use crate::{
     IGlExternalSemaphore, OpenGlError,
 };
 use ferroui_base::platform::{
-    IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsDrmFormat,
-    PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    IPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties,
 };
 use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 use ferroui_base::PixelSize;
 use std::rc::{Rc, Weak};
 
 /// The external objects feature of an EGL context: what the extensions of OpenGL offer, and
-/// the import of dma-buf images through `EGL_EXT_image_dma_buf_import`.
+/// the import of the images of its display: dma-buf images through
+/// `EGL_EXT_image_dma_buf_import`, and the hardware buffers of Android.
 ///
-/// The part of the class that imports dma-buf images (the second file of the partial class
-/// of the original) is in `egl_external_objects_feature_drm.rs`.
+/// The part of the class that imports the images of the display (the second file of the
+/// partial class of the original) is in `egl_external_objects_feature_drm.rs`.
 // The context holds the feature among its features, so the feature refers to its context
 // weakly: the original holds the context, which a garbage collector allows.
 pub(crate) struct EglExternalObjectsFeature {
@@ -28,7 +29,8 @@ pub(crate) struct EglExternalObjectsFeature {
 
 impl EglExternalObjectsFeature {
     /// Creates the feature for a context that is current; `None` when the context can
-    /// neither import dma-buf images nor has the extensions of OpenGL for external objects.
+    /// neither import images of its display nor has the extensions of OpenGL for external
+    /// objects.
     pub(crate) fn try_create(context: &Rc<EglContext>) -> Option<Rc<EglExternalObjectsFeature>> {
         let gl = context.gl_interface();
         let extensions = gl.get_extensions();
@@ -46,10 +48,6 @@ impl EglExternalObjectsFeature {
             Some(context) => Ok(context),
             None => Err(OpenGlError::new("Cannot access a disposed object. Object name: 'EglContext'.")),
         }
-    }
-
-    fn is_dma_buf(type_: &str) -> bool {
-        type_ == KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
     }
 }
 
@@ -71,7 +69,7 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
     }
 
     fn get_supported_formats_for_external_memory_type(&self, type_: &str) -> Vec<PlatformGraphicsExternalImageFormat> {
-        if Self::is_dma_buf(type_) {
+        if DmaBufImports::is_image_type(Some(type_)) {
             return DmaBufImports::image_formats();
         }
         self.imports.image_formats(type_)
@@ -105,7 +103,7 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
     ) -> Result<Rc<dyn IGlExternalImageTexture>, OpenGlError> {
         let context = self.context()?;
         let image = self.imports.import_image(handle.handle(), handle.handle_descriptor(), &properties, false)?;
-        Ok(ImportedImageTexture::new(context, self.imports.clone(), image, properties))
+        Ok(ImportedImageTexture::of_handle(context, self.imports.clone(), image, properties, &*handle))
     }
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Result<Rc<dyn IGlExternalSemaphore>, OpenGlError> {
@@ -118,7 +116,7 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
-        if Self::is_dma_buf(image_handle_type) {
+        if DmaBufImports::is_image_type(Some(image_handle_type)) {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         self.imports.synchronization_capabilities(image_handle_type)

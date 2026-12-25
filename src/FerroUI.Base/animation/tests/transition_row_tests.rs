@@ -1,11 +1,12 @@
 //! Transitions as rows of the table of their clock: they do what a transition that is applied for each change does.
 
-use super::tick_tests::{Frames, Ticks};
+use super::tick_tests::{growing, Frames, Ticks};
 use super::*;
 use crate::animation::easings::{CubicEaseIn, Easing, IEasing, LinearEasing, SharedEasing};
 use crate::animation::transitions::DoubleTransition;
 use crate::animation::{Transition, TransitionBase, TransitionBaseImpl, TransitionInstance, TransitionRow, TransitionSteps, TransitionTime, Transitions};
 use crate::data::BindingPriority;
+use crate::reactive::Observable;
 
 /// Has a transition applied for every change: by itself, which makes a row for each, or as the reference does, an observable of the progress, one of the
 /// values and a binding.
@@ -162,6 +163,30 @@ fn a_row_does_what_a_binding_of_the_values_does() {
                 }
             }
         }
+    }
+}
+
+/// The history that the random one above found (`Width`, 55): the value goes that a transition from `NaN` runs to, while it waits for its delay. The base value
+/// is looked for with the next value of the transition that is another one, and `NaN` again is none.
+#[test]
+fn a_transition_from_what_is_not_a_number_finds_that_its_base_value_went() {
+    start();
+    for way in [Way::Row, Way::Applied, Way::Bound] {
+        let mut world = World::new(way, Layoutable::width_property());
+        let mut after = |what: u64, value: f64, time: f64| {
+            world.act(what, 0, value, time);
+            world.state().split("; ").next().map(str::to_owned).expect("the first element")
+        };
+        after(18, 1.0, 0.0);
+        assert_eq!(after(11, 0.5, 0.0), "NaN over Some(0.5), true", "{way:?} begins");
+        assert_eq!(after(12, 0.0, 0.0), "NaN over Some(0.5), true", "{way:?}, the value goes");
+        for time in [1.0, 1.25] {
+            assert_eq!(after(0, 0.0, time), "NaN over Some(0.5), true", "{way:?} waits at {time}");
+        }
+        assert_eq!(after(0, 0.0, 1.75), "0.5 over None, true", "{way:?} has another value");
+        // From there it goes back to the value of a width that is not set, which is a run of its own.
+        let last = [2.5, 3.0, 5.0, 7.0].map(|time| after(0, 0.0, time));
+        assert_eq!(last[3], "NaN over None, false", "{way:?} is over: {last:?}");
     }
 }
 
@@ -582,4 +607,117 @@ fn a_step_that_ends_its_run_or_begins_another_leaves_no_value_behind() {
         clock.at(6.0);
         assert!(!clock.all.has_observers());
     }
+}
+
+/// Nothing but the clock has the table of what runs on it: a clock that never ticks again goes with its element, and what ran there with both.
+#[test]
+fn a_clock_that_never_ticks_again_goes_with_what_ran_on_it() {
+    /// The curve of a run, which is there as long as the run.
+    struct Held(Rc<()>);
+    impl IEasing for Held {
+        fn ease(&self, progress: f64) -> f64 {
+            let _of_the_run = &self.0;
+            progress
+        }
+
+        fn to_shared(&self) -> std::sync::Arc<SharedEasing> {
+            LinearEasing::new().to_shared()
+        }
+    }
+
+    start();
+    for way in [Some(Way::Row), Some(Way::Applied), Some(Way::Bound), None] {
+        for (ticks, ends) in [(false, false), (false, true), (true, false), (true, true)] {
+            let held = Rc::new(());
+            let run = Rc::downgrade(&held);
+            let curve = Easing::new(Held(held));
+            let (clock, border) = (Rc::new(Ticks::default()), Border::new());
+            let as_clock: Rc<dyn IClock> = clock.clone();
+            border.set_clock(Some(as_clock));
+            let key_frames = match way {
+                Some(way) => {
+                    let transition = opacity(1.0);
+                    transition.set_easing(curve);
+                    let item: Rc<dyn ITransition> = match way {
+                        Way::Row => (&transition).into(),
+                        _ => Rc::new(Applied { transition, is_bound: way == Way::Bound }),
+                    };
+                    border.enable_transitions();
+                    border.set_transitions(Some(Transitions::from_items([item])));
+                    border.set_opacity(0.0);
+                    None
+                }
+                None => {
+                    let animation = growing();
+                    animation.set_easing(curve);
+                    Some(animation.apply(&border, None, Observable::return_(true), None, true))
+                }
+            };
+            if ticks {
+                clock.at(0.0);
+                clock.at(0.25);
+            }
+            assert!(clock.all.has_observers(), "{way:?}");
+            if ends {
+                border.set_transitions(None);
+                if let Some(run) = &key_frames {
+                    run.dispose();
+                }
+            }
+            let (left, element) = (Rc::downgrade(&clock), border.downgrade());
+            drop((key_frames, border));
+            assert!(element.upgrade().is_none(), "the element of {way:?}, after ticks: {ticks}, after its end: {ends}");
+            drop(clock);
+            assert_eq!((left.strong_count(), run.strong_count()), (0, 0), "the clock and the run of {way:?}, after ticks: {ticks}, after its end: {ends}");
+        }
+    }
+}
+
+/// A clock that comes to its end, or fails, ticks no more: what runs on it stands still.
+#[test]
+fn what_runs_on_a_clock_that_ends_stands_still() {
+    for fails in [false, true] {
+        let transition = opacity(1.0);
+        let (clock, _root, [one, other]) = elements(&Transitions::from_items([(&transition).into()]));
+        drop(growing().apply(&other, None, Observable::return_(true), None, true));
+        one.set_opacity(0.0);
+        clock.at(0.0);
+        clock.at(0.25);
+        if fails {
+            clock.all.on_error(Rc::new(std::fmt::Error));
+        } else {
+            clock.all.on_completed();
+        }
+        assert_eq!((one.opacity(), other.width()), (0.75, 25.0));
+        one.set_opacity(0.5);
+        assert_eq!((one.opacity(), one.is_animating(Visual::opacity_property())), (0.75, true), "another run begins there and stands as well");
+        one.set_transitions(None);
+        assert_eq!((one.opacity(), one.is_animating(Visual::opacity_property())), (0.5, false));
+    }
+}
+
+/// The rows of a clock are one subscriber, which comes anew with those that begin: one that subscribed to the clock itself before is told first from
+/// then on, and sees the values of the tick before.
+#[test]
+fn who_subscribes_to_the_clock_itself_comes_before_the_rows_when_others_began_since() {
+    struct Reads(Ref<Border>, Rc<RefCell<Vec<f64>>>);
+    impl IObserver<SignedDuration> for Reads {
+        fn on_next(&self, _: SignedDuration) {
+            self.1.borrow_mut().push(self.0.opacity());
+        }
+        fn on_error(&self, _: crate::reactive::ObservableError) {}
+        fn on_completed(&self) {}
+    }
+
+    let transition = opacity(1.0);
+    let (clock, _root, [one, other]) = elements(&Transitions::from_items([(&transition).into()]));
+    one.set_opacity(0.0);
+    clock.at(0.0);
+    let read: Rc<RefCell<Vec<f64>>> = Rc::default();
+    drop(clock.subscribe(Rc::new(Reads(one.clone(), read.clone()))));
+    clock.at(0.25);
+    other.set_opacity(0.0);
+    clock.at(0.5);
+    clock.at(0.75);
+    assert_eq!(*read.borrow(), [0.75, 0.75, 0.5]);
 }

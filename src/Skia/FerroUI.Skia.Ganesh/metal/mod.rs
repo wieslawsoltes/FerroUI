@@ -4,6 +4,7 @@
 //! macOS/iOS depend directly on `ferroui-skia-ganesh` with `features = ["gl", "metal"]`.
 
 mod auto_release_pool;
+mod frame_completion;
 mod ganesh_metal_external_objects_feature;
 mod ganesh_metal_gpu;
 

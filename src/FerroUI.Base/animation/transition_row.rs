@@ -2,19 +2,18 @@
 //!
 //! An addition to the reference, where a transition that starts is an observable of its progress, one of its
 //! values and a binding, all made for this start. The object has one row for each of its transitions here, from the
-//! first change of the property on, and a start gives it other values. In the property store it is the entry of the
-//! property with the priority of animations, and it goes from there when it is over.
+//! first change of the property on, and a start gives it other values. In the property store it is an entry of the
+//! property with the priority of animations, which has a value while it runs.
 
 use crate::animation::animators::Animator;
 use crate::animation::clock_rows::{ClockRow, RowPlace, Tick};
 use crate::animation::easings::Easing;
 use crate::animation::transition_instance::Course;
 use crate::animation::{IClock, SignedDuration, TransitionInstance};
-use crate::data::core::SinkRef;
-use crate::data::{BindingError, BindingExpressionBase, BindingPriority, BindingValueType};
+use crate::data::{BindingError, BindingPriority, BindingValueType};
 use crate::ferro_property::value_equals;
-use crate::property_store::{IValueEntry, ImmediateValueFrame};
-use crate::reactive::{IDisposable, ObservableError};
+use crate::property_store::IValueEntry;
+use crate::reactive::IDisposable;
 use crate::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledProperty, StyledValue, WeakRef};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -197,11 +196,13 @@ pub struct TransitionRow {
     property: &'static FerroProperty,
     values: Box<dyn RowValues>,
     has_value: Cell<bool>,
-    /// The object, from the first run on.
+    /// The object, whose store has the row from the first run on.
     owner: OnceCell<WeakRef<FerroObject>>,
-    /// The frame of its store that has the row as an entry: as long as the transition runs.
-    frame: RefCell<Option<Weak<ImmediateValueFrame>>>,
-    /// The property has its value from here. An entry nobody shows any more ends, and begins again when somebody looks at it
+    /// For one run: it leaves the store with that.
+    is_single: bool,
+    /// The run has begun in the store, which was told its first value and not yet its end.
+    has_begun: Cell<bool>,
+    /// The property has its value from here. A run nobody shows any more leaves the clock, and begins again when somebody looks at it
     /// ([`IValueEntry::unsubscribe`]).
     is_shown: Cell<bool>,
     clock: RefCell<Option<Rc<dyn IClock>>>,
@@ -224,11 +225,12 @@ impl TransitionRow {
     }
 
     fn with_base<T: StyledValue>(property: &'static StyledProperty<T>, steps_of: StepsOf<T>, from: Option<T>, to: Option<T>) -> Rc<Self> {
+        let is_single = to.is_some();
         let values = ValuesOf { property, steps_of, base: RefCell::new(to), from: Cell::new(from), steps: Cell::new(None), changes: Cell::new(0), value: RefCell::new(None) };
-        Self::with_values(property.as_property(), Box::new(values))
+        Self::with_values(property.as_property(), Box::new(values), is_single)
     }
 
-    fn with_values(property: &'static FerroProperty, values: Box<dyn RowValues>) -> Rc<Self> {
+    fn with_values(property: &'static FerroProperty, values: Box<dyn RowValues>, is_single: bool) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             place: RowPlace::default(),
@@ -236,7 +238,8 @@ impl TransitionRow {
             values,
             has_value: Cell::new(false),
             owner: OnceCell::new(),
-            frame: RefCell::new(None),
+            is_single,
+            has_begun: Cell::new(false),
             is_shown: Cell::new(false),
             clock: RefCell::new(None),
             course: Cell::new(Course::new(SignedDuration::ZERO, SignedDuration::ZERO)),
@@ -271,11 +274,8 @@ impl TransitionRow {
         let easing = self.values.begin(time.delay).then_some(time.easing);
         let before = (self.easing.replace(easing), self.clock.replace(Some(clock)), self.instance.take());
         drop(before);
-        if goes_on {
-            self.begin(owner, true);
-        } else if let Some(this) = self.this.upgrade() {
-            owner.values().add_binding_expression_with_priority(owner, self.property, this, BindingPriority::Animation);
-        }
+        self.owner.get_or_init(|| owner.to_weak());
+        self.begin(owner, true);
     }
 
     /// The first step, on the clock.
@@ -303,22 +303,46 @@ impl TransitionRow {
         }
         let Some(this) = self.this.upgrade() else { return };
         let entry: Rc<dyn IValueEntry> = this;
-        owner.values().on_binding_value_changed(owner, &entry, BindingPriority::Animation);
+        // The first value of a run begins it, also where the curve began another one in the first step of this.
+        if self.has_begun.replace(true) {
+            owner.values().on_binding_value_changed(owner, &entry, BindingPriority::Animation);
+        } else {
+            owner.values().transition_begins(owner, &entry);
+        }
     }
 
     /// Ends the run: the property has its base value again. Nothing happens to a row that does not run.
     pub(crate) fn end(&self) {
+        if self.is_single {
+            return self.leave();
+        }
+        if !self.stop() {
+            return;
+        }
+        // The change may start it again.
+        if let (Some(owner), Some(this)) = (self.owner(), self.this.upgrade()) {
+            let entry: Rc<dyn IValueEntry> = this;
+            owner.values().transition_ends(&owner, &entry);
+        }
+    }
+
+    /// Ends the run, and the store has the row no more.
+    pub(crate) fn leave(&self) {
+        self.stop();
+        if let (Some(owner), Some(this)) = (self.owner(), self.this.upgrade()) {
+            let entry: Rc<dyn IValueEntry> = this;
+            owner.values().remove_transition(&owner, &entry);
+        }
+    }
+
+    /// The row has no value from here on. Whether the store knows of the run.
+    fn stop(&self) -> bool {
         self.is_shown.set(false);
         self.place.leave();
-        let frame = self.frame.take().and_then(|frame| frame.upgrade());
-        if let Some(frame) = frame {
-            frame.on_entry_disposed(self.property);
-        }
-        // The change may have started it again.
-        if self.frame.borrow().is_none() {
-            self.has_value.set(false);
-            self.values.forget();
-        }
+        self.has_value.set(false);
+        let has_begun = self.has_begun.replace(false);
+        self.values.forget();
+        has_begun
     }
 
     /// Who holds the progress of a run disposes of it: the value stays where it is.
@@ -340,14 +364,11 @@ impl TransitionRow {
         self.owner.get()?.upgrade()
     }
 
-    /// An entry that was hidden begins again when the store looks at it, as a binding does.
+    /// A run that was hidden begins again when the store looks at it, as a binding does.
     #[cold]
     #[inline(never)]
     fn begin_again(&self) {
-        if self.frame.borrow().is_none() {
-            return;
-        }
-        if let Some(owner) = self.owner() {
+        if let Some(owner) = self.owner().filter(|_| self.has_begun.get()) {
             self.begin(&owner, false);
         }
     }
@@ -365,10 +386,6 @@ impl ClockRow for TransitionRow {
         if is_over && self.place.number() == number {
             self.end();
         }
-    }
-
-    fn clock_ended(&self, _error: Option<ObservableError>) {
-        self.end();
     }
 }
 
@@ -406,44 +423,6 @@ impl IValueEntry for TransitionRow {
 
 impl IDisposable for TransitionRow {
     fn dispose(&self) {
-        self.end();
-    }
-}
-
-/// The way of a row into the store: it is put there as an expression is, and is none for who asks for the expression of a property
-/// ([`IValueEntry::as_binding_expression`]).
-#[allow(private_bounds, private_interfaces)]
-impl BindingExpressionBase for TransitionRow {
-    fn priority(&self) -> BindingPriority {
-        BindingPriority::Animation
-    }
-
-    fn target_property(&self) -> Option<&'static FerroProperty> {
-        Some(self.property)
-    }
-
-    fn default_priority(&self) -> BindingPriority {
-        BindingPriority::Animation
-    }
-
-    fn is_data_validation_enabled(&self) -> bool {
-        false
-    }
-
-    fn attach(&self, sink: SinkRef, frame: Option<Weak<ImmediateValueFrame>>, _: &FerroObject, _: &'static FerroProperty, _: BindingPriority) {
-        if let SinkRef::Store(owner) = sink {
-            self.owner.get_or_init(|| owner);
-        }
-        self.frame.replace(frame);
-    }
-
-    fn start(&self, produce_value: bool) {
-        if let Some(owner) = self.owner() {
-            self.begin(&owner, produce_value);
-        }
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
+        self.leave();
     }
 }

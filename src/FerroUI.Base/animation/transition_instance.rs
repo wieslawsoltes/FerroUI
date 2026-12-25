@@ -119,13 +119,6 @@ impl ClockRow for TransitionInstance {
             self.core.publish_completed(|| self.unsubscribed());
         }
     }
-
-    fn clock_ended(&self, error: Option<ObservableError>) {
-        match error {
-            Some(error) => self.core.publish_error(error, || self.unsubscribed()),
-            None => self.core.publish_completed(|| self.unsubscribed()),
-        }
-    }
 }
 
 impl IObservable<f64> for TransitionInstance {

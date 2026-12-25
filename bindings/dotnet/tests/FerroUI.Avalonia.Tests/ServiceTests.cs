@@ -734,15 +734,39 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ran[^1] == "loop over", "A loop inside a job ends");
 
-        // The same in a loop of the system, a message box for example: the platform calls while the job that opened it runs.
+        // A timer from before the loop ticks in it, and one that a job starts there. They tick by the time that is over, not by the time they are heard of.
+        ran.Clear();
+        void Once(string name, int milliseconds, DispatcherPriority priority = default) =>
+            DispatcherTimer.RunOnce(() => ran.Add(name), TimeSpan.FromMilliseconds(milliseconds), priority);
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            Once("due", 1);
+            Thread.Sleep(5);
+            ui.Post(() => { Once("later", 60); Once("in the loop", 1); });
+            DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMilliseconds(120));
+            ui.PushFrame(frame);
+            ran.Add("loop over");
+        });
+        ui.RunJobs();
+        Assert(ran.SequenceEqual(["due", "in the loop", "later", "loop over"]), $"Timers of a loop inside a job: {string.Join(", ", ran)}");
+
+        // The same in a loop of the system, a message box for example: the platform calls while the job that opened it runs, also for the timers.
         var inside = new List<string>();
         var thread = new Thread(() =>
         {
             var system = new SystemLoop();
             var own = NewDispatcher(system);
+            void Tick(string name, int milliseconds)
+            {
+                var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(milliseconds), DispatcherPriority.Send, own);
+                timer.Tick += (_, _) => { inside.Add($"{name} at {system.Now}"); timer.Stop(); };
+                timer.Start();
+            }
             own.Post(() =>
             {
-                own.Post(() => inside.Add("posted"));
+                Tick("timer", 5);
+                own.Post(() => { inside.Add("posted"); Tick("timer of a job", 3); });
                 Task.Run(() => own.Post(() => inside.Add("posted by another thread"))).Wait();
                 system.Run();
                 inside.Add("loop over");
@@ -752,7 +776,7 @@ internal static partial class Program
         });
         thread.Start();
         thread.Join();
-        Assert(inside.SequenceEqual(["next", "posted", "posted by another thread", "loop over"]), $"A loop of the system inside a job: {string.Join(", ", inside)}");
+        Assert(inside.SequenceEqual(["next", "posted", "posted by another thread", "timer of a job at 3", "timer at 5", "loop over"]), $"A loop of the system inside a job: {string.Join(", ", inside)}");
 
         // A timer that is due at once has its place among the jobs when it starts, by its priority.
         ran.Clear();
@@ -839,10 +863,62 @@ internal static partial class Program
         });
         ui.RunJobs();
         Assert(early == 0 && again.IsEnabled, $"A timer that another thread starts again has its whole time, got {early} ticks");
-        again.Interval = TimeSpan.Zero;
         again.Tick += (_, _) => again.Stop();
+        again.Interval = TimeSpan.Zero;
         ui.RunJobs();
-        Assert(early == 1 && !again.IsEnabled, $"It ticks on when that is over, got {early} ticks");
+        Assert(early == 0 && again.IsEnabled, $"It is due now, but there is no job after which anybody looks at the timers, got {early} ticks");
+        ui.Post(static () => { });
+        ui.RunJobs();
+        Assert(early == 1 && !again.IsEnabled, $"It ticks after the next job, got {early} ticks");
+
+        // A timer that is due ticks after the job that runs next or runs already, before the others that wait, and after none where there is none.
+        void Due(string expected, Action<DispatcherTimer> start, params DispatcherPriority[] waiting)
+        {
+            ran.Clear();
+            var timer = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(1) };
+            timer.Tick += (_, _) => { ran.Add("tick"); timer.Stop(); };
+            foreach (var priority in waiting) ui.Post(() => ran.Add("job"), priority);
+            start(timer);
+            ui.RunJobs();
+            timer.Stop();
+            ui.RunJobs();
+            Assert(string.Join(", ", ran) == expected, $"A timer that is due with {waiting.Length} jobs: {string.Join(", ", ran)}, not {expected}");
+        }
+        foreach (var start in new Action<DispatcherTimer>[]
+        {
+            static timer => { timer.Start(); Thread.Sleep(5); },
+            static timer => { timer.Interval = TimeSpan.FromHours(1); timer.Start(); timer.Interval = TimeSpan.Zero; },
+        })
+        {
+            Due("", start);
+            Due("job, tick", start, DispatcherPriority.Background);
+            Due("job, tick, job", start, DispatcherPriority.Background, DispatcherPriority.Background);
+            Due("job, tick, job", start, DispatcherPriority.Send, DispatcherPriority.Normal);
+            Due("job, starts, tick, job", timer => ui.Post(() => { start(timer); ran.Add("starts"); }), DispatcherPriority.Send, DispatcherPriority.Background);
+        }
+
+        // Jobs that wait run at once, one after the other. A timer that was due before the first one ticks after that one, and one that is due in another one after it.
+        void Row(string expected, Action<DispatcherTimer> before, Action<DispatcherTimer> within, int pause = 0)
+        {
+            ran.Clear();
+            var timer = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(100) };
+            timer.Tick += (_, _) => { ran.Add("tick"); timer.Stop(); };
+            ui.Post(() => before(timer));
+            ui.RunJobs();
+            Thread.Sleep(pause);
+            ui.Post(() => ran.Add("first"));
+            ui.Post(() => { ran.Add("second"); within(timer); });
+            for (int i = 0; i < 3; i++) ui.Post(() => ran.Add("job"));
+            ui.RunJobs();
+            timer.Stop();
+            Assert(string.Join(", ", ran) == expected, $"A timer among jobs that follow each other: {string.Join(", ", ran)}, not {expected}");
+        }
+        Row("first, tick, second, job, job, job", static timer => timer.Start(), static _ => { }, 130);
+        Row("first, second, tick, job, job, job", static timer => timer.Start(), static _ => Thread.Sleep(130));
+        Row("first, second, tick, job, job, job", static timer => timer.Start(), static timer => timer.Interval = TimeSpan.Zero);
+        Row("first, second, tick, job, job, job", static _ => { }, static timer => { timer.Interval = TimeSpan.Zero; timer.Start(); });
+        Row("first, second, tick, job, job, job", static _ => { }, static timer => { timer.Interval = TimeSpan.FromMilliseconds(1); timer.Start(); Thread.Sleep(5); });
+        Row("first, second, job, job, job", static timer => timer.Start(), static _ => { });
 
         foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
         {
@@ -908,19 +984,29 @@ internal static partial class Program
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Constructor)]
     private static extern Dispatcher NewDispatcher(IDispatcherImpl? impl);
 
-    /// <summary>A platform of the system: it calls once for all that asked it since it did.</summary>
+    /// <summary>A platform of the system: it calls once for all that asked it since it did. Its clock goes to the next time it is asked for when nothing else is to do.</summary>
     private sealed class SystemLoop : IDispatcherImpl
     {
         private int _asked;
+        private long? _due;
         public bool CurrentThreadIsLoopThread => true;
         public event Action? Signaled;
-        public event Action? Timer { add { } remove { } }
-        public long Now => 0;
+        public event Action? Timer;
+        public long Now { get; private set; }
         public void Signal() => Interlocked.Increment(ref _asked);
-        public void UpdateTimer(long? dueTimeInMs) { }
+        public void UpdateTimer(long? dueTimeInMs) => _due = dueTimeInMs;
 
         /// <summary>A loop of the system, which ends when nobody has asked for a call.</summary>
-        public void Run() { while (Interlocked.Exchange(ref _asked, 0) != 0) Signaled?.Invoke(); }
+        public void Run()
+        {
+            while (true)
+            {
+                if (Interlocked.Exchange(ref _asked, 0) != 0) { Signaled?.Invoke(); continue; }
+                if (_due is not { } due) return;
+                (_due, Now) = (null, Math.Max(Now, due));
+                Timer?.Invoke();
+            }
+        }
     }
 
     private static Color PixelAt(Window window, int x, int y)

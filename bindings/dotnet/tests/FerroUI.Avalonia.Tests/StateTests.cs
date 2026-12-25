@@ -1085,6 +1085,24 @@ internal static partial class Program
         ToolTip.SetIsOpen(owner, true);
         Heard("object True True");
         window.Close();
+        heard.Clear();
+
+        // A direct property with another owner has the listeners of the first one, whichever of the two a program listens to.
+        var (first, second) = (new Counted(), new CountedToo());
+        foreach (var property in new AvaloniaProperty<int>[] { Counted.CountProperty, CountedToo.CountProperty })
+            using (property.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<int>>(e => heard.Add($"{e.Sender.GetType().Name} {e.NewValue.Value}"))))
+            {
+                first.Count++;
+                second.Count++;
+            }
+        Heard("Counted 1, CountedToo 1, Counted 2, CountedToo 2");
+    }
+
+    /// <summary>Has a direct property of another class.</summary>
+    private sealed class CountedToo : AvaloniaObject
+    {
+        public static readonly DirectProperty<CountedToo, int> CountProperty = Counted.CountProperty.AddOwner<CountedToo>(static o => o.Count, static (o, v) => o.Count = v);
+        public int Count { get; set => SetAndRaise(CountProperty, ref field, value); }
     }
 
     private sealed class Each<T>(Action<T> next) : IObserver<T>

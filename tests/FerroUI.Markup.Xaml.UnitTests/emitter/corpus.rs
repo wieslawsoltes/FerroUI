@@ -154,6 +154,10 @@ pub const DOCUMENTS: &[(&str, &str)] = &[
     ("static_resource_collection_missing.xaml", "<StackPanel xmlns='https://github.com/ferroui'>\n <StaticResource ResourceKey='Missing'/>\n</StackPanel>"),
     ("list_view_items_updating_scroll_mode.xaml", "<ItemsStackPanel xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' ItemsUpdatingScrollMode='KeepLastItemInView'></ItemsStackPanel>"),
     ("collection_view_source_items_path.xaml", "<CollectionViewSource xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' IsSourceGrouped='True' ItemsPath='Items'></CollectionViewSource>"),
+    ("menu_flyout_resource.xaml", "<Border xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' x:CompileBindings='True'>\n <Border.Resources>\n  <x:String x:Key='Copy'>Copy it</x:String><SolidColorBrush x:Key='Mark' Color='Red'/>\n  <MenuFlyout x:Key='Menu' Placement='Bottom'>\n   <MenuItem Header='{DynamicResource Copy}' Foreground='{StaticResource Mark}'/>\n   <Separator/>\n   <MenuItem Header='More'><MenuItem Header='Inner' IsEnabled='{Binding $parent[MenuItem].Header, Converter={x:Static ObjectConverters.IsNotNull}}'/></MenuItem>\n  </MenuFlyout>\n </Border.Resources>\n</Border>"),
+    ("menu_flyout_resource_named.xaml", "<Border xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n <Border.Resources>\n  <x:String x:Key='Copy'>Copy it</x:String><SolidColorBrush x:Key='Mark' Color='Red'/>\n  <MenuFlyout x:Key='Menu' Placement='Bottom'>\n   <MenuItem x:Name='Item' Header='Copy'/>\n   <MenuItem Header='Paste'/>\n  </MenuFlyout>\n </Border.Resources>\n</Border>"),
+    ("menu_flyout_resource_missing.xaml", "<Border xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n <Border.Resources>\n  <x:String x:Key='Copy'>Copy it</x:String><SolidColorBrush x:Key='Mark' Color='Red'/>\n  <MenuFlyout x:Key='Menu' Placement='Bottom'>\n   <MenuItem Header='Copy' Foreground='{StaticResource Missing}'/>\n  </MenuFlyout>\n </Border.Resources>\n</Border>"),
+    ("menu_flyout_resource_wrong_type.xaml", "<Border xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n <Border.Resources>\n  <x:String x:Key='Copy'>Copy it</x:String><SolidColorBrush x:Key='Mark' Color='Red'/>\n  <MenuFlyout x:Key='Menu' Placement='Bottom'>\n   <MenuItem Header='Copy'/>\n   <MenuItem Header='Paste' Foreground='{StaticResource Copy}'/>\n  </MenuFlyout>\n </Border.Resources>\n</Border>"),
 ];
 
 /// The documents that must be eligible for emission.
@@ -296,6 +300,10 @@ pub const EXPECTED_ELIGIBLE: &[&str] = &[
     "static_resource_collection_missing.xaml",
     "list_view_items_updating_scroll_mode.xaml",
     "collection_view_source_items_path.xaml",
+    "menu_flyout_resource.xaml",
+    "menu_flyout_resource_named.xaml",
+    "menu_flyout_resource_missing.xaml",
+    "menu_flyout_resource_wrong_type.xaml",
 ];
 
 /// The documents whose values depend on the base URI of the document or on a service of
@@ -306,6 +314,11 @@ pub const EXPECTED_ELIGIBLE: &[&str] = &[
 /// (`documents_that_read_their_base_uri_build_equal_object_trees`).
 pub const BASE_URI_DOCUMENTS: &[&str] =
     &["type_converter_base_uri.xaml", "image_source_missing_asset.xaml", "image_brush_source_missing_asset.xaml", "image_source_rooted.xaml"];
+
+/// The documents with a menu, a resource, whose items cannot be made: the dump of a tree reads the resources of an
+/// element, and an error of a resource that is read outside a load goes to the dispatcher. Compared in tests of
+/// their own (`content_on_demand.rs`).
+pub const FAILING_RESOURCE_DOCUMENTS: &[&str] = &["menu_flyout_resource_wrong_type.xaml"];
 
 /// The documents that must not be eligible for emission.
 pub const EXPECTED_NOT_ELIGIBLE: &[&str] = &[];

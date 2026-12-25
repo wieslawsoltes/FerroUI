@@ -3,6 +3,7 @@
 
 use crate::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use crate::data::{BindingBase, BindingExpressionBase, BindingPriority, BindingValue};
+use crate::ferro_property::value_equals;
 use crate::reactive::{Disposable, IDisposable, IObservable, IObserver, ObservableExt, Subscription};
 use crate::{
     AttachedProperty, BoxedValue, DirectProperty, DirectPropertyBase, FerroObject, FerroProperty,
@@ -307,7 +308,7 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property.untyped(),
             move |o| property.typed_get_value(o),
-            |a, b| a == b,
+            value_equals,
             true,
         )
     }
@@ -321,13 +322,13 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property.untyped(),
             move |o| converter(property.typed_get_value(o)),
-            |a, b| a == b,
+            value_equals,
             true,
         )
     }
 
     fn get_observable_untyped(&self, property: &'static FerroProperty) -> Rc<dyn IObservable<BoxedValue>> {
-        PropertyObservable::create(self, property, move |o| o.get_value_untyped(property), |a, b| a == b, true)
+        PropertyObservable::create(self, property, move |o| o.get_value_untyped(property), value_equals, true)
     }
 
     fn get_observable_untyped_with<TResult: PropertyValue>(
@@ -339,7 +340,7 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property,
             move |o| converter(o.get_value_untyped(property)),
-            |a, b| a == b,
+            value_equals,
             true,
         )
     }
@@ -352,7 +353,7 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property.untyped(),
             move |o| BindingValue::new(property.typed_get_value(o)),
-            |a, b| a == b,
+            |a, b| value_equals(a.value(), b.value()),
             false,
         )
     }
@@ -366,7 +367,7 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property.untyped(),
             move |o| BindingValue::new(converter(property.typed_get_value(o))),
-            |a, b| a == b,
+            |a, b| value_equals(a.value(), b.value()),
             false,
         )
     }
@@ -379,7 +380,7 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property,
             move |o| BindingValue::new(o.get_value_untyped(property)),
-            |a, b| a == b,
+            |a, b| value_equals(a.value(), b.value()),
             false,
         )
     }
@@ -393,7 +394,7 @@ impl FerroObjectExtensions for FerroObject {
             self,
             property,
             move |o| BindingValue::new(converter(o.get_value_untyped(property))),
-            |a, b| a == b,
+            |a, b| value_equals(a.value(), b.value()),
             false,
         )
     }
@@ -481,7 +482,7 @@ impl ObjectPropertyChangedObservable {
 
 /// The observable of what `read` gives for a property of an object.
 pub(crate) fn observable_of<T: PropertyValue>(target: &FerroObject, property: &'static FerroProperty, read: fn(&FerroObject) -> T) -> Rc<dyn IObservable<T>> {
-    PropertyObservable::create(target, property, read, |a, b| a == b, true)
+    PropertyObservable::create(target, property, read, value_equals, true)
 }
 
 /// An observable over the value of a property on an object.

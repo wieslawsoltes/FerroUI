@@ -32,6 +32,8 @@ the winner of its state.
 |---|---|
 | Rule lists by element kind, the making of rules, caches | `src/FerroUI.Base/styling/engine/mod.rs` |
 | Selectors compiled to conditions over classes | `styling/engine/compile.rs` |
+| The same for selectors that are data in a table | `styling/engine/table.rs` |
+| Control themes as data, and what makes objects of them | `styling/style_table.rs` |
 | Classes as bits, element names as numbers | `styling/engine/names.rs` |
 | Rule sets, states, winners, edges | `styling/engine/set.rs` |
 | Rules that ask for classes above the element | `styling/engine/above.rs` |
@@ -92,6 +94,12 @@ walk comes from looks for itself, and so does what is below it (`engine/attached
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
 and of its templated parent (`/template/` selectors). A class has a number and, for the first 128, a
 bit (`names.rs`); a condition is a mask test.
+
+**Control themes that are data.** The markup compiler writes a control theme as a table: setters, and nested styles with
+their selectors as steps. The engine reads the steps (`engine/table.rs`) with the walk of `compile.rs` and the same facts, and
+has a nested style made an object only when it matches an element of the kind or is open
+(`StyleSource::matching`). When somebody read the nested styles as objects, or changed a selector, the engine asks the objects
+from then on. Both ways give the same rules; `docs/xaml-themes.md`, section 2.6, says what is made when.
 
 **Open rules.** A selector that reads more than the facts and the classes (other elements, a position,
 a property, a container) is *open*: it is matched at each element, and an activator of the element
@@ -154,9 +162,17 @@ first time. An edge also keeps, per place, the presence bits of the values still
 **Values a frame of the element also gives.** A part of a template has the bindings of its template
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
-any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at that property alone. Each change is told at the place where a look would meet its giver, a frame
+any more, the frame gives the value. Several frames, or a frame of the rule's rank, go to a look at that
+property alone. Each change is told at the place where a look would meet its giver, a frame
 included (`place_of_frame`), so that what follows a handler goes on from there.
+
+**What comes under an animation.** A button that is let go before its brush is that of the pressed one changes the
+value under a transition that runs. The animation goes on over whatever gives that value, a rule, a frame or the
+list of a template, so the base value alone is told anew (`EffectiveValueDyn::begin_base`), by the same rules as a
+value with nothing over it. A look at the property is left where it may change more: where a local value or one that
+code set is under the animation, and for a property that coerces its values. An animation that begins where its
+property has no value gives it one that a look finds first (`is_first_animation`): the next change of the rules is
+told as any other.
 
 **A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
 its property the default value from the next look at every property on: over the value of a style, and over
@@ -344,6 +360,15 @@ theme variant where it was found, is not looked up again when the element is att
 - **Property tests** of activators (`[Property=value]`) compare the value the store lends
   (`FerroObject::with_value_untyped`, the codec's `with_value`) instead of a boxed copy: no allocation
   for each test.
+- **What an activator says is kept** (`IStyleActivator::kept`). The next state of an element depends on what the
+  activators of its open rules say. One that is told of every change of what it depends on, and has heard of
+  none since it was asked, says the same again and is not asked: a property test of a styled property that
+  does not inherit, with a value to compare with, and `and`, `or` and `not` of such tests. The others are asked
+  each time (classes above the element, places among children, container queries, tests of direct and of
+  inherited properties), as what they depend on may be there before they are told. All are asked while a change
+  of a property is told that some selector asks about (`is_tested_property_told`), since the activator may be the last to
+  hear of it, and after a change of metadata (`Runs::asked_at`), since nobody is told of another default value.
+  A debug build asks each time and compares; the law is `StyleKept.lean`.
 - **Changes of one class** (`ClassChange`): the classes tell their listeners which class was added or
   removed, with its bit where the element's rules ask for classes. A class activator, or an activator of
   classes above, whose names do not have the class keeps its answer without a look; a part whose rules
@@ -473,6 +498,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | Values that end, and values told where they stand, without a look: this engine before and after | select the next item | 27,389 | 26,040 | 1.05x faster |
 | Selectors keep the numbers of their classes and give their name once: this engine before and after | the first window, Fluent | 24,733,636 | 24,124,810 | 1.03x faster |
 | Lists of rules kept by what making them read: this engine before and after | the first window, Fluent | 24,124,810 | 23,914,079 | 1.01x faster |
+| What an activator says kept until it hears of a change: this engine before and after | focus the next text box | 38,328 | 34,840 | 1.1x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
 | Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
 | Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
@@ -555,7 +581,7 @@ Measured with exact instruction counts (`callgrind`, section 3 of
 |---:|---|
 | 32% | the parts of the template restyled one by one when the control's classes change |
 | 22% | looks at single properties in the parts (now partly told by rank, section 5) |
-| 10% | the activators of an element read again for each change |
+| 10% | the activators of an element read again for each change (most keep what they say since, section 6) |
 | 17% | making values and telling them |
 
 Across operations, by the module of the code (callgrind, the new engine; the generic Rust operations are
@@ -581,14 +607,12 @@ What comes next, each keeping the same values and notifications:
 1. **One state machine per template**: the control computes one edge for all the parts of its template.
    Measured before it was begun: it would save finding the state of each part, 2 to 5% of an operation,
    while telling the values takes 41 to 61% and stays. It waits behind the items below.
-2. **Activators that report their own bit**, instead of all of them read again for each change (each
-   is read once per change now).
-3. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,
+2. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,
    inheritance, transitions) as one precomputed route instead of a walk through each class.
-4. **Themes and templates built ahead of time** for the first window: the parts of a template, their
+3. **Themes and templates built ahead of time** for the first window: the parts of a template, their
    states and bindings prepared once per template and theme, and each instance made from that image. On
    a first window the engine makes every rule list for the first time: 15% of its instructions go to
    making them (about 7,600 for each list joined), most of it compiling selectors for each kind of
    element; the original's engine has no such step and matches each element instead.
-5. **Values in tables of the element**: the values of an element in one compact table allocated once,
+4. **Values in tables of the element**: the values of an element in one compact table allocated once,
    small values inline, instead of an object with a reference count for each value.

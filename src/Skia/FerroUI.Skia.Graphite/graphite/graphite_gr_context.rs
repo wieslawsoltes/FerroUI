@@ -15,7 +15,10 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// How long after the flush of a frame a window takes the frame when it waits for the GPU to draw it.
+pub(crate) const FRAME_IS_WAITED_FOR: Duration = Duration::from_micros(300);
 
 /// Every how many flushes without an upload the uploaded images that nothing else holds are
 /// dropped.
@@ -494,6 +497,8 @@ pub struct GraphiteGrContext {
     /// When the last flush ended: where the cost of a frame that a layer
     /// drew directly ends.
     last_flush_end: Cell<Option<Instant>>,
+    /// The window took the frame of the last flush only when the GPU had drawn it ([`note_frame_taken`](Self::note_frame_taken)).
+    waited_for_frame: Cell<bool>,
     /// The context draws with a Vulkan device (#1365): the images of its layers are not held by the
     /// GPU's work ([`retire`](Self::retire)), and its disposal waits for the GPU.
     vulkan: bool,
@@ -597,6 +602,7 @@ impl GraphiteGrContext {
             open_frames: Cell::new(0),
             layer_blit: Cell::new(false),
             last_flush_end: Cell::new(None),
+            waited_for_frame: Cell::new(false),
             vulkan: false,
             dawn: false,
             yielding: true,
@@ -785,6 +791,28 @@ impl GraphiteGrContext {
         self.last_flush_end.get()
     }
 
+    /// A window whose device waits for nothing but the GPU took the frame of the last flush.
+    pub fn note_frame_taken(&self) {
+        let is_late = self.last_flush_end.get().is_some_and(|end| end.elapsed() >= FRAME_IS_WAITED_FOR);
+        self.waited_for_frame.set(is_late);
+    }
+
+    /// Whether the frames wait for the GPU: it is still at the work of one that was flushed, or the last one was waited for. A window
+    /// that waits for the display finds the GPU done.
+    pub(super) fn is_gpu_behind(&self) -> bool {
+        if self.waited_for_frame.get() {
+            return true;
+        }
+        let Ok(state) = self.state.try_borrow() else { return false };
+        // With a thread at the context, that one is what is waited for.
+        let Some(mut context) = state.as_ref().and_then(|state| state.context.try_lock()) else { return false };
+        if context.is_device_lost() {
+            return false;
+        }
+        check_async_work_completion(&mut context);
+        has_unfinished_gpu_work(&context)
+    }
+
     /// How many times the context was flushed: what is drawn with it after
     /// a flush is submitted by a later one.
     /// The number of flushes executed on this context.
@@ -819,8 +847,8 @@ impl GraphiteGrContext {
     /// Submits the band recordings the threads of the pipelined layers inserted since the last
     /// submit, without waiting for anything (the threads may still be inserting the rest of a
     /// frame; those go with the next submit). Called at the start of a frame that takes long to
-    /// record, so that the GPU draws the bands of the frame before meanwhile. Nothing happens when
-    /// no band was inserted, or when the context is in use.
+    /// record, or while the GPU is behind, so that it draws the bands of the frame before meanwhile.
+    /// Nothing happens when no band was inserted, or when the context is in use.
     pub(crate) fn submit_inserted_bands(&self) {
         let Ok(state) = self.state.try_borrow() else { return };
         let Some(state) = state.as_ref() else { return };
@@ -860,7 +888,7 @@ impl GraphiteGrContext {
     }
 
     /// Installs native asynchronous completion on this context's actual queue.
-    #[cfg_attr(not(all(target_vendor = "apple", feature = "metal")), allow(dead_code))]
+    #[cfg_attr(not(any(all(target_vendor = "apple", feature = "metal"), feature = "vulkan")), allow(dead_code))]
     pub(crate) fn set_frame_completion_handler(&self, handler: Box<dyn Fn(GpuCompletion)>) {
         self.with_state(|state| state.completion_handler = Some(handler));
     }
@@ -948,6 +976,7 @@ impl GraphiteGrContext {
             }
         }
         drop(target);
+        self.waited_for_frame.set(false);
         self.last_flush_end.set(Some(Instant::now()));
     }
 

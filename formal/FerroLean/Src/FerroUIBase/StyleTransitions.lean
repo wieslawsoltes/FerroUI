@@ -43,6 +43,14 @@ theorem under_another_it_is_silent (stronger weaker : List (Option Int)) (before
   obtain ⟨value, found⟩ := found
   simp [look, List.findSome?_append, found]
 
+/-- What comes under an animation that runs changes the base value alone: the animation is not asked for its value again (`EffectiveValueDyn::begin_base`). -/
+theorem what_comes_under_it_is_the_base_value_alone (animations : List (Option Int)) (before after : Int) (runs : ∃ a ∈ animations, a ≠ none) :
+    look animations before = look animations after := by
+  obtain ⟨a, member, runs⟩ := runs
+  cases result : animations.findSome? id with
+  | some value => simp [look, result]
+  | none => exact absurd (List.findSome?_eq_none_iff.mp result a member) runs
+
 /-- So a stronger one that begins again under the same place gives another answer than a look: it takes the place of the strongest first. -/
 theorem one_that_begins_under_another_has_to_move :
     ∃ (stronger : List (Option Int)) (value base : Int), look (stronger ++ [some value]) base ≠ value :=

@@ -37,6 +37,10 @@ impl StyleActivator for NotActivator {
         Some(!self.source.look())
     }
 
+    fn hears_every_change(&self) -> bool {
+        self.source.kept().is_some()
+    }
+
     fn initialize(&self) {
         self.source.subscribe(self.sink());
     }
