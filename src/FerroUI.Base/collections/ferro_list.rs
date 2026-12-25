@@ -733,7 +733,9 @@ impl<T: Clone> FerroList<T> {
     }
 
     fn notify_count_changed(&self) {
-        self.0.property_changed.raise("Count");
+        if self.0.property_changed.has_handlers() {
+            self.0.property_changed.raise("Count");
+        }
     }
 
     #[inline(never)]

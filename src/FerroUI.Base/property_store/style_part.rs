@@ -1122,8 +1122,8 @@ impl ValueStore {
     #[inline(never)]
     fn look_up_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
         let Some(rare) = self.rare.get() else { return };
-        // In the order in which they were made, those that give nothing now before the others: they tell nothing, and a handler of another one may have
-        // their rule come on, where they give what is found then.
+        // In the order in which they began to give a value, or in which they were made (`ResourceEntry::began`), those that give nothing now before the others:
+        // they tell nothing, and a handler of another one may have their rule come on, where they give what is found then.
         let (mut entries, mut giving) = (SmallVec::<[Rc<ResourceEntry>; 8]>::new(), SmallVec::<[Rc<ResourceEntry>; 8]>::new());
         {
             let extra = rare.style_extra.borrow();
@@ -1136,6 +1136,8 @@ impl ValueStore {
                 of.extend(own.resource());
             }
         }
+        #[cfg(not(feature = "language-binding"))]
+        giving.sort_by_key(|entry| entry.began());
         for entry in entries.into_iter().chain(giving) {
             if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
                 entry.look_up(element, resources.is_some());
