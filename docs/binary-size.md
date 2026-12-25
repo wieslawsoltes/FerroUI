@@ -493,7 +493,7 @@ of this library.
 | Sorting (`quicksort`) | 100,184 | 37 | 2,707 |
 
 8,084 functions with 759,364 bytes have the code of another function, instruction by instruction, and refer to the same things. That is what a
-linker could save that folds equal functions; the one of Apple does not.
+linker can save that folds equal functions. The one of Apple does it only when it is asked to (section 4.44).
 
 **What a part brings with it.** The bytes that go when the names of a row are cut from the graph of the library, and all that only they reach:
 
@@ -2658,8 +2658,12 @@ The machine outliner over all code (4.35) makes it a fifth to a quarter smaller,
 1. `record` gives the wrapper for a build that counts, and `use` the one for a build with the recording: the usual build with
    `RUSTC_WORKSPACE_WRAPPER=<path>`. Only the members of the workspace see it. A flag of Cargo would run the build script of `skia-bindings`
    again, which builds Skia.
-2. What the runs of the library wrote is made into the recording by `merge`, `crates` says how much of each crate ran, and `check` whether the
-   functions of a library have the names of the recording.
+2. `run` starts the programs a recording is made of with the library that counts: all operations of the benchmarks, the first window, and a window on the
+   screen that shows each control with each theme, scrolls, types, animates and draws (`benchmarks/FerroUI.Avalonia.Tour`). It takes three minutes and
+   needs a screen.
+3. What the runs wrote is made into the recording by `merge`, `crates` says how much of each crate ran, and `check` whether the functions of a
+   library have the names of the recording. With `merge --rare 100` a function no part of which ran a hundred times counts as one that never ran.
+4. `scripts/native_build.py build --recording <folder>` builds the library of the packages with it, and has similar functions share a body (below).
 
 Four things decide whether it works, and `scripts/test_dotnet_profile.py` tests each of them:
 
@@ -2694,7 +2698,34 @@ The last column is the price: **what the recording never ran is a third slower w
 fast: the times of all operations, the first window, every control once, and frames of real windows with the renderer that ships. A crate of which nothing
 can run where it is made is named with `--without` and is built as before. `crates` shows what a recording leaves out, before a library is built with it.
 
-It is **not built with the library itself yet**: no bytes of it are known.
+**The library itself**, `standard-macos` with `dist` for arm64, each from the same source; bytes of the stripped library, and the 120 operations of the .NET
+benchmarks against the library of 24 December, five turns, geometric mean:
+
+| Build | Bytes | Instructions | Time | Operations with over 0.5 % more, less |
+| --- | ---: | ---: | ---: | ---: |
+| Everything in 4.44, nothing recorded: what the packages have | 32,270,328 | 0.9996 | 0.993 | 1, 6 |
+| The same, similar functions with one body | 31,263,096 | 1.0012 | 0.998 | 15, 5 |
+| That, and functions marked `#[cold]` made for size | 30,800,760 | 1.0073 | 1.022 | 54, 5 |
+| A recording of the tests, the benchmarks and two starts, similar functions with one body | 30,850,440 | 0.9084 | 0.907 | 3, 92 |
+| A recording of the benchmarks, two starts and the window, with `--rare 100`, the same otherwise | 28,836,168 | 0.9074 | 0.900 | 2, 92 |
+
+The control, a second copy of the first library, gave 1.0000 and 0.995. The two builds in the middle do not pay: what they save takes time from functions that run
+often, as nothing says which those are. With a recording the functions that ran are faster by a tenth, since the compiler copies into them what they call most, and
+the rest is small. The two operations that need more with the last library are "inherit a value" (3.4 % of 279 instructions) and "attach: Button" (1.0 %). A start of the
+application of the benchmarks, ten turns, has 1,060 million instructions with it and 1,063 with the first library, and the same time (110 ms) and memory (48.9 MB).
+Without the tests the recording is smaller and better: they run much once that no application waits for. A smaller limit for what is copied into callers that run often
+(`-hot-callsite-threshold=1000` instead of 3,000) gave 66,048 bytes and is not used.
+
+**Similar functions.** Most copies of generic code differ in the addresses they use: another table, another function that is called. For those the compiler can
+write one body that is given the addresses, and for each copy an entry that gives its own and jumps (`-enable-global-merge-func` of LLVM, `ONE_BODY` in
+`scripts/native_build.py`); the linker keeps one of the equal bodies. Every body is made from its own function, so two that are not equal after all stay two.
+Only macOS has a linker that folds what is left equal, and without that the library would be larger. An entry has two instructions for each address and the jump. A
+function of fewer than 30 instructions of the compiler, or with more than six such addresses, stays as it is. In a crash report such a body has the name of one of its
+functions with `.Tgm` behind it.
+
+**What is open.** The packages are built without a recording: nothing gives `native_build.py` one. A release would build the library that counts, run the programs above
+with it, and build again: 11 minutes for a library and three for the programs on a machine with eight processors. A recording is not for the repository: it has 40 MB,
+and a function that changed since it was made is built as if there were none. Whether one made on macOS serves the libraries of other systems is not checked.
 
 ### 4.43 An application in .NET has the part of the library it uses
 
@@ -2785,6 +2816,34 @@ write out the calls of a program that ended; `-no_function_starts` leaves it out
 that are kept beside the package (docs/dotnet-build-configuration.md, section 2.4), which have the table. The signature has one number of 32 bytes for each page of
 the file. The linker takes pages of 4 kB, a processor of Apple has pages of 16 kB, and the packages sign with those now
 (`scripts/native_build.py`): 177,656 bytes less of 258,120. The library is loaded and verified as before, and whoever ships an application can still sign it anew.
+
+**Equal functions.** The linker of Apple gives functions with the same code one copy with `-O2`, which rustc does not pass
+(`scripts/dotnet_linker.py` does). A function whose address is a value of its own keeps it: only those a compiler marked as having no address that
+counts are folded, which are those of generic code.
+
+**One body for all types.** The pieces below were made again for each class or type, and the type decided nothing but a number or an address in them.
+Where such a piece runs in a frame, it is as it was.
+
+| Piece | Copies | What it is now |
+| --- | ---: | --- |
+| The entry of a class for the interfaces it lists (`register_class::init`) | 510 | A class that lists none has no call for it, and the others call one function (`ValueTypes::register_deferred`) |
+| The virtual members of the automation peers | 82 classes | A class names the members it overrides (`ferro_overrides!`), and has no body of its own for those it does not |
+| The place of an argument of a member called by its name | 2,641 | One function finds it by the type that is asked for, `ArgumentPlace::find`; what is generated for a member has the call of the member and the clone |
+| A value a member gives back | 1,778 | `ValueTypes::unwrapped` takes the box, so that no caller has the code that drops it |
+| Sorting of lists that are sorted once, or on demand | 11 places | One body for elements of one size (`SharedSort`). The sorts of a frame and of the style engine have their own |
+| An object as an interface (`ferro_*` functions that take one) | 75 | One conversion, and one list of the views |
+| The shader of an effect of an application | 19 | One function that is given the two that depend on the type |
+| A property that gets another owner | 285 | `FerroPropertyRegistry::add_owner` |
+| The check of a value an application sets on a property | 969 | Once for each type of values, in the store (`ValueStore::set_local_checked_value`). The caller has the call alone, so nothing is done twice or more slowly |
+
+**The tables of Unicode** are two-stage tables whose first and second stage were one array of 32 bits. Their places fit into 16 bits, and the values, of which a
+table has a few hundred, stand once in a list of their own: 289,840 bytes are 149,520. A lookup has one load more and two checks of a place less, as
+`UnicodeTrie::new` checks all entries when the table is compiled: 14 instructions instead of 17 for a character of the first plane, over half as many lines of
+the cache. `scripts/convert-unicode-tries.py` writes the tables and compares all 1,114,112 code points with the original.
+
+**Together**, `standard-macos` with `dist` for arm64: 33,676,344 bytes are 32,270,328, and 32,100,848 as the packages sign it. Of the 1,406,016 bytes, 1,082,020 are
+code and 140,280 constants. No operation of the .NET benchmarks needs more instructions (0.9996 in the middle of 120). The hello world of Rust without Skia went
+from 9,276,672 to 8,996,432 bytes with the same changes: most of them are in FerroUI and not in the binding.
 
 ## 5. What an executable is made of
 
