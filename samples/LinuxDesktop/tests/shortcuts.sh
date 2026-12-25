@@ -132,14 +132,18 @@ for i in 0 1 2 3; do
     await_focus "$external"
     await_scene desktop
 done
-# Switch directly between two global sheets. One Escape should return to the client.
-xdotool key --clearmodifiers super+a
-await_focus "$shell"
-await_scene settings
-xdotool key --clearmodifiers super+n
-await_scene notifications
-xdotool key --clearmodifiers Escape
-await_focus "$external"
+# Switch directly between two global sheets. One Escape should return to the client, also when it
+# comes before the second sheet is loaded and has the focus. That is a matter of a few milliseconds.
+for i in 1 2 3 4 5 6 7 8; do
+    xdotool key --clearmodifiers super+a
+    await_focus "$shell"
+    await_scene settings
+    xdotool key --clearmodifiers super+n
+    await_scene notifications
+    xdotool key --clearmodifiers Escape
+    await_focus "$external"
+    await_scene desktop
+done
 # Repeating the launcher binding also toggles back to the original application.
 xdotool key --clearmodifiers super+space
 await_focus "$shell"
