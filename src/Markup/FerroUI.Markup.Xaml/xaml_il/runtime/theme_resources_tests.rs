@@ -3,9 +3,11 @@
 //! additions the emitter wrote before #568), written out here as the emitter wrote them.
 
 use super::*;
-use crate::xaml_il::runtime::compiled::{add_deferred_resource, populate_context, service_provider};
-use ferroui_base::controls::ResourceKey;
+use crate::xaml_il::runtime::compiled::{
+    add_deferred_resource, populate_context, property_value, provide_value_invoked, service_provider, static_resource_content, CONTEXTS,
+};
 use ferroui_base::data::core::ValueTypes;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::BoxedValue;
 
 const NAMESPACES: XmlNamespaceTable =
@@ -381,12 +383,44 @@ fn resource_aliases_are_deferred_and_build_the_resource_they_name() {
 }
 
 #[test]
+fn a_row_that_names_a_resource_is_built_without_a_context() {
+    static ALIASES: &[ResourceAliasRow] =
+        &[ResourceAliasRow { key: "Alias", target: "Accent", namespaces: None, line: 6, position: 5, value_line: 7, value_position: 9 }];
+    static LITERALS: &[LiteralBrushRow] = &[LiteralBrushRow { key: "Literal", color: ACCENT, namespaces: None, line: 8, position: 5 }];
+    static STATICS: &[StaticBrushRow] = &[StaticBrushRow {
+        key: "Static", color_key: "Accent", namespaces: None, line: 9, position: 8, value_line: 9, value_position: 70,
+    }];
+    let (dictionary, context) = populated();
+    // The variant of the dictionary around the declaration is the one the value is looked up for.
+    let dark = ResourceDictionary::new();
+    dark.add("Accent", Some(Rc::new(Color::from_uint32(0xFF00_0000)) as BoxedValue));
+    dictionary.remove(&"Accent".into());
+    dictionary.add_theme_dictionary(ThemeVariant::dark(), dark.clone());
+    dictionary.add_theme_dictionary(ThemeVariant::light(), {
+        let light = ResourceDictionary::new();
+        light.add("Accent", Some(Rc::new(Color::from_uint32(ACCENT)) as BoxedValue));
+        light
+    });
+    let declared = ResourceDictionary::new();
+    declared.set_key(Some(ThemeVariant::dark()));
+    context.push_parent(to_value(declared.clone()));
+    add_resource_aliases(&declared, &context, &DOCUMENT, ALIASES).expect("the alias is added");
+    add_literal_brushes(&declared, &context, &DOCUMENT, LITERALS).expect("the brush is added");
+    add_static_brushes(&declared, &context, &DOCUMENT, STATICS).expect("the brush is added");
+    let before = CONTEXTS.with(std::cell::Cell::get);
+    assert_eq!(resource(&declared, "Alias").downcast_ref::<Color>(), Some(&Color::from_uint32(0xFF00_0000)));
+    assert_eq!(brush_color(&resource(&declared, "Literal")), Color::from_uint32(ACCENT));
+    assert_eq!(brush_color(&resource(&declared, "Static")), Color::from_uint32(0xFF00_0000));
+    assert_eq!(CONTEXTS.with(std::cell::Cell::get), before);
+}
+
+#[test]
 fn a_failed_alias_is_the_error_of_the_static_resource_at_the_value_position() {
     static MISSING: ResourceAliasRow =
         ResourceAliasRow { key: "Alias", target: "Missing", namespaces: None, line: 6, position: 5, value_line: 7, value_position: 9 };
     let (_dictionary, context) = populated();
     let provider = service_provider(&context);
-    let error = build_resource_alias(&provider, &DOCUMENT, &MISSING).err().expect("the target is missing");
+    let error = build_resource_alias(&Place::Provider(&provider), &DOCUMENT, &MISSING).err().expect("the target is missing");
     // The statement of the build function the emitter wrote for the alias.
     let expected = static_resource_content(&provider, &DOCUMENT, "Missing", 7, 9).err().expect("the target is missing");
     assert_eq!(error.message(), expected.message());
@@ -512,12 +546,12 @@ fn a_static_brush_fails_with_the_errors_of_the_generated_build() {
     // A value no setter of the colour takes, then a key that is not found.
     for key in ["Text", "Missing"] {
         let row = static_row(key);
-        let error = build_static_brush(&provider, &DOCUMENT, &row).err().expect("the build fails");
+        let error = build_static_brush(&Place::Provider(&provider), &DOCUMENT, &row).err().expect("the build fails");
         let expected = generated_static_brush(&provider, key).err().expect("the generated build fails");
         assert_eq!(error.message(), expected.message());
         assert!(at_position(&error, 9, 70), "{}", error.message());
     }
-    let error = build_static_brush(&provider, &DOCUMENT, &static_row("Text")).err().expect("no setter");
+    let error = build_static_brush(&Place::Provider(&provider), &DOCUMENT, &static_row("Text")).err().expect("no setter");
     assert!(error.message().starts_with("No setter of property Color accepts a value of type "), "{}", error.message());
 }
 

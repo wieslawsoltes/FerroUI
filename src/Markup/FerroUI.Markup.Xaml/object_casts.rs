@@ -103,6 +103,23 @@ impl XamlResourceNode {
     }
 }
 
+impl XamlResourceNode {
+    /// The resource node an instance of a class is, if it is one.
+    pub(crate) fn of_object(object: &Ref<FerroObject>) -> Option<Self> {
+        if let Some(element) = object.cast::<StyledElement>() {
+            return Some(XamlResourceNode::Element(element));
+        }
+        if let Some(application) = object.cast::<Application>() {
+            return Some(XamlResourceNode::Node(application.as_resource_host()));
+        }
+        if let Some(provider) = object.cast::<ResourceProvider>() {
+            let provider: Rc<dyn IResourceProvider> = provider.into();
+            return Some(XamlResourceNode::Node(provider));
+        }
+        style_of_object(object).map(|style| XamlResourceNode::Node(style))
+    }
+}
+
 fn style_of_object(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
     if let Some(style) = object.cast::<StyleBase>() {
         return Some(style.into());
@@ -113,17 +130,7 @@ fn style_of_object(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
 impl FromXamlObject for XamlResourceNode {
     fn from_xaml_object(value: &BoxedValue) -> Option<Self> {
         if let Some(object) = as_object(value) {
-            if let Some(element) = object.cast::<StyledElement>() {
-                return Some(XamlResourceNode::Element(element));
-            }
-            if let Some(application) = object.cast::<Application>() {
-                return Some(XamlResourceNode::Node(application.as_resource_host()));
-            }
-            if let Some(provider) = object.cast::<ResourceProvider>() {
-                let provider: Rc<dyn IResourceProvider> = provider.into();
-                return Some(XamlResourceNode::Node(provider));
-            }
-            return style_of_object(&object).map(|style| XamlResourceNode::Node(style));
+            return Self::of_object(&object);
         }
         if let Some(include) = resource_include_of(value) {
             return Some(XamlResourceNode::Node(include));

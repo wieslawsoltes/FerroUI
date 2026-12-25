@@ -10739,3 +10739,11 @@ and a `{DynamicResource}` of a setter is its key until the resource is looked up
 Tests: `every_control_theme_has_the_rules_of_its_document` runs over all control themes of the three themes and compares the rules of the table with those of the objects (selector, order, priority, frame, property,
 kind and value); `a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read`, `a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next`,
 `a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round`, `a_static_resource_is_the_one_from_when_the_theme_was_built`. Section 2.6 of [xaml-themes.md](../xaml-themes.md) describes the form.
+
+### 9.r8-themes-2 A resource that names another one is looked up without a context
+
+`<StaticResource x:Key="A" ResourceKey="B"/>` and a brush whose colour is a static resource are rows of a table. Building one made what a page needs for its statements: a service provider for the captured parents, a
+context with a name scope and its services, and the extension itself, for a value that is there already: 1,224 blocks in the first window of Fluent, as one names the next. The parents a row captured say where to
+look, so they are asked directly (`theme_resources::Place`). The order, the theme variant and the error with its line and position are those of the extension.
+
+Test: `a_row_that_names_a_resource_is_built_without_a_context` counts the contexts.

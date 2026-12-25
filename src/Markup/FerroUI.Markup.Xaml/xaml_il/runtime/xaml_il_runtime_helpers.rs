@@ -11,6 +11,11 @@ use crate::{
     XamlResourceNode,
 };
 use ferroui_base::controls::{ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef};
+#[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+use {
+    crate::FromXamlObject,
+    ferroui_base::controls::{IThemeVariantProvider, ResourceDictionary, ResourceKey, ResourceValue},
+};
 use ferroui_base::data::core::expression_nodes::CastTarget;
 use ferroui_base::data::core::{ValueType, ValueTypes, WeakValue};
 use ferroui_base::data::{BindingBase, BindingPriority};
@@ -174,12 +179,29 @@ impl DeferredCapture {
         DeferredContent::new(self, builder, ValueType::object())
     }
 
+    /// The resource `key` as content declared here gets it with `{StaticResource key}` and nothing around it: from the
+    /// nearest of the captured nodes that has it, for the theme variant of the nearest dictionary among them that has one.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+    pub(crate) fn find_resource(&self, key: &ResourceKey) -> Option<ResourceValue> {
+        let held = self.parent_resource_nodes.hold();
+        let variant = held.iter().rev().find_map(|node| match node {
+            (Some(object), _) => object.downcast_ref::<ResourceDictionary>()?.key(),
+            (_, value) => <Rc<dyn IThemeVariantProvider>>::from_xaml_object(value.as_ref()?)?.key(),
+        });
+        held.iter().rev().find_map(|node| {
+            let node = match node {
+                (Some(object), _) => XamlResourceNode::of_object(object)?,
+                (_, value) => XamlResourceNode::from_xaml_object(value.as_ref()?)?,
+            };
+            node.try_get_resource(key, variant.as_ref())
+        })
+    }
+
     /// Builds content of a compiled resource row with this capture: what
-    /// [`DeferredContent::try_build_with`] does, without the content object.
+    /// [`DeferredContent::try_build_with`] does without other services, without the content object.
     #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn try_build(
         &self,
-        service_provider: Option<&Rc<dyn IServiceProvider>>,
         builder: impl FnOnce(&Rc<dyn IServiceProvider>) -> Result<Option<BoxedValue>, XamlLoadError>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
         let scope = match self.parent_name_scope.as_ref().and_then(Weak::upgrade) {
@@ -187,7 +209,7 @@ impl DeferredCapture {
             Some(parent) => NameScopeRef::new(ChildNameScope::new(NameScopeRef(parent))),
         };
         let provider: Rc<dyn IServiceProvider> = DeferredParentServiceProvider::new(
-            service_provider.cloned(), self.parent_resource_nodes.clone(),
+            None, self.parent_resource_nodes.clone(),
             self.root_object.as_ref().and_then(WeakValue::upgrade), scope.clone(),
         );
         let result = builder(&provider)?;

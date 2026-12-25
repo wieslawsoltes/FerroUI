@@ -19,15 +19,16 @@
 //! | a `SolidColorBrush` whose colour is `{StaticResource Key}` | [`StaticBrushRow`] | [`add_static_brushes`] |
 //!
 //! Deferred rows use a shared indexed source with inline weak declaration captures,
-//! built on first lookup. Development hot reload and source overlays retain the
-//! ordinary `DeferredContent` capture path. The plain values are [`ValueRow`]s: [`add_double_resources`],
+//! built on first lookup; a row that looks up `{StaticResource Key}` needs no service provider and
+//! no context for that, as the captures say where to look. Development hot reload and source
+//! overlays retain the ordinary `DeferredContent` capture path. The plain values are [`ValueRow`]s: [`add_double_resources`],
 //! [`add_thickness_resources`], [`add_corner_radius_resources`], [`add_color_resources`] and
 //! [`add_string_resources`]. Every builder adds its rows in order and stops at the first error,
 //! as the sequence of statements it replaces does.
 
 use std::rc::Rc;
 
-use ferroui_base::controls::{IResourceDictionary, ResourceDictionary};
+use ferroui_base::controls::{IResourceDictionary, ResourceDictionary, ResourceKey};
 #[cfg(any(test, feature = "source-overlays", all(feature = "hot-reload", debug_assertions)))]
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingBase;
@@ -37,10 +38,12 @@ use ferroui_base::{CornerRadius, FerroObject, Ref, Thickness, UnsetValueType};
 
 use super::compiled::{
     bind, bind_dynamic_resource, cast, deferred_context, exact, invoked, is_instance, markup_handle,
-    no_setter, property_value, provide_value_invoked, static_resource_content, string_object, to_object, to_value,
+    no_setter, string_object, to_object, to_value,
     unset_value, DocumentInfo, XmlNamespaceTable,
 };
-use super::XamlIlContext;
+#[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+use super::xaml_il_runtime_helpers::DeferredCapture;
+use super::{IFerroXamlIlParentStackProvider, XamlIlContext};
 #[cfg(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions)))]
 use {ferroui_base::controls::IDeferredContent, super::compiled::deferred_content, super::DeferredContentBuilder};
 use crate::markup_extensions::StaticResourceExtension;
@@ -164,14 +167,48 @@ pub fn add_resource_aliases(
     compact::add_rows(dictionary, context, document, rows)
 }
 
-/// The build of a resource alias: [`static_resource_content`] of the target in the document of
-/// the row, the error of a failed lookup at the value position of the row.
-fn build_resource_alias(
-    service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
-    row: &ResourceAliasRow,
-) -> Result<MarkupValue, XamlLoadError> {
-    static_resource_content(service_provider, &row_document(document, row.namespaces), row.target, row.value_line, row.value_position)
+/// Where a row is built.
+pub(super) enum Place<'a> {
+    /// At its declaration, which has all that a row looks up: the parents of the dictionary.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+    Declaration(&'a DeferredCapture),
+    /// What a service provider says of it.
+    Provider(&'a Rc<dyn IServiceProvider>),
+}
+
+impl Place<'_> {
+    /// `{StaticResource key}` with nothing around it that would change what is found: the value, or the error of the
+    /// extension at `line`, `position`.
+    pub fn resource(&self, key: &str, line: i32, position: i32) -> Result<MarkupValue, XamlLoadError> {
+        let key = ResourceKey::from(key);
+        let found = match self {
+            #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+            Place::Declaration(capture) => capture.find_resource(&key),
+            Place::Provider(provider) => {
+                let stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+                let variant = StaticResourceExtension::get_dictionary_variant(stack.as_ref());
+                StaticResourceExtension::find_above(stack.as_ref(), &key, variant.as_ref())
+            }
+        };
+        Ok(to_value(invoked(found.ok_or_else(|| StaticResourceExtension::not_found(&key)), line, position)?))
+    }
+
+    /// Builds with the services of the place.
+    fn build_with(
+        &self,
+        build: impl FnOnce(&Rc<dyn IServiceProvider>) -> Result<MarkupValue, XamlLoadError>,
+    ) -> Result<MarkupValue, XamlLoadError> {
+        match self {
+            #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+            Place::Declaration(capture) => capture.try_build(build),
+            Place::Provider(provider) => build(provider),
+        }
+    }
+}
+
+/// The build of a resource alias: the resource it names, the error of a failed lookup at the value position of the row.
+fn build_resource_alias(place: &Place, _document: &DocumentInfo, row: &ResourceAliasRow) -> Result<MarkupValue, XamlLoadError> {
+    place.resource(row.target, row.value_line, row.value_position)
 }
 
 /// Adds the brushes with a literal colour `rows` to `dictionary`, in order, each as deferred
@@ -187,14 +224,9 @@ pub fn add_literal_brushes(
     compact::add_rows(dictionary, context, document, rows)
 }
 
-/// The build of a brush with a literal colour: the context of the build, the brush, the colour
-/// (`Color.FromUInt32`) and its assignment, as the build function of generated code makes them.
-fn build_literal_brush(
-    service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
-    row: &LiteralBrushRow,
-) -> Result<MarkupValue, XamlLoadError> {
-    let _context = deferred_context(service_provider, &row_document(document, row.namespaces));
+/// The build of a brush with a literal colour: the brush, the colour (`Color.FromUInt32`) and its
+/// assignment.
+fn build_literal_brush(_place: &Place, _document: &DocumentInfo, row: &LiteralBrushRow) -> Result<MarkupValue, XamlLoadError> {
     let brush = SolidColorBrush::new();
     let color = Color::__markup_FromUInt32_2(row.color);
     brush.set_value(SolidColorBrush::color_property(), color);
@@ -218,24 +250,22 @@ pub fn add_dynamic_brushes(
 /// brush on the parent stack while its colour is bound ([`bind_dynamic_resource`] at the value
 /// position of the row), as the build function of generated code makes them. A failed binding
 /// returns with the brush still on the stack of that context, as there.
-fn build_dynamic_brush(
-    service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
-    row: &DynamicBrushRow,
-) -> Result<MarkupValue, XamlLoadError> {
-    let context = deferred_context(service_provider, &row_document(document, row.namespaces));
-    let brush = SolidColorBrush::new();
-    context.push_parent(to_value(brush.clone()));
-    bind_dynamic_resource(
-        &context,
-        brush.upcast_ref::<FerroObject>(),
-        SolidColorBrush::color_property(),
-        row.color_key,
-        row.value_line,
-        row.value_position,
-    )?;
-    context.pop_parent();
-    Ok(to_value(brush.clone()))
+fn build_dynamic_brush(place: &Place, document: &DocumentInfo, row: &DynamicBrushRow) -> Result<MarkupValue, XamlLoadError> {
+    place.build_with(|service_provider| {
+        let context = deferred_context(service_provider, &row_document(document, row.namespaces));
+        let brush = SolidColorBrush::new();
+        context.push_parent(to_value(brush.clone()));
+        bind_dynamic_resource(
+            &context,
+            brush.upcast_ref::<FerroObject>(),
+            SolidColorBrush::color_property(),
+            row.color_key,
+            row.value_line,
+            row.value_position,
+        )?;
+        context.pop_parent();
+        Ok(to_value(brush.clone()))
+    })
 }
 
 /// Adds the brushes whose colour is a static resource `rows` to `dictionary`, in order, each as
@@ -251,31 +281,16 @@ pub fn add_static_brushes(
     compact::add_rows(dictionary, context, document, rows)
 }
 
-/// The build of a brush whose colour is `{StaticResource key}`: the context of the build, the
-/// brush on the parent stack, the extension created with the key and `ProvideValue` with the
-/// colour property as the provide-value target, then the setter chosen at run time from the
-/// provided value (the unset marker clears the colour, a binding is bound, a colour is set,
-/// anything else is the error of no setter), all at the value position of the row: the calls
-/// and the errors of the build function of generated code, in the same order.
-fn build_static_brush(
-    service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
-    row: &StaticBrushRow,
-) -> Result<MarkupValue, XamlLoadError> {
+/// The build of a brush whose colour is `{StaticResource key}`: the brush and the resource (a
+/// brush is neither a place resources are looked up in nor one that is waited for, so it is the
+/// resource of the place), then the setter chosen at run time from the value (the unset marker
+/// clears the colour, a binding is bound, a colour is set, anything else is the error of no
+/// setter), all at the value position of the row: the errors of the build function of generated
+/// code, in the same order.
+fn build_static_brush(place: &Place, _document: &DocumentInfo, row: &StaticBrushRow) -> Result<MarkupValue, XamlLoadError> {
     let (line, position) = (row.value_line, row.value_position);
-    let context = deferred_context(service_provider, &row_document(document, row.namespaces));
     let brush = SolidColorBrush::new();
-    context.push_parent(to_value(brush.clone()));
-    let extension = StaticResourceExtension::__markup_new_1(string_object(row.color_key));
-    let provided = provide_value_invoked(
-        &context,
-        property_value(SolidColorBrush::color_property()),
-        &extension,
-        StaticResourceExtension::__markup_ProvideValue_0,
-        line,
-        position,
-    )?;
-    let value: MarkupValue = to_value(provided);
+    let value = place.resource(row.color_key, line, position)?;
     if is_instance(&value, markup_handle(<UnsetValueType as MarkupTyped>::MARKUP)) {
         unset_value(brush.upcast_ref::<FerroObject>(), SolidColorBrush::color_property());
     } else if is_instance(&value, markup_handle(<dyn BindingBase as MarkupTyped>::MARKUP)) {
@@ -288,7 +303,6 @@ fn build_static_brush(
     } else {
         return Err(no_setter("Color", &value, line, position));
     }
-    context.pop_parent();
     Ok(to_value(brush.clone()))
 }
 

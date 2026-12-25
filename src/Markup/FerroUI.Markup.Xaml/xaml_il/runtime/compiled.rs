@@ -590,26 +590,18 @@ pub fn bind_template_binding_from(
 }
 
 /// The build of deferred content that is `{StaticResource key}` alone (a resource of a
-/// dictionary that names another resource): the context of the build ([`deferred_context`]
-/// of `document`), the extension created (`StaticResourceExtension::__markup_new_0`) with its
-/// `ResourceKey` set to `key`, then `ProvideValue` with the context as its service provider; a
-/// failure is the error of an invoked member at `line`, `position` ([`invoked`]). The calls the
-/// statements of a generated build function make, in the same order.
+/// dictionary that names another resource): what `ProvideValue` of the extension gives with
+/// `service_provider`, which is all its place says, as the build adds no parent and no target; a
+/// failure is the error of an invoked member at `line`, `position` ([`invoked`]).
 #[inline(never)]
 pub fn static_resource_content(
     service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
+    _document: &DocumentInfo,
     key: &str,
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    use crate::markup_extensions::StaticResourceExtension;
-    let context = deferred_context(service_provider, document);
-    let extension = StaticResourceExtension::__markup_new_0();
-    StaticResourceExtension::__markup_set_ResourceKey(&extension, string_object(key));
-    let provided =
-        invoked(StaticResourceExtension::__markup_ProvideValue_0(&extension, self::service_provider(&context)), line, position)?;
-    Ok(to_value(provided))
+    super::theme_resources::Place::Provider(service_provider).resource(key, line, position)
 }
 
 /// The value of `{StaticResource key}` for the registered property `property` (#568): what the
@@ -1653,12 +1645,20 @@ fn create_context_at(
     framework_context(parent, base_uri.map(Rc::new), Rc::new(FrameworkContextServices), namespace_providers(namespaces))
 }
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How many contexts were created, for tests.
+    pub(super) static CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn framework_context(
     parent: Option<Rc<dyn IServiceProvider>>,
     base_uri: Option<Rc<url::Url>>,
     services: Rc<dyn IXamlIlContextServices>,
     providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
 ) -> Rc<XamlIlContext> {
+    #[cfg(test)]
+    CONTEXTS.with(|count| count.set(count.get() + 1));
     let context = XamlIlContext::with_shared_base_uri(FRAMEWORK_CONTEXT, services, parent, providers, base_uri);
     context.initialize_name_scope_field();
     context.set_framework_service_provider();
