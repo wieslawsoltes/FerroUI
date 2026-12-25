@@ -29,7 +29,7 @@ namespace Avalonia.Animation
         T IAnimator<T>.Interpolate(double progress, T oldValue, T newValue) => Interpolate(progress, oldValue, newValue);
     }
 
-    /// <summary>FerroUI has the same list: it gets what is in it at every change, and asks a transition that starts what that is.</summary>
+    /// <summary>FerroUI has the same list: it gets what is in it at every change, and asks a transition what it is when that starts, once until it changes.</summary>
     public sealed unsafe partial class Transitions : IFerroOwned
     {
         private FerroOwned? _own;
@@ -146,7 +146,12 @@ namespace Avalonia.Animation
         {
             var own = (transition as IAnimator ?? Animation.Between(transition.Property!)) is { } found ? transition.KeepValue(found) : default;
             FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, OwnTransitions.WordsOf(transition.Easing), &own));
+            transition.PropertyChanged -= Changed;
+            transition.PropertyChanged += Changed;
         }
+
+        /// <summary>Has FerroUI ask again what the transitions are.</summary>
+        private static void Changed(object? transition, AvaloniaPropertyChangedEventArgs e) => FerroNative.Check(FerroImports.TransitionStart(null, 0, 0, null, 0, null));
 
         private static void Ended(long number) { if (s_runs.Remove(number, out var ended)) ended?.Invoke(); }
     }
@@ -213,20 +218,13 @@ namespace Avalonia.Animation
         private static void Update(IProgressPageTransition own, FerroPageProgress* e)
         {
             var (from, to) = (FerroReceivers.At((nint)e->From) as Visual, FerroReceivers.At((nint)e->To) as Visual);
-            if (e->Count < 0)
-            {
-                if (from != null) own.Reset(from);
-                return;
-            }
+            if (e->Count < 0) { if (from != null) own.Reset(from); return; }
             var items = new List<PageTransitionItem>(e->Count);
             foreach (ref readonly var item in new ReadOnlySpan<FerroPageItem>(e->Items, e->Count)) if (FerroReceivers.At((nint)item.Page) is Visual page) items.Add(new((int)item.Index, page, item.Offset));
             own.Update(e->Progress, from, to, e->Forward != 0, e->PageLength, items);
         }
 
-        private static void Cancel(long question)
-        {
-            if (s_running.TryGetValue(question, out var source)) source.Cancel();
-        }
+        private static void Cancel(long question) => s_running.GetValueOrDefault(question)?.Cancel();
     }
 }
 
