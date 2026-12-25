@@ -1,4 +1,4 @@
-use super::server_composition_visual_cache::KeptSurfacePool;
+use super::server_composition_visual_cache::{KeptPicture, KeptSurfacePool};
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::{OwnDrawing, ServerCompositionVisual};
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
@@ -81,6 +81,10 @@ pub(super) struct RenderContext<'a> {
     kept_max_size: PixelSize,
     draws_replayed: u32,
     kept_stack: Vec<KeptTrackFrame>,
+    /// The surface the visual the walk is at is drawn from.
+    kept_picture: Option<KeptPicture>,
+    /// The clip of that visual to its bounds is in the surface, and was not pushed.
+    clip_is_in_surface: bool,
 }
 
 impl<'a> RenderContext<'a> {
@@ -174,6 +178,8 @@ impl<'a> RenderContext<'a> {
             kept_max_size,
             draws_replayed: 0,
             kept_stack: Vec::new(),
+            kept_picture: None,
+            clip_is_in_surface: false,
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),
@@ -190,7 +196,7 @@ impl<'a> RenderContext<'a> {
         }
     }
 
-    fn handle_pre_graph_transform_clip_opacity(&mut self, visual: &ServerCompositionVisual) -> bool {
+    fn handle_pre_graph_transform_clip_opacity(&mut self, visual: &Rc<ServerCompositionVisual>) -> bool {
         let Some(transformed_sub_tree_bounds) = visual.transformed_sub_tree_bounds.get() else { return false };
         if !visual.visible() {
             return false;
@@ -271,9 +277,18 @@ impl<'a> RenderContext<'a> {
             self.walk_context.push_clip(effective_clip);
         }
 
+        // Automatic kept GPU surface for settled expensive subtrees (#821).
+        if visual.is_kept_surface_tracked() {
+            self.kept_picture = self.kept_picture_of(visual);
+        }
+
         if visual.clip_to_bounds() {
-            crate::perf_count!(RenderVisualClipsPushed);
-            visual.content.push_clip_to_bounds(visual, self.canvas);
+            if self.kept_picture.is_some() {
+                self.clip_is_in_surface = true;
+            } else {
+                crate::perf_count!(RenderVisualClipsPushed);
+                visual.content.push_clip_to_bounds(visual, self.canvas);
+            }
         }
 
         if let Some(clip) = visual.clip() {
@@ -287,6 +302,15 @@ impl<'a> RenderContext<'a> {
         }
 
         true
+    }
+
+    /// The surface `visual` is drawn from, whose transform the walk has now.
+    fn kept_picture_of(&self, visual: &Rc<ServerCompositionVisual>) -> Option<KeptPicture> {
+        if self.stop_at.is_some() || Rc::ptr_eq(visual, &self.root_visual) {
+            return None;
+        }
+        let (target, context) = (self.kept_target.as_ref()?, self.kept_render_context.as_ref()?);
+        target.kept_surfaces().surface_of(visual, self.walk_context.transform, self.kept_scale, self.kept_max_size, context)
     }
 
     /// Draws the drawing items `range` of `holder`, in its space (section 9.42).
@@ -630,26 +654,15 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 return false;
             }
 
-            // Automatic kept GPU surface for settled expensive subtrees (#821).
-            if self.stop_at.is_none() && !Rc::ptr_eq(visual, &self.root_visual) {
-                if let (Some(target), Some(render_context)) = (&self.kept_target, &self.kept_render_context) {
-                    if let Some((visited, rendered)) = target.kept_surfaces().try_draw_or_promote(
-                        visual,
-                        self.canvas,
-                        self.walk_context.transform,
-                        self.kept_scale,
-                        self.kept_max_size,
-                        render_context,
-                    ) {
-                        self.visited_visuals += visited;
-                        self.rendered_visuals += rendered;
-                        self.used_cache = true;
-                        if let Some(parent) = self.kept_stack.last_mut() {
-                            parent.child_cached = true;
-                        }
-                        return false;
-                    }
+            if let Some(picture) = self.kept_picture.take() {
+                picture.draw(self.canvas, self.kept_scale);
+                self.visited_visuals += picture.counts.0;
+                self.rendered_visuals += picture.counts.1;
+                self.used_cache = true;
+                if let Some(parent) = self.kept_stack.last_mut() {
+                    parent.child_cached = true;
                 }
+                return false;
             }
         }
 
@@ -822,7 +835,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 self.canvas.pop_geometry_clip();
             }
 
-            if visual.clip_to_bounds() {
+            if visual.clip_to_bounds() && !std::mem::take(&mut self.clip_is_in_surface) {
                 self.canvas.pop_clip();
             }
 
