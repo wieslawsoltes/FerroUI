@@ -45331,7 +45331,7 @@
     },
     {
       "id": "src.ferro_ui_markup_xaml.xaml_il_runtime_theme_styles_selector_step_discriminants_valid",
-      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs",
+      "file": "src/FerroUI.Base/styling/style_table.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIlFiles.xaml_il_runtime_theme_styles_selector_step_discriminants_valid",
       "pattern": "pub\\ enum\\ SelectorStep\\ \\{"
     },
@@ -63980,6 +63980,24 @@
       "file": "src/FerroUI.Base/styling/engine/compile.rs",
       "pattern": "if\\ result\\ ==\\ NeverThisInstance\\ \\{",
       "law": "FerroLean.Src.FerroUIBase.StyleReads.what_is_not_read_is_the_same"
+    },
+    {
+      "id": "base.styles.steps_are_walked_from_their_end",
+      "file": "src/FerroUI.Base/styling/engine/table.rs",
+      "pattern": "steps\\.iter\\(\\)\\.rposition\\(is_combinator\\)[\\s\\S]*?compound\\(&steps\\[start\\.\\.\\], element, at_parent, above[\\s\\S]*?evaluate\\(&steps\\[\\.\\.combinator\\], &parent, true, above\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTables.steps_say_what_their_selector_says"
+    },
+    {
+      "id": "base.styles.a_nested_style_of_a_table_has_one_object",
+      "file": "src/FerroUI.Base/styling/style_table.rs",
+      "pattern": "if let Some\\(\\(known, _\\)\\) = self\\.known\\(row\\) \\{\\s*return known;\\s*\\}[\\s\\S]*?self\\.nested\\.borrow_mut\\(\\)\\.push\\(\\(made\\.clone\\(\\), source\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTables.a_nested_style_has_one_object"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.theme_styles_selector_of_steps",
+      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs",
+      "pattern": "steps\\.iter\\(\\)\\.fold\\(None, selector_step\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTables.steps_say_what_their_selector_says"
     },
     {
       "id": "src.ferro_ui_base.style_turns_found_by_what_was_read",

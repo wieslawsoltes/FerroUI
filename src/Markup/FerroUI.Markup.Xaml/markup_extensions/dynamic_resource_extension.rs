@@ -80,9 +80,18 @@ impl DynamicResourceExtension {
         this
     }
 
+    /// The binding of a setter in a table of styles, whose key is known by its text alone.
+    pub(crate) fn binding_of(key: &'static str) -> Rc<dyn BindingBase> {
+        let this = Self::new();
+        *this.lookup_key.borrow_mut() = Some(ResourceKey::from(key));
+        this
+    }
+
     /// The key of the resource: text, a type or any other value.
     pub fn resource_key(&self) -> Option<BoxedValue> {
-        self.resource_key.borrow().clone()
+        let key = self.resource_key.borrow().clone();
+        // One that was made for a text to look up has no value of it yet.
+        key.or_else(|| Some(Rc::new(self.lookup_key.borrow().as_ref()?.as_str()?.to_string())))
     }
 
     pub fn set_resource_key(&self, value: Option<BoxedValue>) {

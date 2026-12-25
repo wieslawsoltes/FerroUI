@@ -20,7 +20,7 @@
 //! architecture, the optimizations and their measurements are in `docs/style-engine.md`.
 
 mod above;
-mod compile;
+pub(super) mod compile;
 #[cfg(feature = "language-binding")]
 pub(crate) mod found;
 #[cfg(test)]
@@ -31,15 +31,16 @@ mod found_tests;
 mod known_tests;
 mod names;
 mod set;
+pub(super) mod table;
 
 pub(crate) use names::{bit, class_number, epoch as names_epoch, Mask};
 use set::Key;
 use set::RuleEntry;
 pub(crate) use set::{is_on, set_on, By, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
 
-use super::activators::{IStyleActivator, StyleClassActivator};
+use super::activators::IStyleActivator;
 use super::{
-    ChildSelector, ContainerQuery, ControlTheme, DescendantSelector, IStyle, Selector, SelectorMatch, SelectorMatchResult, SetterValue, Style, StyleBase, StyleCandidates,
+    ChildSelector, ContainerQuery, ControlTheme, DescendantSelector, IStyle, Selector, SelectorMatch, SelectorMatchResult, Style, StyleBase, StyleCandidates,
     StyleHostRef, Styles,
 };
 use crate::controls::{ClassChange, Classes, IClassesChangedListener};
@@ -690,7 +691,7 @@ impl Known {
         self.number.get() | self.list.get() != 0
     }
 
-    fn join(&self, list: u32) {
+    pub(super) fn join(&self, list: u32) {
         let known = self.list.get();
         self.list.set(if known == 0 || known == list { list } else { SEVERAL });
     }
@@ -1227,9 +1228,7 @@ pub(super) fn mark(style: &dyn IStyle, list: u32) {
                 return;
             }
             base.known().join(list);
-            if !base.has_children() {
-                return;
-            }
+            return base.made_children(&mut |child| mark(child, list));
         }
     }
     style.children().iter().for_each(|child| mark(&**child, list));
@@ -1248,12 +1247,13 @@ fn watch(styles: &Styles) {
 /// A style left its list, with what is nested in it.
 pub(super) fn unmark(style: &dyn IStyle) {
     if let Some(object) = style.as_object() {
-        let known = match (object.downcast_ref::<Styles>(), object.downcast_ref::<StyleBase>()) {
-            (Some(styles), _) => Some(styles.known()),
-            (_, Some(base)) => Some(base.known()),
-            _ => None,
-        };
-        if known.is_some_and(|known| known.list.replace(0) == 0) {
+        if let Some(base) = object.downcast_ref::<StyleBase>() {
+            if base.known().list.replace(0) != 0 {
+                base.made_children(&mut |child| unmark(child));
+            }
+            return;
+        }
+        if object.downcast_ref::<Styles>().is_some_and(|styles| styles.known().list.replace(0) == 0) {
             return;
         }
     }
@@ -1289,7 +1289,7 @@ impl Making<'_> {
         let list = theme.known().number();
         if theme.known().list() != list {
             theme.known().join(list);
-            theme.children().snapshot().iter().for_each(|child| mark(&**child, list));
+            theme.made_children(&mut |child| mark(child, list));
         }
         self.themes.push(list);
         if let Some(based_on) = theme.based_on() {
@@ -1304,6 +1304,20 @@ impl Making<'_> {
             && target.is_assignable_from(self.element.style_key())
         {
             self.rule(theme, type_, None, true)?;
+        }
+        let element = self.element;
+        // Nested styles that are data in a table become objects where they match.
+        let matched = theme.source().and_then(|source| {
+            source.matching(theme, element, &mut |style, when, can_share| match when {
+                Ok(when) => self.rule(style, type_, when, can_share),
+                Err(Open) => {
+                    self.open(style, type_);
+                    Ok(())
+                }
+            })
+        });
+        if let Some(matched) = matched {
+            return matched;
         }
         if theme.has_children() {
             self.candidates(theme.children().candidates(self.element), None, type_)?;
@@ -1439,7 +1453,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
             None => {
                 let setter = setters[at].clone().as_shared_setter().ok_or(Open)?;
                 let property = setter.property().ok_or(Open)?;
-                let is_own = !matches!(setter.value(), None | Some(SetterValue::Value(_)))
+                let is_own = !setter.is_plain()
                     && !property.is_direct()
                     && setter.target().is_none()
                     && crate::ClassBindingManager::is_classes_binding_property(property).is_none();
@@ -1673,7 +1687,7 @@ pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&Par
     } else {
         set.state_by_tests(&key.open, &|rule, is_parent, test: &ClassTest| {
             let classes = if is_parent { parent.map(|parent| parent.of(rule)) } else { own };
-            classes.is_some_and(|classes| StyleClassActivator::are_classes_matching(&classes.snapshot(), &test.names))
+            classes.is_some_and(|classes| test.is_met_by(&classes.snapshot()))
         })
     };
     #[cfg(feature = "language-binding")]

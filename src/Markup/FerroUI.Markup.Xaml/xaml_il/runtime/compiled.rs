@@ -472,15 +472,22 @@ pub fn add_dynamic_resource_setter_with_parent(
     property: &'static FerroProperty,
     key: &str,
 ) {
-    use crate::markup_extensions::DynamicResourceExtension;
     let setter = new_setter_with_parent(context, property);
+    add_setter_value_with_parent(context, style, &setter, to_object(dynamic_resource(context, key)));
+}
+
+/// `{DynamicResource key}` as the value of a setter, which is on the parent stack of `context`.
+pub(super) fn dynamic_resource(context: &Rc<XamlIlContext>, key: &str) -> Rc<crate::markup_extensions::DynamicResourceExtension> {
+    use crate::markup_extensions::DynamicResourceExtension;
     let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
     // A setter gives its value to an element, where the expression looks the resource up from the element for its theme
     // variant: what `ProvideValue` takes from the place (an anchor, a theme variant) is for other targets, so it is not
     // asked for. A development build with hot reload records the extension there, and asks.
     #[cfg(all(feature = "hot-reload", debug_assertions))]
     let extension = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
-    add_setter_value_with_parent(context, style, &setter, to_object(extension));
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    let _ = context;
+    extension
 }
 
 /// `{DynamicResource key}` as the value of the registered property `property` of `target`:

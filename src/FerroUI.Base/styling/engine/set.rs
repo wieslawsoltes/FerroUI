@@ -48,6 +48,11 @@ pub(crate) enum EntryKind {
 }
 
 impl RuleEntry {
+    /// Whether the setter follows a resource.
+    pub fn follows_resource(&self) -> bool {
+        matches!(&self.kind, EntryKind::Own(setter) if setter.resource().is_some())
+    }
+
     /// The binding of a setter that follows a resource.
     pub fn resource(&self) -> Option<Rc<dyn crate::data::BindingBase>> {
         let EntryKind::Own(setter) = &self.kind else { return None };
@@ -362,7 +367,7 @@ impl StyleSet {
                         }
                     }
                     EntryKind::Own(_) => {
-                        naming |= u8::from(entry.resource().is_some()) << rule.type_ as u8;
+                        naming |= u8::from(entry.follows_resource()) << rule.type_ as u8;
                         kept.push(id);
                         own_entries.push((index as u32, place as u32));
                     }

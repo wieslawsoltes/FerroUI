@@ -10725,3 +10725,17 @@ What is worse than on `main`, line by line with its cause, is in [performance-re
 Two things are easy to undo by accident. Link-time optimization over all crates decides what is inlined: the walk of the theme variant had 10% fewer instructions without it and 10% more with it, until its calls
 were cut. And a write that changes nothing is not free: a class that no selector names wrote an empty mask into its element, one more line of memory for each, which cost 7% of the time with the same number of
 instructions.
+
+### 9.r8-themes-1 The styles of a control theme are data until an element needs them
+
+The first window of Fluent made 682 nested styles, each with a selector, setters and bindings, for the control themes of the controls it shows, and a rule for each of those that may match. The markup compiler
+had written them as a table already (`theme_styles.rs`), and the table was turned into objects when the theme was built.
+
+The control theme keeps the table now (`styling/style_table.rs`), and the engine reads the steps of a selector itself (`styling/engine/table.rs`). What depends on the place a theme is built at is still made there: the
+theme it is based on, templates and static resources, so an error has its line, position and moment as before, and a static resource is the one from when the theme was built. A nested style becomes an object when its
+selector matches or may match in another state, or when somebody reads it. For a control that is shown that is nearly every one (657 of 682), so the gain is not in the styles but in what they had: no selector is built,
+and a `{DynamicResource}` of a setter is its key until the resource is looked up.
+
+Tests: `every_control_theme_has_the_rules_of_its_document` runs over all control themes of the three themes and compares the rules of the table with those of the objects (selector, order, priority, frame, property,
+kind and value); `a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read`, `a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next`,
+`a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round`, `a_static_resource_is_the_one_from_when_the_theme_was_built`. Section 2.6 of [xaml-themes.md](../xaml-themes.md) describes the form.
