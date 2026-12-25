@@ -156,6 +156,16 @@
         "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
       }
     },
+    "Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginPropertyAccessorNode.cs": {
+      "replace": {
+        "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginStreamNode.cs": {
+      "replace": {
+        "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
+      }
+    },
     "Avalonia.Base/Data/Core/IndexerBindingExpression.cs": {
       "replace": {
         "_target.PropertyChanged += OnTargetPropertyChanged;": "_target.AddPropertyListener(OnTargetPropertyChanged, _targetProperty);",
