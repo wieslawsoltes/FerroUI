@@ -11027,6 +11027,11 @@ of a frame that was not ready yet ("both"). Middle of four runs in turns without
 | `cards`, no pace: command buffers a frame | 1.88 | 2.54 | 2.00 | 2.24 |
 | `gauntlet`, 60 Hz: pictures on the display three refreshes or more after their recording began | 26 % | 12 % | 36 % | 6 % |
 
-One of the command buffers of each frame without a pace is that of the benchmark, which waits for the GPU with it. Fewer command buffers without a pace mean that the GPU begins later, and there the frames wait for it.
+One of the command buffers of each frame without a pace is that of the benchmark, which waits for the GPU with it. With "first shown" the GPU begins later, and
+without a pace the frames wait for it. "Both" is not as clear: in three more runs `gauntlet` took the same time (10.34 ms now, 10.20 with both), but 95 of 100 frames within 15.4 ms and not 14.4 (in the four runs 16.7 and 14.6).
+
+All bands of a frame are often ready when the next one begins: without a pace in 96 % of the frames of `patchwork` and 56 % of those of `gauntlet` and `cards`, at 60 Hz in all of them (three traced runs each). "Both" has 2.45 command
+buffers in `patchwork` all the same, because in 44 to 46 % of the ticks the frame is drawn before the window is asked for its surface (`layer_to_draw_ahead`, for batches that miss frames of the display), and without the surface the
+frame before cannot be copied. At 60 Hz it has more than now since it sends bands early in those ticks without asking whether the GPU is behind.
 
 Test: `the_bands_go_to_the_gpu_at_once_while_it_is_behind` counts the command buffers of a frame: one after waiting for the display, two after waiting for the frame, two while the GPU is held back.
