@@ -47,15 +47,15 @@ impl IDispatcherImpl for SetTime {
 }
 
 /// A media context whose clock is the global one, on a time the test sets.
-struct Frames {
-    context: Rc<MediaContext>,
+pub(super) struct Frames {
+    pub(super) context: Rc<MediaContext>,
     platform: Rc<SetTime>,
     locator: Rc<dyn IDisposable>,
     _dispatcher: UnitTestDispatcherScope,
 }
 
 impl Frames {
-    fn new() -> Frames {
+    pub(super) fn new() -> Frames {
         let dispatcher = Dispatcher::unit_test_scope();
         let locator = FerroLocator::enter_scope();
         let platform =
@@ -188,6 +188,46 @@ fn an_animation_that_ends_while_it_is_not_visible_leaves_the_frames_to_the_other
 }
 
 #[test]
+fn frames_are_asked_for_as_long_as_one_of_all_that_runs_needs_them() {
+    use crate::animation::{transitions::DoubleTransition, Transitions};
+    let frames = Frames::new();
+    let [hidden, other, moving] = [Border::new(), Border::new(), Border::new()];
+    let root = TestRoot::new();
+    for border in [&hidden, &other, &moving] {
+        root.set_child(border);
+    }
+    for border in [&hidden, &other] {
+        drop(growing().run_async(border, CancellationToken::none()));
+    }
+    hidden.set_is_visible(false);
+    assert!(frames.go_to(1000) >= 50, "for the other one");
+    other.set_is_visible(false);
+    let width = other.width();
+    frames.go_to(1100);
+    assert_eq!(frames.go_to(3000), 0, "both rest");
+
+    // What comes gets its frames, and leaves those that rest without any.
+    moving.set_transitions(Some(Transitions::from_items([DoubleTransition::with_property(Visual::opacity_property(), seconds(1.0)).into()])));
+    moving.set_opacity(0.0);
+    assert!(frames.go_to(3500) >= 25);
+    assert_close(moving.opacity(), 0.5, 0.05);
+    frames.go_to(4200);
+    assert_eq!(moving.opacity(), 0.0);
+    assert_eq!(frames.go_to(6000), 0);
+    root.remove_child(&hidden);
+    frames.go_to(6100);
+    assert_eq!(frames.go_to(7000), 0);
+
+    assert_eq!(other.width(), width);
+    other.set_is_visible(true);
+    assert!(frames.go_to(8000) >= 50);
+    assert_close(other.width(), width + 100.0, 2.0 * FRAME);
+    root.remove_child(&other);
+    frames.go_to(8100);
+    assert!(frames.is_at_rest());
+}
+
+#[test]
 fn a_paused_clock_asks_its_parent_for_no_frames() {
     let frames = Frames::new();
     let border = Border::new();
@@ -217,19 +257,22 @@ fn a_paused_clock_asks_its_parent_for_no_frames() {
 
 /// A clock that tells all its subscribers the time the test gives.
 #[derive(Default)]
-struct Ticks {
-    all: crate::reactive::LightweightSubject<SignedDuration>,
+pub(super) struct Ticks {
+    pub(super) all: crate::reactive::LightweightSubject<SignedDuration>,
+    /// How often somebody subscribed.
+    pub(super) subscribed: Cell<usize>,
     state: Cell<PlayState>,
 }
 
 impl Ticks {
-    fn at(&self, time: f64) {
+    pub(super) fn at(&self, time: f64) {
         self.all.on_next(seconds(time));
     }
 }
 
 impl IObservable<SignedDuration> for Ticks {
     fn subscribe(&self, observer: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
+        self.subscribed.set(self.subscribed.get() + 1);
         self.all.subscribe(observer)
     }
 }

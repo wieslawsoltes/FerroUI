@@ -1,3 +1,4 @@
+use crate::animation::transition_row::{TransitionRow, TransitionTime};
 use crate::animation::{Animatable, IClock, TransitionBase};
 use crate::reactive::IDisposable;
 use crate::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, Upcast};
@@ -17,6 +18,19 @@ pub trait ITransition: 'static {
         old_value: &BoxedValue,
         new_value: &BoxedValue,
     ) -> Rc<dyn IDisposable>;
+
+    /// The transition as a row of the table of its clock, for one object, which has it for all its runs then: `None` for a
+    /// transition that has to be applied for each.
+    #[doc(hidden)]
+    fn new_row(&self) -> Option<Rc<TransitionRow>> {
+        None
+    }
+
+    /// What a run of a row that starts now takes, `None` when it cannot start.
+    #[doc(hidden)]
+    fn time(&self) -> Option<TransitionTime> {
+        None
+    }
 
     /// The property to be animated. Panics when the transition has none.
     fn property(&self) -> &'static FerroProperty;
@@ -68,6 +82,14 @@ impl ITransition for TransitionRef {
         new_value: &BoxedValue,
     ) -> Rc<dyn IDisposable> {
         self.0.apply(control, clock, old_value, new_value)
+    }
+
+    fn new_row(&self) -> Option<Rc<TransitionRow>> {
+        self.0.new_row()
+    }
+
+    fn time(&self) -> Option<TransitionTime> {
+        Some(self.0.time())
     }
 
     fn property(&self) -> &'static FerroProperty {
