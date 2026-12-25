@@ -33,7 +33,7 @@ use crate::vello_platform::VelloPlatform;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
     IDrawingContextImpl, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
-    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
 use ferroui_base::PixelSize;
 use ferroui_opengl::gl_consts::GL_FRAMEBUFFER_BINDING;
@@ -69,11 +69,16 @@ impl VelloGlGpu {
         let device = Self::create_device(&gl_context);
         current.dispose();
         let device = device?;
-        let external_objects = gl_context.shared_frame_context_id().map(|context_id| {
-            Rc::new(crate::gpu::gl_external_objects::VelloGlExternalObjectsFeature::new(
+        let gl_external = (&*gl_context as &dyn ferroui_base::platform::IOptionalFeatureProvider)
+            .try_get::<dyn ferroui_opengl::IGlContextExternalObjectsFeature>();
+        let context_id = gl_context.shared_frame_context_id();
+        let external_objects = (context_id.is_some() || gl_external.is_some()).then(|| {
+            Rc::new(crate::gpu::gl_external_objects::VelloGlExternalObjectsFeature::new_with_external(
                 device.clone(),
+                gl_context.clone(),
                 context_id,
                 gl_context.shared_frame_context_generation(),
+                gl_external,
             ))
         });
         Ok(Rc::new(Self { gl_context, device, external_objects }))
@@ -202,17 +207,17 @@ impl IRenderTarget for VelloGlGpuRenderTarget {
         target.as_ref().map(|target| target.required_rotation_for_orientation()).unwrap_or_default()
     }
 
-    fn create_drawing_context(
+    fn try_create_drawing_context(
         &self,
         scene_info: &RenderTargetSceneInfo,
-    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
         let target = self.target.borrow().clone().unwrap_or_else(|| panic!("VelloGlGpuRenderTarget has been disposed"));
         let frame_start = crate::perf::frame_start();
 
         // The session makes the context current with the surface until it
         // is disposed; the framebuffer it binds is the one presented, read
         // now, before the device binds its own.
-        let session = target.begin_draw(scene_info);
+        let session = target.try_begin_draw(scene_info)?;
         let gl = self.gpu.gl_context.gl_interface();
         let target_framebuffer = gl.get_integerv(GL_FRAMEBUFFER_BINDING);
         let size = session.size();
@@ -261,7 +266,14 @@ impl IRenderTarget for VelloGlGpuRenderTarget {
             crate::perf::frame_end(frame_start, "window", size.width as u32, size.height as u32);
         })];
 
-        (Box::new(frame.create_drawing_context_with(disposables)), properties)
+        Ok((Box::new(frame.create_drawing_context_with(disposables)), properties))
+    }
+
+    fn create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        self.try_create_drawing_context(scene_info).unwrap_or_else(|error| panic!("{error}"))
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {

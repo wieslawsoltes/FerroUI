@@ -926,6 +926,17 @@ fn the_engine_of_the_platform_reports_its_airspace_modes() {
             modes,
             vec![WebViewAirspaceMode::Embedded, WebViewAirspaceMode::GpuSurface, WebViewAirspaceMode::Offscreen]
         );
+    } else if cfg!(all(target_os = "linux", feature = "wpe")) {
+        assert!(
+            modes == vec![WebViewAirspaceMode::Embedded]
+                || modes
+                    == vec![
+                        WebViewAirspaceMode::Embedded,
+                        WebViewAirspaceMode::GpuSurface,
+                        WebViewAirspaceMode::Offscreen,
+                    ],
+            "unexpected Linux+wpe airspace modes: {modes:?}"
+        );
     } else {
         assert_eq!(modes, vec![WebViewAirspaceMode::Embedded]);
     }

@@ -456,3 +456,5 @@
 455	method ferroui_opengl::egl::EglPartialSession::cancel
 456	method ferroui_opengl::egl::EglPartialSession::present_whole
 457	method ferroui_opengl::egl::EglPartialSession::present
+458	const ferroui_opengl::egl::egl_consts::EGL_NATIVE_BUFFER_ANDROID
+459	method ferroui_opengl::egl::EglInterface::is_get_native_client_buffer_android_available

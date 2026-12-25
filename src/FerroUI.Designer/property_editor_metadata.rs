@@ -482,6 +482,7 @@ fn type_identity(mut value: &str) -> &str {
                     | "std::option::Option"
                     | "Rc"
                     | "alloc::rc::Rc"
+                    | "alloc::rcs::rc::Rc"
                     | "std::rc::Rc"
                     | "Arc"
                     | "alloc::sync::Arc"

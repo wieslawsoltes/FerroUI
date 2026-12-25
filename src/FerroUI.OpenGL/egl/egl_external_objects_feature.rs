@@ -53,12 +53,19 @@ impl EglExternalObjectsFeature {
         if drm.dma_buf_supported() {
             image_types.push(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR.to_string());
         }
+        if drm.android_hardware_buffer_supported() {
+            image_types.push(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER.to_string());
+        }
 
         Self { context: Rc::downgrade(context), gl_external_objects, image_types, drm }
     }
 
     pub(super) fn is_dma_buf(type_: Option<&str>) -> bool {
         type_ == Some(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR)
+    }
+
+    pub(super) fn is_android_hardware_buffer(type_: Option<&str>) -> bool {
+        type_ == Some(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER)
     }
 
     /// The failure of an import of a handle whose type nothing imports
@@ -95,7 +102,7 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
     }
 
     fn get_supported_formats_for_external_memory_type(&self, type_: &str) -> Vec<PlatformGraphicsExternalImageFormat> {
-        if Self::is_dma_buf(Some(type_)) {
+        if Self::is_dma_buf(Some(type_)) || Self::is_android_hardware_buffer(Some(type_)) {
             return Self::get_supported_dma_buf_image_formats();
         }
         self.gl_external_objects
@@ -117,7 +124,9 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
         format: PlatformGraphicsExternalImageFormat,
     ) -> Result<Rc<dyn IGlExportableExternalImageTexture>, OpenGlError> {
         match &self.gl_external_objects {
-            Some(gl_external_objects) if !Self::is_dma_buf(Some(type_)) => {
+            Some(gl_external_objects)
+                if !Self::is_dma_buf(Some(type_)) && !Self::is_android_hardware_buffer(Some(type_)) =>
+            {
                 gl_external_objects.create_image(type_, size, format)
             }
             _ => Err(OpenGlError::new("Specified method is not supported.")),
@@ -139,6 +148,9 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
         if Self::is_dma_buf(handle.handle_descriptor()) {
             return self.import_dma_buf_image(handle, properties);
         }
+        if Self::is_android_hardware_buffer(handle.handle_descriptor()) {
+            return self.import_android_hardware_buffer_image(handle, properties);
+        }
         match &self.gl_external_objects {
             Some(gl_external_objects) => gl_external_objects.import_image(handle, properties),
             None => Err(Self::not_supported(&*handle)),
@@ -156,7 +168,7 @@ impl IGlContextExternalObjectsFeature for EglExternalObjectsFeature {
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
-        if Self::is_dma_buf(Some(image_handle_type)) {
+        if Self::is_dma_buf(Some(image_handle_type)) || Self::is_android_hardware_buffer(Some(image_handle_type)) {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         self.gl_external_objects

@@ -278,6 +278,26 @@ FerroStatus ferro_vulkan_error_message(FerroHandle this, char* buffer, int64_t c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vulkan_error_throw_on_error(const char* func_name, int64_t func_name_length, int32_t res);
 
+// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_frame_completion_queue_new(FerroHandle context, FerroHandle* out);
+
+// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::schedule`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_frame_completion_queue_schedule(FerroHandle this, FerroHandle completion);
+
+// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::poll`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_frame_completion_queue_poll(FerroHandle this, bool* out);
+
+// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::release_all`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_frame_completion_queue_release_all(FerroHandle this, bool lost);
+
+// Calls `ferroui_vulkan::VulkanLeasedImage::info`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_leased_image_info(FerroHandle this, FerroVulkanVulkanImageInfo* out);
+
 // The usage every offscreen image has: drawn to, sampled, and copied from and to. Any thread.
 //
 // Calls `ferroui_vulkan::VulkanOffscreenImage::DEFAULT_USAGE`. Returns FERRO_OK, or a negative status with the message in

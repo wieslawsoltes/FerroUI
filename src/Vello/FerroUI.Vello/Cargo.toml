@@ -86,6 +86,9 @@ wgpu = { workspace = true, optional = true, features = ["vulkan", "gles"] }
 ash = { workspace = true, optional = true }
 x11-dl = { workspace = true, optional = true }
 
+[target.'cfg(target_os = "android")'.dependencies]
+wgpu = { workspace = true, optional = true, features = ["gles", "vulkan"] }
+
 [target.'cfg(windows)'.dependencies]
 wgpu = { workspace = true, optional = true, features = ["dx12", "gles"] }
 # The import of shared frames on the Direct3D 12 device (#575, gpu/d3d12_external_objects.rs): the
@@ -94,6 +97,11 @@ windows = { version = "=0.62.2", optional = true, features = ["Win32_Foundation"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-metal = { workspace = true, optional = true, features = ["offscreen"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-metal = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 objc2 = { version = "0.6.3", optional = true }
 objc2-metal = { version = "0.3.2", optional = true, default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLEvent"] }
 
@@ -121,6 +129,9 @@ ferroui-build = { workspace = true, features = ["shader-effects"] }
 # Real SVG documents in the test of what stays on the GPU (gpu/svg_route_tests.rs). By path only,
 # so that publishing this crate does not need that one.
 ferroui-svg = { path = "../../FerroUI.Svg" }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
 
 # The example of a window (examples/vello_window.rs) runs on the macOS platform.
 [target.'cfg(target_os = "macos")'.dev-dependencies]

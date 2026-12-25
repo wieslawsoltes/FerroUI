@@ -62,6 +62,7 @@ pub struct GraphiteVulkanSkiaGpu {
     vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
     gr_context: Rc<GraphiteGrContext>,
     external_objects: Option<Rc<GraphiteVulkanExternalObjectsFeature>>,
+    completions: Rc<ferroui_vulkan::VulkanFrameCompletionQueue>,
 }
 
 impl GraphiteVulkanSkiaGpu {
@@ -79,11 +80,22 @@ impl GraphiteVulkanSkiaGpu {
             .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
         let gr_context = Rc::new(gr_context?);
+        let completions = Rc::new(ferroui_vulkan::VulkanFrameCompletionQueue::new(vulkan.clone()));
+        {
+            let queue = completions.clone();
+            gr_context.set_frame_completion_handler(Box::new(move |completion| {
+                queue.schedule(completion);
+            }));
+        }
         let features: &dyn IOptionalFeatureProvider = &*vulkan;
-        let external_objects = features
-            .try_get::<dyn IVulkanContextExternalObjectsFeature>()
-            .map(|feature| Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature)));
-        Some(Rc::new(Self { vulkan, gr_context, external_objects }))
+        let external_objects = GraphiteVulkanExternalObjectsFeature::try_new_with_closed(
+            gr_context.clone(),
+            vulkan.clone(),
+            features.try_get::<dyn IVulkanContextExternalObjectsFeature>(),
+            completions.closed_flag(),
+        )
+        .map(Rc::new);
+        Some(Rc::new(Self { vulkan, gr_context, external_objects, completions }))
     }
 
     /// The Vulkan context the GPU renders with.
@@ -134,10 +146,20 @@ impl IPlatformGraphicsContext for GraphiteVulkanSkiaGpu {
         self.vulkan.ensure_current()
     }
 
+    fn poll_pending_gpu_work(&self) -> bool {
+        self.completions.poll()
+    }
+
     fn dispose(&self) {
+        let lost = self.vulkan.is_lost() || self.gr_context.is_lost();
         // The disposal waits for the GPU and destroys API objects, both of which need the device lock.
+        let lost = self.is_lost();
         let current = self.vulkan.ensure_current();
         self.gr_context.dispose();
+        self.completions.release_all(lost);
+        if let Some(external_objects) = &self.external_objects {
+            external_objects.release_frames(lost);
+        }
         current.dispose();
         self.vulkan.dispose();
     }
