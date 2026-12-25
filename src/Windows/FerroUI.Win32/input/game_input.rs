@@ -237,7 +237,8 @@ pub const fn select_windows_gamepad_backend(
 /// Probes `GameInput.dll` and `XInput1_4.dll` dynamically at runtime on Windows/Xbox.
 #[cfg(windows)]
 pub fn probe_windows_gamepad_backend() -> GameInputBackendKind {
-    use windows_sys::Win32::System::LibraryLoader::{FreeLibrary, GetProcAddress, LoadLibraryA};
+    use windows_sys::Win32::Foundation::FreeLibrary;
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
     unsafe {
         let gi = LoadLibraryA(c"GameInput.dll".as_ptr().cast());
         if !gi.is_null() {

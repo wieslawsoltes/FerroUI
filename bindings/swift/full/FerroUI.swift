@@ -2360,8 +2360,8 @@ public enum FerroAbi {
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_key") }
             return fn(view, _is_down, _key_code, _scan_code, _modifiers)
         }
-        public static func viewInjectText(_ view: UInt64, _ text_utf8: UnsafePointer<CChar>?, _ len: Int32) throws -> Int32 {
-            enum _Sym { static let fn = Library.optional("ferro_view_inject_text", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int32) -> Int32).self) }
+        public static func viewInjectText(_ view: UInt64, _ text_utf8: UnsafePointer<CChar>?, _ len: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_text", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> Int32).self) }
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_text") }
             return fn(view, text_utf8, len)
         }

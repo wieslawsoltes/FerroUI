@@ -1691,7 +1691,7 @@ abstract final class FerroAbiHost {
   static int viewInjectPointer(int view, int kind, double x, double y, int _button, double _wheel_x, double _wheel_y, int _modifiers) => _viewInjectPointer(view, kind, x, y, _button, _wheel_x, _wheel_y, _modifiers);
   static late final _viewInjectKey = _requireLib('ferro_view_inject_key').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Bool, ffi.Int32, ffi.Int32, ffi.Int32), int Function(int, bool, int, int, int)>('ferro_view_inject_key');
   static int viewInjectKey(int view, bool _is_down, int _key_code, int _scan_code, int _modifiers) => _viewInjectKey(view, _is_down, _key_code, _scan_code, _modifiers);
-  static late final _viewInjectText = _requireLib('ferro_view_inject_text').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int32), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_view_inject_text');
+  static late final _viewInjectText = _requireLib('ferro_view_inject_text').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_view_inject_text');
   static int viewInjectText(int view, ffi.Pointer<pkg.Utf8> text_utf8, int len) => _viewInjectText(view, text_utf8, len);
   static late final _viewInjectGamepadState = _requireLib('ferro_view_inject_gamepad_state').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_view_inject_gamepad_state');
   static int viewInjectGamepadState(int view, ffi.Pointer<ffi.Void> packet) => _viewInjectGamepadState(view, packet);

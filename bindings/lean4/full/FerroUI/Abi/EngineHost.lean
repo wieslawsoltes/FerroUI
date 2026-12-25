@@ -27,7 +27,7 @@ namespace FerroUI.Abi
 @[extern "ferro_lean_view_render_offscreen_rgba"] opaque viewRenderOffscreenRgba (view : Handle) (outRgba : USize) (capacityBytes : Int64) : IO (Status × Int64)
 @[extern "ferro_lean_view_inject_pointer"] opaque viewInjectPointer (view : Handle) (kind : Int32) (xVal : Float) (yVal : Float) (button : Int32) (wheelX : Float) (wheelY : Float) (modifiers : Int32) : IO Int32
 @[extern "ferro_lean_view_inject_key"] opaque viewInjectKey (view : Handle) (isDown : Bool) (keyCode : Int32) (scanCode : Int32) (modifiers : Int32) : IO Int32
-@[extern "ferro_lean_view_inject_text"] opaque viewInjectText (view : Handle) (textUtf8 : @& String) (len : Int32) : IO Int32
+@[extern "ferro_lean_view_inject_text"] opaque viewInjectText (view : Handle) (textUtf8 : @& String) : IO Int32
 @[extern "ferro_lean_view_inject_gamepad_state"] opaque viewInjectGamepadState (view : Handle) (packet : USize) : IO Int32
 @[extern "ferro_lean_view_inject_ray3d"] opaque viewInjectRay3d (view : Handle) (uvX : Float) (uvY : Float) (kind : Int32) (button : Int32) (modifiers : Int32) : IO Int32
 
