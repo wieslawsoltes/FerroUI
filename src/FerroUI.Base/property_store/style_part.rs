@@ -2405,7 +2405,7 @@ impl ValueStore {
             if !self.cover_template(index, rule.is_some()) {
                 return as_entries();
             }
-            if known.base_priority() != BindingPriority::LocalValue {
+            if known.base_priority() != BindingPriority::LocalValue && !self.tell_base_of_a_part(owner, property, known, rule.map(|(_, (.., priority))| priority), entry, &value) {
                 self.reevaluate_effective_value(owner, property, Some(known.clone()), None, false);
             }
             return true;
@@ -2464,6 +2464,31 @@ impl ValueStore {
         self.tell_given(owner, property, Some(&known), priority, || Some(entry))
     }
 
+    /// Tells what gives a property its value under the animation that goes on over it, where the list of the template has a value for it: the rule with the priority
+    /// `rule`, whose setter is `entry`, or the list. Whether it was told.
+    fn tell_base_of_a_part(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        known: &EffectiveValueRef,
+        rule: Option<BindingPriority>,
+        entry: Option<Framed>,
+        value: &BoxedValue,
+    ) -> bool {
+        if known.priority() != BindingPriority::Animation {
+            return false;
+        }
+        match (rule, entry) {
+            (Some(priority), Some(entry)) => self.tell_given(owner, property, Some(known), priority, || Some(entry)),
+            (None, _) if known.begin_base() => {
+                let _guard = self.evaluate();
+                known.take_from_list(owner, value);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Tells a change of a property with an effective value that is a part of a look at all: the setter at its place gives
     /// the value, and weaker ones are not asked before their turn. Whether it was told.
     fn tell_kept(&self, owner: &FerroObject, change: &engine::Change, known: Option<&EffectiveValueRef>, given: Option<Given>) -> bool {
@@ -2477,16 +2502,19 @@ impl ValueStore {
         // A frame that gives the property too (the binding of a template to a part of it) has a rank of its own among
         // the rules: where it is weaker than the rule that gives the value, the change is told as without it; where it
         // is stronger, or no rule gives the property any more, the frame gives the value. Several frames, or one of the
-        // rank of the rule, or an animation (which has a base value under it) are left to a look at the property.
-        // Frames that do not give the property have no say in its look.
+        // rank of the rule, are left to a look at the property. An animation that goes on stands over them, and what is told
+        // is the value under it. Frames that do not give the property have no say in its look.
         if self.has_frames() && self.frames_give(change.property) {
-            let Some((frame, given)) = self.single_frame_giver(change.property) else { return false };
-            let at = frame.base().frame_priority();
-            let rank = state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank);
-            match rank {
-                Some(rank) if at > rank => {}
-                Some(rank) if at == rank => return false,
-                _ => return self.tell_frame_value(owner, change.property, known, &frame, &given),
+            let is_animated = known.is_some_and(|known| known.priority() == BindingPriority::Animation);
+            let Some(giver) = self.single_frame_giver(change.property, is_animated) else { return false };
+            if let Some((frame, given)) = giver {
+                let at = frame.base().frame_priority();
+                let rank = state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank);
+                match rank {
+                    Some(rank) if at > rank => {}
+                    Some(rank) if at == rank => return false,
+                    _ => return self.tell_frame_value(owner, change.property, known, &frame, &given),
+                }
             }
         }
         let Some((rule, place)) = state.on_for(id).next() else { return self.tell_lost_value(owner, change.property, known) };
@@ -2499,6 +2527,15 @@ impl ValueStore {
         self.tell_given(owner, change.property, known, priority, || self.framed_rule_entry(owner, &state, rule, place))
     }
 
+    /// The value is asked anew, as at the beginning of a look: under an animation that goes on, what gives the value there. Whether it can be told without one.
+    fn begin_telling(known: &EffectiveValueRef) -> bool {
+        if known.priority() <= BindingPriority::Animation {
+            return known.begin_base();
+        }
+        known.begin_reevaluation(false, false);
+        true
+    }
+
     /// Tells the value of `entry`, the strongest setter of the property that is on, where it has one and may give it. Whether it was told.
     fn tell_given(
         &self,
@@ -2509,8 +2546,8 @@ impl ValueStore {
         entry: impl FnOnce() -> Option<Framed>,
     ) -> bool {
         let _guard = self.evaluate();
-        if let Some(known) = known {
-            known.begin_reevaluation(false, false);
+        if known.is_some_and(|known| !Self::begin_telling(known)) {
+            return false;
         }
         // What is not asked is not made: an entry listens from then on.
         if !Self::may_give(priority, known.map(|known| &**known)) {
@@ -2541,22 +2578,26 @@ impl ValueStore {
     fn tell_lost_value(&self, owner: &FerroObject, property: &'static FerroProperty, known: Option<&EffectiveValueRef>) -> bool {
         let Some(known) = known.filter(|_| self.styling_count() == 0) else { return false };
         let _guard = self.evaluate();
-        known.begin_reevaluation(false, false);
+        if !Self::begin_telling(known) {
+            return false;
+        }
         self.end_evaluation_of(owner, property, known);
         true
     }
 
-    /// The one active frame of the element that has an entry for `property`, with the entry: `None` where none or several
-    /// do, or where that frame is an animation (a look gives the base value under it as well).
-    fn single_frame_giver(&self, property: &FerroProperty) -> Option<(Rc<dyn ValueFrame>, Rc<dyn IValueEntry>)> {
+    /// The one active frame of the element that has an entry for `property`, with the entry: `None` where that is left to a look, as several do or an animation
+    /// does. Where the property has its value from an animation (`is_animated`), the one that gives what is under it, if there is one.
+    fn single_frame_giver(&self, property: &FerroProperty, is_animated: bool) -> Option<Option<(Rc<dyn ValueFrame>, Rc<dyn IValueEntry>)>> {
         let rare = self.rare.get()?;
-        let frames: SmallVec<[Rc<dyn ValueFrame>; 4]> = rare.frames.borrow().iter().filter(|frame| frame.has_say_in(property)).cloned().collect();
-        let [frame] = frames.as_slice() else { return None };
-        if frame.base().priority() <= crate::data::BindingPriority::Animation || !frame.is_active() {
-            return None;
-        }
+        let is_under = |frame: &&Rc<dyn ValueFrame>| !(is_animated && frame.base().priority() == BindingPriority::Animation);
+        let frames: SmallVec<[Rc<dyn ValueFrame>; 4]> = rare.frames.borrow().iter().filter(|frame| frame.has_say_in(property)).filter(is_under).cloned().collect();
+        let frame = match frames.as_slice() {
+            [] if is_animated => return Some(None),
+            [frame] if frame.base().priority() > BindingPriority::Animation && frame.is_active() => frame,
+            _ => return None,
+        };
         let (_, entry) = frame.base().entry_place(property)?;
-        Some((frame.clone(), entry))
+        Some(Some((frame.clone(), entry)))
     }
 
     /// Tells the value a frame gives a property where no rule that is stronger does: what a look at the property does,
@@ -2578,7 +2619,9 @@ impl ValueStore {
             return true;
         }
         let _guard = self.evaluate();
-        known.begin_reevaluation(false, false);
+        if !Self::begin_telling(known) {
+            return false;
+        }
         if !Self::has_higher_priority(given, priority, Some(&**known), None) || !given.has_value() {
             return false;
         }

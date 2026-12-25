@@ -154,9 +154,17 @@ first time. An edge also keeps, per place, the presence bits of the values still
 **Values a frame of the element also gives.** A part of a template has the bindings of its template
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
-any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at that property alone. Each change is told at the place where a look would meet its giver, a frame
+any more, the frame gives the value. Several frames, or a frame of the rule's rank, go to a look at that
+property alone. Each change is told at the place where a look would meet its giver, a frame
 included (`place_of_frame`), so that what follows a handler goes on from there.
+
+**What comes under an animation.** A button that is let go before its brush is that of the pressed one changes the
+value under a transition that runs. The animation goes on over whatever gives that value, a rule, a frame or the
+list of a template, so the base value alone is told anew (`EffectiveValueDyn::begin_base`), by the same rules as a
+value with nothing over it. A look at the property is left where it may change more: where a local value or one that
+code set is under the animation, and for a property that coerces its values. An animation that begins where its
+property has no value gives it one that a look finds first (`is_first_animation`): the next change of the rules is
+told as any other.
 
 **A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
 its property the default value from the next look at every property on: over the value of a style, and over

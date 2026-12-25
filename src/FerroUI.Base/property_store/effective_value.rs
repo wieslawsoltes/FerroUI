@@ -421,6 +421,22 @@ impl dyn EffectiveValueDyn {
         self.state().begin_reevaluation(clear_local_value, force_coerce);
     }
 
+    /// The animation of the value goes on, and what gives the value under it is asked anew: what [`begin_reevaluation`](Self::begin_reevaluation) and the entry
+    /// of the animation come to. Not where a look at the property may change more: the animation has no value now, a value was set over it, a local one is
+    /// under it, or the property coerces its values.
+    pub(crate) fn begin_base(&self) -> bool {
+        let state = self.state();
+        let goes_on = state.priority.get() == BindingPriority::Animation
+            && state.base_priority.get() != BindingPriority::LocalValue
+            && !self.changes_by_a_look()
+            && !state.property.has_coercion()
+            && state.value_entry.get().is_some_and(|entry| entry.has_value());
+        if goes_on {
+            state.base_priority.set(BindingPriority::Unset);
+        }
+        goes_on
+    }
+
     /// The end of a reevaluation: the default is coerced again where nothing is left, except for
     /// a local value hidden by an animation that just ended, which is still the input of the
     /// property (restored by `remove_animation`), for explicit coercion, and for a value set by

@@ -64072,6 +64072,12 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTransitions.under_another_it_is_silent"
     },
     {
+      "id": "src.ferro_ui_base.style_base_value_under_animation",
+      "file": "src/FerroUI.Base/property_store/effective_value.rs",
+      "pattern": "let goes_on = state\\.priority\\.get\\(\\) == BindingPriority::Animation[\\s\\S]*?if goes_on \\{\\s*state\\.base_priority\\.set\\(BindingPriority::Unset\\);\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.StyleTransitions.what_comes_under_it_is_the_base_value_alone"
+    },
+    {
       "id": "src.ferro_ui_base.style_transition_moves",
       "file": "src/FerroUI.Base/property_store/transitions.rs",
       "pattern": "if frame\\.has_say_in\\(entry\\.property\\(\\)\\) \\{\\s*return None;",

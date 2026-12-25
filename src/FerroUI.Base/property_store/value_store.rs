@@ -2346,9 +2346,20 @@ impl ValueStore {
         }
         let effective = self.create_and_add_effective_value(owner, property);
         effective.set_and_raise(owner, entry, priority);
-        if (self.has_style() || self.has_style_frames()) && !self.is_given_by_a_look(property, entry) {
+        if (self.has_style() || self.has_style_frames()) && !self.is_first_animation(entry, priority) && !self.is_given_by_a_look(property, entry) {
             effective.came_without_a_look();
         }
+    }
+
+    /// Whether `entry` is of the strongest animation of its property that runs: a look meets it before all else that gives the property a value.
+    fn is_first_animation(&self, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) -> bool {
+        priority == BindingPriority::Animation
+            && self.rare.get().is_some_and(|rare| {
+                let frames = rare.frames.borrow();
+                let mut animations = frames.iter().rev().take_while(|frame| frame.base().priority() <= BindingPriority::Animation);
+                let first = animations.find(|frame| frame.is_active() && frame.has_say_in(entry.property()));
+                first.and_then(|frame| frame.base().find_entry(entry.property())).is_some_and(|first| entry_ptr_eq(&first, entry))
+            })
     }
 
     #[inline]

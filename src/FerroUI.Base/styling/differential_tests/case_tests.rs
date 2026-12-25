@@ -866,6 +866,86 @@ fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
     });
 }
 
+/// An element that notes each change of a value it is told of, also of one under an animation, and that begins its transition again there, as an element does
+/// whose brush is on the way to another one.
+#[repr(C)]
+struct Moving {
+    base: StyledElement,
+    told: RefCell<Vec<String>>,
+    again: RefCell<Option<Rc<crate::property_store::TransitionRun<i32>>>>,
+}
+
+ferro_class!(Moving: StyledElement);
+ferro_impl_classes!(Moving: StyledElementImpl);
+
+impl FerroObjectImpl for Moving {
+    fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        if (0..4).any(|index| int_property(index).as_property().id() == change.property().id()) {
+            let (name, value, is_under) = (change.property().name(), change.get_new_value::<i32>(), !change.is_effective_value_change());
+            this.told.borrow_mut().push(format!("{name} {value} {:?}{}", change.priority(), if is_under { " (base)" } else { "" }));
+            let again = this.again.borrow().clone().filter(|_| is_under && change.property().id() == plain().as_property().id());
+            if let Some(again) = again {
+                again.begins(this.upcast(), value + 1000);
+            }
+        }
+        Self::parent_on_property_changed_core(this, change);
+    }
+}
+
+/// Rules turn while a transition of their property runs, as those of a button that is let go before its brush is that of the pressed one: what comes under the
+/// transition is told, and the property is not looked at for it. For an element whose template gives the property a value in its list, for one with a frame, and
+/// for one with neither. One of the two transitions begins where its property has no value.
+#[test]
+fn rules_that_turn_under_a_transition_tell_the_value_under_it() {
+    use crate::property_store::{TransitionRun, ValueStore};
+    use data::BindingPriority::Animation;
+    let run = |given: usize, again: bool| {
+        let (root, control) = (TestRoot::new(), Class2::new());
+        let part = instantiate(Moving { base: StyledElement::construct(), told: RefCell::default(), again: RefCell::default() });
+        if given == 1 {
+            part.set_template_value(plain(), 300);
+        }
+        let _given = (given == 2).then(|| part.set_value_with_priority(plain(), 40, Template));
+        control.logical_children().add(part.clone().upcast::<StyledElement>());
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        let of = |class: &str| Selectors::of_type::<Moving>().class(class);
+        root.styles().add(Style::with_setters(Selectors::of_type::<Moving>(), [Setter::new(plain(), 30)]));
+        root.styles().add(Style::with_setters(of("one"), [Setter::new(other(), 11), Setter::new(plain(), 10)]));
+        root.styles().add(Style::with_setters(of("two"), [Setter::new(plain(), 20)]));
+        root.logical_children().add(control.clone().upcast::<StyledElement>());
+        part.apply_styling();
+        let object: &FerroObject = (*part).upcast();
+        let (first, second) = (TransitionRun::new(plain()), TransitionRun::new(other()));
+        first.begins(object, 500);
+        second.begins(object, 600);
+        part.again.replace(again.then(|| first.clone()));
+        part.told.take();
+        ValueStore::take_looks();
+        crate::property_store::take_going_counts();
+        let mut all = Vec::new();
+        for (class, comes) in [("one", true), ("two", true), ("one", false), ("two", false), ("two", true), ("one", true), ("two", false), ("one", false)] {
+            if comes { part.classes().add(class) } else { let _ = part.classes().remove(class); }
+            let bases = [plain(), other()].map(|property| part.values().get_boxed_base_value(property.as_property()).map(|base| (*base).downcast_ref::<i32>().copied()));
+            assert_eq!(part.values().get_priority(plain().as_property()), Animation);
+            all.push(format!("{class} {comes}: {:?}, {} {bases:?}", part.told.take(), part.get_value(plain())));
+        }
+        let looks = (ValueStore::take_looks(), crate::property_store::take_going_counts()[2]);
+        first.ends(object);
+        second.ends(object);
+        all.push(format!("{:?}, {} {}", part.told.take(), part.get_value(plain()), part.get_value(other())));
+        (all, looks)
+    };
+    for (given, again) in [(0, false), (1, false), (2, false), (0, true), (1, true), (2, true)] {
+        testing::use_new_engine(false);
+        let (frames, _) = run(given, again);
+        testing::use_new_engine(true);
+        let (rules, looks) = run(given, again);
+        assert_eq!(rules, frames, "{given}, {again}");
+        assert!(frames[0].contains("DiffPlain 10 StyleTrigger (base)") && frames[0].contains("DiffOther 11 StyleTrigger (base)"), "{}", frames[0]);
+        assert_eq!(looks, (0, 0), "looks at a property, and at all: {given}, {again}");
+    }
+}
+
 /// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
 #[test]
 fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
