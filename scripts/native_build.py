@@ -694,7 +694,7 @@ def main() -> None:
     b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "dotnet" / "artifacts" / "native-stage"))
     b.add_argument("--include-static", action="store_true", help="Also build & stage static archive (.a/.lib) for NativeAOT")
     b.add_argument("--check-skia-features", action="store_true", help="Assert cargo tree Skia features match prebuilt Skia archives")
-    b.add_argument("--recording", type=Path, help="Folder with a recording of what the library of FerroUI.DotNet runs (scripts/dotnet_profile.py merge): what ran is made for speed, the rest for size")
+    b.add_argument("--recording", type=Path, help="Folder with a recording of what the library of FerroUI.DotNet runs (scripts/dotnet_profile.py merge): what ran is made for speed, the rest for size. Making one needs the llvm-profdata of the compiler: the component llvm-tools of its toolchain")
     b.add_argument("--dry-run", action="store_true", help="Print build commands without executing cargo")
 
     v = sub.add_parser("verify", help="Verify staged native binaries, checksums, and binary headers")
