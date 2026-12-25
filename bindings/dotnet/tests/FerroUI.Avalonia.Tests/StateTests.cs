@@ -1233,6 +1233,19 @@ internal static partial class Program
         }
         Assert(double.IsNaN(border.Width) && !model.IsHeard, $"The binding ended: {border.Width}, {model.IsHeard}");
 
+        // Of several that follow one model each comes and goes by itself, and the model is heard as long as one does.
+        var some = Enumerable.Range(0, 4).Select(_ => new Border()).ToArray();
+        foreach (var one in some) one.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Source = model, Priority = BindingPriority.Style });
+        for (int hid = 0; hid < 1 << some.Length; hid++)
+        {
+            var over = some.Where((_, i) => (hid >> i & 1) != 0).Select(one => one.SetValue(Layoutable.WidthProperty, 20, BindingPriority.StyleTrigger)!).ToArray();
+            model.Width = 50 + hid;
+            Assert(some.Select((one, i) => one.Width == ((hid >> i & 1) != 0 ? 20 : 50 + hid)).All(static isRight => isRight) && model.IsHeard == (over.Length < some.Length),
+                $"{hid} hidden: {string.Join(", ", some.Select(static one => one.Width))}, {model.IsHeard}");
+            foreach (var value in over) value.Dispose();
+            Assert(some.All(one => one.Width == 50 + hid) && model.IsHeard, $"{hid} came again: {string.Join(", ", some.Select(static one => one.Width))}, {model.IsHeard}");
+        }
+
         static void Rest<T>(Control control, StyledProperty<T> property, T one, T another, T other)
         {
             var (first, second, start) = (new Held<T>(one), new Held<T>(other), control.GetValue(property));
