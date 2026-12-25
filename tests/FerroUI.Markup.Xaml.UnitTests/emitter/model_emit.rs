@@ -59,6 +59,7 @@ const ASK_FOR_A_CAST_THAT_IS_NOT_REGISTERED: &[&str] = &[
     "menu_flyout_resource.xaml",
     "menu_flyout_resource_missing.xaml",
     "menu_flyout_resource_named.xaml",
+    "menu_flyout_resource_nearer.xaml",
     "menu_flyout_resource_wrong_type.xaml",
     "resources_many.xaml",
     "static_resource_collection.xaml",

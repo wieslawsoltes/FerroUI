@@ -22,12 +22,13 @@ use std::rc::{Rc, Weak};
 
 use smallvec::SmallVec;
 
-use ferroui_base::controls::INameScope;
+use ferroui_base::controls::{INameScope, ResourceKey, ResourceValue};
 use ferroui_base::metadata::{service, IServiceProvider, MarkupValue};
 use ferroui_base::{BoxedValue, FerroObject, Ref, StyledElement};
 
 use crate::converters::ITypeDescriptorContext;
-use crate::{IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions};
+use crate::markup_extensions::StaticResourceExtension;
+use crate::{FromXamlObject, IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions, XamlResourceNode};
 
 use super::xaml_il_runtime_helpers::DeferredCapture;
 use super::{
@@ -173,6 +174,21 @@ impl Parent {
 
     fn is_null(&self) -> bool {
         self.element.is_none() && self.value().is_none()
+    }
+
+    fn resource_node(&self) -> Option<XamlResourceNode> {
+        match &self.element {
+            Some(object) => XamlResourceNode::of_object(object),
+            None => self.value().as_ref().and_then(XamlResourceNode::from_xaml_object),
+        }
+    }
+}
+
+/// Whether a resource can be found in `node`: not in an element that has got neither resources nor styles.
+fn may_have_resources(node: &XamlResourceNode) -> bool {
+    match node {
+        XamlResourceNode::Element(element) => element.resources_if_created().is_some() || element.has_resources(),
+        XamlResourceNode::Node(_) => true,
     }
 }
 
@@ -529,6 +545,20 @@ impl XamlIlContext {
     /// `ParentsStack` field).
     pub fn parents_stack(&self) -> Vec<MarkupValue> {
         self.parents.borrow().iter().map(|parent| parent.value().clone()).collect()
+    }
+
+    /// The resource `key` that `{StaticResource}` finds among the parents of this context alone, without those of the parent
+    /// service provider: the objects of the content that is built around the place.
+    pub(crate) fn resource_of_own_parents(self: &Rc<Self>, key: &str) -> Option<ResourceValue> {
+        let nodes: SmallVec<[XamlResourceNode; 2]> =
+            self.parents.borrow().iter().rev().filter_map(Parent::resource_node).filter(may_have_resources).collect();
+        if nodes.is_empty() {
+            return None;
+        }
+        let provider: Rc<dyn IServiceProvider> = self.clone();
+        let variant = StaticResourceExtension::theme_variant(&provider);
+        let key = ResourceKey::from(key);
+        nodes.iter().find_map(|node| node.try_get_resource(&key, variant.as_ref()))
     }
 
     fn shared_direct_parents(&self) -> Rc<Vec<BoxedValue>> {

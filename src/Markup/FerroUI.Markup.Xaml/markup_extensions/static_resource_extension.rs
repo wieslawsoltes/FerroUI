@@ -65,18 +65,8 @@ impl StaticResourceExtension {
         let target_property =
             TargetProperty::of(provide_target.as_ref().and_then(|t| t.target_property()).as_ref());
 
-        let theme_variant = target_object
-            .as_ref()
-            .and_then(actual_theme_variant_of)
-            .or_else(|| Self::get_dictionary_variant(stack.as_ref()));
-
-        let mut target_type: Option<ValueType> = target_property.as_ref().map(TargetProperty::property_type);
-
-        if let Some(setter_property) =
-            target_object.as_ref().and_then(rc_of::<Setter>).and_then(|setter| setter.property())
-        {
-            target_type = Some(ferroui_base::type_names::value_type_of(setter_property));
-        }
+        let theme_variant = Self::theme_variant_at(target_object.as_ref(), stack.as_ref());
+        let target_type = Self::target_type(target_object.as_ref(), target_property.as_ref());
 
         if let Some(value) = Self::find_above(stack.as_ref(), &key, theme_variant.as_ref()) {
             return Ok(ColorToBrushConverter::convert_to(value, target_type));
@@ -95,6 +85,30 @@ impl StaticResourceExtension {
         }
 
         Err(Self::not_found(&key))
+    }
+
+    /// The theme variant resources are looked up for at a place: the one of the target object, or else of the nearest dictionary.
+    fn theme_variant_at(
+        target_object: Option<&BoxedValue>,
+        stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>,
+    ) -> Option<ThemeVariant> {
+        target_object.and_then(actual_theme_variant_of).or_else(|| Self::get_dictionary_variant(stack))
+    }
+
+    /// The theme variant resources are looked up for with the services `service_provider`.
+    pub(crate) fn theme_variant(service_provider: &Rc<dyn IServiceProvider>) -> Option<ThemeVariant> {
+        let target = service_provider.get_service_of::<Rc<dyn IProvideValueTarget>>().and_then(|target| target.target_object());
+        let stack = service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+        Self::theme_variant_at(target.as_ref(), stack.as_ref())
+    }
+
+    /// The type a resource is given for: of the property a setter sets, or else of the target property.
+    pub(crate) fn target_type(target_object: Option<&BoxedValue>, target_property: Option<&TargetProperty>) -> Option<ValueType> {
+        let setter_property = target_object.and_then(rc_of::<Setter>).and_then(|setter| setter.property());
+        match setter_property {
+            Some(property) => Some(ferroui_base::type_names::value_type_of(property)),
+            None => target_property.map(TargetProperty::property_type),
+        }
     }
 
     /// The error of a resource that is nowhere above the place.

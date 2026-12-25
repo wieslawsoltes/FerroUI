@@ -81,6 +81,23 @@ fn a_static_resource_of_the_items_is_the_one_of_the_declaration() {
 }
 
 #[test]
+fn a_resource_of_an_item_is_nearer_than_the_one_of_the_declaration() {
+    let _base = xaml_test_base();
+    let text = |item: &Ref<Control>| {
+        let header = item.cast::<MenuItem>().expect("a menu item").header().expect("a header");
+        header.downcast_ref::<String>().expect("a text").clone()
+    };
+    let [generated, interpreted] = roots("menu_flyout_resource_nearer.xaml").map(|root| (menu(&root).expect("the menu"), root));
+    assert!(is_waiting(&generated.0), "a converter that is a static resource does not keep the items from waiting");
+    for (menu, _root) in [&generated, &interpreted] {
+        let items = items(menu);
+        assert_eq!(text(&items[0]), "Copy it");
+        let inner = items[1].cast::<MenuItem>().expect("a menu item").items().iter().next().flatten().expect("an inner item");
+        assert_eq!(text(&Control::from_boxed(&inner).expect("a control")), "Mine");
+    }
+}
+
+#[test]
 fn a_dynamic_resource_of_the_items_follows_the_resources() {
     let _base = xaml_test_base();
     let headers = roots("menu_flyout_resource.xaml").map(|root| {
@@ -114,7 +131,7 @@ fn items_that_name_a_static_resource_that_is_missing_are_there_when_the_menu_is(
 
 #[test]
 fn an_error_of_items_that_cannot_wait_is_the_error_of_the_document() {
-    fn build(_services: &Rc<dyn IServiceProvider>) -> Result<MarkupValue, XamlLoadError> {
+    fn build(_services: &Rc<dyn IServiceProvider>, _resources: &rt::HeldResources) -> Result<MarkupValue, XamlLoadError> {
         Err(XamlLoadError::with_message("Static resource 'Missing' not found."))
     }
     let _base = xaml_test_base();

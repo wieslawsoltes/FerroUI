@@ -6337,6 +6337,7 @@ fn build_menu_flyout_resource_xaml_deferred_1(
 /// Adds the content of the object at `menu_flyout_resource.xaml(4,4)` when somebody first reads it.
 fn build_menu_flyout_resource_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -6358,7 +6359,7 @@ fn build_menu_flyout_resource_xaml_content_0(
         menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 5, 14)?);
     }
     // menu_flyout_resource.xaml(5,46) Foreground (setter chosen at run time)
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Mark", 5, 46)?;
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Mark", 5, 46)?;
     rt::assign_resource_value(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), value_1, &rt::ResourceChoice { name: "Foreground", member: "FerroUI.Controls.Primitives.TemplatedControl.set_Foreground", index: 0, unset: true, instance: rt::ValueHandle::Markup(<dyn ::ferroui_base::media::IBrush as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 5, position: 46 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &menu_item_0, 5, 5)?;
     // menu_flyout_resource.xaml(6,5) Items
@@ -6410,6 +6411,149 @@ fn build_menu_flyout_resource_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
     let root = build_menu_flyout_resource_xaml(service_provider)?;
+    ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
+}
+
+/// The base URI and the XML namespaces of `menu_flyout_resource_nearer.xaml`.
+static BUILD_MENU_FLYOUT_RESOURCE_NEARER_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/menu_flyout_resource_nearer.xaml"), namespaces: XML_NAMESPACES_0 };
+
+/// Generated from `menu_flyout_resource_nearer.xaml`.
+pub fn build_menu_flyout_resource_nearer_xaml(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::Border>, ::ferroui_markup_xaml::XamlLoadError> {
+    // menu_flyout_resource_nearer.xaml(1,2) Border
+    let border_0 = ::ferroui_controls::Border::new();
+    let context = rt::populate_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_NEARER_XAML_DOCUMENT, rt::to_value(border_0.clone()));
+    let name_scope = context.name_scope_field();
+    border_0.begin_init();
+    rt::push_parent(&context, &border_0);
+    let resources_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>()));
+    if rt::is_instance(&resources_0, rt::class_handle(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE)) {
+        let count_0: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 1, 2)?);
+        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 1, 2)?, count_0.wrapping_add(3_i32));
+    }
+    // menu_flyout_resource_nearer.xaml(3,26) Resources (resource)
+    let dictionary_0 = ::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>());
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&dictionary_0, rt::string_object("Copy"), rt::string_object("Copy it")), 3, 26)?;
+    // menu_flyout_resource_nearer.xaml(3,45) Resources (resource)
+    let dictionary_1 = ::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>());
+    let deferred_0 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_menu_flyout_resource_nearer_xaml_deferred_0, 3, 45)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&rt::argument(dictionary_1.clone(), "FerroUI.Controls.ResourceDictionary.AddDeferred", 0, 3, 45)?, rt::string_object("Corners"), ::core::clone::Clone::clone(&deferred_0) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 3, 45)?;
+    // menu_flyout_resource_nearer.xaml(4,4) Resources (resource)
+    let dictionary_2 = ::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>());
+    let deferred_1 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_menu_flyout_resource_nearer_xaml_deferred_1, 4, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&rt::argument(dictionary_2.clone(), "FerroUI.Controls.ResourceDictionary.AddDeferred", 0, 4, 4)?, rt::string_object("Menu"), ::core::clone::Clone::clone(&deferred_1) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 4, 4)?;
+    rt::pop_parent_end_init(&context, &border_0, 1, 2)?;
+    rt::complete_root_name_scope(::core::option::Option::Some(&border_0), name_scope.as_ref(), 1, 2)?;
+    ::core::result::Result::Ok(border_0)
+}
+
+/// Builds the deferred content at `menu_flyout_resource_nearer.xaml(3,45)` (a template or a deferred resource).
+fn build_menu_flyout_resource_nearer_xaml_deferred_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let _context = rt::deferred_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_NEARER_XAML_DOCUMENT);
+    let corner_radius_filter_converter_0 = ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_new_0();
+    // menu_flyout_resource_nearer.xaml(3,45) Filter
+    ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(1_i64));
+    ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
+}
+
+/// Builds the deferred content at `menu_flyout_resource_nearer.xaml(4,4)` (a template or a deferred resource).
+fn build_menu_flyout_resource_nearer_xaml_deferred_1(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_NEARER_XAML_DOCUMENT);
+    // menu_flyout_resource_nearer.xaml(4,4) MenuFlyout
+    let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // menu_flyout_resource_nearer.xaml(4,4) Placement
+    menu_flyout_0.set_value(::ferroui_controls::primitives::PopupFlyoutBase::placement_property(), ::ferroui_controls::PlacementMode::Bottom);
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["Copy", "Corners"], build_menu_flyout_resource_nearer_xaml_content_0, 4, 4)?;
+    context.pop_parent();
+    ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
+}
+
+/// Adds the content of the object at `menu_flyout_resource_nearer.xaml(4,4)` when somebody first reads it.
+fn build_menu_flyout_resource_nearer_xaml_content_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    resources: &rt::HeldResources,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_NEARER_XAML_DOCUMENT);
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // menu_flyout_resource_nearer.xaml(5,5) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // menu_flyout_resource_nearer.xaml(5,5) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // menu_flyout_resource_nearer.xaml(5,14) Header (setter chosen at run time)
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "Copy", 5, 14)?;
+    if rt::is_instance(&value_0, rt::markup_handle(<::ferroui_base::UnsetValueType as ::ferroui_base::metadata::MarkupTyped>::MARKUP)) {
+        rt::unset_value(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property());
+    } else if rt::is_instance(&value_0, rt::markup_handle(<dyn ::ferroui_base::data::BindingBase as ::ferroui_base::metadata::MarkupTyped>::MARKUP)) {
+        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 5, 14)?;
+    } else {
+        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 5, 14)?);
+    }
+    // menu_flyout_resource_nearer.xaml(5,45) CornerRadius
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
+        builder.build()
+    };
+    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
+    context.push_parent(rt::to_value(compiled_binding_extension_0.clone()));
+    // menu_flyout_resource_nearer.xaml(5,45) Converter
+    let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("Corners"));
+    let provided_1 = rt::held_resource(&context, resources, rt::compiled_binding_converter_property(), &static_resource_extension_1, 5, 45)?;
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 5, 45)?, rt::exact(rt::cast_checked(provided_1, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 5, 45)?, "FerroUI.Data.CompiledBinding.set_Converter", 0, 5, 45)?);
+    context.pop_parent();
+    context.set_target_property(rt::property_value(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
+    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
+    context.set_target_property(::core::option::Option::None);
+    rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), provided_2, 5, 45)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 5, 5)?;
+    // menu_flyout_resource_nearer.xaml(6,5) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // menu_flyout_resource_nearer.xaml(6,5) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // menu_flyout_resource_nearer.xaml(6,14) Header
+    menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::string_object("More"));
+    // menu_flyout_resource_nearer.xaml(7,48) Resources (resource)
+    let dictionary_0 = ::ferroui_base::StyledElement::__markup_get_Resources(menu_item_1.upcast_ref::<::ferroui_base::StyledElement>());
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&dictionary_0, rt::string_object("Copy"), rt::string_object("Mine")), 7, 48)?;
+    // menu_flyout_resource_nearer.xaml(8,6) Items
+    let items_collection_2 = ::ferroui_controls::ItemsControl::__markup_get_Items(menu_item_1.upcast_ref::<::ferroui_controls::ItemsControl>());
+    // menu_flyout_resource_nearer.xaml(8,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // menu_flyout_resource_nearer.xaml(8,15) Header (setter chosen at run time)
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "Copy", 8, 15)?;
+    if rt::is_instance(&value_1, rt::markup_handle(<::ferroui_base::UnsetValueType as ::ferroui_base::metadata::MarkupTyped>::MARKUP)) {
+        rt::unset_value(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property());
+    } else if rt::is_instance(&value_1, rt::markup_handle(<dyn ::ferroui_base::data::BindingBase as ::ferroui_base::metadata::MarkupTyped>::MARKUP)) {
+        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 8, 15)?;
+    } else {
+        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 8, 15)?);
+    }
+    rt::pop_parent_end_init(&context, &menu_item_2, 8, 6)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 6, 5)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+fn build_menu_flyout_resource_nearer_xaml_untyped(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let root = build_menu_flyout_resource_nearer_xaml(service_provider)?;
     ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
 }
 
@@ -6554,6 +6698,7 @@ fn build_menu_flyout_resource_missing_xaml_deferred_1(
 /// Adds the content of the object at `menu_flyout_resource_missing.xaml(4,4)` when somebody first reads it.
 fn build_menu_flyout_resource_missing_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_MISSING_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -6568,7 +6713,7 @@ fn build_menu_flyout_resource_missing_xaml_content_0(
     // menu_flyout_resource_missing.xaml(5,14) Header
     menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::string_object("Copy"));
     // menu_flyout_resource_missing.xaml(5,28) Foreground (setter chosen at run time)
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Missing", 5, 28)?;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Missing", 5, 28)?;
     rt::assign_resource_value(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), value_0, &rt::ResourceChoice { name: "Foreground", member: "FerroUI.Controls.Primitives.TemplatedControl.set_Foreground", index: 0, unset: true, instance: rt::ValueHandle::Markup(<dyn ::ferroui_base::media::IBrush as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 5, position: 28 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &menu_item_0, 5, 5)?;
     ::core::result::Result::Ok(::core::option::Option::None)
@@ -6646,6 +6791,7 @@ fn build_menu_flyout_resource_wrong_type_xaml_deferred_1(
 /// Adds the content of the object at `menu_flyout_resource_wrong_type.xaml(4,4)` when somebody first reads it.
 fn build_menu_flyout_resource_wrong_type_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_MENU_FLYOUT_RESOURCE_WRONG_TYPE_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -6669,7 +6815,7 @@ fn build_menu_flyout_resource_wrong_type_xaml_content_0(
     // menu_flyout_resource_wrong_type.xaml(6,14) Header
     menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::string_object("Paste"));
     // menu_flyout_resource_wrong_type.xaml(6,29) Foreground (setter chosen at run time)
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Copy", 6, 29)?;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "Copy", 6, 29)?;
     rt::assign_resource_value(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), value_0, &rt::ResourceChoice { name: "Foreground", member: "FerroUI.Controls.Primitives.TemplatedControl.set_Foreground", index: 0, unset: true, instance: rt::ValueHandle::Markup(<dyn ::ferroui_base::media::IBrush as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 6, position: 29 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &menu_item_1, 6, 5)?;
     ::core::result::Result::Ok(::core::option::Option::None)
@@ -6823,6 +6969,7 @@ pub const DOCUMENTS: &[(&str, BuildDocument)] = &[
     ("list_view_items_updating_scroll_mode.xaml", build_list_view_items_updating_scroll_mode_xaml_untyped as BuildDocument),
     ("collection_view_source_items_path.xaml", build_collection_view_source_items_path_xaml_untyped as BuildDocument),
     ("menu_flyout_resource.xaml", build_menu_flyout_resource_xaml_untyped as BuildDocument),
+    ("menu_flyout_resource_nearer.xaml", build_menu_flyout_resource_nearer_xaml_untyped as BuildDocument),
     ("menu_flyout_resource_named.xaml", build_menu_flyout_resource_named_xaml_untyped as BuildDocument),
     ("menu_flyout_resource_missing.xaml", build_menu_flyout_resource_missing_xaml_untyped as BuildDocument),
     ("menu_flyout_resource_wrong_type.xaml", build_menu_flyout_resource_wrong_type_xaml_untyped as BuildDocument),

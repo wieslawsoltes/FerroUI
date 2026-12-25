@@ -29975,6 +29975,7 @@ fn populate_simpletheme_xaml_deferred_364(
 /// Adds the content of the object at `SimpleTheme.xaml(8,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -30093,6 +30094,7 @@ fn populate_simpletheme_xaml_content_0(
 /// Adds the content of the object at `SimpleTheme.xaml(19,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -30266,6 +30268,7 @@ fn populate_simpletheme_xaml_content_1(
 /// Adds the content of the object at `SimpleTheme.xaml(4,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -30486,6 +30489,7 @@ fn populate_simpletheme_xaml_content_2(
 /// Adds the content of the object at `SimpleTheme.xaml(17,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);

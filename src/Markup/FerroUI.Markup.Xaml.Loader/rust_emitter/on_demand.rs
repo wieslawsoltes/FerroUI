@@ -4,8 +4,9 @@
 //! The statements are judged as they are written. What a statement asks of the place goes through the context, so
 //! statements that only push and pop parents, bind, and name static resources by text say the same whenever they
 //! run: a binding is resolved by its target, and the static resources are looked up when the content is left
-//! (`rt::content_on_demand`). Anything else (a name in the name scope, the root object of an event handler, a
-//! template, another markup extension) is a reason to build the content where it is declared.
+//! (`rt::content_on_demand`) and handed to it ([`with_held_resources`]). Anything else (a name in the name scope,
+//! the root object of an event handler, a template, another markup extension) is a reason to build the content
+//! where it is declared.
 
 use super::theme_rows::split_string_literal;
 use super::{declared_local, identifiers, COMPILED_BINDING_EXTENSION};
@@ -67,6 +68,10 @@ pub(super) fn static_resources(before: &[String], added: &[String], owner: &str,
         if asks("context") && !is_same_later(statement, extensions) {
             return None;
         }
+        // An object with a theme variant of its own looks its static resources up for that one.
+        if statement.contains("theme_variant") || statement.contains("ThemeVariant") {
+            return None;
+        }
         if let Some((_, member)) = statement.split_once(&format!("{}::", extensions.static_resource)) {
             if let Some(key) = key_of(member)? {
                 if !keys.contains(&key) {
@@ -76,6 +81,28 @@ pub(super) fn static_resources(before: &[String], added: &[String], owner: &str,
         }
     }
     Some(keys)
+}
+
+/// The `statements` of content that waits, with the static resources (of the extension at the path `extension`) taken from those that
+/// were looked up where the content is declared, and the name of the parameter of its function that has them.
+pub(super) fn with_held_resources(statements: Vec<String>, extension: &str) -> (Vec<String>, &'static str) {
+    const VALUE: &str = "rt::static_resource_value(&context, ";
+    const PROVIDED: &str = "rt::provide_value_invoked(&context, ";
+    let provide = format!(", {extension}::__markup_ProvideValue_0, ");
+    let mut held = false;
+    let mut take = |line: String| {
+        let taken = if line.contains(VALUE) {
+            line.replacen(VALUE, "rt::held_resource_value(&context, resources, ", 1)
+        } else if line.contains(PROVIDED) && line.contains(&provide) {
+            line.replacen(PROVIDED, "rt::held_resource(&context, resources, ", 1).replacen(&provide, ", ", 1)
+        } else {
+            return line;
+        };
+        held = true;
+        taken
+    };
+    let statements = statements.into_iter().map(&mut take).collect();
+    (statements, if held { "resources" } else { "_resources" })
 }
 
 /// Whether `statement`, which names the context, does the same when the content is built later.
@@ -163,9 +190,28 @@ mod tests {
             "let extension_0 = ::x::StaticResourceExtension::__markup_new_1(rt::class_object(::x::Button::TYPE));",
             "let extension_0 = ::x::StaticResourceExtension::from_text(\"A\");",
             "item_0.set_value(p(), value_0.clone());",
+            "item_0.set_value(::x::Scope::requested_theme_variant_property(), ::x::dark());",
         ] {
             assert_eq!(asked(&["let menu_0 = ::x::Menu::new();", "let value_0 = 1;"], &[statement]), None, "{statement}");
         }
+    }
+
+    #[test]
+    fn content_that_waits_takes_the_resources_of_its_declaration() {
+        let taken = |line: &str| {
+            let (lines, name) = with_held_resources(vec![line.to_string()], STATIC);
+            (lines.into_iter().next().unwrap(), name)
+        };
+        assert_eq!(
+            taken("    let value_0: ::V = rt::static_resource_value(&context, ::x::Item::data_property(), \"A\", 3, 4)?;"),
+            ("    let value_0: ::V = rt::held_resource_value(&context, resources, ::x::Item::data_property(), \"A\", 3, 4)?;".to_string(), "resources")
+        );
+        assert_eq!(
+            taken("let provided_1 = rt::provide_value_invoked(&context, rt::property_value(p()), &extension_1, ::x::StaticResourceExtension::__markup_ProvideValue_0, 3, 4)?;"),
+            ("let provided_1 = rt::held_resource(&context, resources, rt::property_value(p()), &extension_1, 3, 4)?;".to_string(), "resources")
+        );
+        let other = "let provided_0 = rt::provide_value(&context, rt::property_value(p()), &extension_0, ::x::DynamicResourceExtension::__markup_ProvideValue_0);";
+        assert_eq!(taken(other), (other.to_string(), "_resources"));
     }
 
     #[test]

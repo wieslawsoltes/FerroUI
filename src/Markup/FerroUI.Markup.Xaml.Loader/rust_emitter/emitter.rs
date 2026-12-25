@@ -2652,12 +2652,15 @@ impl<'a> Emitter<'a> {
         let (document_info, _) = self.deferred_document(&aliases);
         let statements = theme_styles::dynamic_resource_runs(&mut self.theme_styles, statements);
         let statements = template_values(shared_static_resource_values(self.types, statements));
+        let static_resource = self.types.framework_path(FrameworkType::StaticResourceExtension).unwrap_or_default();
+        let (statements, resources) = on_demand::with_held_resources(statements, &static_resource);
         let mut text = format!(
             "/// Adds the content of the object at `{document}({},{})` when somebody first reads it.\nfn {function}(\n",
             node.line(),
             node.position()
         );
         text.push_str("    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,\n");
+        text.push_str(&format!("    {resources}: &rt::HeldResources,\n"));
         text.push_str(
             ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
         );

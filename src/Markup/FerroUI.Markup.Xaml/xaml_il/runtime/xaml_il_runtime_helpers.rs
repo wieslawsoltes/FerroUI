@@ -23,6 +23,7 @@ use ferroui_base::{
     ferro_markup_type, BoxedValue, FerroProperty, TypeInfo, UnsetValueType, WeakRef,
 };
 use ferroui_base::platform::IRuntimePlatform;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::Application;
 use ferroui_base::{FerroObject, Ref};
@@ -182,23 +183,17 @@ impl DeferredCapture {
     /// nearest of the captured nodes that has it, for the theme variant of the nearest dictionary among them that has one.
     pub(crate) fn find_resource(&self, key: &ResourceKey) -> Option<ResourceValue> {
         let held = self.parent_resource_nodes.hold();
-        let variant = held.iter().rev().find_map(|node| match node {
-            (Some(object), _) => object.downcast_ref::<ResourceDictionary>()?.key(),
-            (_, value) => <Rc<dyn IThemeVariantProvider>>::from_xaml_object(value.as_ref()?)?.key(),
-        });
-        held.iter().rev().find_map(|node| {
-            let node = match node {
-                (Some(object), _) => XamlResourceNode::of_object(object)?,
-                (_, value) => XamlResourceNode::from_xaml_object(value.as_ref()?)?,
-            };
-            node.try_get_resource(key, variant.as_ref())
-        })
+        find_in(&held, key, variant_of(&held).as_ref())
     }
 
-    /// The capture with the resources of `node` nearest to the content, in front of those of the captured nodes.
-    pub(crate) fn with_nearest(&self, node: Option<&BoxedValue>) -> Self {
-        let nodes = self.parent_resource_nodes.nodes.iter().cloned().chain(node.map(WeakValue::new)).collect();
-        Self { parent_resource_nodes: Rc::new(CapturedResourceNodes { nodes, alive: RefCell::new(Weak::new()) }), ..self.clone() }
+    /// [`find_resource`](Self::find_resource) for each of the `keys`; `None` if one of them is not there.
+    pub(crate) fn find_resources(&self, keys: &[&'static str]) -> Option<Vec<(&'static str, ResourceValue)>> {
+        if keys.is_empty() {
+            return Some(Vec::new());
+        }
+        let held = self.parent_resource_nodes.hold();
+        let variant = variant_of(&held);
+        keys.iter().map(|key| Some((*key, find_in(&held, &ResourceKey::from(*key), variant.as_ref())?))).collect()
     }
 
     /// Builds content of a compiled resource row with this capture: what
@@ -234,6 +229,25 @@ struct CapturedResourceNodes {
 
 /// A node held for the time of an instantiation, as the object or as the value it is.
 type HeldNode = (Option<Ref<FerroObject>>, Option<BoxedValue>);
+
+/// The theme variant of the nearest dictionary among `nodes` that has one.
+fn variant_of(nodes: &[HeldNode]) -> Option<ThemeVariant> {
+    nodes.iter().rev().find_map(|node| match node {
+        (Some(object), _) => object.downcast_ref::<ResourceDictionary>()?.key(),
+        (_, value) => <Rc<dyn IThemeVariantProvider>>::from_xaml_object(value.as_ref()?)?.key(),
+    })
+}
+
+/// The resource `key` of the nearest of the `nodes` that has it.
+fn find_in(nodes: &[HeldNode], key: &ResourceKey, variant: Option<&ThemeVariant>) -> Option<ResourceValue> {
+    nodes.iter().rev().find_map(|node| {
+        let node = match node {
+            (Some(object), _) => XamlResourceNode::of_object(object)?,
+            (_, value) => XamlResourceNode::from_xaml_object(value.as_ref()?)?,
+        };
+        node.try_get_resource(key, variant)
+    })
+}
 
 impl CapturedResourceNodes {
     /// The nodes that are alive, held without the boxes of their stack, which few instantiations ask for.

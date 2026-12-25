@@ -88700,6 +88700,7 @@ fn build_controls_macoscontrols_xaml_deferred_639(
 /// Adds the content of the object at `Controls/MacOSControls.xaml(25,4)` when somebody first reads it.
 fn build_controls_macoscontrols_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -88873,6 +88874,7 @@ fn build_controls_macoscontrols_xaml_content_0(
 /// Adds the content of the object at `Controls/MacOSControls.xaml(45,4)` when somebody first reads it.
 fn build_controls_macoscontrols_xaml_content_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -88964,6 +88966,7 @@ fn build_controls_macoscontrols_xaml_content_1(
 /// Adds the content of the object at `Controls/MacOSControls.xaml(157,4)` when somebody first reads it.
 fn build_controls_macoscontrols_xaml_content_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -89018,7 +89021,7 @@ fn build_controls_macoscontrols_xaml_content_2(
     menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
     rt::push_parent(&context, &path_icon_0);
     // Controls/MacOSControls.xaml(164,19) Data (setter chosen at run time)
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C6", 164, 19)?;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C6", 164, 19)?;
     rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 164, position: 19 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &path_icon_0, 164, 10)?;
     rt::pop_parent_end_init(&context, &menu_item_0, 158, 6)?;
@@ -89072,7 +89075,7 @@ fn build_controls_macoscontrols_xaml_content_2(
     menu_item_1.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_1)));
     rt::push_parent(&context, &path_icon_1);
     // Controls/MacOSControls.xaml(173,19) Data (setter chosen at run time)
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C8", 173, 19)?;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE8C8", 173, 19)?;
     rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 173, position: 19 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &path_icon_1, 173, 10)?;
     rt::pop_parent_end_init(&context, &menu_item_1, 167, 6)?;
@@ -89126,7 +89129,7 @@ fn build_controls_macoscontrols_xaml_content_2(
     menu_item_2.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_2)));
     rt::push_parent(&context, &path_icon_2);
     // Controls/MacOSControls.xaml(182,19) Data (setter chosen at run time)
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 182, 19)?;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 182, 19)?;
     rt::assign_resource_value(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_8, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 182, position: 19 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &path_icon_2, 182, 10)?;
     rt::pop_parent_end_init(&context, &menu_item_2, 176, 6)?;
@@ -89177,7 +89180,7 @@ fn build_controls_macoscontrols_xaml_content_2(
     menu_item_3.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_3)));
     rt::push_parent(&context, &path_icon_3);
     // Controls/MacOSControls.xaml(190,19) Data (setter chosen at run time)
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A7", 190, 19)?;
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A7", 190, 19)?;
     rt::assign_resource_value(path_icon_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_10, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 190, position: 19 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &path_icon_3, 190, 10)?;
     rt::pop_parent_end_init(&context, &menu_item_3, 185, 6)?;
@@ -89228,7 +89231,7 @@ fn build_controls_macoscontrols_xaml_content_2(
     menu_item_4.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_4)));
     rt::push_parent(&context, &path_icon_4);
     // Controls/MacOSControls.xaml(198,19) Data (setter chosen at run time)
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A6", 198, 19)?;
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE7A6", 198, 19)?;
     rt::assign_resource_value(path_icon_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_12, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 198, position: 19 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &path_icon_4, 198, 10)?;
     rt::pop_parent_end_init(&context, &menu_item_4, 193, 6)?;
@@ -89278,6 +89281,7 @@ fn build_controls_macoscontrols_xaml_content_2(
 /// Adds the content of the object at `Controls/MacOSControls.xaml(207,4)` when somebody first reads it.
 fn build_controls_macoscontrols_xaml_content_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -89332,7 +89336,7 @@ fn build_controls_macoscontrols_xaml_content_3(
     menu_item_0.set_value(::ferroui_controls::MenuItem::icon_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
     rt::push_parent(&context, &path_icon_0);
     // Controls/MacOSControls.xaml(214,19) Data (setter chosen at run time)
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 214, 19)?;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::held_resource_value(&context, resources, ::ferroui_controls::PathIcon::data_property(), "GlyphGeometryE77F", 214, 19)?;
     rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "FerroUI.Controls.PathIcon.set_Data", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 214, position: 19 }, ::core::option::Option::None)?;
     rt::pop_parent_end_init(&context, &path_icon_0, 214, 10)?;
     rt::pop_parent_end_init(&context, &menu_item_0, 208, 6)?;
@@ -89382,6 +89386,7 @@ fn build_controls_macoscontrols_xaml_content_3(
 /// Adds the content of the object at `Controls/MacOSControls.xaml(28,4)` when somebody first reads it.
 fn build_controls_macoscontrols_xaml_content_4(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);

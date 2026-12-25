@@ -344,14 +344,14 @@ The compiler leaves elements to the first reader when all of this holds:
 - They ask the place they are declared at for nothing but their parents, compiled bindings, `{DynamicResource}` and
   `{StaticResource}` with a text as its key.
 
-Otherwise the elements are added at once. That is the case for an item with an `x:Name`, an event handler, a template or another
-markup extension.
+Otherwise the elements are added at once. That is the case for an item with an `x:Name`, an event handler, a template, a theme
+variant of its own or another markup extension.
 
 What this means for the values of the items:
 
 | Value | When it is decided |
 |---|---|
-| `{StaticResource}` | When the menu is made. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
+| `{StaticResource}` | When the menu is made: each is looked up once, and the function that makes the items gets the values. A resource that an item around it declares is still nearer. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
 | `{DynamicResource}`, bindings | As always: they follow their source from the moment the item exists |
 | `{x:Static}`, constants | When the items are read |
 | An error in an item, such as a value of the wrong type | When the items are read, with the same text. The menu then has no items, and the next reader tries again. |

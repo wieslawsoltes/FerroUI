@@ -17,7 +17,7 @@ use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
 use ferroui_base::controls::{
-    IDeferredContent, INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey,
+    IDeferredContent, INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey, ResourceValue,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
@@ -45,8 +45,10 @@ use super::{
     IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, XamlIlContext,
     XamlIlContextDefinition, XamlIlRuntimeHelpers, XmlNamespaceTypes, XmlNamespaces,
 };
-use crate::converters::ITypeDescriptorContext;
+use crate::converters::{ColorToBrushConverter, ITypeDescriptorContext};
 use crate::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory;
+use crate::markup_extensions::StaticResourceExtension;
+use crate::object_casts::{resource_key_of, TargetProperty};
 use crate::{ServiceProviderExtensions, XamlLoadError};
 
 // The row tables of theme resources (#568, `theme_resources.rs`): the rows and the builders of
@@ -1798,20 +1800,19 @@ pub fn defer(
 /// ([`IContentOnDemand`], docs/xaml-themes.md 2.7): `build` adds them to the object that [`content_owner`] gives it.
 ///
 /// `resources` are the keys the elements name with `{StaticResource}`. They are looked up here, where the content is
-/// declared, and the content finds what this gave, whatever became of the resources until then. If there is none for
-/// one of them, the content is built here and now, so that its error is the error of the document that is loaded.
+/// declared, and `build` gets the values, whatever became of the resources until then. If there is none for one of them,
+/// the content is built here and now, so that its error is the error of the document that is loaded.
 pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
     context: &Rc<XamlIlContext>,
     owner: &Ref<T>,
-    resources: &[&str],
-    build: DeferredBuild,
+    resources: &[&'static str],
+    build: ContentBuild,
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
     match content_with_resources(context, resources, build, line, position)? {
-        Some(content) => ContentOnDemand::leave(&**owner, content as Rc<dyn IDeferredContent>),
-        None => {
-            let content = defer(ValueType::object(), context, build, line, position)?;
+        (content, true) => ContentOnDemand::leave(&**owner, content as Rc<dyn IDeferredContent>),
+        (content, false) => {
             let owner: Rc<dyn IServiceProvider> = Rc::new(ContentOwner(owner.clone().upcast::<FerroObject>()));
             content.try_build_with(Some(&owner))?;
         }
@@ -1819,33 +1820,72 @@ pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
     Ok(())
 }
 
-/// The content that `build` builds, with the static resources it names; `None` if one of them is not there.
+/// The content that `build` builds, and whether all the static resources it names are there.
 fn content_with_resources(
     context: &Rc<XamlIlContext>,
-    resources: &[&str],
-    build: DeferredBuild,
+    resources: &[&'static str],
+    build: ContentBuild,
     line: i32,
     position: i32,
-) -> Result<Option<Rc<DeferredContent>>, XamlLoadError> {
-    let mut capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
-    let builder = match resources {
-        [] => DeferredContentBuilder::try_new(build),
-        _ => {
-            let found = ResourceDictionary::new();
-            for key in resources {
-                let key = ResourceKey::from(*key);
-                let Some(value) = capture.find_resource(&key) else { return Ok(None) };
-                found.set(key, value);
-            }
-            capture = capture.with_nearest(to_value(found.clone()).as_ref());
-            // The content holds the objects around it weakly; these resources are its own.
-            DeferredContentBuilder::try_new(move |services| {
-                let _own = &found;
-                build(services)
-            })
+) -> Result<(Rc<DeferredContent>, bool), XamlLoadError> {
+    let capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
+    let found = capture.find_resources(resources);
+    let all = found.is_some();
+    let held = HeldResources(found.unwrap_or_default());
+    let builder = DeferredContentBuilder::try_new(move |services| build(services, &held));
+    Ok((XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context), all))
+}
+
+/// The function that adds the content of an object, with the static resources the content names.
+pub type ContentBuild = fn(&Rc<dyn IServiceProvider>, &HeldResources) -> Result<MarkupValue, XamlLoadError>;
+
+/// The static resources that the content of an object names, with the values they had where it is declared.
+#[derive(Default)]
+pub struct HeldResources(Vec<(&'static str, ResourceValue)>);
+
+impl HeldResources {
+    /// What `{StaticResource key}` gives an object of the content that `context` builds: the resource of an object of the content
+    /// around it, or else the one of the declaration. `None` if the declaration had none.
+    fn get(&self, context: &Rc<XamlIlContext>, key: &str) -> Option<ResourceValue> {
+        let (_, held) = self.0.iter().find(|(name, _)| *name == key)?;
+        Some(context.resource_of_own_parents(key).unwrap_or_else(|| held.clone()))
+    }
+}
+
+/// [`static_resource_value`] in the content of an object ([`content_on_demand`]).
+#[inline(never)]
+pub fn held_resource_value(
+    context: &Rc<XamlIlContext>,
+    resources: &HeldResources,
+    property: &'static FerroProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    match resources.get(context, key) {
+        Some(value) => Ok(to_value(ColorToBrushConverter::convert_to(value, Some(ferroui_base::type_names::value_type_of(property))))),
+        None => static_resource_value(context, property, key, line, position),
+    }
+}
+
+/// `{StaticResource}` for the target property `target` in the content of an object ([`content_on_demand`]).
+pub fn held_resource(
+    context: &Rc<XamlIlContext>,
+    resources: &HeldResources,
+    target: MarkupValue,
+    extension: &Rc<StaticResourceExtension>,
+    line: i32,
+    position: i32,
+) -> Result<Option<BoxedValue>, XamlLoadError> {
+    let key = extension.resource_key().as_ref().map(resource_key_of);
+    match key.as_ref().and_then(ResourceKey::as_str).and_then(|key| resources.get(context, key)) {
+        Some(value) => {
+            let property = TargetProperty::of(target.as_ref());
+            let target_type = StaticResourceExtension::target_type(context.target_object().as_ref(), property.as_ref());
+            Ok(ColorToBrushConverter::convert_to(value, target_type))
         }
-    };
-    Ok(Some(XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context)))
+        None => provide_value_invoked(context, target, extension, StaticResourceExtension::__markup_ProvideValue_0, line, position),
+    }
 }
 
 /// The object whose content is built with `service_provider` ([`content_on_demand`]).
