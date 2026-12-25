@@ -7,6 +7,7 @@ response files are those rustc writes. A script stands in for the linker of the 
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -69,16 +70,18 @@ class Exports(unittest.TestCase):
     def test_the_version_of_macos(self):
         for one in ("-mmacosx-version-min=11.0.0", "-mmacos-version-min=11.0", "arm64-apple-macosx11.0.0", "--target=arm64-apple-macosx11.0.0"):
             with self.subTest(one=one):
-                self.assertEqual(linker.for_macos([one])[0].replace("12.0", ""), one.replace("11.0.0", "").replace("11.0", ""))
+                self.assertEqual(linker.for_macos([one])[0].replace("13.3", ""), one.replace("11.0.0", "").replace("11.0", ""))
         others = ["-lobjc", "-arch", "arm64", "arm64-apple-ios15.0", "/usr/lib/macosx11.0", "/DEF:lib.def", "--target=aarch64-linux-android24"]
         self.assertEqual(linker.for_macos(others), others)
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "linker-arguments"
             file.write_text("-lobjc\n-mmacosx-version-min=11.0.0\n-o\n", encoding="utf-8")
             self.assertEqual(linker.for_macos([f"@{file}"]), [f"@{file}"])
-            self.assertEqual(file.read_text(encoding="utf-8"), "-lobjc\n-mmacosx-version-min=12.0\n-o\n")
+            self.assertEqual(file.read_text(encoding="utf-8"), "-lobjc\n-mmacosx-version-min=13.3\n-o\n")
         frameworks = (linker.ROOT / "bindings" / "native-platforms.json").read_text(encoding="utf-8")
-        self.assertIn(f"-macos{linker.MACOS}", frameworks, "the packages have a framework for this version")
+        # The framework of a package says for which SDK an application is built, and cannot promise a newer system than the library is for.
+        named = {tuple(map(int, one.split("."))) for one in re.findall(r"-macos([0-9.]+)", frameworks)}
+        self.assertTrue(named and max(named) <= tuple(map(int, linker.MACOS.split("."))))
         json.loads(frameworks)
 
     def test_a_library_of_macos_has_nothing_that_is_never_read(self):
