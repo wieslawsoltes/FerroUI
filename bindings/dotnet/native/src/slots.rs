@@ -11,14 +11,13 @@ use crate::changes::Answers;
 use crate::managed::{leaf, managed_of, peer_data};
 use crate::managed_object::{Form, ManagedObject};
 use crate::store::{answered, call, number_of, second_half, waits, Hearing};
-use ferroui_base::animation::animators::{Animator, AnimatorBase};
-use ferroui_base::animation::{Animatable, AnimationError, AnimatorKeyFrame, IAnimator, ICustomAnimator};
+use ferroui_base::animation::animators::{AnimationSteps, UntypedAnimator};
+use ferroui_base::animation::{IAnimator, ICustomAnimator};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{ICommand, XYFocusNavigationModes};
 use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::reactive::{IDisposable, IObservable, ObservableExt};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::utilities::{DateTime, DateTimeKind, DateTimeOffset, Decimal};
@@ -737,11 +736,11 @@ struct Steps {
 
 impl ICustomAnimator for Steps {
     fn create_wrapper(self: Rc<Self>) -> Rc<dyn IAnimator> {
-        Rc::new(Stepped { base: AnimatorBase::new(), steps: self })
+        Rc::new(UntypedAnimator::new(self))
     }
 
     fn wrapper_type(&self) -> TypeId {
-        TypeId::of::<Stepped>()
+        TypeId::of::<UntypedAnimator>()
     }
 }
 
@@ -757,72 +756,20 @@ pub(crate) fn holder(own: ManagedObject) -> Rc<dyn ICustomAnimator> {
     Rc::new(Steps { held: Some(Rc::new(own.clone())), own, kind: OBJECT })
 }
 
-/// Runs the steps of .NET between key frames. Its values are untyped, so there is one for all types: those that have a type are what .NET is
-/// given and what the property gets (docs/binary-size.md, section 4.40).
-struct Stepped {
-    base: AnimatorBase,
-    steps: Rc<Steps>,
-}
-
-impl Stepped {
-    /// The property, which has values of the type of `kind`: [`animator`] made it for one, and [`Animator::check_property`] looks.
-    fn property(&self) -> &'static FerroProperty {
-        self.base.property().expect("an animator has a property before it runs")
+impl AnimationSteps for Steps {
+    /// [`animator`] made it for a property with values of the type of `kind`; one that holds an object is for those with objects.
+    fn is_for(&self, property: &'static FerroProperty) -> bool {
+        self.held.is_none() || property.property_type() == TypeId::of::<ManagedObject>()
     }
 
-    /// A value if it is one of the property.
-    fn known(&self, value: BoxedValue) -> Option<BoxedValue> {
-        (value.value_type_id() == self.property().property_type()).then_some(value)
-    }
-}
-
-impl Animator for Stepped {
-    type Value = Option<BoxedValue>;
-
-    fn base(&self) -> &AnimatorBase {
-        &self.base
-    }
-
-    fn interpolate(&self, progress: f64, old_value: &Option<BoxedValue>, new_value: &Option<BoxedValue>) -> Option<BoxedValue> {
-        let (None, Some(old), Some(new)) = (&self.steps.held, old_value, new_value) else {
-            return self.steps.held.as_ref().or(old_value.as_ref()).cloned();
-        };
-        Some(step(self.property(), self.steps.kind, &self.steps.own, progress, old, new))
-    }
-
-    fn neutral_value(&self, control: &Animatable) -> Option<BoxedValue> {
-        let property = self.property();
-        self.known(control.get_base_value_untyped(property)).or_else(|| Some(control.get_value_untyped(property)))
-    }
-
-    fn key_value(&self, frame: &AnimatorKeyFrame) -> Option<Option<BoxedValue>> {
-        self.known(frame.value()?).map(Some)
-    }
-
-    fn check_property(&self) -> Result<(), AnimationError> {
-        match self.base.property() {
-            Some(property) if property.property_type() == TypeId::of::<ManagedObject>() || self.steps.held.is_none() => Ok(()),
-            _ => Err(AnimationError("The property has no values an animator of .NET takes.".to_owned())),
-        }
-    }
-
-    fn bind_animation(&self, control: &Animatable, instance: Rc<dyn IObservable<Option<BoxedValue>>>) -> Rc<dyn IDisposable> {
-        let values = instance.select(|value| value.unwrap_or_else(FerroProperty::unset_value));
-        control.bind_property_untyped(self.property(), values, BindingPriority::Animation)
-    }
-
-    fn keep_value(&self, control: &Animatable, value: Option<BoxedValue>) {
-        let property = self.property();
+    fn first(&self, property: &'static FerroProperty) -> BoxedValue {
         let none: Room = [0; 8];
-        // SAFETY: zeros are a value of every kind, the default one of .NET: what a run has before its first step.
-        let value = value.or_else(|| unsafe { take(property, self.steps.kind, none.as_ptr().cast()) });
-        if let Some(value) = value {
-            control.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
-        }
+        // SAFETY: zeros are a value of every kind, the default one of .NET.
+        self.held.clone().or_else(|| unsafe { take(property, self.kind, none.as_ptr().cast()) }).unwrap_or_else(FerroProperty::unset_value)
     }
 
-    fn boxed(value: Option<BoxedValue>) -> BoxedValue {
-        value.unwrap_or_else(FerroProperty::unset_value)
+    fn between(&self, property: &'static FerroProperty, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
+        self.held.clone().unwrap_or_else(|| step(property, self.kind, &self.own, progress, old_value, new_value))
     }
 }
 

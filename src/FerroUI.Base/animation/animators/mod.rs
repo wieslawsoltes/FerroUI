@@ -32,7 +32,12 @@ mod uint64_animator;
 mod vector_animator;
 
 pub use animator::{Animator, AnimatorBase};
-pub(crate) use animator::{apply_with_visual, interpolation_handler, run, StartRun};
+#[cfg(feature = "language-binding")]
+pub use animator::{AnimationSteps, UntypedAnimator};
+pub(crate) use animator::{
+    apply_with_visual, boxed_interpolate, inline_interpolate, interpolate_erased, run, ErasedAnimator, NeutralKind,
+    SimpleAnimator, SimpleAnimatorSpec,
+};
 pub use base_brush_animator::BaseBrushAnimator;
 pub use bool_animator::BoolAnimator;
 pub use box_shadow_animator::BoxShadowAnimator;
