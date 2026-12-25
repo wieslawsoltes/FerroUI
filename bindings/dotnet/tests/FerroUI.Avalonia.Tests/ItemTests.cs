@@ -424,6 +424,38 @@ internal static partial class Program
         Assert(!Color.TryParse("no color", out var color) && color == default, $"The color is {color}");
     }
 
+    /// <summary>What a tab shows has the data context of the tab, by a binding of either of them, and that of no other one for a moment.</summary>
+    private static void TestDataOfTabs()
+    {
+        foreach (bool isOnTab in new[] { true, false })
+        {
+            (TabItem Tab, UserControl View, TextBlock Text) Made(string path)
+            {
+                var text = new TextBlock { [!TextBlock.TextProperty] = new Binding("Name") };
+                var view = new UserControl { Content = text };
+                var tab = new TabItem { Header = path, Content = view };
+                (isOnTab ? tab : (Control)view).Bind(StyledElement.DataContextProperty, new Binding(path));
+                return (tab, view, text);
+            }
+
+            var (one, two) = (Made("One"), Made("Two"));
+            var tabs = new TabControl { DataContext = new { One = new Row("one"), Two = new Row("two") }, Items = { one.Tab, two.Tab } };
+            var window = new Window { Width = 300, Height = 300, Content = tabs };
+            window.Show();
+            Assert(one.View.DataContext is Row { Name: "one" } && one.Text.Text == "one", $"The first tab shows {one.View.DataContext ?? "nothing"} {one.Text.Text}");
+            List<object?> seen = [];
+            two.View.DataContextChanged += (_, _) => seen.Add(two.View.DataContext);
+            tabs.SelectedIndex = 1;
+            window.UpdateLayout();
+            Assert(two.View.DataContext is Row { Name: "two" } && two.Text.Text == "two", $"The second tab shows {two.View.DataContext ?? "nothing"} {two.Text.Text}");
+            Assert(!isOnTab || seen.All(static data => data is Row { Name: "two" }), $"The second tab had {string.Join(", ", seen.Select(static data => data ?? "nothing"))}");
+            tabs.SelectedIndex = 0;
+            window.UpdateLayout();
+            Assert(one.View.DataContext is Row { Name: "one" } && one.Text.Text == "one", $"The first tab shows {one.View.DataContext ?? "nothing"} {one.Text.Text} again");
+            window.Close();
+        }
+    }
+
     private sealed class Doing(bool can) : System.Windows.Input.ICommand
     {
         public event EventHandler? CanExecuteChanged { add { } remove { } }
