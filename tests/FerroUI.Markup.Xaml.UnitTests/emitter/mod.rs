@@ -9,6 +9,7 @@
 //! | `event_handlers.rs` | the class documents: both hosts write the checked-in files; a class populated by them and one populated by the run-time loader are the same tree and call the same handlers; a method that is not found |
 //! | `differential_tests.rs` | generated output is current; both back ends build equal object trees; registration by URI |
 //! | `content_on_demand.rs` | the content that waits for its first reader, on the menus of the corpus |
+//! | `static_resources.rs` | the parents in which a static resource of compiled markup is found |
 //! | `build_diagnostics.rs` | the diagnostics of a build against the type models: codes, documents, positions, the severities of an EditorConfig file |
 //! | `catalog_measure.rs` | an ignored measurement: the documents of the ControlCatalog compiled against the type models, what compiles and what is refused, by reason |
 //! | `model_transform.rs` | the transform of the corpus against the build-time type system, measured against the transform against the run-time type system |
@@ -66,3 +67,5 @@ mod namespace_table_tests;
 mod repository_documents;
 #[cfg(test)]
 mod rust_paths_tests;
+#[cfg(test)]
+mod static_resources;

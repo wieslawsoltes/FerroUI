@@ -207,26 +207,26 @@ impl Parent {
         }
     }
 
-    /// The entry as a resource node, if a resource can be found in it: not in an element that has got neither resources nor
-    /// styles.
+    /// The entry as a resource node, if a resource can be found in it: not in an element that has got neither a dictionary nor
+    /// styles. An element whose styles have a dictionary that only merges others says that it has no resources, and finds them.
     fn resource_node(&self) -> Option<XamlResourceNode> {
         if !self.is_resource_node() {
             return None;
         }
         let node = match &self.element {
-            Some(object) if object.downcast_ref::<StyledElement>().is_some_and(|element| !may_have_resources(element)) => return None,
+            Some(object) if object.downcast_ref::<StyledElement>().is_some_and(|element| !may_answer(element)) => return None,
             Some(object) => XamlResourceNode::of_object(object),
             None => self.value().as_ref().and_then(XamlResourceNode::from_xaml_object),
         }?;
         match &node {
-            XamlResourceNode::Element(element) if !may_have_resources(element) => None,
+            XamlResourceNode::Element(element) if !may_answer(element) => None,
             _ => Some(node),
         }
     }
 }
 
-fn may_have_resources(element: &StyledElement) -> bool {
-    element.resources_if_created().is_some() || element.has_resources()
+fn may_answer(element: &StyledElement) -> bool {
+    element.may_have_resources() || ferroui_base::controls::resource_preview::is_active()
 }
 
 /// Where `{StaticResource}` looks for a resource in a context ([`XamlIlContext::resource_place`]).
