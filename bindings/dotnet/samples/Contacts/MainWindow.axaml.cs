@@ -1,6 +1,7 @@
 global using MainWindow = Contacts.MainWindow;
 
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -12,12 +13,19 @@ namespace Contacts;
 public partial class MainWindow : Window
 {
     private readonly ContactBook _book = new();
+    private int _sizes;
 
     public MainWindow()
     {
         AvaloniaXamlLoader.Load(this);
         DataContext = _book;
         App.CloseAfter(this, Shown);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty) _sizes++;
     }
 
     private async void OnNew(object? sender, RoutedEventArgs e)
@@ -37,6 +45,6 @@ public partial class MainWindow : Window
         name.Text = "Somebody";
         _book.Search = "9";
         OnNew(this, new RoutedEventArgs());
-        return $"{_book.Status}, {list.ItemCount} in the list, renamed to {edited.Name}, a picture of {picture.Source?.Size}, {(Icon is null ? "no" : "an")} icon, {OwnedWindows.Count} dialog";
+        return $"{_book.Status}, {list.ItemCount} in the list, renamed to {edited.Name}, a picture of {picture.Source?.Size}, {(Icon is null ? "no" : "an")} icon, {OwnedWindows.Count} dialog, {(_sizes > 0 ? "heard" : "did not hear")} of its size";
     }
 }
