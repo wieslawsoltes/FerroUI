@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """What a published application of FerroUI.DotNet takes, beside the same application with the official packages.
 
-Two applications (bindings/dotnet/samples): HelloWorld, a window with a text and a button, and EveryControl, one of every control. Each is published in
-these forms, as an application is, and every file of the folder is stripped before it is counted:
+Three applications (bindings/dotnet/samples): HelloWorld, a window with a text and a button; Contacts, as most applications are, with a menu, a list, fields,
+pictures, a dialog and bindings; and EveryControl, one of every control. Each is published in these forms, as an application is, and every file of the
+folder is stripped before it is counted:
 
   portable   the application and its libraries; .NET is on the machine
   trimmed    with a .NET of its own that has what the application uses
@@ -26,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "bindings/dotnet/samples"
 FORMS = {"portable": ["--no-self-contained"], "trimmed": ["-p:Trim=true"], "aot": ["-p:Aot=true"], "linked": ["-p:Aot=true"]}
+PROGRAMS = ("HelloWorld", "Contacts", "EveryControl")
 SYMBOLS = {".pdb", ".dbg", ".dwarf"}
 NATIVE = {".dylib", ".so", ".dll"}
 
@@ -114,7 +116,7 @@ def read(folder: Path, program: str, form: str, whose: str) -> dict | None:
 def table(folder: Path) -> list:
     lines = ["| Application | Published | FerroUI.DotNet | of it native libraries | Official packages | of it native libraries | for one processor | Factor | Factor, one processor |",
              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
-    for program in ("HelloWorld", "EveryControl"):
+    for program in PROGRAMS:
         for form in FORMS:
             ours, official = read(folder, program, form, "ours"), read(folder, program, "aot" if form == "linked" else form, "official")
             if ours is None and (official is None or form == "linked"):
@@ -132,7 +134,7 @@ def main() -> int:
     parser.add_argument("--archive", type=Path, help="the native library as an archive, for `linked`")
     parser.add_argument("--official-packages", type=Path, help="the folder of packages the official ones are taken from")
     parser.add_argument("--only", choices=("ours", "official"))
-    parser.add_argument("--program", action="append", choices=("HelloWorld", "EveryControl"))
+    parser.add_argument("--program", action="append", choices=PROGRAMS)
     parser.add_argument("--form", action="append", choices=tuple(FORMS))
     parser.add_argument("--option", action="append", default=[], help="an option for dotnet publish")
     parser.add_argument("--run", action="store_true", help="start each application that has a .NET of its own: it opens its window and closes it")
@@ -140,7 +142,7 @@ def main() -> int:
     args = parser.parse_args()
     args.folder = args.folder.resolve()
     args.folder.mkdir(parents=True, exist_ok=True)
-    for program in args.program or ("HelloWorld", "EveryControl"):
+    for program in args.program or PROGRAMS:
         for form in args.form or FORMS:
             for whose in ("ours", "official"):
                 if args.only not in (None, whose) or form == "linked" and (whose == "official" or args.archive is None):

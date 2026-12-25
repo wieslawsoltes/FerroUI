@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Contacts"
+        x:Class="Contacts.ContactDialog" x:DataType="local:Contact" Title="New contact" Width="360" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="8">
+    <TextBlock Text="Name" />
+    <TextBox Text="{Binding Name}" />
+    <TextBlock Text="Mail" />
+    <TextBox Text="{Binding Mail}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="Add" IsDefault="True" Click="OnAdd" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>
