@@ -361,7 +361,7 @@
         "ferro_avalonia_font_collection_base_add_font_family", "ferro_avalonia_font_collection_base_try_add_glyph_typeface",
         "ferro_avalonia_font_collection_remove", "ferro_avalonia_font_feature_parse", "ferro_avalonia_font_feature_to_string",
         "ferro_avalonia_geometry_clone", "ferro_avalonia_geometry_set_figures", "ferro_avalonia_geometry_stroke_contains",
-        "ferro_avalonia_geometry_try_get_point_and_tangent_at_distance", "ferro_avalonia_glyph_run_picture",
+        "ferro_avalonia_geometry_try_get_point_and_tangent_at_distance", "ferro_avalonia_glyph_run_measured", "ferro_avalonia_glyph_run_picture",
         "ferro_avalonia_glyph_typeface_code_page_coverage", "ferro_avalonia_glyph_typeface_design_languages",
         "ferro_avalonia_glyph_typeface_face_names", "ferro_avalonia_glyph_typeface_family_names", "ferro_avalonia_glyph_typeface_named_instances",
         "ferro_avalonia_glyph_typeface_supported_languages", "ferro_avalonia_glyph_typeface_try_get_glyph_metrics",
@@ -493,7 +493,7 @@
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [
       "ferro_avalonia_jobs_fire", "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",
-      "ferro_avalonia_jobs_timer", "ferro_avalonia_jobs_wake"
+      "ferro_avalonia_jobs_timers", "ferro_avalonia_jobs_wake"
     ],
     "takes the address of pixels as a number, in which nothing but null can be wrong": [
       "ferro_avalonia_bitmap_copy_pixels", "ferro_avalonia_bitmap_copy_pixels_to", "ferro_avalonia_bitmap_new_pixels",

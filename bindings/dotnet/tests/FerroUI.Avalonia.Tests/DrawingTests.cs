@@ -70,6 +70,63 @@ internal static partial class Program
         window.Close();
     }
 
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "_ferro")]
+    private static extern ref FerroOwned? OwnerOf(GlyphRun run);
+
+    /// <summary>A run of glyphs is what its constructor was given until something needs the object of FerroUI. Nobody can see which of the two it is.</summary>
+    private static void TestDescribedGlyphs()
+    {
+        var look = Typeface.Default.GlyphTypeface;
+        ushort[] IndicesOf(string text) => Array.ConvertAll(text.ToCharArray(), letter => look.CharacterToGlyphMap.TryGetGlyph(letter, out ushort glyph) ? glyph : (ushort)0);
+        GlyphRun Run(string text, bool byGlyphs, Point? origin, int level)
+        {
+            if (!byGlyphs) return new(look, 20, text.AsMemory(), IndicesOf(text), origin, level);
+            var glyphs = new GlyphInfo[text.Length];
+            for (int i = 0; i < glyphs.Length; i++) glyphs[i] = new(7, (level & 1) == 0 ? i : glyphs.Length - 1 - i, 3 + i / 7.0);
+            return new(look, 20, text.AsMemory(), glyphs, origin, level);
+        }
+        static (Rect, GlyphRunMetrics, Point) Measured(GlyphRun run) => (run.Bounds, run.Metrics, run.BaselineOrigin);
+        static string Said(GlyphRun run) => $"{run.FontRenderingEmSize} {run.BiDiLevel} {run.IsLeftToRight} {run.Characters} {string.Join(",", run.GlyphInfos)}";
+
+        (string Name, Action<GlyphRun> Change)[] changes =
+        [
+            ("size", static run => run.FontRenderingEmSize = 41), ("origin", static run => run.BaselineOrigin = new(3, 4)), ("level", static run => run.BiDiLevel = 1),
+            ("characters", static run => run.Characters = "a ".AsMemory()), ("glyphs", static run => run.GlyphInfos = [new(3, 0, 5), new(4, 1, 6.5)]),
+        ];
+        foreach (var text in new[] { "", "Hi", "Hi  ", " a b \r\n" })
+            foreach (var origin in new Point?[] { null, new(5, 6) })
+                foreach (int level in new[] { 0, 1 })
+                    foreach (bool byGlyphs in new[] { false, true })
+                        foreach (var (name, change) in changes)
+                        {
+                            string what = $"'{text}', {origin}, {level}, {byGlyphs}, {name}";
+                            GlyphRun described = Run(text, byGlyphs, origin, level), made = Run(text, byGlyphs, origin, level);
+                            made.FindGlyphIndex(0);
+                            Assert(OwnerOf(made) is not null, $"A run finds a glyph without an object: {what}");
+                            Assert(Measured(described) == Measured(made) && Measured(described) == Measured(made), $"A run that is described has other measures: {what}: {Measured(described)}, {Measured(made)}");
+                            Assert(OwnerOf(described) is null, $"A run has an object to be measured: {what}");
+                            described.Dispose();
+                            Assert(OwnerOf(described) is null && Measured(described) == Measured(made), $"A run that is released is described no more: {what}");
+                            change(described);
+                            change(made);
+                            Assert(Measured(described) == Measured(made) && Said(described) == Said(made), $"A run changes in another way after it was measured: {what}: {Said(described)}, {Said(made)}, {Measured(described)}, {Measured(made)}");
+                            // Both can be used after they were released, and be released again.
+                            made.Dispose();
+                            Assert(Measured(described) == Measured(made) && made.InkBounds == described.InkBounds, $"A run that is released has other measures: {what}");
+                            made.Dispose();
+                            described.Dispose();
+                        }
+
+        var indices = IndicesOf("WWWW");
+        var kept = new GlyphRun(look, 20, "WWWW".AsMemory(), indices);
+        Array.Clear(indices);
+        Assert(Measured(kept) == Measured(Run("WWWW", false, null, 0)), "A run reads its indices after it was made");
+        var infos = new List<GlyphInfo> { new(3, 0, 5) };
+        var given = new GlyphRun(look, 20, "a".AsMemory(), infos);
+        Assert(ReferenceEquals(given.GlyphInfos, infos) && ReferenceEquals(given.GlyphTypeface, look) && OwnerOf(given) is null, "A run gives back what it was given");
+        Assert(Refuses<ArgumentNullException>(() => _ = new GlyphRun(null!, 20, default, infos)) && Refuses<ArgumentNullException>(() => _ = new GlyphRun(look, 20, default, (ushort[])null!)), "Nothing refused a run of nothing");
+    }
+
     private static Window ShowDrawn(Action<DrawingContext> draw)
     {
         var window = new Window { Width = 100, Height = 100, Background = Brushes.White, Content = new Painted(draw) };

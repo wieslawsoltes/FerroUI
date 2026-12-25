@@ -352,11 +352,6 @@ impl GlyphRun {
         self.bidi_level.set(value);
     }
 
-    /// Gets the scale of the current glyph typeface.
-    pub(crate) fn scale(&self) -> f64 {
-        self.font_rendering_em_size() / self.glyph_typeface.metrics().design_em_height as f64
-    }
-
     /// Returns `true` if the text direction is left-to-right. Otherwise, returns `false`.
     pub fn is_left_to_right(&self) -> bool {
         (self.bidi_level.get() & 1) == 0
@@ -756,28 +751,6 @@ impl GlyphRun {
 
     fn create_glyph_run_metrics(&self) -> GlyphRunMetrics {
         let list = self.glyph_infos.borrow();
-        let characters = self.characters.borrow();
-
-        let (mut first_cluster, mut last_cluster) = {
-            let glyph_infos = list.borrow();
-
-            if characters.is_empty() || glyph_infos.is_empty() {
-                (0, 0)
-            } else {
-                (glyph_infos[0].glyph_cluster, glyph_infos[glyph_infos.len() - 1].glyph_cluster)
-            }
-        };
-
-        let is_reversed = first_cluster > last_cluster;
-
-        if !self.is_left_to_right() {
-            std::mem::swap(&mut first_cluster, &mut last_cluster);
-        }
-
-        let font_metrics = self.glyph_typeface.metrics();
-        let scale = self.scale();
-
-        let height = font_metrics.line_spacing() as f64 * scale;
 
         // The shaped buffer adds its advances up as the formatter did when it
         // measured the line; ask it before borrowing the glyphs.
@@ -787,12 +760,48 @@ impl GlyphRun {
         };
 
         let glyph_infos = list.borrow();
+        let characters = self.characters.borrow();
+        Self::measure(
+            &self.glyph_typeface,
+            self.font_rendering_em_size(),
+            characters.span(),
+            &glyph_infos,
+            shaped_total,
+            self.bidi_level.get(),
+        )
+    }
+
+    /// The metrics of these glyphs. The one who has the sum of their advances gives it.
+    fn measure(
+        glyph_typeface: &GlyphTypeface,
+        font_rendering_em_size: f64,
+        characters: &[u16],
+        glyph_infos: &[GlyphInfo],
+        total_advance: Option<f64>,
+        bidi_level: i32,
+    ) -> GlyphRunMetrics {
+        let (mut first_cluster, mut last_cluster) = if characters.is_empty() || glyph_infos.is_empty() {
+            (0, 0)
+        } else {
+            (glyph_infos[0].glyph_cluster, glyph_infos[glyph_infos.len() - 1].glyph_cluster)
+        };
+
+        let is_reversed = first_cluster > last_cluster;
+
+        if bidi_level & 1 != 0 {
+            std::mem::swap(&mut first_cluster, &mut last_cluster);
+        }
+
+        let font_metrics = glyph_typeface.metrics();
+        let scale = font_rendering_em_size / font_metrics.design_em_height as f64;
+
+        let height = font_metrics.line_spacing() as f64 * scale;
 
         let (trailing_whitespace_length, new_line_length, glyph_count) =
-            Self::get_trailing_whitespace_length(&glyph_infos, characters.span(), is_reversed);
+            Self::get_trailing_whitespace_length(glyph_infos, characters, is_reversed);
 
         let width_including_trailing_whitespace =
-            shaped_total.unwrap_or_else(|| glyph_infos.iter().map(|glyph_info| glyph_info.glyph_advance).sum());
+            total_advance.unwrap_or_else(|| glyph_infos.iter().map(|glyph_info| glyph_info.glyph_advance).sum());
 
         let mut width = width_including_trailing_whitespace;
 
@@ -820,6 +829,27 @@ impl GlyphRun {
             first_cluster,
             last_cluster,
         }
+    }
+
+    /// The metrics of the run that [`from_glyphs`](Self::from_glyphs) makes, or [`from_glyph_indices`](Self::from_glyph_indices)
+    /// where there are indices, without the run.
+    #[cfg(feature = "language-binding")]
+    pub fn metrics_of(
+        glyph_typeface: &GlyphTypeface,
+        font_rendering_em_size: f64,
+        characters: &[u16],
+        glyph_indices: &[u16],
+        glyph_infos: &[GlyphInfo],
+        bidi_level: i32,
+    ) -> GlyphRunMetrics {
+        let made;
+        let glyph_infos = if glyph_indices.is_empty() {
+            glyph_infos
+        } else {
+            made = Self::create_glyph_infos(glyph_indices, font_rendering_em_size, glyph_typeface);
+            &made
+        };
+        Self::measure(glyph_typeface, font_rendering_em_size, characters, glyph_infos, None, bidi_level)
     }
 
     /// Returns `(trailing whitespace length, new line length, glyph count)`.
