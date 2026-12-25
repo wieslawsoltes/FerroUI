@@ -4995,6 +4995,81 @@
       "kind": "constructor",
       "path": "ferroui_controls_pdf::PdfViewAutomationPeer::construct",
       "reason": "Rust-only #[repr(C)] subclass construction hook for ferroui_base::instantiate (unlowered-constructor-result, #285); C ABI exposes ferro_pdf_view_automation_peer_new."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::PixelRegion::for_each_band",
+      "reason": "Rust-only zero-allocation borrowed-slice band visitor closure (#2493); C ABI exposes ferro_pixel_region_raw_runs_view and area-gated ferro_pixel_region_rects_view."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::PixelRegionBand::spans",
+      "reason": "Rust-only borrowed &[i32] slice accessor on iterator yield type PixelRegionBand (#2493); C ABI exposes ferro_pixel_region_raw_runs_view and ferro_pixel_region_rects_view."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::PixelRegion::collect_budgeted_rects",
+      "reason": "Rust-only scratch-&mut Vec<LtrbPixelRect> compositor dirty-rect budget helper (#2496); C ABI exposes ferro_pixel_region_rects and ferro_pixel_region_rects_view."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::PixelRegion::rects",
+      "reason": "Rust-only zero-allocation borrowed iterator over debanded PixelRects (#2493); C ABI exposes area-gated ferro_pixel_region_rects and ferro_pixel_region_rects_view."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::PixelRegion::ltrb_rects",
+      "reason": "Rust-only zero-allocation borrowed iterator over debanded LtrbPixelRects (#2493); C ABI exposes area-gated ferro_pixel_region_rects and ferro_pixel_region_rects_view."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::PixelRegion::bands",
+      "reason": "Rust-only zero-allocation borrowed band iterator (#2493); C ABI exposes ferro_pixel_region_raw_runs_view."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::OverlayInputRouter::set_visual_hit_refiner",
+      "reason": "Rust-only in-process visual-tree hit-test refinement closure callback (#2500); C ABI exposes overlay_contains_point and hit_test_point directly."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_x11::xlib::x_fixes_set_input_pixel_region",
+      "reason": "Low-level X11 Xlib/XFixes display handle wrapper (#2498); raw XDisplay pointers stay internal to the Rust X11 backend."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::new",
+      "reason": "Low-level X11 overlay provider constructor taking raw XDisplay/Window handles (#2503); managed internally by X11Window."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::x11_window::X11Window::set_input_pixel_region",
+      "reason": "Unix-only (#[cfg(unix)]) X11 XFixes input-region setter (#2498); internal to the Rust X11 window backend."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_wayland::surface_regions::emit_damage_buffer_region",
+      "reason": "Low-level wayland-client WlSurface damage_buffer helper (#2498); protocol proxies stay internal to the Rust Wayland backend."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_wayland::surface_regions::create_wl_region",
+      "reason": "Low-level wayland-client WlCompositor wl_region builder (#2498); protocol proxies stay internal to the Rust Wayland backend."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::server::persistent::w_surface::WSurface::set_input_pixel_region",
+      "reason": "Internal Wayland WSurface helper taking WaylandGlobals (#2498); protocol state stays inside the Rust Wayland backend."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::server::persistent::w_surface::WSurface::set_opaque_pixel_region",
+      "reason": "Internal Wayland WSurface helper taking WaylandGlobals (#2498); protocol state stays inside the Rust Wayland backend."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::VelloRegionImpl::path",
+      "reason": "Rust-side Vello kurbo::BezPath clip accessor (#2495); external kurbo geometry stays inside the Rust Vello renderer backend."
     }
   ]
 }
