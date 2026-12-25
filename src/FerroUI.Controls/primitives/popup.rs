@@ -7,6 +7,7 @@ use super::{
 use crate::diagnostics::IPopupHostProvider;
 use std::sync::atomic::{AtomicU64, Ordering};
 use crate::presenters::ContentPresenter;
+use crate::utils::HeardProperties;
 use ferroui_base::input::text_input::TransformTrackingHelper;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::utilities::CancelEventArgs;
@@ -76,7 +77,7 @@ pub struct Popup {
     /// Deviation (DEVIATIONS.md, Popup): the subscriptions to the render
     /// transforms of the placement target and of its ancestors while the
     /// popup is open (`subscribe_placement_target_transforms`).
-    placement_target_transform_subscriptions: RefCell<Vec<Subscription>>,
+    placement_target_transform_subscriptions: RefCell<(HeardProperties, Vec<Subscription>)>,
     queued_for_placement_target_move: Cell<bool>,
     /// Whether a change of the layout bounds of the placement target's
     /// ancestors positions the open popup again
@@ -425,7 +426,7 @@ impl Popup {
             opened: HandlerList::new(),
             closing: HandlerList::new(),
             close_deferral: RefCell::new(None),
-            placement_target_transform_subscriptions: RefCell::new(Vec::new()),
+            placement_target_transform_subscriptions: RefCell::default(),
             queued_for_placement_target_move: Cell::new(false),
             follows_placement_target_layout: Cell::new(follows_placement_target_layout),
             last_placement_target_rect: Cell::new(None),
@@ -1357,15 +1358,22 @@ impl Popup {
             return;
         }
 
-        let mut subscriptions = Vec::new();
+        let (mut heard, mut subscriptions) = (HeardProperties::default(), Vec::new());
+        let properties = [
+            Visual::render_transform_property().as_property(),
+            Visual::render_transform_origin_property().as_property(),
+            Visual::bounds_property().as_property(),
+        ];
+        let properties = if self.follows_placement_target_layout.get() { &properties[..] } else { &properties[..2] };
+        let weak = self.to_ref().downgrade();
+        let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |e| {
+            if let Some(this) = weak.upgrade() {
+                this.placement_target_ancestor_property_changed(e);
+            }
+        });
         let mut visual = Some(placement_target.clone().upcast::<Visual>());
         while let Some(current) = visual {
-            let weak = self.to_ref().downgrade();
-            subscriptions.push(current.property_changed(move |e| {
-                if let Some(this) = weak.upgrade() {
-                    this.placement_target_ancestor_property_changed(e);
-                }
-            }));
+            heard.hear(&current, properties, &handler);
             if let Some(mutable_transform) =
                 current.render_transform().as_ref().and_then(|render_transform| render_transform.as_mutable_transform())
             {
@@ -1379,13 +1387,12 @@ impl Popup {
 
             visual = current.get_visual_parent();
             if !is_current() {
-                drop(subscriptions);
                 return;
             }
         }
         // Publish only after all virtual transform reads. A nested request may
         // already have subscribed its own target while this one was suspended.
-        let previous = self.placement_target_transform_subscriptions.replace(subscriptions);
+        let previous = self.placement_target_transform_subscriptions.replace((heard, subscriptions));
         self.last_placement_target_rect.set(rect);
         drop(previous);
     }

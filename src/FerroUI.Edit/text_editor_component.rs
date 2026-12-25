@@ -102,10 +102,7 @@ fn observe<T: Clone + PartialEq + 'static>(
 ) -> Subscription {
     let previous = RefCell::new(read(editor));
     let weak = editor.to_ref().downgrade();
-    editor.property_changed(move |event| {
-        if event.property() != property {
-            return;
-        }
+    editor.property_changed_for(property.id(), move |_| {
         if let Some(editor) = weak.upgrade() {
             let current = read(&editor);
             let old = previous.replace(current.clone());

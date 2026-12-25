@@ -1,7 +1,7 @@
 use super::table_view_layout_helper::TableViewLayoutHelper;
+use crate::utils::HeardProperties;
 use crate::{ControlImpl, Panel, PanelImpl, TableView, TableViewCell, TableViewRow};
 use ferroui_base::input::{InputElement, InputElementImpl};
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl};
 use ferroui_base::{
@@ -9,7 +9,6 @@ use ferroui_base::{
     StyledElementImpl, VisualImpl, WeakRef,
 };
 use std::cell::RefCell;
-use std::rc::Rc;
 
 /// Lays out the cells of a [`TableViewRow`] according to the column
 /// definitions of the parent table view.
@@ -24,7 +23,7 @@ pub struct TableViewCellsPresenter {
     row: RefCell<Option<WeakRef<TableViewRow>>>,
     /// The scroll viewer whose offset moves the frozen cells, while the table has frozen
     /// columns, with the subscription.
-    scroll_subscription: RefCell<Option<(WeakRef<InputElement>, Rc<dyn IDisposable>)>>,
+    scroll_subscription: RefCell<Option<(WeakRef<InputElement>, HeardProperties)>>,
 }
 
 ferro_class!(TableViewCellsPresenter: Panel);
@@ -108,20 +107,16 @@ impl TableViewCellsPresenter {
         }
         self.unwatch_scroll();
         let weak = self.to_ref().downgrade();
-        let subscription = scroll.property_changed(move |e| {
-            if matches!(e.property().name(), "Offset" | "Viewport") {
-                if let Some(this) = weak.upgrade() {
-                    this.invalidate_arrange();
-                }
+        let heard = HeardProperties::of_names(&scroll, &["Offset", "Viewport"], move |_| {
+            if let Some(this) = weak.upgrade() {
+                this.invalidate_arrange();
             }
-        }).detach();
-        *self.scroll_subscription.borrow_mut() = Some((scroll.downgrade(), subscription));
+        });
+        self.scroll_subscription.replace(Some((scroll.downgrade(), heard)));
     }
 
     fn unwatch_scroll(&self) {
-        if let Some((_, subscription)) = self.scroll_subscription.take() {
-            subscription.dispose();
-        }
+        drop(self.scroll_subscription.take());
     }
 
     pub(crate) fn row(&self) -> Option<Ref<TableViewRow>> {

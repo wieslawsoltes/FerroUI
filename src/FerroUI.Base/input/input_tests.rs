@@ -6397,6 +6397,27 @@ fn what_follows_one_property_of_an_element_does_not_listen_to_the_others() {
     }
 }
 
+/// Additional: a popup and a text box follow the place of an element through all it is in, and one handler hears for all of them.
+#[test]
+fn a_tracked_transform_hears_everything_above_with_one_handler() {
+    let child = TestControl::new("child");
+    let mut top = child.clone();
+    for _ in 0..10 {
+        top = TestControl::new("parent").with_children(&[&top]);
+    }
+    let _root = TestRoot::with_child(&top);
+
+    let helper = TransformTrackingHelper::new(true);
+    helper.set_visual(Some(&child.clone().upcast()));
+    assert_eq!(top.property_changed_subscriber_count(), 1);
+    // Here, with the two handlers that hear of the tree, and with the one of the bounds.
+    assert_eq!(Rc::strong_count(&helper), 4);
+
+    helper.dispose();
+    assert_eq!(top.property_changed_subscriber_count(), 0);
+    assert_eq!(Rc::strong_count(&helper), 1);
+}
+
 // --- chrome hit testing, bitmap cursors, geometry hit testing -------------------
 
 #[test]

@@ -2,7 +2,6 @@ use super::PresentationSource;
 use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{Cursor, FocusManager, IInputRoot, InputElement};
 use ferroui_base::platform::IOptionalFeatureProvider;
-use ferroui_base::reactive::Subscription;
 use ferroui_base::{Point, Rect, Ref, Size};
 use std::rc::Rc;
 
@@ -70,14 +69,12 @@ impl IInputRoot for PresentationSource {
         if let Some(new) = &value {
             let weak = self.this.clone();
             let element = new.downgrade();
-            let subscription = new.property_changed(move |e| {
-                if e.property() == InputElement::cursor_property().as_property() {
-                    if let Some(source) = weak.upgrade() {
-                        source.set_cursor(element.upgrade().and_then(|element| element.cursor()));
-                    }
+            let subscription = new.property_changed_for(InputElement::cursor_property().as_property().id(), move |_| {
+                if let Some(source) = weak.upgrade() {
+                    source.set_cursor(element.upgrade().and_then(|element| element.cursor()));
                 }
-            }).detach();
-            *self.cursor_element_subscription.borrow_mut() = Some(Subscription::new(subscription));
+            });
+            *self.cursor_element_subscription.borrow_mut() = Some(subscription);
         }
         self.set_cursor(value.and_then(|element| element.cursor()));
     }

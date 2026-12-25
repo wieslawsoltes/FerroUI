@@ -2320,31 +2320,30 @@ impl TextBox {
         }
         if let Some(presenter) = presenter {
             let weak = self.to_ref().downgrade();
-            let subscription = presenter.property_changed(move |e| {
+            let property = TextPresenter::preedit_text_property().as_property();
+            let subscription = presenter.property_changed_for(property.id(), move |e| {
                 if let Some(this) = weak.upgrade() {
-                    this.presenter_property_changed(e);
+                    this.preedit_text_changed(e);
                 }
-            }).detach();
-            *self.state.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
+            });
+            *self.state.presenter_property_changed.borrow_mut() = Some(subscription);
         }
     }
 
-    fn presenter_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.property() == TextPresenter::preedit_text_property().as_property() {
-            let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
+    fn preedit_text_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
 
-            let has_preedit = new_value.is_some_and(|new_value| !new_value.is_empty());
-            if old_value.is_none_or(|old_value| old_value.is_empty()) && has_preedit {
-                // Removing the selection only makes room for the IME's
-                // provisional visual. Cancellation restores it; neither side
-                // may create an undo checkpoint or discard an existing redo.
-                self.delete_selection_with_kind(TextMutationKind::InternalSynchronization);
-            }
-            // Composition is visible input even before it is committed. Recompute
-            // after selection changes, which may cancel the composition reentrantly,
-            // and when preedit is cleared so a canceled empty edit becomes empty again.
-            self.update_pseudoclasses();
+        let has_preedit = new_value.is_some_and(|new_value| !new_value.is_empty());
+        if old_value.is_none_or(|old_value| old_value.is_empty()) && has_preedit {
+            // Removing the selection only makes room for the IME's
+            // provisional visual. Cancellation restores it; neither side
+            // may create an undo checkpoint or discard an existing redo.
+            self.delete_selection_with_kind(TextMutationKind::InternalSynchronization);
         }
+        // Composition is visible input even before it is committed. Recompute
+        // after selection changes, which may cancel the composition reentrantly,
+        // and when preedit is cleared so a canceled empty edit becomes empty again.
+        self.update_pseudoclasses();
     }
 
     fn update_command_states(&self) {
