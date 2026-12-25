@@ -81,7 +81,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.CApi.Controls.Extra", .dataReactiveDi, 103, "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"⟩,
   ⟨"src/FerroUI.CApi.Frameworks", .dataReactiveDi, 155, "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"⟩,
   ⟨"src/FerroUI.CApi.Platform", .dataReactiveDi, 194, "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"⟩,
-  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1249, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
+  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1251, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"⟩,
   ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 72, "FerroLean.Src.FerroUIControlsColorPicker.RootPart01.controls_colorpicker_rec709_unity_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.ContextHelp", .controlsAndThemes, 16, "FerroLean.Src.FerroUIControlsContextHelp.Root.controls_context_help_card_contained"⟩,
@@ -208,7 +208,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.System", .dataReactiveDi, 60, "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"⟩,
   ⟨"src/FerroUI.TextMate", .textAndEdit, 28, "FerroLean.Src.FerroUITextMate.Root.textmate_encoded_attrs_pack_unpack_bijection"⟩,
   ⟨"src/FerroUI.TextMate.Grammars", .textAndEdit, 2, "FerroLean.Src.FerroUITextMateGrammars.Root.textmate_grammars_full_catalog_dominates_demo"⟩,
-  ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 27, "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"⟩
+  ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 28, "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"⟩
 ]
 
 private def fcbChunk10 : List CodebaseUnit := [
@@ -234,7 +234,7 @@ private def fcbChunk10 : List CodebaseUnit := [
 private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Markup/FerroUI.Markup.Syntax", .markupAndReload, 14, "FerroLean.Src.Markup.FerroUIMarkupSyntax.Root.markup_syntax_reader_byte_offset_sound"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 108, "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"⟩,
-  ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 164, "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"⟩,
+  ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 165, "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml.WinUI", .markupAndReload, 13, "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Root.markup_xaml_winui_edits_non_overlapping"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,

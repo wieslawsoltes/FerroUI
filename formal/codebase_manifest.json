@@ -344,7 +344,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1249,
+      "fileCount": 1251,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -998,7 +998,7 @@
     {
       "path": "src/FerroUI.Themes.Fluent",
       "domain": "controlsAndThemes",
-      "fileCount": 27,
+      "fileCount": 28,
       "primaryLaw": "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"
     },
     {
@@ -1118,7 +1118,7 @@
     {
       "path": "src/Markup/FerroUI.Markup.Xaml.Loader",
       "domain": "markupAndReload",
-      "fileCount": 164,
+      "fileCount": 165,
       "primaryLaw": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {

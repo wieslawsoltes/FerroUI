@@ -65479,6 +65479,18 @@
       "pattern": "writer\\.write\\(first\\);\\s*writer\\.write\\(self\\.sent\\ \\-\\ first\\ \\-\\ last\\);"
     },
     {
+      "id": "src.ferro_ui_base.awaited_wait_has_the_lock_until_it_sleeps",
+      "file": "src/FerroUI.Base/threading/awaited.rs",
+      "law": "FerroLean.Src.FerroUIBase.AwaitedState.nobody_sleeps_through_what_is_told",
+      "pattern": "let mut waiting = WAITING\\.lock\\(\\)\\.unwrap_or_else\\(PoisonError::into_inner\\);\\s*loop \\{\\s*\\{\\s*let mut state = self\\.lock\\(\\);\\s*if is_done\\(&state\\.0\\.value\\) \\{\\s*return true;\\s*\\}\\s*state\\.0\\.is_awaited = true;\\s*\\}\\s*waiting = match end \\{\\s*None => CHANGED\\.wait\\(waiting\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.awaited_tell_takes_the_lock_before_it_wakes",
+      "file": "src/FerroUI.Base/threading/awaited.rs",
+      "law": "FerroLean.Src.FerroUIBase.AwaitedState.without_the_lock_a_change_is_missed",
+      "pattern": "let is_awaited = std::mem::take\\(&mut self\\.0\\.is_awaited\\);\\s*drop\\(self\\);\\s*if is_awaited \\{\\s*drop\\(WAITING\\.lock\\(\\)\\.unwrap_or_else\\(PoisonError::into_inner\\)\\);\\s*CHANGED\\.notify_all\\(\\);"
+    },
+    {
       "id": "src.ferro_ui_base.child_order_number_now",
       "file": "src/FerroUI.Base/rendering/composition/server/child_order.rs",
       "law": "FerroLean.Src.FerroUIBase.ChildOrder.the_child_at_its_number_is_the_same_one",
