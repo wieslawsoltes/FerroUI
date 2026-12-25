@@ -303,10 +303,11 @@ _plain = {}
 
 
 def plain(names):
-    """The names as they are in the source, without hashes."""
+    """The names as they are in the source, without hashes. rustc writes them in one of two forms: `_ZN…`, and since 1.99 `_R…`, which c++filt reads
+    without the underscore that Mach-O puts in front."""
     new = [one for one in dict.fromkeys(names) if one not in _plain]
     if new:
-        text = subprocess.run(["c++filt"], input="\n".join(new), capture_output=True, text=True).stdout.split("\n")
+        text = subprocess.run(["c++filt"], input="\n".join(one[1:] if one.startswith("__R") else one for one in new), capture_output=True, text=True).stdout.split("\n")
         for name, shown in zip(new, text):
             _plain[name] = re.sub(r"::h[0-9a-f]{16}$|\[[0-9a-f]{12,16}\]", "", shown)
     return [_plain[one] for one in names]

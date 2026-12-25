@@ -141,6 +141,14 @@ Total functions: 3
         self.assertEqual(found, {"_ZN12ferroui_base5store3set17h0E": True, "_ZN52_$LT$ferroui_base..Rect$u20$as$u20$core..Clone$GT$5clone17h0E": False, "ferro_run": True})
         self.assertEqual(sorted(profile.crates(found)), [("exported", 1, 1), ("ferroui_base", 2, 1)])
 
+    def test_the_crate_of_the_newer_form_of_names(self):
+        for name, crate in {
+            "__RINvMNtCs3Ko5ThVvzxw_16ferroui_avalonia15managed_cultureNtB3_6Values5namesKj7_EB5_": "ferroui_avalonia",
+            "_RNvMs3_NtNtCsgj6ErPgASEd_12ferroui_base14property_store15effective_valueNtB5_14EffectiveValue3set": "ferroui_base",
+            "_ferro_run": "exported",
+        }.items():
+            self.assertEqual(profile.crate_of(name), crate)
+
     def test_what_is_rare_is_asked_of_every_part_of_a_function(self):
         head = "# IR level Instrumentation Flag\n:ir\n"
         started, loops, never = ("once\n# Func Hash:\n1\n# Num Counters:\n2\n# Counter Values:\n1\n9\n# Num Value Kinds:\n1\n# ValueKind = IPVK_IndirectCallTarget:\n0\n"
