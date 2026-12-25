@@ -58,6 +58,7 @@ import FerroLean.Bindings.DotNet.ValuesByPlace
 import FerroLean.Bindings.DotNet.TreesInPlace
 import FerroLean.Bindings.DotNet.ValuesGivenBack
 import FerroLean.Bindings.DotNet.JoinedTurns
+import FerroLean.Bindings.DotNet.TurnsSeen
 import FerroLean.Bindings.DotNet.TurnsWait
 import FerroLean.Bindings.DotNet.TimersAsked
 import FerroLean.Bindings.DotNet.PeerTables

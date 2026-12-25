@@ -38,9 +38,4 @@ theorem the_second_reader_adds_nothing {α : Type} (owner : Owner α) : owner.fi
 theorem documents_keep_their_order {α : Type} (owner : Owner α) (first second : List α) :
     ((owner.leave first).leave second).filled.items = owner.filled.items ++ first ++ second := rfl
 
-/-- `on_demand::start_of_last`: the elements at the end of what a document adds can wait, and those before them are there. -/
-theorem the_last_elements_can_wait {α : Type} (owner : Owner α) (before last : List α) :
-    ((owner.add before).leave last).filled = owner.add (before ++ last) := by
-  simp [Owner.add, Owner.leave, Owner.filled, List.append_assoc]
-
 end FerroLean.Src.FerroUIControls.ContentOnDemand

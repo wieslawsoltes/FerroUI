@@ -13212,7 +13212,7 @@
       "id": "src.ferro_ui_markup_xaml_loader.on_demand_last_elements",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/on_demand.rs",
       "pattern": "additions\\.iter\\(\\)\\.rev\\(\\)\\.fold\\(end,",
-      "law": "FerroLean.Src.FerroUIControls.ContentOnDemand.the_last_elements_can_wait"
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.OnDemand.the_last_elements_can_wait"
     },
     {
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
@@ -45348,9 +45348,15 @@
       "pattern": "pub\\ enum\\ ThemeRunImport\\ \\{"
     },
     {
-      "id": "src.ferro_ui_markup_xaml.xaml_il_runtime_theme_styles_selector_step_discriminants_valid",
+      "id": "src.ferro_ui_markup_xaml.xaml_il_runtime_theme_styles_setter_form_discriminants_valid",
+      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIlFiles.xaml_il_runtime_theme_styles_setter_form_discriminants_valid",
+      "pattern": "pub\\ enum\\ SetterForm\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.styling_style_table_selector_step_discriminants_valid",
       "file": "src/FerroUI.Base/styling/style_table.rs",
-      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIlFiles.xaml_il_runtime_theme_styles_selector_step_discriminants_valid",
+      "law": "FerroLean.Src.FerroUIBase.StylingFilesPart03.styling_style_table_selector_step_discriminants_valid",
       "pattern": "pub\\ enum\\ SelectorStep\\ \\{"
     },
     {
@@ -61286,7 +61292,7 @@
       "id": "dotnet.dispatcher.one_more_is_written",
       "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "turns\\.compare_exchange\\(seen, seen \\+ 1, Ordering::AcqRel, Ordering::Acquire\\)\\.is_ok\\(\\) \\{[\\s\\S]{0,300}?if \\(\\*places\\.calls\\)\\.load\\(Ordering::Acquire\\) & 1_u32 << at == 0 \\{",
-      "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_call_for_a_row"
+      "law": "FerroLean.Bindings.DotNet.TurnsSeen.one_call_for_a_row"
     },
     {
       "id": "dotnet.dispatcher.next_one_at_once",
@@ -61772,13 +61778,13 @@
       "id": "dotnet.dispatcher.in_one_of_two_words",
       "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
       "pattern": "self\\.words\\.waiting\\.store\\(self\\.non_empty_chains \\| arrived, Ordering::Release\\);\\s*self\\.words\\.arrived\\.fetch_and\\(!arrived, Ordering::AcqRel\\);",
-      "law": "FerroLean.Bindings.DotNet.JoinedTurns.found_in_one_of_two_words"
+      "law": "FerroLean.Bindings.DotNet.TurnsSeen.found_in_one_of_two_words"
     },
     {
       "id": "dotnet.dispatcher.the_highest_first",
       "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
       "pattern": "let mut chains = arrived & !self\\.joined_turns;\\s*while chains != 0 \\{\\s*let chain = 31 - chains\\.leading_zeros\\(\\) as usize;",
-      "law": "FerroLean.Bindings.DotNet.JoinedTurns.found_in_one_of_two_words"
+      "law": "FerroLean.Bindings.DotNet.TurnsSeen.found_in_one_of_two_words"
     },
     {
       "id": "dotnet.dispatcher.job_stays_in_net",
