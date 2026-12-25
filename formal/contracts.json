@@ -61237,43 +61237,43 @@
     {
       "id": "dotnet.dispatcher.asked_last_is_done",
       "file": "bindings/dotnet/native/src/managed_jobs.rs",
-      "pattern": "let last = asked\\.timers\\(\\)\\.remove\\(&timer\\);\\s*if let Some\\(\\(priority, ticks\\)\\) = last \\{\\s*run_timer",
+      "pattern": "while let Some\\(note\\) = self\\.take_note\\(\\) \\{[\\s\\S]{0,300}?run_timer\\(self, note\\.number\\.get\\(\\), priority, note\\.ticks\\.get\\(\\)",
       "law": "FerroLean.Bindings.DotNet.TimersAsked.what_was_asked_last_is_done"
     },
     {
       "id": "dotnet.dispatcher.asked_there_is_first",
       "file": "bindings/dotnet/native/src/managed_jobs.rs",
-      "pattern": "Some\\(host\\) if host\\.timers\\(\\)\\.contains_key\\(&number\\) => \\{\\}",
+      "pattern": "let is_over = self\\.noted\\(\\)\\.iter\\(\\)\\.any\\(\\|note\\| note\\.number\\.get\\(\\) == number && \\(note\\.ticks\\.get\\(\\) < 0 \\|\\| note\\.begins\\.get\\(\\) != 0\\)\\);",
       "law": "FerroLean.Bindings.DotNet.TimersAsked.no_tick_from_before"
     },
     {
       "id": "dotnet.dispatcher.taken_back_on_its_thread",
       "file": "bindings/dotnet/native/src/managed_jobs.rs",
-      "pattern": "if dispatcher\\.check_access\\(\\) \\{\\s*host\\.timers\\(\\)\\.remove\\(&timer\\);\\s*return run_timer",
+      "pattern": "if !is_over \\{\\s*self\\.host\\.tell\\(FERRO_ASK_TICK, number\\);",
       "law": "FerroLean.Bindings.DotNet.TimersAsked.left_there_a_stopped_timer_runs"
     },
     {
       "id": "dotnet.dispatcher.one_job_for_many",
-      "file": "bindings/dotnet/native/src/managed_jobs.rs",
-      "pattern": "if host\\.timers\\(\\)\\.insert\\(timer, \\(priority, ticks\\)\\)\\.is_some\\(\\) \\{\\s*return;",
+      "file": "bindings/dotnet/native/src/shared.rs",
+      "pattern": "if \\(\\*notes\\)\\.is_awaited\\.get\\(\\) == 0 \\{\\s*check\\(ferro_avalonia_jobs_timers\\(places\\.jobs\\)\\);",
       "law": "FerroLean.Bindings.DotNet.TimersAsked.many_are_one_job"
     },
     {
       "id": "dotnet.dispatcher.joined_at_the_same_priority",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "seen >> 24 & 0x7f == \\(priority - places\\.first \\+ 1\\) as u32",
+      "pattern": "let at: i32 = priority - places\\.first;\\s*let turns: &AtomicU32 = &\\*places\\.turns\\.add\\(at as usize\\);",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.the_same_jobs_run"
     },
     {
       "id": "dotnet.dispatcher.one_more_is_written",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "if last\\.compare_exchange\\(seen, seen \\+ 1, Ordering::AcqRel, Ordering::Acquire\\)\\.is_ok\\(\\) \\{\\s*return true;",
+      "pattern": "turns\\.compare_exchange\\(seen, seen \\+ 1, Ordering::AcqRel, Ordering::Acquire\\)\\.is_ok\\(\\) \\{[\\s\\S]{0,300}?if \\(\\*places\\.calls\\)\\.load\\(Ordering::Acquire\\) & 1_u32 << at == 0 \\{",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_call_for_a_row"
     },
     {
       "id": "dotnet.dispatcher.next_one_at_once",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "let first = 1_u32 << 31 \\| \\(\\(priority - places\\.first \\+ 1\\) as u32\\) << 24;[\\s\\S]*?if seen >= first \\+ 2",
+      "pattern": "if seen & 0xbfff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61753,7 +61753,7 @@
     {
       "id": "dotnet.dispatcher.job_stays_in_net",
       "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "public void Place\\(int priority\\)\\s*\\{[\\s\\S]{0,520}?FerroImports\\.JobsPost\\(_places\\.Jobs, priority\\)\\);",
+      "pattern": "public void Place\\(int priority\\)\\s*\\{\\s*FerroTurns\\.Add\\(in _places, priority\\);",
       "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
