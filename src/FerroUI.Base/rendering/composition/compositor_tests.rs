@@ -1447,15 +1447,16 @@ fn a_bitmap_cache_is_rendered_again_for_another_scale_or_origin_of_the_same_pixe
     let control = TestBorder::new();
     control.set_bounds(Rect::new(100.0, 100.0, 80.0, 40.0));
     control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
-    // The corners give the content its bounds: 40 x 20 at first.
-    let corner = |x: f64, y: f64| {
-        let corner = TestBorder::filled(x, y, 1.0, 1.0);
-        corner.set_background(Some(Brushes::blue()));
-        control.add(&corner);
-        corner
+    // The edges give the content its bounds: 40 x 20 at first.
+    let edge = |x: f64, y: f64| {
+        let edge = TestBorder::filled(x, y, 1.0, 1.0);
+        edge.set_background(Some(Brushes::blue()));
+        control.add(&edge);
+        edge
     };
-    let (first, last) = (corner(0.0, 0.0), corner(39.0, 19.0));
-    control.add(&TestBorder::filled(6.0, 2.0, 8.0, 6.0));
+    let (left, right, bottom) = (edge(0.0, 0.0), edge(39.0, 0.0), edge(12.0, 19.0));
+    // Beside all that changes, in pixels of the layer before and after.
+    control.add(&TestBorder::filled(1.0, 3.0, 4.0, 2.0));
     s.canvas.add(&control);
     s.run_jobs();
     let drawn = |what: &str| {
@@ -1466,20 +1467,22 @@ fn a_bitmap_cache_is_rendered_again_for_another_scale_or_origin_of_the_same_pixe
         log.count("DrawRectangle Red")
     };
 
-    // The same bounds: only the corner is drawn again.
-    last.set_background(Some(Brushes::green()));
+    // The same bounds: only the edge is drawn again.
+    bottom.set_background(Some(Brushes::green()));
     assert_eq!(0, drawn("a change"));
 
     // Half the size at twice the scale.
-    last.set_bounds(Rect::new(19.0, 9.0, 1.0, 1.0));
+    right.set_bounds(Rect::new(19.0, 0.0, 1.0, 1.0));
+    bottom.set_bounds(Rect::new(12.0, 9.0, 1.0, 1.0));
     s.source.scaling.set(2.0);
-    assert_eq!(1, drawn("another scale"));
+    let of_the_scale = drawn("another scale");
 
     // Another origin.
-    first.set_bounds(Rect::new(5.0, 0.0, 1.0, 1.0));
-    last.set_bounds(Rect::new(24.0, 9.0, 1.0, 1.0));
-    assert_eq!(1, drawn("another origin"));
-    last.set_background(Some(Brushes::blue()));
+    left.set_bounds(Rect::new(-5.0, 0.0, 1.0, 1.0));
+    right.set_bounds(Rect::new(14.0, 0.0, 1.0, 1.0));
+    let of_the_origin = drawn("another origin");
+    assert_eq!((1, 1), (of_the_scale, of_the_origin), "all is drawn again for another scale and for another origin");
+    bottom.set_background(Some(Brushes::blue()));
     assert_eq!(0, drawn("a change after it"));
 }
 
