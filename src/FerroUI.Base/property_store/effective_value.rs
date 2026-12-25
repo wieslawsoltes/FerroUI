@@ -20,8 +20,8 @@ pub(crate) trait EffectiveValueDyn: Any {
     fn end_reevaluation(&self, owner: &FerroObject);
     /// Reads the entry as this property's Rust type, then applies it.
     fn apply_entry(&self, owner: &FerroObject, entry: &dyn IValueEntry, priority: BindingPriority);
-    /// Takes a value that an entry gives already, and tells nobody.
-    fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority);
+    /// Takes a value that there is already, of `entry` where one gives it, and tells nobody.
+    fn adopt(&self, value: &BoxedValue, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority);
     fn remove_animation_and_raise(&self, owner: &FerroObject);
     fn coerce_value(&self, owner: &FerroObject);
     fn raise_unset(
@@ -142,11 +142,11 @@ impl EffectiveValueState {
 
     /// The value that was just written is that of `entry`, with `priority`.
     #[inline(never)]
-    fn adopt(&self, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+    fn adopt(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         self.priority.set(priority);
         self.base_priority.set(priority);
         self.is_overriden_current_value.set(false);
-        self.value_entry.set(Some(entry.clone()));
+        self.value_entry.set(entry.cloned());
     }
 
     fn update_value_entry(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
@@ -1276,7 +1276,7 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         self.set_and_raise_core(owner, value, priority, false, false);
     }
 
-    fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+    fn adopt(&self, value: &BoxedValue, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         let mut stored: Option<T> = None;
         self.state.property.routes().route_copy_value(value.as_any(), &mut stored);
         self.set_value_alone(stored.expect("a value of the value type"));

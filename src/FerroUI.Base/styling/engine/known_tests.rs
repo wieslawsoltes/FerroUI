@@ -337,6 +337,39 @@ fn only_the_parts_that_ask_for_a_class_of_their_control_are_told_of_it() {
     assert_eq!((take_turns(), widths(parts)), (turns(2), [30.0, 30.0]));
 }
 
+/// A rule comes on over the values that a template gives a part, and goes: the parts of the next control go the way of those of the first one.
+#[test]
+fn a_part_goes_the_way_of_another_one_over_the_values_of_its_template() {
+    let theme = ControlTheme::for_type::<Class1>();
+    theme.children().add(style(of_part("a", "first"), &[2, 0], 30.0));
+    let root = TestRoot::new();
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let controls = [(); 2].map(|()| {
+        let (control, part) = (Class1::new(), Class1::new());
+        part.set_name(Some("first".to_string()));
+        part.set_template_value(Layoutable::min_width_property(), 7.0);
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        set_child(&control, &part);
+        control.set_theme(&theme);
+        panel.add_child(&control);
+        (control, part)
+    });
+    let made = || super::set::EDGES_OF_TEMPLATES.replace(0);
+    crate::property_store::ValueStore::take_lists_written();
+    made();
+    for (at, (control, part)) in controls.iter().enumerate() {
+        let none = part.double();
+        take_turns();
+        control.classes().add("a");
+        assert_eq!((part.min_width(), part.double()), (30.0, 30.0));
+        control.classes().remove("a");
+        assert_eq!((part.min_width(), part.double()), (7.0, none));
+        assert_eq!((take_turns(), made()), if at == 0 { (0, 2) } else { (turns(2), 0) });
+    }
+    assert_eq!(crate::property_store::ValueStore::take_lists_written(), 0);
+}
+
 #[test]
 fn an_element_loses_the_rules_of_a_kind_in_one_step() {
     let root = TestRoot::new();

@@ -16,6 +16,11 @@ struct Part {
 
 impl Part {
     fn new() -> Self {
+        Self::of_template(|_| {})
+    }
+
+    /// `give` gives the part what the template has for it, before it has its templated parent.
+    fn of_template(give: impl FnOnce(&Class1)) -> Self {
         let (root, control, part) = (TestRoot::new(), Class2::new(), Class1::new());
         let told: Rc<RefCell<Vec<String>>> = Rc::default();
         let log = told.clone();
@@ -26,6 +31,7 @@ impl Part {
             }
         })
         .detach();
+        give(&part);
         control.logical_children().add(part.clone().upcast::<StyledElement>());
         part.set_templated_parent(control.clone().upcast::<FerroObject>());
         Self { root, control, part, told }
@@ -536,6 +542,111 @@ fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() 
         of.part.classes().add("one");
         let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1002 to 300 Template"];
         of.is(plain(), 300, Template, &told);
+    });
+}
+
+/// How many lists of templates were written out since the last call; none, where that is not a matter of the engine that shares states.
+fn lists_written() -> u32 {
+    let written = crate::property_store::ValueStore::take_lists_written();
+    if engine::is_enabled() { written } else { 0 }
+}
+
+/// A part whose template gives it one value, and has it follow the control with another.
+fn part_with_a_list() -> Part {
+    let of = Part::of_template(|part| {
+        part.set_template_value(plain(), 300);
+        assert!(part.follow_templated_parent(other(), plain()), "a list has it");
+    });
+    of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template", "DiffOther 4 to 3 Template"]);
+    lists_written();
+    of
+}
+
+/// The values a template gives stay in their list while a rule stands over them. They are told where a look comes to the template when the rule goes, with
+/// what the control has by then.
+#[test]
+fn a_rule_stands_over_the_values_of_a_template() {
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13), (plain(), 10)]);
+        of.style(Some("two"), &[(plain(), 20)]);
+        of.style(None, &[(plain(), 30)]);
+        of.attach();
+        of.is(plain(), 300, Template, &[]);
+        let classes = of.part.classes();
+        for value in [91, 92] {
+            classes.add("one");
+            let under = of.control.get_value(plain());
+            let told = [format!("DiffOther {under} to 11 StyleTrigger"), "DiffCoerced 2 to 13 StyleTrigger".into(), "DiffPlain 300 to 10 StyleTrigger".into()];
+            of.is(plain(), 10, StyleTrigger, &told.each_ref().map(String::as_str));
+            // Nobody hears of the value under the rule.
+            of.control.set_value(plain(), value);
+            of.is(other(), 11, StyleTrigger, &[]);
+            classes.add("two");
+            of.is(plain(), 20, StyleTrigger, &["DiffPlain 10 to 20 StyleTrigger"]);
+            classes.remove("one");
+            let told = [format!("DiffOther 11 to {value} Template"), "DiffCoerced 13 to 2 Unset".into()];
+            of.is(other(), value, Template, &told.each_ref().map(String::as_str));
+            classes.remove("two");
+            of.is(plain(), 300, Template, &["DiffPlain 20 to 300 Template"]);
+        }
+        of.control.set_value(plain(), 93);
+        of.is(other(), 93, Template, &["DiffOther 92 to 93 Template"]);
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// The same for a rule whose setter follows a resource, and where the resource changes meanwhile.
+#[test]
+fn a_rule_with_a_resource_stands_over_the_values_of_a_template() {
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), other(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.attach();
+        for value in [1001, 1002] {
+            of.part.classes().add("one");
+            let told = ["DiffPlain 300 to 10 StyleTrigger".into(), format!("DiffOther 3 to {} StyleTrigger", value - 1)];
+            of.is(other(), value - 1, StyleTrigger, &told.each_ref().map(String::as_str));
+            resource(&resources, "first", value);
+            of.is(other(), value, StyleTrigger, &[&format!("DiffOther {} to {value} StyleTrigger", value - 1)]);
+            of.part.classes().remove("one");
+            of.is(other(), 3, Template, &["DiffPlain 10 to 300 Template", &format!("DiffOther {value} to 3 Template")]);
+        }
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// Nobody can tell when the list is written out: also not while a rule stands over a value of it.
+#[test]
+fn a_list_is_written_out_under_a_rule() {
+    in_each_engine(|_| {
+        for asks_on in [false, true] {
+            let of = part_with_a_list();
+            of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+            of.attach();
+            of.part.classes().add("one");
+            of.is(plain(), 10, StyleTrigger, &["DiffOther 3 to 11 StyleTrigger", "DiffPlain 300 to 10 StyleTrigger"]);
+            if asks_on {
+                of.part.get_expression(other().as_property());
+            }
+            of.is(other(), 11, StyleTrigger, &[]);
+            of.control.set_value(plain(), 91);
+            of.is(other(), 11, StyleTrigger, &[]);
+            of.part.set_value(plain(), 90);
+            of.is(plain(), 90, data::BindingPriority::LocalValue, &["DiffPlain 10 to 90 LocalValue"]);
+            of.part.classes().remove("one");
+            of.is(other(), 91, Template, &["DiffOther 11 to 91 Template"]);
+            of.part.clear_value(plain());
+            of.is(plain(), 300, Template, &["DiffPlain 90 to 300 Template"]);
+            of.part.classes().add("one");
+            of.is(plain(), 10, StyleTrigger, &["DiffOther 91 to 11 StyleTrigger", "DiffPlain 300 to 10 StyleTrigger"]);
+            of.part.set_value(plain(), 90);
+            of.part.clear_value(plain());
+            of.is(plain(), 10, StyleTrigger, &["DiffPlain 10 to 90 LocalValue", "DiffPlain 90 to 10 StyleTrigger"]);
+        }
     });
 }
 

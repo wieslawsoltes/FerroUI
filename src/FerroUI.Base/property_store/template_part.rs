@@ -11,10 +11,13 @@
 //! entries, expressions and effective values, as if they had been there from the beginning, without telling anybody. So
 //! there is one set of rules for the values of an element, and none of them knows the list. What needs it:
 //!
-//! - another value for a property of the list, but for a local one in a slot of the store, which covers it;
-//! - a rule of a style that is stronger than a template and gives a property of the list a value;
+//! - another value for a property of the list, but for a local one in a slot of the store, which covers it, and that of a rule of a style;
 //! - a look at every property of the element;
 //! - whoever asks for an entry, a frame or an expression.
+//!
+//! A rule of a style that is stronger than a template stands over the value of the list while it is on, as over the entry of a frame: the list knows
+//! which of its values are not read ([`TemplatePart::covered`]), and goes on following the templated parent for them without telling anybody. When the
+//! rule goes the value of the list is told where a look would come to the frame of the template ([`ValueStore::in_order_of_template`]).
 //!
 //! The list takes a property whose values are neither inherited nor coerced for the class of the element, as long as nothing else has a say in it.
 //! Anything else goes the way of [`FerroObject::set_value_with_priority`] and of a template binding.
@@ -24,7 +27,7 @@ use crate::data::core::{UntypedBindingExpression, ValueTypes};
 use crate::data::TemplateBindingExpression;
 use crate::property_store::template_shape::ShapeItem;
 use crate::property_store::{FixedValueEntry, TemplateShape};
-use crate::styling::engine::{StateRef, StyleState};
+use crate::styling::engine::{Edge, Place, StateRef, StyleState};
 use crate::StyledElement;
 use std::alloc::{alloc, dealloc, handle_alloc_error, realloc, Layout};
 use std::marker::PhantomData;
@@ -34,6 +37,7 @@ use std::ptr::NonNull;
 #[cfg(test)]
 crate::ferro_thread_local! {
     static GIVEN_ASKED: Cell<u32> = const { Cell::new(0) };
+    static LISTS_WRITTEN: Cell<u32> = const { Cell::new(0) };
 }
 
 /// The element has values of its template here.
@@ -49,10 +53,24 @@ pub(super) struct TemplatePart {
     presence: Cell<u64>,
     shape: OptionCell<Rc<TemplateShape>>,
     link: OptionCell<Link>,
+    /// A bit for each of the first [`COVERS`] items over whose value a rule of the state stands, from when that is told until it is told that the rule goes.
+    covered: Cell<u32>,
     /// So many items of the list are of the element, and so many values follow.
-    count: Cell<u32>,
+    count: Cell<u16>,
     /// For so many there is room.
-    room: Cell<u32>,
+    room: Cell<u16>,
+}
+
+/// For so many items the list knows whether a rule stands over them. It is written out where one comes over a later one.
+const COVERS: usize = u32::BITS as usize;
+
+/// What the list has for a property.
+pub(super) struct GivenByTemplate {
+    pub index: usize,
+    /// None before there is one.
+    pub value: Option<BoxedValue>,
+    /// A rule stands over the value.
+    pub is_covered: bool,
 }
 
 /// A value, of the value type of the property; none for one that follows the templated parent before there is one.
@@ -113,13 +131,22 @@ impl<'a> Part<'a> {
         (at < self.len()).then(|| self.shape().item(at))
     }
 
-    /// The value of a property, where it is.
+    /// Whether a rule stands over the value of an item.
+    #[inline]
+    fn is_covered(self, at: usize) -> bool {
+        at < COVERS && self.covered.get() >> at & 1 != 0
+    }
+
+    /// The value of a property, where it is and is what the property has: one that a rule stands over is not.
     #[inline]
     fn value_of(self, id: u32) -> Option<&'a BoxedValue> {
         if self.presence.get() & bloom_bit(id) == 0 {
             return None;
         }
         let at = self.shape().place_of(self.len(), id)?;
+        if self.is_covered(at) {
+            return None;
+        }
         // SAFETY: a value is written by code of the store alone, which whoever reads a part does not reach.
         unsafe { self.values()[at].peek() }
     }
@@ -154,12 +181,18 @@ impl PartBox {
             presence: Cell::new(0),
             shape: OptionCell::new(),
             link: OptionCell::new(),
+            covered: Cell::new(0),
             count: Cell::new(0),
-            room: Cell::new(room as u32),
+            room: Cell::new(Self::said(room)),
         };
         // SAFETY: the block begins with room for it.
         unsafe { part.write(empty) };
         Self(part, PhantomData)
+    }
+
+    /// The number of items, or of those there is room for, as the part has it.
+    fn said(count: usize) -> u16 {
+        u16::try_from(count).expect("a template gives an element fewer values than that")
     }
 
     pub fn into_raw(self) -> NonNull<TemplatePart> {
@@ -188,7 +221,7 @@ impl PartBox {
         // SAFETY: the block was made with the layout for `now`, and what is in it may move: nobody but the box has its address.
         let Some(moved) = NonNull::new(unsafe { realloc(self.0.as_ptr().cast(), Self::layout(now), layout.size()) }.cast::<TemplatePart>()) else { handle_alloc_error(layout) };
         self.0 = moved;
-        self.part().room.set(room as u32);
+        self.part().room.set(Self::said(room));
     }
 
     /// Adds an item without a value. Its index.
@@ -203,7 +236,7 @@ impl PartBox {
         }
         // SAFETY: the value after the last one, for which there is room.
         unsafe { self.0.as_ptr().byte_add(VALUES).cast::<ValueCell>().add(count).write(ValueCell::new()) };
-        self.part().count.set(count as u32 + 1);
+        self.part().count.set(Self::said(count + 1));
         count
     }
 
@@ -297,14 +330,72 @@ impl ValueStore {
         found.flatten().is_some_and(|(property, value)| property.styled_codec().copy_value((*value).as_any(), out))
     }
 
-    /// Whether the value of the template is stronger than what a style that is on now gives the property
-    /// ([`is_over_template`](Self::is_over_template) was asked before).
+    /// Whether the template gives the property a value, which is stronger than that of a style that always holds.
     #[inline]
     pub(super) fn is_under_template(&self, id: u32) -> bool {
-        self.has_template_part() && self.template_data(id).is_some()
+        let has_value = |part: Part<'_>| part.shape().place_of(part.len(), id).is_some_and(|at| part.values()[at].with(|value| value.is_some()));
+        self.has_template_part() && self.with_template(has_value) == Some(true)
+    }
+
+    /// What the list has for a property that it has a place for.
+    #[inline(never)]
+    pub(super) fn given_by_template(&self, id: u32) -> Option<GivenByTemplate> {
+        self.with_template(|part| {
+            let index = part.shape().place_of(part.len(), id)?;
+            Some(GivenByTemplate { index, value: part.values()[index].get(), is_covered: part.is_covered(index) })
+        })?
+    }
+
+    /// A rule stands over the value of an item from now on, or not any more. Whether the list can say so.
+    pub(super) fn cover_template(&self, index: usize, is_covered: bool) -> bool {
+        if index >= COVERS {
+            return false;
+        }
+        self.with_template(|part| {
+            let others = part.covered.get() & !(1 << index);
+            part.covered.set(others | u32::from(is_covered) << index);
+        });
+        self.advance_value_generation();
+        true
+    }
+
+    /// The changes of `edge`, which leads to `to`, in the order in which an element is told them whose template gives some of the properties and which has no
+    /// frame that does: a change to the value of the template comes where a look meets the frame for the values of a template. Every element of the step of
+    /// the template that goes this way has the same order, so it is made once.
+    #[inline]
+    pub(super) fn in_order_of_template(&self, edge: Rc<Edge>, to: Option<&StyleState>) -> Rc<Edge> {
+        if self.has_template_part() && edge.changes.len() != edge.all_from { self.with_places_of_template(edge, to) } else { edge }
+    }
+
+    #[inline(never)]
+    fn with_places_of_template(&self, edge: Rc<Edge>, to: Option<&StyleState>) -> Rc<Edge> {
+        let Some((shape, count)) = self.with_template(|part| (part.shape.get().expect("a part has a list"), part.len())) else { return edge };
+        edge.of_template(&shape, count, |edge| {
+            if !edge.changes.iter().any(|change| shape.place_of(count, change.property.id()).is_some()) {
+                return None;
+            }
+            let place = Self::place_of_template(to);
+            let of_list = |property: &FerroProperty, before: Option<Place>| {
+                let index = shape.place_of(count, property.id()).filter(|_| before.is_none_or(|before| place < before));
+                index.map(|index| (place, 0, index))
+            };
+            let (places, order) = Self::told_order(edge, to, of_list);
+            let (alone, together) = edge.changes.split_at(edge.all_from);
+            let is_same = order.iter().enumerate().all(|(at, index)| *index as usize == at && places[at].0 == together[at].place);
+            (!is_same).then(|| {
+                let mut changes = alone.to_vec();
+                changes.extend(order.iter().map(|index| {
+                    let mut change = together[*index as usize].clone();
+                    change.place = places[*index as usize].0;
+                    change
+                }));
+                Edge::new(changes.into(), edge.all_from, edge.looks_at_all)
+            })
+        })
     }
 
     /// Whether the template has a say in a property, with a value or before it has one.
+    #[inline(never)]
     pub(super) fn is_of_template(&self, id: u32) -> bool {
         self.with_template(|part| part.shape().place_of(part.len(), id).is_some()).unwrap_or(false)
     }
@@ -336,6 +427,12 @@ impl ValueStore {
     #[cfg(test)]
     pub(crate) fn given_asked() -> u32 {
         GIVEN_ASKED.with(Cell::get)
+    }
+
+    /// How many lists this thread wrote out; the count begins anew.
+    #[cfg(test)]
+    pub(crate) fn take_lists_written() -> u32 {
+        LISTS_WRITTEN.with(|written| written.replace(0))
     }
 
     /// The value, with its priority, that a template or a style gives the property without an effective value.
@@ -432,6 +529,14 @@ impl ValueStore {
         self.with_template(|part| part.link.with(|link| link.map(|link| (link.parent.clone(), link.first)))).flatten()
     }
 
+    /// Makes the value of the list for a property an effective value, over which a rule is about to stand.
+    pub(super) fn keep_template_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: &BoxedValue) -> EffectiveValueRef {
+        let effective = property.styled_codec().create_effective_value(owner);
+        effective.adopt(value, None, BindingPriority::Template);
+        self.insert_rare_effective_value(owner, property, effective.clone(), false);
+        effective
+    }
+
     fn put_template_value(&self, index: usize, property: &FerroProperty, value: &BoxedValue) {
         let old = self.with_template(|part| {
             let bit = bloom_bit(property.id());
@@ -521,7 +626,7 @@ impl ValueStore {
     }
 
     fn listen_to_templated_parent(&self, owner: &FerroObject, parent: &Ref<FerroObject>) {
-        let Some((shape, count)) = self.with_template(|part| (part.shape.get().expect("a part has a list"), part.count.get())) else { return };
+        let Some((shape, count)) = self.with_template(|part| (part.shape.get().expect("a part has a list"), u32::from(part.count.get()))) else { return };
         if shape.followers(count as usize) == 0 {
             return;
         }
@@ -535,9 +640,9 @@ impl ValueStore {
         while self.has_template_part() {
             let found = self.with_template(|part| {
                 let index = part.shape().next_that_follows(next, part.len(), source.id())?;
-                Some((index, part.shape().item(index).property, part.values()[index].get()))
+                Some((index, part.shape().item(index).property, part.values()[index].get(), part.is_covered(index)))
             });
-            let Some((index, property, old)) = found.flatten() else { return };
+            let Some((index, property, old, is_covered)) = found.flatten() else { return };
             next = index + 1;
             // It has none before the template told it one.
             let Some(old) = old else { continue };
@@ -547,6 +652,11 @@ impl ValueStore {
                 continue;
             }
             if value.value_eq(&*old) {
+                self.put_template_value(index, property, &value);
+                continue;
+            }
+            if is_covered && fits(property, &value) {
+                // The rule has the say, and nobody hears of the value under it.
                 self.put_template_value(index, property, &value);
                 continue;
             }
@@ -603,18 +713,22 @@ impl ValueStore {
 
     /// Writes the list out, if there is one: every value of it becomes an entry of the frame for the values of a template,
     /// at its place, with an effective value where it is the value of the property, and what follows the templated parent
-    /// an expression that goes on with the value and the subscription. Nobody is told, as no value changes.
+    /// an expression that goes on with the value and the subscription. Where a rule stands over it, the value of that becomes the effective value. Nobody is
+    /// told, as no value changes.
     #[cold]
     #[inline(never)]
     pub(crate) fn write_out_template(&self, owner: &FerroObject) {
         if !self.has_template_part() {
             return;
         }
+        #[cfg(test)]
+        LISTS_WRITTEN.with(|written| written.set(written.get() + 1));
         self.set_flag(FLAG_TEMPLATE_PART, false);
         let Some(part) = self.rare.take_template() else { return };
         let part = part.part();
         let link = part.link.take();
         let items: Vec<(ShapeItem, Option<BoxedValue>)> = part.values().iter().enumerate().map(|(at, value)| (part.shape().item(at), value.take())).collect();
+        let covered = part.covered.get();
         if items.is_empty() {
             return;
         }
@@ -648,23 +762,19 @@ impl ValueStore {
             })
             .collect();
         frame.base().add_at(&entries);
-        for ((item, value), (_, entry)) in items.iter().zip(&entries) {
+        for (at, ((item, value), (_, entry))) in items.iter().zip(&entries).enumerate() {
             let Some(value) = value else { continue };
             if self.find_inline_index(item.id).is_none() && !self.has_rare_value_for(item.id) {
+                if at < COVERS && covered >> at & 1 != 0 && self.promote_style_winner(owner, item.property).is_some() {
+                    continue;
+                }
                 let effective = item.property.styled_codec().create_effective_value(owner);
-                effective.adopt(value, entry, BindingPriority::Template);
+                effective.adopt(value, Some(entry), BindingPriority::Template);
                 self.insert_rare_effective_value(owner, item.property, effective, false);
             }
         }
         // A walk over the frames begins again; none of them came or went for the styles.
         self.bump_frame_generation();
         self.rebuild_bloom_mask();
-    }
-
-    /// Whether a rule that is on in `to` gives a property of the list a value that is stronger than that of a template.
-    pub(super) fn is_over_template(&self, to: Option<&StyleState>) -> bool {
-        let Some(to) = to else { return false };
-        let set = to.set();
-        self.template_has_one(|id| to.on_for(id).next().is_some_and(|(rule, _)| set.rules[rule as usize].priority < BindingPriority::Template))
     }
 }

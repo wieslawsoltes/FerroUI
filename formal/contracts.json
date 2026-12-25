@@ -64049,9 +64049,27 @@
     },
     {
       "id": "src.ferro_ui_base.style_template_list_stronger_rule",
-      "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if self\\.has_template_part\\(\\) && self\\.is_over_template\\(to\\.as_deref\\(\\)\\) \\{\\s*self\\.write_out_template\\(owner\\);",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "if self\\.is_covered\\(at\\) \\{\\s*return None;",
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_stronger_rule_is_not_seen_by_the_list"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_marked",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "part\\.covered\\.set\\(others \\| u32::from\\(is_covered\\) << index\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_marked_item_is_read_as_an_entry"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_turn",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if !old\\.value_eq\\(new\\) \\{\\s*let _guard = self\\.evaluate\\(\\);\\s*owner\\.raise_property_changed_values\\(property, Some\\(old\\.as_any\\(\\)\\), new\\.as_any\\(\\), priority, true\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_turn_of_the_rules_is_told_as_with_entries"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_under_a_rule",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "if is_covered && fits\\(property, &value\\) \\{\\s*// [^\\n]*\\n\\s*self\\.put_template_value\\(index, property, &value\\);\\s*continue;",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.an_item_under_a_rule_is_silent"
     },
     {
       "id": "src.ferro_ui_base.style_template_list_word",

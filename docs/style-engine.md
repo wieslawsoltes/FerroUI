@@ -98,6 +98,13 @@ turns its rule. The set is shared all the same: the on bits of the open rules ar
 state. Rules that ask for classes above the element (`.dark TextBlock`, `Border.card > TextBlock`)
 have a cheaper activator of their own (`above.rs`, section 6).
 
+Only the nodes that read more are asked at the element (`Split`, `compile.rs`). A selector such as
+`TextBox[AcceptsReturn=True]:focus` is a chain of nodes that all have to match. Those that read the
+facts are answered with the list of rules, and where one of them never matches the rule is not in the
+list. Those that ask for classes are in the condition of the rule beside the open one, as those of any
+other rule: a change of a class is a mask test, and no activator of the element listens to its classes.
+What is left has an activator, and tells the element when the property or the place changes.
+
 **A rule** (`Rule`) has the entries of its setters:
 
 - *shared* (`EntryKind::Shared`): a plain value, the same at every element. A shared value whose
@@ -177,10 +184,18 @@ The list is a short form, not a second set of rules. Before anything needs more 
 written out (`write_out_template`): entries in the frame at the places they would have, expressions that
 go on with the subscription and the value that is there, and effective values, without telling anybody.
 That is so for another value of a property of the list (a local value in a slot of the element only covers
-it), for a rule that is on, stronger than a template, and gives such a property a value, for a look at every
-property, and for whoever asks for an entry, a frame or the expression of a property. A property that
-inherits, is coerced or says that it is about to change, a value that is not valid, and a binding with a
-converter, a format or another mode never come into the list.
+it), for a look at every property, and for whoever asks for an entry, a frame or the expression of a
+property. A property that inherits, is coerced or says that it is about to change, a value that is not
+valid, and a binding with a converter, a format or another mode never come into the list.
+
+**A rule over a value of a template.** The rules for a state (pressed, focused) give the parts what the
+template gave them for the normal one. Such a rule stands over the value of the list while it is on, as it
+does over the entry of a frame. The list has one bit for each of its first 32 values that says so
+(`TemplatePart::covered`): the value is not read, it goes on following the templated parent without
+telling anybody, and it is told again when the rule goes (`tell_over_template`). A rule over a later value
+has the list written out. The place of the values among the rules is that of a frame for the values of a
+template. All parts of one step of a template that go an edge have the same order, so the edge keeps the
+changes in that order (`Edge::of_template`), and the next part goes it as an element without a template.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
 meet nothing: the value ends without one (`tell_lost_value`).
@@ -241,7 +256,16 @@ one of its rules says something else, depends on its state, on the classes the r
 the activators say. A state remembers the ways elements took from it, up to 16, each with its edge
 (`StyleState::turn`, `remember_turn`; the law is `StyleWays.lean`). The next element looks up neither the
 state nor the edge. A rule that asks for the templated parent or has animations keeps the way of a look,
-and so does an element with frames or with a value that decides how far a look goes.
+and so does an element with a frame of a style. Frames of the element (a binding, a value of a template)
+and current values are asked about the edge at hand (`is_left_to_rules`): where no frame gives a property
+that changes, and no current value would be changed by a look, the element goes as one that has nothing but
+its rules. The first state and the last one, in one step, ask the same.
+
+**Lists that change.** What is made of a list of styles is looked for when the list changes. A list that
+nothing was made of since its last change has nothing to look for (`Known::touched`), so several styles that
+come one after the other cost one search, and a style that comes to a list nobody asked, none. The table of
+the last answers has for each list the places it is at (`Last::note`): what goes is found by them and not by
+asking every place.
 
 **The presence bits only grow where they can.** An element that comes to a state with all the properties
 of the one before adds the bits of the new state to its own. They are made anew only where a property
@@ -274,8 +298,10 @@ arranged or drawn again as the property says, and that is all.
   `language-binding`, as in a program in Rust, every change is told.
 
 **Current values.** A value set by `SetCurrentValue` is replaced by a look only through a giver of its
-property: where no rule, frame or edge gives the property, the look keeps it, so the element takes the
-shared edge (`looks_change_current_values`). The end of a look does not coerce the default over a
+property. The entry it was set over does not replace it, and neither does a weaker one: the element asks
+of each frame and each rule that is on what the look would ask (`is_changed_by_a_look`), and takes the
+shared edge where none of them changes the value (`looks_change_current_values`). A value that took over
+from a current one stays as well, while its entry is the strongest that a look finds. The end of a look does not coerce the default over a
 current value either (a deviation: the original does, and a dragged slider jumps back).
 
 ## 6. Per-element parts
@@ -311,7 +337,9 @@ theme variant where it was found, is not looked up again when the element is att
 - **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
-  change (`style_resources_changed`); no expression and no handler per setter. An element that inherits
+  change (`style_resources_changed`); no expression and no handler per setter. The setters hear it in the
+  order in which they began to give their values, as expressions that begin to listen then
+  (`ResourceEntry::began`). An element that inherits
   its theme variant is told of another one where it has such a value (`style_hears_resources`).
 - **Values looked up by key, shared** (`engine/found.rs`, feature `language-binding`): elements with the
   same rules that find the same resources have the state of a set with those resources, where such a

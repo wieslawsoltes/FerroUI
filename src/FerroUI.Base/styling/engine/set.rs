@@ -4,7 +4,7 @@ use super::compile::{ClassTest, When};
 use super::names::Mask;
 use crate::controls::Classes;
 use crate::data::BindingPriority;
-use crate::property_store::{FramePriority, FrameType, IValueEntry};
+use crate::property_store::{FramePriority, FrameType, IValueEntry, TemplateShape};
 use crate::styling::{Setter, SetterBase, StyleBase, StyleInstance};
 use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
 use smallvec::SmallVec;
@@ -236,6 +236,8 @@ crate::ferro_thread_local! {
 crate::ferro_thread_local! {
     /// How many sets were made.
     pub(super) static SETS_MADE: Cell<u32> = const { Cell::new(0) };
+    /// How many edges were put in the order in which a template has them told.
+    pub(crate) static EDGES_OF_TEMPLATES: Cell<u32> = const { Cell::new(0) };
 }
 
 #[inline]
@@ -908,6 +910,9 @@ pub(crate) struct Edge {
     /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
     /// element that has told the changes before that place still reads from its old state. Made the first time asked.
     untold_old: std::cell::OnceCell<Box<[u64]>>,
+    /// The changes as an element is told them whose template gives some of the properties, by the list of its values and how many items of that it has:
+    /// `None` where that is as they are here.
+    of_templates: RefCell<Vec<(Rc<TemplateShape>, usize, Option<Rc<Edge>>)>>,
     /// Which of the changes nobody hears.
     #[cfg(feature = "language-binding")]
     quiet: crate::language_binding::KnownQuiet,
@@ -970,6 +975,7 @@ impl Edge {
             all_from,
             looks_at_all,
             untold_old: std::cell::OnceCell::new(),
+            of_templates: RefCell::default(),
             #[cfg(feature = "language-binding")]
             quiet: Default::default(),
         }
@@ -979,6 +985,24 @@ impl Edge {
     #[cfg(feature = "language-binding")]
     pub fn quiet(&self, element: &crate::FerroObject) -> Option<(Rc<crate::language_binding::Quiet>, crate::language_binding::Marks)> {
         self.quiet.on(element, element.get_type(), &self.changes)
+    }
+
+    /// This edge as an element with the first `count` items of a list of a template goes it, which `make` says for the first one: `None` where it is the same.
+    pub fn of_template(self: Rc<Self>, shape: &Rc<TemplateShape>, count: usize, make: impl FnOnce(&Edge) -> Option<Edge>) -> Rc<Edge> {
+        let known = self.of_templates.borrow().iter().find(|(of, items, _)| Rc::ptr_eq(of, shape) && *items == count).map(|(.., edge)| edge.clone());
+        let edge = known.unwrap_or_else(|| {
+            #[cfg(test)]
+            EDGES_OF_TEMPLATES.with(|made| made.set(made.get() + 1));
+            let edge = make(&self).map(Rc::new);
+            let mut all = self.of_templates.borrow_mut();
+            // The parts of one step of a template go an edge; more are those of a program that makes up templates.
+            if all.len() >= 8 {
+                all.clear();
+            }
+            all.push((shape.clone(), count, edge.clone()));
+            edge
+        });
+        edge.unwrap_or(self)
     }
 
     /// The presence bits of the properties that change at `told` and after and had a value before.
