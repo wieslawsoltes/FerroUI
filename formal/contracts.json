@@ -63776,6 +63776,48 @@
       "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_virtual_cursor_and_pointer_lock",
       "pattern": "pub struct VirtualGamepadCursor[\\s\\S]*?pub struct PointerLockController",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.drivers_mod_selector_contract",
+      "file": "src/FerroUI.Gaming.Input/drivers/mod.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_drivers_mod_exports_distinct",
+      "pattern": "pub fn create_default_platform_gamepad_backend",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.drivers_linux_evdev_contract",
+      "file": "src/FerroUI.Gaming.Input/drivers/linux_evdev.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_linux_evdev_rumble_bounds",
+      "pattern": "pub struct SdlControllerMapping[\\s\\S]*?pub struct LinuxEvdevGamepadBackend",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.drivers_apple_gc_contract",
+      "file": "src/FerroUI.Gaming.Input/drivers/apple_gc.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_apple_gc_trigger_and_locality_bounds",
+      "pattern": "pub struct GcExtendedGamepadSnapshot[\\s\\S]*?pub struct AppleGcControllerBackend",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.input_game_input_contract",
+      "file": "src/Windows/FerroUI.Win32/input/game_input.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.InputFiles.input_game_input_buttons_disjoint_and_rumble_clamped",
+      "pattern": "pub enum GameInputBackendKind[\\s\\S]*?pub mod game_input_buttons",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.input_xbox_osk_contract",
+      "file": "src/Windows/FerroUI.Win32/input/xbox_osk.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.InputFiles.input_xbox_osk_scopes_distinct_and_constrained_closes",
+      "pattern": "pub enum XGameUiTextEntryInputScope[\\s\\S]*?pub struct XboxTextInputMethod",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.gamepad_analog_haptics_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/gamepad.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_gamepad_analog_haptics_bounds",
+      "pattern": "public pollAnalogSnapshots[\\s\\S]*?export function triggerGamepadHaptics",
+      "dotall": true
     }
   ]
 }

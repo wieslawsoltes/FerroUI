@@ -39,7 +39,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_action_map_conflict_symmetric" "coreFramework" "src/FerroUI.Gaming.Input/action_map.rs" "L120-L155" "InputActionMap binding conflict detection is irreflexive and symmetric across distinct actions.",
   LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_glyph_tracker_monotone" "coreFramework" "src/FerroUI.Gaming.Input/glyphs.rs" "L140-L185" "ActiveInputDeviceTracker avoids spurious redraws on identical families and increments change_count by 1 on switch.",
   LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_virtual_cursor_and_pointer_lock" "coreFramework" "src/FerroUI.Gaming.Input/focus_and_cursor.rs" "L70-L215" "VirtualGamepadCursor clamps idempotently inside viewport bounds and PointerLockController consumes raw deltas iff locked.",
-  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_lib_exports_complete" "coreFramework" "src/FerroUI.Gaming.Input/lib.rs" "L1-L35" "FerroUI.Gaming.Input crate root exports all 5 gaming input submodules cleanly."
+  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_lib_exports_complete" "coreFramework" "src/FerroUI.Gaming.Input/lib.rs" "L1-L40" "FerroUI.Gaming.Input crate root exports all 6 gaming input submodules cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_drivers_mod_exports_distinct" "coreFramework" "src/FerroUI.Gaming.Input/drivers/mod.rs" "L1-L31" "Platform gamepad driver selector distinguishes LinuxEvdev, AppleGc, and Fallback targets.",
+  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_linux_evdev_rumble_bounds" "coreFramework" "src/FerroUI.Gaming.Input/drivers/linux_evdev.rs" "L1-L160" "Linux evdev FF_RUMBLE amplitude scaling is monotone, zero at 0, and bounded within u16 range.",
+  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_apple_gc_trigger_and_locality_bounds" "coreFramework" "src/FerroUI.Gaming.Input/drivers/apple_gc.rs" "L1-L140" "Apple GCController player slot clamping is bounded in [0, 7] and CoreHaptics localities are distinct."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07
