@@ -24,8 +24,8 @@ impl ClassMatch {
     }
 
     /// The numbers of the names, given by `number` the first time.
-    pub(crate) fn numbers(&self, number: fn(&str) -> u32) -> SmallVec<[u32; 2]> {
-        self.numbers.get_or_init(|| self.names.iter().map(|name| number(name)).collect()).clone()
+    pub(crate) fn numbers(&self, number: fn(&str) -> u32) -> &[u32] {
+        self.numbers.get_or_init(|| self.names.iter().map(|name| number(name)).collect())
     }
 
     pub(crate) fn names(&self) -> &Rc<[String]> {

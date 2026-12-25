@@ -272,7 +272,7 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
         };
         let classes = node.class_match();
         if !classes.names().is_empty() {
-            let test = ClassTest::new(classes.numbers(names::name_class));
+            let test = ClassTest::new(SmallVec::from_slice(classes.numbers(names::name_class)));
             return Ok((Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) })));
         }
         return Ok((if has_name { AlwaysThisInstance } else { AlwaysThisType }, None));
