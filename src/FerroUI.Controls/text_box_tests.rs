@@ -407,6 +407,37 @@ fn opening_context_flyout_does_not_lose_selection() {
     assert_eq!("123", target1.selected_text());
 }
 
+// Additional: the menu of a text box closes when its text changes, however it was opened.
+#[test]
+fn a_change_of_the_text_closes_the_menu_of_the_text_box() {
+    let _scope = test_scope();
+    let _focus = focus_scope();
+
+    for requested in [true, false] {
+        let flyout = crate::MenuFlyout::new();
+        let item = crate::MenuItem::new();
+        item.set_header(crate::test_support::boxed_str("Item"));
+        flyout.items().add(Some(Control::boxed(item)));
+
+        let target = templated_text_box(Some("1234"));
+        target.set_context_flyout(&flyout);
+        target.apply_template();
+        let _root = show_in_window(&target, MockWindowingPlatform::create_window_mock());
+        assert!(target.focus());
+
+        if requested {
+            target.raise_event(&ferroui_base::input::ContextRequestedEventArgs::new());
+        } else {
+            flyout.show_at(&target);
+        }
+        assert!(flyout.is_open(), "requested: {requested}");
+
+        target.set_text(Some("12345"));
+
+        assert!(!flyout.is_open(), "requested: {requested}");
+    }
+}
+
 #[test]
 fn default_binding_mode_should_be_two_way() {
     let _scope = test_scope();

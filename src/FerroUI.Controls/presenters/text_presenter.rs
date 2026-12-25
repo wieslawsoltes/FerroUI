@@ -2,7 +2,7 @@ use crate::documents::{TextElement, Typography};
 use crate::primitives::{TextSelectionHandleCanvas, TextSelectorLayer};
 use crate::{Border, Control, ControlImpl, TextBlock, TextBox, TextBoxTextInputMethodClient};
 use ferroui_base::diagnostics::DesignTextEnvironment;
-use ferroui_base::input::InputElementImpl;
+use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerPressedEventArgs, PointerType, TappedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
@@ -113,6 +113,8 @@ struct TextPresenterEditing {
     /// of the top level: referred to weakly).
     layer: RefCell<Option<WeakRef<TextSelectorLayer>>>,
     text_selection_handle_canvas: RefCell<Option<Ref<TextSelectionHandleCanvas>>>,
+    /// Whether the caret is shown and the selection handles are not made yet (`make_due_handles`).
+    handles_are_due: Cell<bool>,
     caret_bounds_changed: HandlerList<dyn Fn()>,
     current_im_client: RefCell<Option<Weak<TextBoxTextInputMethodClient>>>,
     /// The subscription to the changes of the `FontFeatures` collection.
@@ -147,7 +149,6 @@ ferro_class! {
 ferroui_base::ferro_class_info!(TextPresenter { new: TextPresenter::new });
 
 ferroui_base::ferro_impl_classes!(TextPresenter: InteractiveImpl);
-ferroui_base::ferro_impl_classes!(TextPresenter: InputElementImpl);
 ferroui_base::ferro_impl_classes!(TextPresenter: ControlImpl);
 ferroui_base::ferro_impl_classes!(TextPresenter: StyledElementImpl);
 
@@ -326,6 +327,28 @@ impl VisualImpl for TextPresenter {
         if let Some(caret_timer) = caret_timer {
             caret_timer.stop();
             this.unsubscribe_caret_timer_tick();
+        }
+    }
+}
+
+impl InputElementImpl for TextPresenter {
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+
+        if e.pointer().type_() != PointerType::Mouse {
+            if let Some(handles) = this.make_due_handles() {
+                handles.presenter_pressed(e);
+            }
+        }
+    }
+
+    fn on_tapped(this: &Self, e: &TappedEventArgs) {
+        Self::parent_on_tapped(this, e);
+
+        if e.pointer().type_() != PointerType::Mouse {
+            if let Some(handles) = this.make_due_handles() {
+                handles.presenter_tapped(e);
+            }
         }
     }
 }
@@ -644,6 +667,7 @@ impl TextPresenter {
                 previous_offset: Cell::new(None),
                 layer: RefCell::new(None),
                 text_selection_handle_canvas: RefCell::new(None),
+                handles_are_due: Cell::new(false),
                 caret_bounds_changed: HandlerList::new(),
                 current_im_client: RefCell::new(None),
                 font_features_subscription: RefCell::new(None),
@@ -1129,13 +1153,31 @@ impl TextPresenter {
 
     pub fn show_caret(&self) {
         self.ensure_caret_timer();
-        self.ensure_text_selection_layer();
+        if self.editing.text_selection_handle_canvas.borrow().is_some() {
+            self.ensure_text_selection_layer();
+        } else {
+            self.editing.handles_are_due.set(true);
+        }
         self.editing.caret_blink.set(true);
         self.start_caret_timer();
         self.invalidate_visual();
     }
 
+    /// Makes the selection handles when the caret is shown without them, and returns the new ones.
+    ///
+    /// Deviation (DEVIATIONS.md, Selection and pages): upstream makes them with the caret. They are
+    /// hidden until a finger or a pen has touched the presenter, and close the menu of the text box
+    /// when its text changes: the touches and the menus are what calls this.
+    pub(crate) fn make_due_handles(&self) -> Option<Ref<TextSelectionHandleCanvas>> {
+        if !self.editing.handles_are_due.get() {
+            return None;
+        }
+        self.ensure_text_selection_layer();
+        self.text_selection_handle_canvas()
+    }
+
     pub(crate) fn ensure_text_selection_layer(&self) {
+        self.editing.handles_are_due.set(false);
         let canvas = self.text_selection_handle_canvas();
         let canvas = match canvas {
             Some(canvas) => canvas,
@@ -1167,6 +1209,7 @@ impl TextPresenter {
     }
 
     pub(crate) fn remove_text_selection_canvas(&self) {
+        self.editing.handles_are_due.set(false);
         // The reference holds the layer strongly; here it is weak, so the canvas is released
         // from the presenter also when the layer is already gone.
         let had_layer = self.editing.layer.borrow().is_some();

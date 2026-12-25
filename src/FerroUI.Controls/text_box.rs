@@ -440,6 +440,9 @@ impl InputElementImpl for TextBox {
             if let Some(presenter) = this.presenter() {
                 presenter.remove_text_selection_canvas();
             }
+        } else if let Some(presenter) = this.presenter() {
+            // The handles close the menu when the text changes.
+            presenter.make_due_handles();
         }
 
         this.update_command_states();
@@ -1619,7 +1622,13 @@ impl TextBox {
         }).detach();
         // Before the handler of the context flyout opens it (class handlers run first).
         InputElement::context_requested_event()
-            .add_class_handler::<TextBox>(|tb, e| tb.on_spell_check_context_requested(e))
+            .add_class_handler::<TextBox>(|tb, e| {
+                // The handles close the menu when the text changes.
+                if let Some(presenter) = tb.presenter() {
+                    presenter.make_due_handles();
+                }
+                tb.on_spell_check_context_requested(e);
+            })
             .detach();
     }
 
@@ -2979,6 +2988,10 @@ impl TextBox {
             return false;
         }
         *self.state.system_text_menu.borrow_mut() = Some(menu);
+        // The handles keep the menu beside the selection.
+        if let Some(presenter) = self.presenter() {
+            presenter.make_due_handles();
+        }
         true
     }
 
