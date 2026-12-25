@@ -8,7 +8,11 @@ use ferroui_controls::{Button, ContentPage, Grid, TextBlock};
 use ferroui_controls_webview::{
     CoreWebView2InitializedEventArgs, WebMessageReceivedEventArgs, WebView2, WebViewAirspaceMode,
 };
+use ferroui_media::MediaSubscription;
+use ferroui_media_controls::TexturePresenter;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::Instant;
 
 const DOCUMENT: &str = "<!doctype html><html><head><title>FerroUI web view</title></head>\
 <body style=\"font-family:sans-serif\"><h3>A document given as text</h3>\
@@ -20,6 +24,7 @@ chrome.webview.addEventListener('message',function(e){document.getElementById('r
 #[repr(C)]
 pub struct WebViewPage {
     base: ContentPage,
+    frame_sub: RefCell<Option<MediaSubscription>>,
 }
 
 content_page_class!(WebViewPage);
@@ -28,7 +33,7 @@ xaml_class!(WebViewPage, "/Pages/WebViewPage.xaml");
 
 impl WebViewPage {
     pub fn construct() -> Self {
-        Self { base: ContentPage::construct() }
+        Self { base: ContentPage::construct(), frame_sub: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
@@ -37,9 +42,20 @@ impl WebViewPage {
 
         let status = this.get_control::<TextBlock>("Status");
         let view = this.get_control::<WebView2>("View");
+        if let Ok(mode) = std::env::var("FERROUI_CATALOG_WEBVIEW_AIRSPACE") {
+            match mode.trim().to_ascii_lowercase().as_str() {
+                "gpu" | "gpusurface" | "gpu_surface" => view.set_airspace_mode(WebViewAirspaceMode::GpuSurface),
+                "offscreen" => view.set_airspace_mode(WebViewAirspaceMode::Offscreen),
+                "embedded" => view.set_airspace_mode(WebViewAirspaceMode::Embedded),
+                _ => {}
+            }
+        }
+        let log_webview = std::env::var("FERROUI_CATALOG_WEBVIEW_LOG").is_ok_and(|v| v == "1");
+        let started_at = Instant::now();
 
         let weak_status = status.downgrade();
         let weak_view = view.downgrade();
+        let weak_page = this.downgrade();
         view.core_web_view2_initialized().add(Rc::new(move |args: &CoreWebView2InitializedEventArgs| {
             if let (Some(status), Some(view)) = (weak_status.upgrade(), weak_view.upgrade()) {
                 let text = match &args.exception {
@@ -50,7 +66,21 @@ impl WebViewPage {
                     ),
                     Some(error) => format!("The web engine is not available: {error}"),
                 };
+                if log_webview {
+                    println!(
+                        "WEBVIEW_INIT asked={:?} effective={:?} error={:?} elapsed_ms={:.2}",
+                        view.airspace_mode(),
+                        view.effective_airspace_mode(),
+                        args.exception,
+                        started_at.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
                 status.set_text(Some(text.as_str()));
+                if args.exception.is_none() {
+                    if let Some(page) = weak_page.upgrade() {
+                        page.attach_frame_metrics(&view, &status, log_webview, started_at);
+                    }
+                }
             }
         }));
         // A mode is used from the next attachment: the view is hosted again in it.
@@ -62,12 +92,16 @@ impl WebViewPage {
         ] {
             let weak_view = view.downgrade();
             let weak_root = root.downgrade();
+            let weak_page = this.downgrade();
             this.get_control::<Button>(name).click(move |_, _| {
                 let (Some(view), Some(root)) = (weak_view.upgrade(), weak_root.upgrade()) else {
                     return;
                 };
                 if view.airspace_mode() == mode {
                     return;
+                }
+                if let Some(page) = weak_page.upgrade() {
+                    page.frame_sub.borrow_mut().take();
                 }
                 root.children().remove(&view);
                 view.set_airspace_mode(mode);
@@ -87,5 +121,70 @@ impl WebViewPage {
         view.navigate_to_string(DOCUMENT);
 
         this
+    }
+
+    fn attach_frame_metrics(
+        &self,
+        view: &Ref<WebView2>,
+        status: &Ref<TextBlock>,
+        log_webview: bool,
+        started_at: Instant,
+    ) {
+        self.frame_sub.borrow_mut().take();
+        let presenter = view
+            .get_visual_descendants()
+            .find_map(|child| child.cast::<TexturePresenter>());
+        let Some(presenter) = presenter else {
+            return;
+        };
+        let weak_status = status.downgrade();
+        let weak_view = view.downgrade();
+        let count = Rc::new(Cell::new(0u64));
+        let window_start = Rc::new(Cell::new(Instant::now()));
+        let window_frames = Rc::new(Cell::new(0u64));
+        let last_fps = Rc::new(Cell::new(0.0f64));
+        let last_frame_at = Rc::new(Cell::new(Instant::now()));
+        *self.frame_sub.borrow_mut() = Some(presenter.frame_presented().subscribe(move |meta| {
+            let n = count.get() + 1;
+            count.set(n);
+            let wf = window_frames.get() + 1;
+            window_frames.set(wf);
+            let delta_ms = last_frame_at.get().elapsed().as_secs_f64() * 1000.0;
+            last_frame_at.set(Instant::now());
+            let elapsed = window_start.get().elapsed().as_secs_f64();
+            if elapsed >= 0.5 {
+                last_fps.set(wf as f64 / elapsed);
+                window_frames.set(0);
+                window_start.set(Instant::now());
+            }
+            if let (Some(status), Some(view)) = (weak_status.upgrade(), weak_view.upgrade()) {
+                let fps = last_fps.get();
+                if log_webview && (n <= 10 || n % 30 == 0) {
+                    println!(
+                        "WEBVIEW_FRAME effective={:?} {}x{} frame={} seq={} delta_ms={:.2} fps={:.1} elapsed_ms={:.2}",
+                        view.effective_airspace_mode(),
+                        meta.width,
+                        meta.height,
+                        n,
+                        meta.identity.sequence,
+                        delta_ms,
+                        fps,
+                        started_at.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
+                let fps_text = if fps > 0.0 { format!("{fps:.1} fps") } else { "warming".to_owned() };
+                status.set_text(Some(
+                    format!(
+                        "{:?} active ({}x{}, frame #{}, {}).",
+                        view.effective_airspace_mode(),
+                        meta.width,
+                        meta.height,
+                        n,
+                        fps_text
+                    )
+                    .as_str(),
+                ));
+            }
+        }));
     }
 }

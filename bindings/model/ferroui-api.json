@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 7364667456677425355,
+ "model_fingerprint": -5353019001880585220,
  "generated_areas": [
   {
    "name": "base",
@@ -92686,6 +92686,7 @@
     "ferro_i_web_view_frame_producer_frames",
     "ferro_i_web_view_frame_producer_importer",
     "ferro_i_web_view_frame_producer_configure_interop",
+    "ferro_i_web_view_frame_producer_frame_presented",
     "ferro_i_web_view_frame_producer_resize",
     "ferro_i_web_view_frame_producer_set_active",
     "ferro_i_web_view_frame_producer_pointer_input",
