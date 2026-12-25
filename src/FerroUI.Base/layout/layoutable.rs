@@ -1298,17 +1298,21 @@ impl Layoutable {
     /// Has the layout manager of the tree the element is in measure or arrange it, and the renderer draw it again.
     fn ask_for_layout(&self, asked: Option<Asked>) {
         let Some(source) = self.presentation_source() else { return };
-        if let Some((manager, renderer)) = source.layout_and_renderer() {
-            // The element is in the tree of this manager.
-            crate::threading::Dispatcher::verify_ui_access();
-            match asked {
-                Some(Asked::Measure) => manager.queue_measure(self),
-                Some(Asked::Arrange) => manager.queue_arrange(self),
-                None => manager.ways_changed(),
-            }
-            renderer.add_dirty_for_layout(self);
-            return;
+        let Some((manager, renderer)) = source.layout_and_renderer() else { return self.ask_layout_root(&*source, asked) };
+        // The element is in the tree of this manager.
+        crate::threading::Dispatcher::verify_ui_access();
+        match asked {
+            Some(Asked::Measure) => manager.queue_measure(self),
+            Some(Asked::Arrange) => manager.queue_arrange(self),
+            None => manager.ways_changed(),
         }
+        renderer.add_dirty_for_layout(self);
+    }
+
+    /// The same of a presentation source that does not lend its layout manager.
+    #[cold]
+    #[inline(never)]
+    fn ask_layout_root(&self, source: &dyn crate::rendering::IPresentationSource, asked: Option<Asked>) {
         match asked {
             Some(Asked::Measure) => source.layout_root().layout_manager().invalidate_measure(self),
             Some(Asked::Arrange) => source.layout_root().layout_manager().invalidate_arrange(self),

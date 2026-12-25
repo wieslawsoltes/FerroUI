@@ -11118,3 +11118,37 @@ A small program that is the same for all states, a thousand elements in each cas
 that sets a direct value gains from the first of them. A direct number of an object by itself stays 4 instructions above main, for the question whether a selector asks about the property; section 9.r8-motion-8 goes on there.
 
 Test: `the_first_listener_that_comes_while_the_classes_are_told_hears_the_change`. The operation `a direct number` of the gate counts a direct value that is set beside `a number`.
+
+### 9.r8-motion-5 What a change costs that concerns no class, and what it tells the window
+
+A change of a property goes through `on_property_changed` of each class of the object. The handlers of the framework name the properties they react to (section 9.59), and most changes concern none of them. The question was asked in the
+handler itself, before the work it does for the properties it named, so a change that concerned nobody paid for the registers that work needs: `Animatable::on_property_changed_core` with the replacement of a collection of
+transitions, and `Control` with the handlers of `InputElement`, `Layoutable` and `Visual` in it.
+
+- The work of each class is a function of its own, which is called behind the question.
+- `Control`, the last class of the line, asks once for all handlers from `StyledElement` to its own (`FerroPropertyChangedEventArgs::reaches_up_to`) and returns where the change concerns none of them. The line is fixed:
+  each class derives from the one before, and `Interactive` between two of them has no handler. A class of a program derives from one of them, and its handler is called for each change as before.
+- `Animatable` looks for two things: whether the object has transitions, and whether the change gives it some. Any other change goes on at once.
+- `Visual::presentation_source` copies the handle where it is. It took it out of its cell and put it back, which was a part of the cost of each invalidation.
+- `Visual::invalidate_visual` and `invalidate_composition_properties` use the renderer the presentation source lends, as the invalidation of the layout does (section 9.118). The source itself is held by a counted handle as long as the
+  renderer is told: a renderer and the signal of a platform may run code of a program, which can take the element out of its window.
+- `Layoutable::ask_for_layout` has the way of a presentation source that lends nothing in a function of its own.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A change of a number (`Opacity`) | 559 | 467 | 381 | 1.47x |
+| A change of a number that may be refused (`MinWidth`) | 518 | 447 | 355 | 1.46x |
+| A change of a flag | 340 | 318 | 212 | 1.60x |
+| A change of an attached number | 358 | 318 | 212 | 1.69x |
+| A change of an object | 589 | 507 | 382 | 1.54x |
+| A change of a text | 1,313 | 1,268 | 1,162 | 1.13x |
+| A change of a brush | 3,346 | 1,521 | 1,435 | 2.33x |
+| A change of a width, with the request for a layout | 1,040 | 822 | 740 | 1.41x |
+| A binding of a number with the priority of a local value | 594 | 535 | 449 | 1.32x |
+| A binding of a number, below it | 1,170 | 1,012 | 926 | 1.26x |
+
+The same program and the same three states as in section 9.r8-motion-4. On an Apple M1 the operations of the gate count 250 instructions for `a number` (351 before), 537 for `a number that may be refused` (624) and 98 for
+`a direct number`, which is new.
+
+Tests: `a_class_of_a_program_hears_every_change_at_every_level` (a class on each of the five levels, one that derives from it, and one that does not call its base class: who hears what, in which order, and what is done by then),
+`one_question_is_for_a_class_and_its_base_classes`.
