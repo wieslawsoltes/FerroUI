@@ -13,27 +13,15 @@ namespace Avalonia
         internal static AvaloniaObject? At(nint place)
             => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data) ?? FerroObjects.Take(place));
 
-        /// <summary>What is above this object in one of the two trees, as long as the word of the element has its address: whoever changes the tree ends it. It is kept from the
-        /// second question after a collection to the next one: who looks from time to time whether a parent is still there does not keep it. The first one puts this here.</summary>
-        private AvaloniaObject? _above;
-        void IFerroHolder.Forget() => _above = null;
-
         /// <summary>What this object has above it.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private protected AvaloniaObject? Above(FerroTree what)
-            => what <= FerroTree.VisualParent && _above is { } known && FerroWays.IsAbove((byte*)_address, (byte*)known._address, what == FerroTree.VisualParent) ? known : Look(what);
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private AvaloniaObject? Look(FerroTree what)
+        private protected AvaloniaObject? Look(FerroTree what)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
             nint above = _address == 0 ? 0 : what == FerroTree.VisualParent ? FerroTrees.VisualParent(_address) : what == FerroTree.Parent ? FerroTrees.Parent(_address)
                 : what == FerroTree.TemplatedParent ? FerroTrees.TemplatedParent(_address) : (nint)FerroImports.Above((void*)_address, (int)what);
             if (above == 0 || what > FerroTree.VisualParent) return At(above);
             // Nothing is above a root but what .NET put it into: FerroUI has a window in a host.
-            var found = FerroTrees.Record(above)->Class == 0 && this is ILogicalRoot ? null : At(above);
-            _above = _above is null ? this : found;
-            return found;
+            return FerroTrees.Record(above)->Class == 0 && this is ILogicalRoot ? null : At(above);
         }
 
         /// <summary>Makes a change of a list in FerroUI, at a place some go and then others come.</summary>
@@ -316,8 +304,20 @@ namespace Avalonia
         }
     }
 
-    public unsafe partial class StyledElement
+    public unsafe partial class StyledElement : IFerroHolder
     {
+        /// <summary>What is above this element in one of the two trees, as long as the word of the element has its address: whoever changes the tree ends it. It is kept from the
+        /// second question after a collection to the next one: who looks from time to time whether a parent is still there does not keep it. The first one puts this here.</summary>
+        private AvaloniaObject? _above;
+        void IFerroHolder.Forget() => _above = null;
+
+        /// <summary>What this element has above it.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private protected AvaloniaObject? Above(FerroTree what)
+            => what > FerroTree.VisualParent ? Look(what) : _above is { } known && FerroWays.IsAbove((byte*)_address, (byte*)known._address, what == FerroTree.VisualParent) ? known : LookAbove(what);
+
+        [MethodImpl(MethodImplOptions.NoInlining)] private AvaloniaObject? LookAbove(FerroTree what) { var found = Look(what); _above = _above is null ? this : found; return found; }
+
         private bool IsInLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
         internal virtual bool IsOfTemplate => _isOfFerro || _address != 0 && FerroTrees.TemplatedParent(_address) != 0;

@@ -61327,7 +61327,7 @@
     {
       "id": "dotnet.object_of_an_element.weak_handle",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "_weak = FerroWeak\\.For\\(this\\);",
+      "pattern": "var weak = FerroWeak\\.For\\(this\\);",
       "law": "FerroLean.Bindings.DotNet.OperationLaws.kept_memory_of_elements"
     },
     {
