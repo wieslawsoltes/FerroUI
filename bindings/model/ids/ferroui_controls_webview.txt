@@ -111,3 +111,5 @@
 110	method ferroui_controls_webview::WebView2::post_web_message_as_json
 111	method ferroui_controls_webview::WebView2::post_web_message_as_string
 112	method ferroui_controls_webview::WebView2::is_frame_path_open
+113	trait_method ferroui_controls_webview::IWebViewFrameProducer::configure_interop
+114	trait_method ferroui_controls_webview::IWebViewFrameProducer::frame_presented

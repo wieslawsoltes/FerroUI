@@ -27775,6 +27775,13 @@ FerroStatus ferro_platform_graphics_drm_format_new(uint32_t format, uint64_t mod
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_image_handle_types_shared_gl_texture(char* buffer, int64_t capacity, int64_t* length);
 
+// A borrowed ID3D11Texture2D on the native Direct2D device, usable only with its owning
+// immutable frame lease and admitted device identity and generation. Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_image_handle_types_shared_d3_d11_texture(char* buffer, int64_t capacity, int64_t* length);
+
 // A browser media frame (a WebCodecs `VideoFrame`) transferred from the page's thread to the
 // render worker of a module with threads; the handle is the number of the transfer. The
 // compositor uploads it into a texture of its own context when it imports the image, and
@@ -27827,6 +27834,13 @@ FerroStatus ferro_known_platform_graphics_external_image_handle_types_io_surface
 // Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_image_handle_types_dma_buf_file_descriptor(char* buffer, int64_t capacity, int64_t* length);
+
+// An Android `AHardwareBuffer*`, imported via `VK_ANDROID_external_memory_android_hardware_buffer`,
+// `EGL_ANDROID_image_native_buffer`, or Dawn's `SharedTextureMemoryAHardwareBufferDescriptor`. Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_image_handle_types_android_hardware_buffer(char* buffer, int64_t capacity, int64_t* length);
 
 // A POSIX file descriptor that's been exported by Vulkan using VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT or in a compatible way Any thread.
 //

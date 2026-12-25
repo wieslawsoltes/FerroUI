@@ -668,6 +668,7 @@ dependencies = [
  "ferroui-automation",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-harfbuzz",
  "ferroui-media",
  "ferroui-media-android",
  "ferroui-media-camera",
@@ -677,6 +678,7 @@ dependencies = [
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-skia",
+ "ferroui-vello",
 ]
 
 [[package]]
@@ -2963,6 +2965,7 @@ dependencies = [
  "ferroui-media-controls",
  "kurbo",
  "naga 30.0.1",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -3425,6 +3428,7 @@ dependencies = [
  "ferroui-android",
  "ferroui-base",
  "ferroui-media",
+ "ferroui-media-controls",
  "ferroui-media-opengl",
  "ferroui-opengl",
 ]
@@ -3884,6 +3888,7 @@ dependencies = [
  "objc2-metal",
  "progpu-native-sys",
  "wasm-bindgen",
+ "windows 0.62.2",
  "x11-dl",
 ]
 
@@ -4233,6 +4238,7 @@ dependencies = [
 name = "ferroui-skia-ganesh"
 version = "0.7.0-preview.1"
 dependencies = [
+ "cc",
  "ferroui-base",
  "ferroui-controls",
  "ferroui-metal",
@@ -4241,6 +4247,7 @@ dependencies = [
  "ferroui-skia-core",
  "ferroui-vulkan",
  "skia-safe",
+ "windows 0.62.2",
 ]
 
 [[package]]

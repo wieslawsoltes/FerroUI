@@ -6,6 +6,13 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles
 
+/-- `src/Skia/FerroUI.Skia.Ganesh/vulkan/ahb_frames.rs` (L60-L145): ahb_frames.rs: Android AHardwareBuffer Ganesh Vulkan frame lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem vulkan_ahb_frames_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
 /-- `src/Skia/FerroUI.Skia.Ganesh/vulkan/dma_buf_frames.rs` (L100-L120): dma_buf_frames.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem vulkan_dma_buf_frames_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

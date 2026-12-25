@@ -11,22 +11,22 @@
 pub mod ahb_external_objects;
 mod device_surface_render_target;
 pub(crate) mod effect_passes;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod external_objects;
 mod i_vello_gpu;
 pub(crate) mod shared_frame;
 pub(crate) mod shadow_blur;
 #[cfg(feature = "media3d")]
 pub mod scene3d_passes;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod metal;
 #[cfg(target_os = "macos")]
 pub mod metal_offscreen;
 mod vello_wgpu_device;
 mod window_frame;
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
 pub mod gl_context_gpu;
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
 pub mod gl_external_objects;
 #[cfg(target_os = "linux")]
 pub mod dma_buf_external_objects;
@@ -60,7 +60,7 @@ use std::rc::Rc;
 /// Panics on macOS when `wgpu` does not take the Metal device of the
 /// platform.
 pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option<Rc<dyn IVelloGpu>> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     if let Some(metal) = (&**graphics_context as &dyn ferroui_base::platform::IOptionalFeatureProvider)
         .try_get::<dyn ferroui_metal::IMetalDevice>()
     {
@@ -96,6 +96,26 @@ pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option
         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
             let reasons = reasons.join("; ");
             logger.log_with_values(None, "The Vello backend draws the windows in software: {Reason}", &[&reasons.as_str()]);
+        }
+        return None;
+    }
+
+    #[cfg(target_os = "android")]
+    {
+        let features: &dyn ferroui_base::platform::IOptionalFeatureProvider = &**graphics_context;
+        if let Some(gl_context) = features.try_get::<dyn ferroui_opengl::IGlContext>() {
+            match gl_context_gpu::VelloGlGpu::new(gl_context) {
+                Ok(gpu) => return Some(gpu),
+                Err(error) => {
+                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
+                        logger.log_with_values(
+                            None,
+                            "The Vello backend draws Android windows in software: {Reason}",
+                            &[&error.reason.as_str()],
+                        );
+                    }
+                }
+            }
         }
         return None;
     }
@@ -353,11 +373,11 @@ impl VelloDeviceTexture {
 /// thread of the render loop, which has no pool: without one those objects
 /// would never be released.
 pub(crate) fn with_autorelease_pool<R>(f: impl FnOnce() -> R) -> R {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         objc2::rc::autoreleasepool(|_| f())
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         f()
     }

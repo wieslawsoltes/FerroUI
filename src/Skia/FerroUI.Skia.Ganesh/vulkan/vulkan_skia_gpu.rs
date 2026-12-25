@@ -27,6 +27,7 @@ pub struct VulkanSkiaGpu {
     external_objects: Option<Rc<VulkanSkiaExternalObjectsFeature>>,
     vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
     gr_context: Rc<GaneshGrContext>,
+    completions: Rc<ferroui_vulkan::VulkanFrameCompletionQueue>,
 }
 
 impl VulkanSkiaGpu {
@@ -58,12 +59,24 @@ impl VulkanSkiaGpu {
             Rc::new(gr_context)
         };
 
-        let features: &dyn IOptionalFeatureProvider = &*vulkan;
-        let external_objects = features.try_get::<dyn IVulkanContextExternalObjectsFeature>().map(|external_objects| {
-            Rc::new(VulkanSkiaExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), external_objects))
-        });
+        let completions = Rc::new(ferroui_vulkan::VulkanFrameCompletionQueue::new(vulkan.clone()));
+        {
+            let queue = completions.clone();
+            gr_context.set_frame_completion_handler(Rc::new(move |completion| {
+                queue.schedule(completion);
+            }));
+        }
 
-        Rc::new(Self { external_objects, vulkan, gr_context })
+        let features: &dyn IOptionalFeatureProvider = &*vulkan;
+        let external_objects = VulkanSkiaExternalObjectsFeature::try_new_with_closed(
+            gr_context.clone(),
+            vulkan.clone(),
+            features.try_get::<dyn IVulkanContextExternalObjectsFeature>(),
+            completions.closed_flag(),
+        )
+        .map(Rc::new);
+
+        Rc::new(Self { external_objects, vulkan, gr_context, completions })
     }
 
     /// The Vulkan context the GPU renders with.
@@ -117,9 +130,14 @@ impl IPlatformGraphicsContext for VulkanSkiaGpu {
         self.vulkan.ensure_current()
     }
 
+    fn poll_pending_gpu_work(&self) -> bool {
+        self.completions.poll()
+    }
+
     fn dispose(&self) {
         if self.vulkan.is_lost() {
             self.gr_context.dispose(false);
+            self.completions.release_all(true);
             if let Some(external_objects) = &self.external_objects {
                 external_objects.release_frames(true);
             }
@@ -128,6 +146,7 @@ impl IPlatformGraphicsContext for VulkanSkiaGpu {
             // both of which require external synchronization, i. e. the device lock
             let current = self.vulkan.ensure_current();
             self.gr_context.dispose(true);
+            self.completions.release_all(false);
             if let Some(external_objects) = &self.external_objects {
                 external_objects.release_frames(false);
             }

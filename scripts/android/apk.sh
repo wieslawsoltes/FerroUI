@@ -136,6 +136,7 @@ case "$app" in
         permissions='    <uses-permission android:name="android.permission.INTERNET" />'
         permissions+=$'\n''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
         extra_java_sources+=("$repo/src/FerroUI.Controls.WebView/java")
+        extra_java_sources+=("$repo/src/FerroUI.Media.Android/java")
         ;;
     safearea)
         cargo_args=(-p safe-area-demo-android --lib)
@@ -238,9 +239,14 @@ if [ ! -f "$built" ]; then
     exit 1
 fi
 # The keys of the C library the library takes for thread-local storage stay well under the 128 of
-# a process (docs/porting/android-platform.md, section 5.1).
+# a process (docs/porting/android-platform.md, section 5.1). Vello links rayon + wgpu-core +
+# crossbeam + thread_local (~8 third-party keys beyond the Skia/ProGPU baseline of 18).
 echo "== keys for thread-local storage"
-"$repo/scripts/android/tls-keys.sh" "$built"
+tls_max_args=()
+case ",$features," in
+    *,vello,*) tls_max_args=(--max 28) ;;
+esac
+"$repo/scripts/android/tls-keys.sh" "$built" ${tls_max_args[@]+"${tls_max_args[@]}"}
 if [ "$strip" = 1 ]; then
     "$FERROUI_ANDROID_TOOLCHAIN/llvm-strip" --strip-unneeded -o "$work/stage/lib/$abi/lib$library.so" "$built"
 else

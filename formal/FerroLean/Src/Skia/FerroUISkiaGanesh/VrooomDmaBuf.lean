@@ -1,11 +1,10 @@
 /-!
-# Skia Ganesh Vulkan DMA-BUF External-Object Sync Capability Proof (`src/Skia/FerroUI.Skia.Ganesh`)
+# Skia Ganesh Vulkan DMA-BUF & AHB External-Object Sync Capability Proof (`src/Skia/FerroUI.Skia.Ganesh`)
 
-Formalizes `VulkanSkiaExternalObjectsFeature::get_synchronization_capabilities`
-(`vulkan/vulkan_skia_external_objects_feature.rs`):
-When `DMA_BUF_FILE_DESCRIPTOR` is queried and the `dma_buf` feature is active,
-`get_synchronization_capabilities` returns `AUTOMATIC` (never unimplemented/panic)
-and preserves `NONE` when `dma_buf` is absent.
+Formalizes `sync_capabilities_for` (`vulkan/vulkan_skia_external_objects_feature.rs`):
+When `DMA_BUF_FILE_DESCRIPTOR` is queried with `has_dma_buf = true`, it returns `empty`
+without panicking in the inner opaque-FD backend; when `ANDROID_HARDWARE_BUFFER` is queried
+with `has_ahb = true`, it returns `AUTOMATIC`; all other handle kinds delegate to `inner`.
 -/
 
 namespace FerroLean.Src.Skia.FerroUISkiaGanesh.VrooomDmaBuf
@@ -18,21 +17,22 @@ inductive ExternalImageHandleKind where
   deriving DecidableEq, Repr
 
 inductive SyncCapability where
-  | none
+  | empty
   | automatic
   | delegatedToBackend
   deriving DecidableEq, Repr
 
-def ganeshSyncCapabilities (hasDmaBuf : Bool) (handleKind : ExternalImageHandleKind) : SyncCapability :=
+def ganeshSyncCapabilities (hasDmaBuf hasAhb : Bool) (handleKind : ExternalImageHandleKind) : SyncCapability :=
   match handleKind with
-  | .dmaBufFd => if hasDmaBuf then .automatic else .none
+  | .dmaBufFd => if hasDmaBuf then .empty else .delegatedToBackend
+  | .androidHardwareBuffer => if hasAhb then .automatic else .delegatedToBackend
   | _ => .delegatedToBackend
 
 theorem skia_ganesh_dmabuf_sync_capability_automatic_when_enabled :
-    ganeshSyncCapabilities true .dmaBufFd = .automatic ∧
-    ganeshSyncCapabilities false .dmaBufFd = .none ∧
-    ganeshSyncCapabilities true .opaquePosixFd = .delegatedToBackend ∧
-    ganeshSyncCapabilities true .androidHardwareBuffer = .delegatedToBackend := by
+    ganeshSyncCapabilities true false .dmaBufFd = .empty ∧
+    ganeshSyncCapabilities false false .dmaBufFd = .delegatedToBackend ∧
+    ganeshSyncCapabilities false true .androidHardwareBuffer = .automatic ∧
+    ganeshSyncCapabilities true true .opaquePosixFd = .delegatedToBackend := by
   decide
 
 end FerroLean.Src.Skia.FerroUISkiaGanesh.VrooomDmaBuf
