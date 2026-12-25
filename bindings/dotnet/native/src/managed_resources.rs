@@ -86,6 +86,8 @@ pub struct ResourceCalls {
     pub told: unsafe extern "C" fn(ObjectData, i32, i32),
     /// Tells an owner that is no object of FerroUI that its resources changed.
     pub owner_told: unsafe extern "C" fn(*const Form, i32),
+    /// Gives each object of a list a place, with the holder of the list: how many there are, and none of them where there is no room for all.
+    pub each: unsafe extern "C" fn(*const Form, *mut Form, i32) -> i32,
 }
 
 const RESOURCES: i32 = 1;
@@ -417,8 +419,8 @@ impl AnyValue for ManagedResource {
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        if let Some(asked) = other.downcast_ref::<Asked>() {
-            *asked.0.borrow_mut() = self.object.clone();
+        if let Some(asked) = other.downcast_ref::<Asked>().filter(|asked| !asked.for_list) {
+            asked.object.replace(self.object.clone());
             return true;
         }
         managed_object(other).is_some_and(|other| other == self.object)
@@ -443,9 +445,13 @@ fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
     drop(before);
 }
 
-/// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] gives it.
+/// Asks a value for its object of .NET, or for the list it is in, by being compared with it: every value says no, and a [`ManagedResource`] and a
+/// [`ManagedEntry`] give it.
 #[derive(Default)]
-struct Asked(RefCell<ManagedObject>);
+struct Asked {
+    object: RefCell<ManagedObject>,
+    for_list: bool,
+}
 
 impl PartialEq for Asked {
     fn eq(&self, _: &Self) -> bool {
@@ -453,13 +459,58 @@ impl PartialEq for Asked {
     }
 }
 
+impl Asked {
+    fn of(value: &dyn AnyValue, for_list: bool) -> Option<ManagedObject> {
+        let asked = Self { for_list, ..Self::default() };
+        value.value_eq(&asked).then(|| asked.object.take())
+    }
+}
+
 /// The object of .NET a value is.
 pub(crate) fn managed_object(value: &dyn AnyValue) -> Option<ManagedObject> {
-    let asked = Asked::default();
-    if value.value_eq(&asked) {
-        return Some(asked.0.take());
+    Asked::of(value, false).or_else(|| value.downcast_ref::<ManagedObject>().cloned())
+}
+
+/// An object in a list of .NET. It is that object for FerroUI, and knows the list, which .NET gets back for all of them ([`write()`]).
+struct ManagedEntry {
+    object: ManagedObject,
+    list: ManagedObject,
+}
+
+impl AnyValue for ManagedEntry {
+    fn any_value_held(&self) -> Option<&dyn Any> {
+        Some(&self.object)
     }
-    value.downcast_ref::<ManagedObject>().cloned()
+
+    fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+        if let Some(asked) = other.downcast_ref::<Asked>() {
+            asked.object.replace(if asked.for_list { self.list.clone() } else { self.object.clone() });
+            return true;
+        }
+        managed_object(other).is_some_and(|other| other == self.object)
+    }
+
+    fn any_value_type_name(&self) -> &'static str {
+        "ManagedEntry"
+    }
+}
+
+/// A list of .NET as the values in it, where FerroUI has such a list.
+pub(crate) fn entries_of(list: ManagedObject) -> BoxedValue {
+    let mut forms = vec![Form::default(); 4];
+    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+        // SAFETY: .NET gave the function, and there is room for as many as it is told.
+        let read = |forms: &mut Vec<Form>| unsafe { (calls.each)(&list.form(), forms.as_mut_ptr(), forms.len() as i32) } as usize;
+        let mut count = read(&mut forms);
+        if count > forms.len() {
+            forms.resize(count, Form::default());
+            count = read(&mut forms);
+        }
+        // It has got more since then, and says so again.
+        forms.truncate(if count > forms.len() { 0 } else { count });
+    }
+    let entries = forms.into_iter().filter(|form| form.number != 0);
+    Rc::new(Some(entries.map(|form| Rc::new(ManagedEntry { object: ManagedObject::new(form), list: list.clone() }) as BoxedValue).collect::<Vec<_>>()))
 }
 
 impl ValueForm {
@@ -547,6 +598,11 @@ pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     }
     if let Some(solid) = brush.as_ref().and_then(|brush| brush.as_solid_color_brush().map(|solid| (solid.color(), brush.opacity()))) {
         (out.what, out.value, out.second) = (6, u64::from(solid.0.to_uint32()), solid.1.to_bits());
+        return true;
+    }
+    let entries = value.downcast_ref::<Vec<BoxedValue>>().or_else(|| value.downcast_ref::<Option<Vec<BoxedValue>>>()?.as_ref());
+    if let Some(list) = entries.and_then(|entries| Asked::of(&**entries.first()?, true)) {
+        (out.what, out.object) = (2, list.form());
         return true;
     }
     false

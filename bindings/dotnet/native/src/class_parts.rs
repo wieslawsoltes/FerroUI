@@ -25,7 +25,7 @@ use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{FlyoutBase, OverlayPopupHost, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, DataValidationErrors, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
     ToolTip, TopLevel, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingCarouselPanel, VirtualizingPanel,
 };
 use std::any::TypeId;
@@ -196,6 +196,10 @@ class_parts! {
     ferro_avalonia_class_context_menu: ContextMenu {
         connect: Some(|object| if let Some(menu) = object.downcast_ref::<ContextMenu>() { crate::managed_popups::connect_menu(object, menu); }),
         object_value: PLACEMENT,
+    }
+    // The themes show the errors of a control, and give them to a box in it.
+    ferro_avalonia_class_data_validation_errors: DataValidationErrors {
+        object_value: Some((TypeId::of::<Option<Vec<BoxedValue>>>, crate::managed_resources::entries_of)),
     }
     ferro_avalonia_class_drawer_page: DrawerPage {
         events: &[

@@ -432,6 +432,45 @@ internal static partial class Program
         Assert(!Color.TryParse("no color", out var color) && color == default, $"The color is {color}");
     }
 
+    /// <summary>The theme of FerroUI shows the errors of a control, and gives them to the box in it.</summary>
+    private static void TestErrorsShown()
+    {
+        foreach (var control in new Control[] { new TextBox(), new AutoCompleteBox(), new CalendarDatePicker(), new ComboBox(), new NumericUpDown() })
+        {
+            string name = control.GetType().Name;
+            object[] errors = ["It is wrong", new Row("no row"), 3, "four", "five", "six"];
+            var window = new Window { Width = 300, Height = 300, Content = control };
+            window.Show();
+            DataValidationErrors.SetErrors(control, errors);
+            window.UpdateLayout();
+            var shown = control.GetVisualDescendants().OfType<DataValidationErrors>().Where(static one => one.Owner is { } owner && DataValidationErrors.GetHasErrors(owner)).ToArray();
+            Assert(shown.Any(one => DataValidationErrors.GetErrors(one.Owner!)!.SequenceEqual(errors)), $"{name}: the errors are not those of a control in it");
+            var texts = shown.SelectMany(static one => one.GetVisualDescendants().OfType<TextBlock>()).Select(static text => text.Text).ToArray();
+            Assert(errors.All(error => texts.Contains(error.ToString())), $"{name} shows {string.Join(", ", texts)}");
+
+            DataValidationErrors.SetErrors(control, new List<object> { "another" });
+            window.UpdateLayout();
+            texts = shown.SelectMany(static one => one.GetVisualDescendants().OfType<TextBlock>()).Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text).ToArray();
+            Assert(texts.Contains("another") && !texts.Contains("four"), $"{name} shows {string.Join(", ", texts)}");
+            DataValidationErrors.ClearErrors(control);
+            window.UpdateLayout();
+            Assert(!shown.Any(static one => DataValidationErrors.GetHasErrors(one.Owner!) || DataValidationErrors.GetErrors(one.Owner!)?.Any() == true), $"{name} has no errors any more");
+            window.Close();
+        }
+
+        // What an application gives a box in the template of a control as a current value lasts until that control has another one for it.
+        var around = new AutoCompleteBox { Foreground = Brushes.Green };
+        var host = new Window { Width = 300, Height = 300, Content = around };
+        host.Show();
+        var box = around.GetVisualDescendants().OfType<TextBox>().First();
+        List<string> colors = [$"{box.Foreground}"];
+        box.PropertyChanged += (_, e) => { if (e.Property == TextBox.ForegroundProperty) colors.Add($"{e.OldValue} to {e.NewValue}"); };
+        box.SetCurrentValue(TextBox.ForegroundProperty, Brushes.Red);
+        around.Foreground = Brushes.Blue;
+        Assert(string.Join(", ", colors) == "Green, Green to Red, Red to Blue" && Equals(box.Foreground, Brushes.Blue), $"The colors are {string.Join(", ", colors)} and {box.Foreground}");
+        host.Close();
+    }
+
     /// <summary>What a tab shows has the data context of the tab, by a binding of either of them, and that of no other one for a moment.</summary>
     private static void TestDataOfTabs()
     {

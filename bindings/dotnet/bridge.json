@@ -3295,7 +3295,8 @@
         "native": "Native(FerroObjectForm*, ValueForm*)",
         "adapt": "Adapt(int, ValueForm*)",
         "told": "IResourceListener.Told(int, int)",
-        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)"
+        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)",
+        "each": "Each(FerroObjectForm*, FerroObjectForm*, int)"
       }
     ],
     "Avalonia.Styling.NativeStyles": [
