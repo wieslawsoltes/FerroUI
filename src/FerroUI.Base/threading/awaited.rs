@@ -6,6 +6,7 @@
 //! `RwLock` is a word of its own on every system. The threads that wait do so at one place of the process: one that is woken for
 //! another state looks at its own and goes on waiting.
 
+use std::marker::PhantomData;
 use std::ops::{Deref, DerefMut};
 use std::sync::{Condvar, Mutex, PoisonError, RwLock, RwLockWriteGuard};
 use std::time::{Duration, Instant};
@@ -25,12 +26,15 @@ struct State<T> {
     is_awaited: bool,
 }
 
-// SAFETY: the lock is only taken for writing, so there is one reference to the state at a time, which is on the thread that has the lock: as for
-// a `Mutex`, the state can be sent, and need not be shared.
+// SAFETY: the lock is only taken for writing, so what refers to the state is the one `Held`, which stays on the thread that has the lock and
+// cannot be shared with another one: as for a `Mutex`, the state goes from thread to thread, and `T` need not be `Sync`.
 unsafe impl<T: Send> Sync for State<T> {}
 
 /// The state, for as long as the thread has it.
-pub(crate) struct Held<'a, T>(RwLockWriteGuard<'a, State<T>>);
+///
+/// It is not `Sync`, whatever `T` is, which the marker says: the guard in it would be, since `State` is, and two threads with a reference to
+/// it would have one to a `T` that may not be shared.
+pub(crate) struct Held<'a, T>(RwLockWriteGuard<'a, State<T>>, PhantomData<*const T>);
 
 impl<T> Awaited<T> {
     pub(crate) const fn new(value: T) -> Self {
@@ -39,7 +43,7 @@ impl<T> Awaited<T> {
 
     #[inline]
     pub(crate) fn lock(&self) -> Held<'_, T> {
-        Held(self.0.write().unwrap_or_else(PoisonError::into_inner))
+        Held(self.0.write().unwrap_or_else(PoisonError::into_inner), PhantomData)
     }
 
     /// Blocks the thread until the state is as `is_done` says, or, with a limit, that time is over. Whether it is done.
@@ -103,7 +107,18 @@ impl<T> DerefMut for Held<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
     use std::sync::Arc;
+
+    /// Does not compile if threads could share the state that one of them holds: with `Sync` there would be two traits to choose from.
+    const _: fn() = || {
+        trait NotSync<Marker> {
+            fn is() {}
+        }
+        impl<T: ?Sized> NotSync<()> for T {}
+        impl<T: ?Sized + Sync> NotSync<u8> for T {}
+        <Held<'static, Cell<u8>> as NotSync<_>>::is();
+    };
 
     #[test]
     fn who_waits_is_woken_for_the_state_it_waits_for() {
