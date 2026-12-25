@@ -375,6 +375,50 @@ fn a_change_of_the_styles_of_one_control_takes_nothing_from_the_others() {
     assert_eq!(element.min_width(), 5.0);
 }
 
+/// What was made of a list is looked for once, and again only after something was made of it anew: whatever is changed meanwhile, in the list or in a style
+/// that came to it, the next element has it.
+#[test]
+fn a_list_that_nobody_asked_since_is_not_looked_for() {
+    let (root, panel) = (TestRoot::new(), TestPanel::new());
+    set_child(&root, &panel);
+    let of = || Selectors::of_type_info(None, Class1::TYPE);
+    let shown = || {
+        let element = Class1::new();
+        panel.add_child(&element);
+        element.apply_styling();
+        element.min_width()
+    };
+    let looked = || super::LOOKED_FOR.replace(0);
+    let of_width = |value: f64| style(of(), &[0], value);
+    let (one, two, three) = (of_width(1.0), of_width(2.0), of_width(3.0));
+    panel.styles().add(&one);
+    assert_eq!(shown(), 1.0);
+    looked();
+    panel.styles().add(&two);
+    assert_eq!(looked(), 1);
+    panel.styles().add(&three);
+    panel.styles().remove(&three);
+    panel.styles().add(&three);
+    assert_eq!(looked(), 0);
+    assert_eq!(shown(), 3.0);
+    // The list is known again, with the style that came while it was not.
+    panel.styles().remove(&three);
+    assert_eq!((looked(), shown()), (1, 2.0));
+    looked();
+    // A style that left is in no list: its changes are nobody's.
+    three.children().add(&style(Selectors::nesting(None), &[0], 4.0));
+    assert_eq!(looked(), 0);
+    // One in a style that came to the list while nobody knew it.
+    panel.styles().add(&three);
+    let nested = style(Selectors::nesting(None), &[0], 5.0);
+    three.children().add(&nested);
+    looked();
+    assert_eq!(shown(), 5.0);
+    three.children().remove(&nested);
+    assert_ne!(looked(), 0);
+    assert_eq!(shown(), 4.0);
+}
+
 /// A change of a list of setters is one of a setter, also of a style that had none: nothing listens at each style.
 #[test]
 fn a_rule_hears_of_other_setters_without_a_listener() {

@@ -212,8 +212,8 @@ impl Asks {
 #[derive(Default)]
 struct Last {
     generation: (u32, u32),
-    /// The lists that something here is made from, in their order.
-    lists: Vec<u32>,
+    /// The lists that something here is made from, in their order, each with the places it is at: a bit for each of `places` and of `likes`.
+    lists: Vec<(u32, [u64; 2])>,
     places: Vec<Option<(Asks, Rc<RuleList>)>>,
     /// The same by the scope above an element ([`Like`]), with all lists of the scope: one that has nothing for elements like it may have something
     /// after a change.
@@ -231,11 +231,14 @@ impl Last {
         (self.generation != now).then(|| std::mem::replace(self, Self { generation: now, ..Self::default() }))
     }
 
-    fn note(&mut self, lists: impl Iterator<Item = u32>) {
+    /// Notes that what is made from these lists comes to a place of one of the two tables.
+    fn note(&mut self, lists: impl Iterator<Item = u32>, table: usize, place: usize) {
         for list in lists {
-            if let Err(at) = self.lists.binary_search(&list) {
-                self.lists.insert(at, list);
-            }
+            let at = self.lists.binary_search_by_key(&list, |known| known.0).unwrap_or_else(|at| {
+                self.lists.insert(at, (list, [0; 2]));
+                at
+            });
+            self.lists[at].1[table] |= 1 << place;
         }
     }
 }
@@ -251,8 +254,21 @@ struct Like {
     scope: u32,
 }
 
+/// The places of the bits.
+fn ones(mut bits: u64) -> impl Iterator<Item = usize> {
+    std::iter::from_fn(move || {
+        let at = bits.trailing_zeros() as usize;
+        bits &= bits.wrapping_sub(1);
+        (at < 64).then_some(at)
+    })
+}
+
 #[cfg(not(feature = "language-binding"))]
 impl Like {
+    fn has(&self, theme: u32) -> bool {
+        self.theme == theme || self.parent_theme == theme
+    }
+
     #[inline]
     fn place(&self) -> usize {
         let near = self.scope ^ self.theme.rotate_left(7) ^ self.parent_theme.rotate_left(13);
@@ -517,7 +533,7 @@ fn known_by_lists(element: &StyledElement, like: Like, hosts: SmallVec<[StyleHos
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
         let old = last.renew();
-        last.note(all.iter().copied().chain([like.theme, like.parent_theme]));
+        last.note(all.iter().copied().chain([like.theme, like.parent_theme]), 1, like.place());
         if last.likes.is_empty() {
             last.likes.resize_with(Last::PLACES, || None);
         }
@@ -630,6 +646,8 @@ crate::ferro_thread_local! {
 crate::ferro_thread_local! {
     /// No element gets the rules of another one in one step, goes where another one went, or loses its rules in one step.
     pub(crate) static ONE_BY_ONE: Cell<bool> = const { Cell::new(false) };
+    /// How often something that was made of a list was looked for as the list changed.
+    static LOOKED_FOR: Cell<u32> = const { Cell::new(0) };
     /// How often a part of a template was told of a class of its control.
     static PARTS_TOLD: Cell<u32> = const { Cell::new(0) };
     /// How often the state of an element was looked for by its classes.
@@ -664,7 +682,8 @@ const SEVERAL: u32 = u32::MAX;
 pub(crate) struct Known {
     /// The number of a list: a collection of a host, or a theme.
     number: Cell<u32>,
-    /// The list it is in, 0 when no set was made from it, or [`SEVERAL`].
+    /// The list it is in, 0 when no set was made from it, or [`SEVERAL`]. A list is in itself from when something is made of it until it changes: before
+    /// that, nothing has to be looked for.
     list: Cell<u32>,
 }
 
@@ -674,8 +693,24 @@ impl Known {
     pub(super) fn touched(&self) {
         let (number, list) = (self.number.get(), self.list.get());
         if number | list != 0 {
-            touched(number, list);
+            let is_itself = number == list;
+            if is_itself {
+                self.list.set(0);
+            }
+            if !touched(number, list) && is_itself {
+                self.list.set(number);
+            }
         }
+    }
+
+    /// It leaves the list it is in. Whether it was in one.
+    fn leave(&self) -> bool {
+        let (number, list) = (self.number.get(), self.list.replace(0));
+        // A list that something was made of itself as well.
+        if number != 0 && list != 0 {
+            touched(number, number);
+        }
+        list != 0
     }
 
     #[inline]
@@ -709,56 +744,74 @@ impl Known {
 impl Drop for Known {
     fn drop(&mut self) {
         // The sets hold the setters of the list. A style in it goes with the list, or was taken out of it.
-        if self.number.get() != 0 {
-            touched(self.number.get(), 0);
-        }
+        self.leave();
     }
 }
 
+/// What a change of a list lets go of. It goes once nothing is borrowed: what ends with it may ask for rules.
+#[derive(Default)]
+struct Gone {
+    parts: SmallVec<[FxHashMap<(Facts, u8, Role), Found>; 1]>,
+    joined: SmallVec<[Found; 4]>,
+    linked: SmallVec<[Vec<Weak<StyleSet>>; 2]>,
+}
+
+/// Lets go of what is made of a list, `list`, and of the list with the number `number`, 0 for none. Whether it could be looked for.
 #[cold]
-fn touched(number: u32, list: u32) {
+fn touched(number: u32, list: u32) -> bool {
     let _ = COUNTS.try_with(|counts| {
         counts.changes.set(counts.changes.get().wrapping_add(1));
         #[cfg(not(feature = "language-binding"))]
         counts.other_above();
     });
+    if list == 0 {
+        // Nothing was made of the list since it changed.
+        return true;
+    }
+    #[cfg(test)]
+    LOOKED_FOR.set(LOOKED_FOR.get() + 1);
     let told = ENGINE.try_with(|engine| {
-        let mut gone = Vec::new();
+        let (mut gone, mut whole) = (Gone::default(), None);
         // The lists whose sets are gone; every one while the engine can not say which.
         let mut lists: Option<SmallVec<[u32; 4]>> = None;
-        if let Ok(mut engine) = engine.try_borrow_mut() {
+        let known = engine.try_borrow_mut().map(|mut engine| {
             if list == SEVERAL {
-                gone.push(std::mem::take(&mut *engine));
-            } else {
-                let mut known = SmallVec::new();
-                let mut left: SmallVec<[u32; 4]> = [number, list].into_iter().filter(|number| *number != 0).collect();
-                let mut rest = Engine::default();
-                while let Some(number) = left.pop() {
-                    known.push(number);
-                    rest.parts.extend(engine.parts.remove(&number).map(|sets| (number, sets)));
-                    for key in engine.joined_of.remove(&number).unwrap_or_default() {
-                        rest.joined.extend(engine.joined.remove_entry(&key));
-                    }
-                    left.extend(engine.based_on.remove(&number).unwrap_or_default());
-                    // Those of a style that is in no list, or in several, go with any.
-                    for number in [number, 0] {
-                        let Some(sets) = engine.linked.remove(&number) else { continue };
-                        rest.linked.entry(number).or_default().extend(sets);
+                whole = Some(std::mem::take(&mut *engine));
+                return;
+            }
+            let mut known: SmallVec<[u32; 4]> = [number, list].into_iter().filter(|number| *number != 0).collect();
+            known.dedup();
+            let mut at = 0;
+            // Those of a style that is in no list, or in several, go with any.
+            gone.linked.extend(engine.linked.remove(&0));
+            while let Some(number) = known.get(at).copied() {
+                at += 1;
+                gone.parts.extend(engine.parts.remove(&number));
+                for key in engine.joined_of.remove(&number).unwrap_or_default() {
+                    gone.joined.extend(engine.joined.remove(&key));
+                }
+                let based_on = engine.based_on.remove(&number).unwrap_or_default();
+                for theme in based_on {
+                    if !known.contains(&theme) {
+                        known.push(theme);
                     }
                 }
-                gone.push(rest);
-                lists = Some(known);
+                gone.linked.extend(engine.linked.remove(&number));
             }
-        }
-        match lists {
-            Some(lists) => forget_last_of(&lists),
+            lists = Some(known);
+        });
+        match &lists {
+            Some(lists) => forget_last_of(lists),
             None => forget_last(),
         }
-        gone.iter().for_each(Engine::cut);
+        gone.linked.iter().flatten().filter_map(Weak::upgrade).for_each(|set| set.forget());
+        whole.iter().for_each(Engine::cut);
+        known.is_ok()
     });
-    if told.is_err() {
+    told.unwrap_or_else(|_| {
         forget_last();
-    }
+        false
+    })
 }
 
 fn forget_last() {
@@ -770,27 +823,15 @@ fn forget_last() {
 fn forget_last_of(lists: &[u32]) {
     let gone = LAST.try_with(|last| {
         last.try_borrow_mut().map(|mut last| {
+            let last = &mut *last;
             let mut gone: SmallVec<[Rc<RuleList>; 4]> = SmallVec::new();
-            let mut is_here = false;
             for list in lists {
-                if let Ok(at) = last.lists.binary_search(list) {
-                    last.lists.remove(at);
-                    is_here = true;
-                }
-            }
-            if !is_here {
-                return gone;
-            }
-            for place in &mut last.places {
-                let is_in = place.as_ref().is_some_and(|(asks, _)| lists.iter().any(|list| asks.has(*list)));
-                gone.extend(place.take_if(|_| is_in).map(|(_, list)| list));
-            }
-            #[cfg(not(feature = "language-binding"))]
-            for place in &mut last.likes {
-                let is_in = place.as_ref().is_some_and(|(like, all, _)| {
-                    lists.iter().any(|list| like.theme == *list || like.parent_theme == *list || all.contains(list))
-                });
-                gone.extend(place.take_if(|_| is_in).map(|(_, _, list)| list));
+                let Ok(at) = last.lists.binary_search_by_key(list, |known| known.0) else { continue };
+                let (_, of) = last.lists.remove(at);
+                // What another one asked for may have come to the place since.
+                gone.extend(ones(of[0]).filter_map(|at| last.places[at].take_if(|(asks, _)| asks.has(*list))).map(|(_, found)| found));
+                #[cfg(not(feature = "language-binding"))]
+                gone.extend(ones(of[1]).filter_map(|at| last.likes[at].take_if(|(like, all, _)| like.has(*list) || all.contains(list))).map(|(_, _, found)| found));
             }
             gone
         })
@@ -814,7 +855,7 @@ fn keep_last(asks: Asks, list: &Rc<RuleList>) {
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
         let old = last.renew();
-        last.note(asks.hosts[..asks.count as usize].iter().copied().chain([asks.theme, asks.parent_theme]));
+        last.note(asks.hosts[..asks.count as usize].iter().copied().chain([asks.theme, asks.parent_theme]), 0, asks.place());
         if last.places.is_empty() {
             last.places.resize_with(Last::PLACES, || None);
         }
@@ -1253,7 +1294,7 @@ pub(super) fn unmark(style: &dyn IStyle) {
             (_, Some(base)) => Some(base.known()),
             _ => None,
         };
-        if known.is_some_and(|known| known.list.replace(0) == 0) {
+        if known.is_some_and(|known| !known.leave()) {
             return;
         }
     }
