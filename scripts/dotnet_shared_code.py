@@ -573,7 +573,7 @@ class Writer:
         if name == "is_null":
             return f"{said(EQUAL)} == null", EQUAL
         if name == "cast":
-            return f"({self.kind(of)}*){said(UNARY)}", UNARY
+            return f"({'nint' if of == 'FerroObject' else self.kind(of) + '*'}){said(UNARY)}", UNARY
         if name == "byte_add":
             is_object = value[0] == "name" and self.known.get(value[1][0]) == "*FerroObject"
             return f"{said(SUM) if is_object else '(byte*)' + said(UNARY)} + {self.within(values[0], SUM)}", SUM
