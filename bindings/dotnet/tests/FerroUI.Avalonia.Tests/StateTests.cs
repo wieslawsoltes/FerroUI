@@ -452,6 +452,17 @@ internal static partial class Program
         Assert(left.HorizontalAlignment == HorizontalAlignment.Right && left.Bounds.X == 90 && ((ISolidColorBrush)left.Background!).Color == Colors.Red, $"A style gives another value than the default of the class: {left.HorizontalAlignment} at {left.Bounds}, {left.Background}");
         around.Close();
 
+        // An element that has null itself had null before its next value, also where the one above it has another one. So has who inherits it.
+        var (above, middle, below) = (new Decorator { DataContext = "above" }, new Decorator(), new Border());
+        (above.Child, middle.Child) = (middle, below);
+        var changes = new Dictionary<object, List<string>> { { middle, [] }, { below, [] } };
+        foreach (var one in new Control[] { middle, below })
+            one.PropertyChanged += (sender, e) => { if (e.Property == StyledElement.DataContextProperty) changes[sender!].Add($"{e.OldValue ?? "null"} to {e.NewValue ?? "null"}"); };
+        foreach (string? context in new[] { null, "own", null }) middle.DataContext = context;
+        middle.ClearValue(StyledElement.DataContextProperty);
+        foreach (var (one, all) in changes)
+            Assert(all.SequenceEqual(["above to null", "null to own", "own to null", "null to above"]), $"The contexts of {(one == middle ? "the element" : "the one below")}: {string.Join(", ", all)}");
+
         var random = new Random(20261222);
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
         var levels = new Dictionary<LevelPanel, double>();

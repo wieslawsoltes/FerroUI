@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Avalonia.Controls
 {
     /// <summary>The classes of an element are FerroUI's too, which goes by them.</summary>

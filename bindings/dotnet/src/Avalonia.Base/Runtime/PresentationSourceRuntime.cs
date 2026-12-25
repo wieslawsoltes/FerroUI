@@ -1,4 +1,3 @@
-#nullable enable
 // What shows a tree: its root says it (IPresentationSource), and FerroUI finds what is at a place.
 using Avalonia.Rendering;
 using Avalonia.VisualTree;
