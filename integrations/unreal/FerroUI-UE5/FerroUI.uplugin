@@ -1,0 +1,19 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.7.0-preview.1",
+  "FriendlyName": "FerroUI for Unreal Engine 5",
+  "Description": "Zero-copy FerroUI & ProGPU HUD and diegetic 3D UI via FSceneViewExtensionBase (DX12 / Vulkan / Metal RHI EnqueueLambda) and UFerroUiWidget (Issue #1731 E4.5).",
+  "Category": "UI",
+  "CreatedBy": "FerroUI Contributors",
+  "CanContainContent": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "FerroUI",
+      "Type": "Runtime",
+      "LoadingPhase": "PostConfigInit",
+      "PlatformAllowList": ["Win64", "Linux", "Mac", "XSX", "XB1"]
+    }
+  ]
+}

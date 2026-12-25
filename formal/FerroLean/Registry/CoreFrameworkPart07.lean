@@ -42,7 +42,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_lib_exports_complete" "coreFramework" "src/FerroUI.Gaming.Input/lib.rs" "L1-L40" "FerroUI.Gaming.Input crate root exports all 6 gaming input submodules cleanly.",
   LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_drivers_mod_exports_distinct" "coreFramework" "src/FerroUI.Gaming.Input/drivers/mod.rs" "L1-L31" "Platform gamepad driver selector distinguishes LinuxEvdev, AppleGc, and Fallback targets.",
   LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_linux_evdev_rumble_bounds" "coreFramework" "src/FerroUI.Gaming.Input/drivers/linux_evdev.rs" "L1-L160" "Linux evdev FF_RUMBLE amplitude scaling is monotone, zero at 0, and bounded within u16 range.",
-  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_apple_gc_trigger_and_locality_bounds" "coreFramework" "src/FerroUI.Gaming.Input/drivers/apple_gc.rs" "L1-L140" "Apple GCController player slot clamping is bounded in [0, 7] and CoreHaptics localities are distinct."
+  LawEntry.mk "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_apple_gc_trigger_and_locality_bounds" "coreFramework" "src/FerroUI.Gaming.Input/drivers/apple_gc.rs" "L1-L140" "Apple GCController player slot clamping is bounded in [0, 7] and CoreHaptics localities are distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_lib_exports_complete" "coreFramework" "src/FerroUI.Gaming.Bevy/lib.rs" "L1-L23" "FerroUI.Gaming.Bevy crate root exposes plugin and surface zero-FFI Bevy adapter submodules.",
+  LawEntry.mk "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound" "coreFramework" "src/FerroUI.Gaming.Bevy/plugin.rs" "L1-L199" "FerroUiHdrPreset paper-white clamping stays in [80, 1000] nits and ECS schedule stages are strictly ordered.",
+  LawEntry.mk "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_surface_input_flags_and_uv_bounds" "coreFramework" "src/FerroUI.Gaming.Bevy/surface.rs" "L1-L281" "InputConsumption bitflags are pairwise disjoint and diegetic UV hit test checks [0, 1] bounds."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07

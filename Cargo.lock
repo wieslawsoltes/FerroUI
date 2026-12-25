@@ -3120,6 +3120,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-gaming-bevy"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-gaming-input",
+ "serde",
+]
+
+[[package]]
 name = "ferroui-gaming-input"
 version = "0.7.0-preview.1"
 dependencies = [

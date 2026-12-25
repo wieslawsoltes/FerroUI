@@ -12,6 +12,102 @@
 
 #include "ferroui.h"
 
+#ifndef FERROUI_ENGINE_HOST_TYPES_DEFINED
+#define FERROUI_ENGINE_HOST_TYPES_DEFINED
+
+// Exact C ABI layout mirrors of `src/FerroUI.CApi/engine_host_types.rs` (`#[repr(C)]`).
+struct FerroEngineHdrConfig {
+    bool enabled = false;
+    double paper_white_nits = 200.0;
+    double max_luminance_nits = 1000.0;
+    bool pre_tonemap_emissive = false;
+    uint32_t format = 0;
+};
+
+struct FerroEngineUpscaleConfig {
+    uint32_t mode = 0;
+    bool emit_reactive_mask = false;
+    double reactive_scale = 0.9;
+    bool hud_less_overlay = false;
+};
+
+struct FerroEngineColorVisionConfig {
+    uint32_t mode = 0;
+    double strength = 1.0;
+    bool simulate_only = false;
+};
+
+struct FerroEngineFrameToken {
+    uint64_t frame_index = 0;
+    bool dirty = false;
+    double dirty_x = 0.0;
+    double dirty_y = 0.0;
+    double dirty_width = 0.0;
+    double dirty_height = 0.0;
+    uint32_t width_px = 0;
+    uint32_t height_px = 0;
+    double dpi_scale = 1.0;
+    uint64_t scene_revision = 0;
+};
+
+struct FerroDx12RenderParams {
+    void* command_list = nullptr;
+    uint64_t render_target_view = 0;
+    void* render_target_resource = nullptr;
+    uint64_t reactive_mask_rtv = 0;
+    uint64_t depth_stencil_view = 0;
+    bool clear_before_draw = false;
+    FerroEngineHdrConfig hdr{};
+    FerroEngineUpscaleConfig upscale{};
+    FerroEngineColorVisionConfig color_vision{};
+};
+
+struct FerroVulkanRenderParams {
+    void* command_buffer = nullptr;
+    void* image_view = nullptr;
+    void* image = nullptr;
+    void* reactive_mask_view = nullptr;
+    bool clear_before_draw = false;
+    FerroEngineHdrConfig hdr{};
+    FerroEngineUpscaleConfig upscale{};
+    FerroEngineColorVisionConfig color_vision{};
+};
+
+struct FerroMetalRenderParams {
+    void* command_buffer = nullptr;
+    void* drawable_texture = nullptr;
+    void* reactive_mask_texture = nullptr;
+    bool clear_before_draw = false;
+    FerroEngineHdrConfig hdr{};
+    FerroEngineUpscaleConfig upscale{};
+    FerroEngineColorVisionConfig color_vision{};
+};
+
+struct FerroWgpuRenderParams {
+    void* device = nullptr;
+    void* queue = nullptr;
+    void* target_view = nullptr;
+    void* reactive_mask_view = nullptr;
+    bool clear_before_draw = false;
+    FerroEngineHdrConfig hdr{};
+    FerroEngineUpscaleConfig upscale{};
+    FerroEngineColorVisionConfig color_vision{};
+};
+
+struct FerroGamepadInputPacket {
+    uint32_t player_index = 0;
+    uint64_t device_id = 0;
+    uint64_t buttons_mask = 0;
+    double left_stick_x = 0.0;
+    double left_stick_y = 0.0;
+    double right_stick_x = 0.0;
+    double right_stick_y = 0.0;
+    double left_trigger = 0.0;
+    double right_trigger = 0.0;
+};
+
+#endif // FERROUI_ENGINE_HOST_TYPES_DEFINED
+
 namespace ferroui::gaming {
 
 class EngineView {
