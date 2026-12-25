@@ -395,6 +395,19 @@ internal static partial class Program
             Assert(enabled is [false, true, false, false], $"{control.GetType().Name} is enabled: {string.Join(" ", enabled)}");
             window.Close();
         }
+
+        var dates = new CalendarDatePicker { TextConverter = new DayText() };
+        new Window { Width = 300, Height = 300, Content = dates }.Show();
+        var box = dates.GetVisualDescendants().OfType<TextBox>().First();
+        List<string> read = [];
+        foreach (string typed in new[] { "day 3", "day 9", "no day" })
+        {
+            box.Text = typed;
+            box.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            read.Add($"{dates.SelectedDate?.Day} {dates.Text}");
+        }
+        Assert(string.Join(", ", read) == "3 day 3, 9 day 9, 9 day 9", $"The dates are {string.Join(", ", read)}");
+        ((Window)TopLevel.GetTopLevel(dates)!).Close();
     }
 
     private sealed class Doing(bool can) : System.Windows.Input.ICommand
@@ -402,5 +415,13 @@ internal static partial class Program
         public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => can;
         public void Execute(object? parameter) { }
+    }
+
+    /// <summary>The days of one month as texts.</summary>
+    private sealed class DayText : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => value is DateTime date ? $"day {date.Day}" : null;
+        public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+            => targetType == typeof(DateTime?) && value is string text && int.TryParse(text.Replace("day ", ""), out int day) ? new DateTime(2024, 5, day) : AvaloniaProperty.UnsetValue;
     }
 }

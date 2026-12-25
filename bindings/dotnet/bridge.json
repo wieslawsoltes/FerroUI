@@ -3179,7 +3179,7 @@
         "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)",
         "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
-        "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
+        "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, int) quiet"
       }
     ],
     "Avalonia.Logging.NativeLog": [

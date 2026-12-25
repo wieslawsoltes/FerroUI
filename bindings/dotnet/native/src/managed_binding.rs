@@ -12,7 +12,7 @@ use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver};
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::utilities::{CultureInfo, DateTime, FormatError};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, UnsetValueType, WeakRef};
 use ferroui_capi::FerroHandle;
 use std::cell::{Cell, RefCell};
@@ -32,9 +32,9 @@ pub struct BindingCalls {
     pub bind: unsafe extern "C" fn(*const Form, *mut c_void, *const FerroObject, i32, *mut Form),
     /// Ends an expression.
     pub end: unsafe extern "C" fn(*const Form),
-    /// Has a converter of .NET convert a text or a number in its place, back when the second argument says so, to a text when the last one does:
+    /// Has a converter of .NET convert a value in its place, back when the second argument says so, to what the last one says (`CONVERTS_…`):
     /// whether it did. A text lives until the next call.
-    pub convert: unsafe extern "C" fn(*const Form, u8, *mut ValueForm, u8) -> u8,
+    pub convert: unsafe extern "C" fn(*const Form, u8, *mut ValueForm, i32) -> u8,
 }
 
 /// What .NET has for a binding it was asked for: the form of the expression, which the object keeps, and the value the expression has already,
@@ -247,16 +247,26 @@ impl BindingBase for ManagedBinding {
 
 // ---- converters ------------------------------------------------------------------------------------------------------
 
+const CONVERTS_TO_NUMBER: i32 = 0;
+const CONVERTS_TO_TEXT: i32 = 1;
+const CONVERTS_TO_DATE: i32 = 2;
+
 /// A converter of .NET, which a control of FerroUI calls.
 pub(crate) struct ManagedConverter(pub(crate) ManagedObject);
 
 impl ManagedConverter {
     fn ask(&self, value: Option<&BoxedValue>, to: ValueType, is_back: bool) -> Result<MarkupValue, BindingError> {
         let mut given = ValueForm::none();
+        let wanted = match to {
+            to if to == ValueType::of::<String>() => CONVERTS_TO_TEXT,
+            to if to == ValueType::of::<Option<DateTime>>() => CONVERTS_TO_DATE,
+            _ => CONVERTS_TO_NUMBER,
+        };
         write(&value.cloned(), &mut given);
         // SAFETY: .NET gave the function; the value and its text live through the call.
-        if unsafe { (calls().convert)(&self.0.form(), is_back.into(), &mut given, (to == ValueType::of::<String>()).into()) } == 0 {
-            return Err(BindingError::message("The converter does not take the value."));
+        if unsafe { (calls().convert)(&self.0.form(), is_back.into(), &mut given, wanted) } == 0 {
+            // What a control says of a text it cannot read.
+            return Err(BindingError::new(FormatError::new("The converter does not take the value.")));
         }
         // SAFETY: a text lives until .NET is called again.
         Ok(unsafe { value_of(&given) })
