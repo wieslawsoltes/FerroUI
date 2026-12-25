@@ -19,7 +19,7 @@ use crate::shown::{self, Sides};
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, default_value, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, Visual, WeakRef};
@@ -339,7 +339,7 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
     if (is_inherited || change.priority() == BindingPriority::Unset) && !this.value_is_overridden(change.property()) {
         // .NET has no value of the object itself, so FerroUI keeps none that .NET sent on before. Who holds an inherited one was given it, and
         // this object inherits it there too; a theme of FerroUI has its say again. For a class of its own an application may have another default.
-        clear(this, own);
+        clear(this, own, !change.is_inherited_value_change());
         return this.value_priority(own) != BindingPriority::Unset || object.is_some() || this.get_value_untyped(own).value_eq(&*this.get_value_untyped(change.property()));
     }
     let Some(object) = object else { return false };
@@ -350,9 +350,9 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
     }
 }
 
-/// Takes the value away that .NET sent on to a property of FerroUI: a local one. Another one goes with its giver.
-fn clear(this: &FerroObject, own: &'static FerroProperty) {
-    if this.value_priority(own) == BindingPriority::LocalValue {
+/// Takes the value away that .NET sent on to a property of FerroUI: a local one, or a current one (`with_current`). Another one goes with its giver.
+fn clear(this: &FerroObject, own: &'static FerroProperty, with_current: bool) {
+    if this.value_priority(own) == BindingPriority::LocalValue || with_current && this.value_is_overridden(own) {
         this.clear_value_untyped(own);
         shown::is_no_more_kept(this, own);
     }
@@ -389,7 +389,7 @@ pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) ->
 
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool) -> FerroStatus {
     if !has_own(this, property) {
-        return if had { call(|| clear(this, own)) } else { FERRO_OK };
+        return if had { call(|| clear(this, own, true)) } else { FERRO_OK };
     }
     let has = this.value_priority(property);
     // Before .NET has the handle of the object it gives nothing; it gives all it has when it gets that.
@@ -1131,6 +1131,13 @@ pub(crate) fn asks_inherited(hearer: u64, property: &'static FerroProperty) -> b
     })
 }
 
+/// Whether an object got its first value for a property, and that is the default: as a current value it is what lies below it too, which the store tells as a change of
+/// a value that is not shown. For .NET it is none, as nothing is there before but the default.
+fn is_first_default(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    let is_default = |new: &ManagedObject| (*default_value(change.property(), this.get_type())).as_any().downcast_ref::<ManagedObject>() == Some(new);
+    !change.is_effective_value_change() && change.old_value().is_none() && change.new_value().downcast_ref::<ManagedObject>().is_some_and(is_default)
+}
+
 /// Tells .NET a change of a property it knows: with a callback, or with the answer of the write that made it. The answer is for a change that nobody
 /// in FerroUI hears after .NET, so that nothing happens between the two (`formal/FerroLean/Bindings/DotNet/AnswerRecords.lean`).
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -1139,7 +1146,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return shown::own_changed(this, change);
     }
     let written = note_written(this, change.property(), change.is_effective_value_change());
-    if written.is_some_and(|written| written.hearing == Hearing::Later) {
+    if written.is_some_and(|written| written.hearing == Hearing::Later) || is_first_default(this, change) {
         return;
     }
     // FerroUI may have shown another value before, or shows one now.
