@@ -354,25 +354,25 @@ impl BoxedPayloadSlot {
     }
 }
 
-/// `value`, a value of the value type of `property` (`any` is its [`as_any`](dyn AnyValue::as_any)),
-/// in a box that holds the value itself: the box as it is, or, for a value the box holds elsewhere
-/// (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in
-/// a box of the value type. What hands a box on to [`take_boxed_value`] calls it, compiled once: a
-/// box that holds its value itself is the box of the value's type. A styled property of an
-/// enumeration reads the member wherever it is.
+/// `value` in a box that holds the value itself, if it is a value of the value type of `property`: the box as it is, or, for a value the
+/// box holds elsewhere (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in a box of the value
+/// type. What hands a box on to [`take_boxed_value`] calls it, compiled once. The type of the box itself is asked first, which is that of
+/// the property for nearly every value: one call through its table.
 #[inline]
-pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue, any: &dyn Any) -> BoxedValue {
-    if std::ptr::addr_eq(any, Rc::as_ptr(value)) || (property.members.is_some() && !property.is_direct) {
-        value.clone()
-    } else {
-        copy_held_value(property, value)
-    }
+pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue) -> Option<BoxedValue> {
+    let own: &dyn Any = &**value;
+    if own.type_id() == property.property_type { Some(value.clone()) } else { copy_held_value(property, value) }
 }
 
-#[cold]
+// A styled property of an enumeration reads the member wherever it is.
 #[inline(never)]
-fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> BoxedValue {
-    property.routes().route_box_value(value.as_any()).unwrap_or_else(|| value.clone())
+fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> Option<BoxedValue> {
+    // Asked of the value and not of its handle, which is a value as well and stands for none.
+    let held = (**value).any_value_held().filter(|held| (**held).type_id() == property.property_type)?;
+    if property.members.is_some() && !property.is_direct {
+        return Some(value.clone());
+    }
+    Some(property.routes().route_box_value(held).unwrap_or_else(|| value.clone()))
 }
 
 /// The value of `value` if it holds exactly a `T`: moved out of the box when
@@ -1683,6 +1683,13 @@ impl FerroProperty {
             return value.type_id() == self.property_type;
         }
         self.styled_codec().is_valid_value(value)
+    }
+
+    /// Whether the validation of the property accepts `value`, a value of its value type: for one whose type is known already
+    /// ([`is_valid_value`](Self::is_valid_value) checks it too).
+    #[inline]
+    pub(crate) fn accepts(&self, value: &BoxedValue) -> bool {
+        !self.validates || self.styled_codec().is_valid_value(value.as_any())
     }
 
     /// The property as a styled (or attached) property with value type `T`:

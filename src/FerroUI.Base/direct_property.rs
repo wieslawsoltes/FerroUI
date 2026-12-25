@@ -457,9 +457,7 @@ pub(crate) fn set_untyped(o: &FerroObject, property: &'static FerroProperty, val
 
 /// `value`, converted to the value type of `property`. What the conversion made besides is gone before the setter is called.
 fn converted(property: &FerroProperty, value: &dyn Any) -> Option<BoxedValue> {
-    let converted = crate::data::core::ValueTypes::try_convert_implicit(value, property.property_type())?;
-    let value = converted.as_any();
-    (value.type_id() == property.property_type()).then(|| own_box(property, &converted, value))
+    own_box(property, &crate::data::core::ValueTypes::try_convert_implicit(value, property.property_type())?)
 }
 
 /// Sets a direct property from an entry of the store, a binding, whose value changed.
