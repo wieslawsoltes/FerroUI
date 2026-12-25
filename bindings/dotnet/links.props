@@ -35,7 +35,6 @@
     <Linked Include="Avalonia.Base/Data/Core/Plugins/MethodAccessorPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin`1.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/Plugins/PropertyAccessorBase.cs" />
     <Linked Include="Avalonia.Base/Data/Core/TargetTypeConverter.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />

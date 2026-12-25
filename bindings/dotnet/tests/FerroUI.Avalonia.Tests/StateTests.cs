@@ -1235,6 +1235,19 @@ internal static partial class Program
         }
         Assert(double.IsNaN(border.Width) && !model.IsHeard, $"The binding ended: {border.Width}, {model.IsHeard}");
 
+        // The data may be another object by the time the value comes back, and the first one again after that: the binding hears the one it reads, and only that.
+        var (before, after) = (new BoundModel { Width = 1 }, new BoundModel { Width = 2 });
+        border = new Border { DataContext = before };
+        using (border.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Priority = BindingPriority.Style }))
+            foreach (var (data, other) in new[] { (before, after), (after, before), (after, before), (before, after) })
+            {
+                using (border.SetValue(Layoutable.WidthProperty, 20, BindingPriority.StyleTrigger)) border.DataContext = data;
+                Assert(border.Width == data.Width && data.IsHeard && !other.IsHeard, $"The data there is by now: {border.Width}, {data.IsHeard}, {other.IsHeard}");
+                (data.Width, other.Width) = (data.Width + 10, other.Width + 100);
+                Assert(border.Width == data.Width, $"It hears that one: {border.Width}, not {other.Width}");
+            }
+        Assert(!before.IsHeard && !after.IsHeard, "And neither after its end");
+
         // Of several that follow one model each comes and goes by itself, and the model is heard as long as one does.
         var some = Enumerable.Range(0, 4).Select(_ => new Border()).ToArray();
         foreach (var one in some) one.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Source = model, Priority = BindingPriority.Style });

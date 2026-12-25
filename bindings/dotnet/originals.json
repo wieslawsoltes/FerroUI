@@ -153,12 +153,16 @@
     },
     "Avalonia.Base/Data/Core/ExpressionNodes/PropertyAccessorNode.cs": {
       "replace": {
-        "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
+        "var reference = new WeakReference<object?>(source);": "if (_kept?.Reads(source) == true)\n        {\n            _accessor = _kept;\n            _accessor.Subscribe(_onValueChanged);\n            return;\n        }\n\n        var reference = WeakObject.To(source);",
+        "protected override void Unsubscribe(object oldSource)": "/// <summary>What read the last source, which the binding may start with again: when a stronger value has hidden it.</summary>\n    private PropertyAccessorBase? _kept;\n\n    protected override void Unsubscribe(object oldSource)",
+        "_accessor = null;": "(_kept, _accessor) = (_accessor as PropertyAccessorBase, null);"
       }
     },
     "Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginPropertyAccessorNode.cs": {
       "replace": {
-        "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
+        "var reference = new WeakReference<object?>(source);": "if (_kept?.Reads(source) == true)\n        {\n            _accessor = _kept;\n            _accessor.Subscribe(_onValueChanged);\n            return;\n        }\n\n        var reference = WeakObject.To(source);",
+        "protected override void Unsubscribe(object oldSource)": "/// <summary>What read the last source, which the binding may start with again: when a stronger value has hidden it.</summary>\n    private PropertyAccessorBase? _kept;\n\n    protected override void Unsubscribe(object oldSource)",
+        "_accessor = null;": "(_kept, _accessor) = (_accessor as PropertyAccessorBase, null);"
       }
     },
     "Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginStreamNode.cs": {
@@ -200,7 +204,13 @@
       "replace": {
         "private readonly PropertyInfo _property;": "private readonly PropertyInfo _property;\n            private readonly MethodInvoker? _getter;",
         "_property = property;": "_property = property;\n                _getter = SourceGetters.Of(property);",
+        "private object? GetReferenceTarget()": "internal override bool Reads(object source) => GetReferenceTarget() == source;\n\n            private object? GetReferenceTarget()",
         "_property.GetValue(o)": "(_getter is null ? _property.GetValue(o) : _getter.Invoke(o))"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/PropertyAccessorBase.cs": {
+      "replace": {
+        "protected void PublishValue(": "/// <summary>Whether this reads a property of an object, and may be asked again after its end.</summary>\n        internal virtual bool Reads(object source) => false;\n\n        protected void PublishValue("
       }
     },
     "Avalonia.Base/Data/Core/TypedBindingExpression.cs": {
@@ -725,6 +735,7 @@
         "PropertyInfoAccessorFactory"
       ],
       "replace": {
+        "protected virtual bool ListensForIndexerNames =>": "internal override bool Reads(object source) => _reference.TryGetTarget(out var o) && o == source;\n\n        protected virtual bool ListensForIndexerNames =>",
         "WeakEvents.AvaloniaPropertyChanged.Subscribe(reference, this);": "reference.AddPropertyListener(this, _property);",
         "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(reference, this);": "reference.RemovePropertyListener(this);",
         "namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings": "namespace Avalonia.Data.Core.Plugins"
