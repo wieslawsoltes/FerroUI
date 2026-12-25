@@ -508,6 +508,14 @@ impl dyn EffectiveValueDyn {
         self.state().took_current_value.set(true);
     }
 
+    /// A local value comes, and does not take the place of a value that was set over that of an animation: the next look finds that of the animation again.
+    pub(crate) fn takes_local_value(&self) {
+        let state = self.state();
+        if state.is_overriden_current_value.get() && state.priority.get() <= BindingPriority::Animation {
+            state.took_current_value.set(true);
+        }
+    }
+
     /// Whether a look asks for the value anew ([`begin_reevaluation`](EffectiveValueState::begin_reevaluation)), as of every value but a local one and one
     /// set by `set_current_value`, which something stronger replaces. No answer for one whose coercion is explicit, and for one under an animation.
     pub(crate) fn is_begun_anew_by_a_look(&self) -> Option<bool> {

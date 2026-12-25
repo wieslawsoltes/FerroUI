@@ -866,6 +866,25 @@ fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
     });
 }
 
+/// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
+#[test]
+fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(coerced(), 12), (other(), 13)]);
+        of.attach();
+        of.part.set_value(plain(), 80);
+        let _runs = of.part.set_value_with_priority(plain(), 200, data::BindingPriority::Animation);
+        of.part.set_current_value(plain(), 60);
+        // It comes under the animation, and nobody hears of it.
+        of.part.set_value(plain(), 81);
+        let told = ["DiffPlain 3 to 80 LocalValue", "DiffPlain 80 to 200 Animation", "DiffPlain 200 to 60 Animation"];
+        of.is(plain(), 60, data::BindingPriority::Animation, &told);
+        of.part.classes().add("one");
+        let told = ["DiffPlain 60 to 200 Animation", "DiffCoerced 2 to 12 StyleTrigger", "DiffOther 4 to 13 StyleTrigger"];
+        of.is(plain(), 200, data::BindingPriority::Animation, &told);
+    });
+}
+
 /// A rule ends the expression of the weaker one, also where an animation was over the value of that one before: out of the tree it begins anew.
 #[test]
 fn an_animation_that_ended_does_not_keep_the_resource_of_a_weaker_rule() {

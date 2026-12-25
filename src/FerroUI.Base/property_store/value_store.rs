@@ -1227,7 +1227,9 @@ impl ValueStore {
                 let codec = property.styled_codec_if_any().filter(|_| self.get_rare_effective_value(property).is_none());
                 let mut give = |out: &mut dyn Any| entry_value(&**entry, out).filter(|value| (**value).type_id() == property.property_type());
                 if !codec.is_some_and(|codec| codec.set_local_given(owner, &mut give)) {
-                    self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry);
+                    let effective = self.get_or_add_effective_value(owner, property);
+                    effective.takes_local_value();
+                    effective.set_local_value_and_raise_entry(owner, &**entry);
                 }
             } else if priority > BindingPriority::LocalValue
                 && !self.has_higher_than_local_frames()
@@ -1620,6 +1622,7 @@ impl ValueStore {
     ) -> Option<EffectiveValueRef> {
         if (self.bloom_mask.get() & bloom_bit(property.id())) != 0 {
             if let Some(effective) = self.get_rare_effective_value(property) {
+                effective.takes_local_value();
                 return Some(effective);
             }
         }
