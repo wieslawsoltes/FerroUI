@@ -1725,7 +1725,7 @@ internal sealed partial class ShimEmitter
 
         if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
-            sb.AppendLine($"{indent}{sig} {called}");
+            sb.AppendLine($"{indent}{sig} {Binder!.Unless(owner, m, called)}");
             return;
         }
 

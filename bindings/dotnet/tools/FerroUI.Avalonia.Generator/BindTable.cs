@@ -189,7 +189,7 @@ internal sealed class BindTable
     public Dictionary<string, string> Placed { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What such a class reads, as `FerroLayout.DesiredSize`, with its type.</summary>
     public Dictionary<string, string> Places { get; private init; } = new(StringComparer.Ordinal);
-    /// <summary>Methods that have nothing to do where all of these properties hold, or are what they are given (<c>PreviousMeasure=availableSize</c>), with spaces between.</summary>
+    /// <summary>Methods that have nothing to do where all of these properties hold, or are what they are given (<c>PreviousMeasure=availableSize</c>, <c>value&lt;=Most</c>), with spaces between.</summary>
     public Dictionary<string, string> Needless { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
     public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
