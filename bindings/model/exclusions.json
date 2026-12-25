@@ -5011,6 +5011,16 @@
       "kind": "constructor",
       "path": "ferroui_controls_pdf::PdfViewAutomationPeer::construct",
       "reason": "Rust-only #[repr(C)] subclass construction hook for ferroui_base::instantiate (unlowered-constructor-result, #285); C ABI exposes ferro_pdf_view_automation_peer_new."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_media3d::Viewport2DVisual3D::construct",
+      "reason": "Rust-only #[repr(C)] subclass construction hook for ferroui_base::instantiate (#1731 E7.1); C ABI exposes ferro_viewport2d_visual3d_new."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media3d::Viewport2DVisual3D::on_projected_pointer",
+      "reason": "Rust closure subscription helper taking `impl Fn(DiegeticPointerKind, Point, Point) + 'static` (#1731 E7.1); foreign hosts dispatch projected UV hits via ferro_view_inject_ray3d and ferro_viewport2d_visual3d_dispatch_projected_pointer."
     }
   ]
 }

@@ -176,7 +176,7 @@ private def fcbChunk8 : List CodebaseUnit := [
   ⟨"src/FerroUI.Media.Video.Linux", .mediaAndCamera, 1, "FerroLean.Src.FerroUIMediaVideoLinux.Root.media_video_linux_file_uri_length_bounds"⟩,
   ⟨"src/FerroUI.Media.Video.Windows", .mediaAndCamera, 1, "FerroLean.Src.FerroUIMediaVideoWindows.Root.media_video_windows_eos_restart_requires_seek_flush"⟩,
   ⟨"src/FerroUI.Media.Windows", .mediaAndCamera, 10, "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_epoch_retire_rejects_stale"⟩,
-  ⟨"src/FerroUI.Media3D", .graphicsAndGpu, 44, "FerroLean.Src.FerroUIMedia3D.Root.media3d_fitted_planes_positive_ordered"⟩,
+  ⟨"src/FerroUI.Media3D", .graphicsAndGpu, 45, "FerroLean.Src.FerroUIMedia3D.Root.media3d_fitted_planes_positive_ordered"⟩,
   ⟨"src/FerroUI.Metal", .graphicsAndGpu, 9, "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds"⟩,
   ⟨"src/FerroUI.MicroCom", .dataReactiveDi, 6, "FerroLean.Src.FerroUIMicroCom.Root.microcom_addref_release_roundtrip"⟩,
   ⟨"src/FerroUI.Motion", .coreFramework, 20, "FerroLean.Src.FerroUIMotion.Root.motion_loop_total_iterations_pos_and_saturating"⟩,

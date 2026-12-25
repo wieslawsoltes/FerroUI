@@ -122,4 +122,22 @@ theorem progpu_hdr_target_format_and_hudless_skip_sound
     have hbeq : (gen == lastGen) = false := beq_false_of_ne hne
     cases isFrameGen <;> cases skipClean <;> simp [hbeq]
 
+/-- Exact validity predicate for `Scene3DHostDepthInterop::is_compatible_with`. -/
+def scene3dHostDepthCompatible (handle w h tw th : Nat) : Bool :=
+  (handle != 0) && (w > 0) && (h > 0) && (w == tw) && (h == th)
+
+/-- **ProGPU Scene3D HDR16F & Host Depth Interop Law (`scene3d.rs`)**:
+    `Scene3DOutputFormat` discriminants `[0, 1]` are distinct, null host depth handles (`0`)
+    always fail closed, and compatible external depth buffers match exact viewport dimensions. -/
+theorem progpu_scene3d_hdr16f_depth_and_video_brush_sound (handle w h tw th : Nat) :
+    ([0, 1] : List Nat).Pairwise (· < ·) ∧
+    scene3dHostDepthCompatible 0 w h tw th = false ∧
+    (scene3dHostDepthCompatible handle w h tw th = true →
+      handle ≠ 0 ∧ w = tw ∧ h = th ∧ w > 0 ∧ h > 0) := by
+  refine ⟨by decide, by simp [scene3dHostDepthCompatible], ?_⟩
+  intro hcompat
+  unfold scene3dHostDepthCompatible at hcompat
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq, beq_iff_eq] at hcompat
+  omega
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

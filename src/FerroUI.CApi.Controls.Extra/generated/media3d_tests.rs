@@ -316,6 +316,30 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_model_ui_element3_d_model(0, std::ptr::null_mut()) } < 0, "ferro_model_ui_element3_d_model");
     assert!(ferro_model_ui_element3_d_set_model(0, 0) < 0, "ferro_model_ui_element3_d_set_model");
     assert!(unsafe { ferro_container_ui_element3_d_new(std::ptr::null_mut()) } < 0, "ferro_container_ui_element3_d_new");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_new(std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_new");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_get_is_visual_host_material(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_get_is_visual_host_material");
+    assert!(ferro_viewport2_d_visual3_d_set_is_visual_host_material(0, false) < 0, "ferro_viewport2_d_visual3_d_set_is_visual_host_material");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_geometry(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_geometry");
+    assert!(ferro_viewport2_d_visual3_d_set_geometry(0, 0) < 0, "ferro_viewport2_d_visual3_d_set_geometry");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_material(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_material");
+    assert!(ferro_viewport2_d_visual3_d_set_material(0, 0) < 0, "ferro_viewport2_d_visual3_d_set_material");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_visual(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_visual");
+    assert!(ferro_viewport2_d_visual3_d_set_visual(0, 0) < 0, "ferro_viewport2_d_visual3_d_set_visual");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_surface_width(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_surface_width");
+    assert!(ferro_viewport2_d_visual3_d_set_surface_width(0, 0.0) < 0, "ferro_viewport2_d_visual3_d_set_surface_width");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_surface_height(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_surface_height");
+    assert!(ferro_viewport2_d_visual3_d_set_surface_height(0, 0.0) < 0, "ferro_viewport2_d_visual3_d_set_surface_height");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_is_interactive(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_is_interactive");
+    assert!(ferro_viewport2_d_visual3_d_set_is_interactive(0, false) < 0, "ferro_viewport2_d_visual3_d_set_is_interactive");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_last_uv(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_last_uv");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_last_local_2d(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_last_local_2d");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_is_pointer_pressed(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_is_pointer_pressed");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_routed_event_count(0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_routed_event_count");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_interpolate_hit_uv(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_interpolate_hit_uv");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_project_uv_to_2d(0, 0.0, 0.0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_project_uv_to_2d");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_project_hit(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_project_hit");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_dispatch_projected_pointer(0, zeroed(), 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_dispatch_projected_pointer");
+    assert!(unsafe { ferro_viewport2_d_visual3_d_create_curved_panel_mesh(0.0, 0.0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_viewport2_d_visual3_d_create_curved_panel_mesh");
     assert!(unsafe { ferro_viewport3_d_visual_new(std::ptr::null_mut()) } < 0, "ferro_viewport3_d_visual_new");
     assert!(unsafe { ferro_viewport3_d_visual_camera(0, std::ptr::null_mut()) } < 0, "ferro_viewport3_d_visual_camera");
     assert!(ferro_viewport3_d_visual_set_camera(0, 0) < 0, "ferro_viewport3_d_visual_set_camera");
@@ -329,6 +353,10 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_viewport3_d_visual_descendant_bounds(0, std::ptr::null_mut()) } < 0, "ferro_viewport3_d_visual_descendant_bounds");
     assert!(unsafe { ferro_visual3_d_transform(0, std::ptr::null_mut()) } < 0, "ferro_visual3_d_transform");
     assert!(ferro_visual3_d_set_transform(0, 0) < 0, "ferro_visual3_d_set_transform");
+}
+
+#[test]
+fn generated_functions_5() {
     assert!(unsafe { ferro_visual3_d_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_visual3_d_changed");
     assert!(unsafe { ferro_visual3_d_descendant_bounds(0, std::ptr::null_mut()) } < 0, "ferro_visual3_d_descendant_bounds");
     assert!(unsafe { ferro_model_visual3_d_new(std::ptr::null_mut()) } < 0, "ferro_model_visual3_d_new");

@@ -65,6 +65,7 @@ mod text;
 mod transform_3d;
 mod ui_element_3d;
 mod vector_3d;
+mod viewport_2d_visual_3d;
 mod viewport_3d_visual;
 mod visual_3d;
 
@@ -104,6 +105,7 @@ pub use transform_3d::{
 pub use ui_element_3d::{ContainerUIElement3D, ModelUIElement3D, Pointer3DEventArgs, UIElement3D};
 /// The vector of the 3D scene model: the base library's `Vector3D`, shared with the composition API.
 pub use ferroui_base::Vector3D;
+pub use viewport_2d_visual_3d::{DiegeticHitSample, DiegeticPointerKind, Viewport2DVisual3D};
 pub use viewport_3d_visual::Viewport3DVisual;
 pub use visual_3d::{ModelVisual3D, Visual3D};
 

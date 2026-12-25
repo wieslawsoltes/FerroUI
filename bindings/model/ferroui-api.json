@@ -72245,7 +72245,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 6450857659450165755,
+ "model_fingerprint": -3958537472075609496,
  "generated_areas": [
   {
    "name": "base",
@@ -93567,6 +93567,7 @@
     "render3d"
    ],
    "structs": [
+    "FerroMedia3dDiegeticHitSample",
     "FerroMedia3dMatrix3D",
     "FerroMedia3dPoint3D",
     "FerroMedia3dPoint4D",
@@ -93856,6 +93857,30 @@
     "ferro_model_ui_element3_d_model",
     "ferro_model_ui_element3_d_set_model",
     "ferro_container_ui_element3_d_new",
+    "ferro_viewport2_d_visual3_d_new",
+    "ferro_viewport2_d_visual3_d_get_is_visual_host_material",
+    "ferro_viewport2_d_visual3_d_set_is_visual_host_material",
+    "ferro_viewport2_d_visual3_d_geometry",
+    "ferro_viewport2_d_visual3_d_set_geometry",
+    "ferro_viewport2_d_visual3_d_material",
+    "ferro_viewport2_d_visual3_d_set_material",
+    "ferro_viewport2_d_visual3_d_visual",
+    "ferro_viewport2_d_visual3_d_set_visual",
+    "ferro_viewport2_d_visual3_d_surface_width",
+    "ferro_viewport2_d_visual3_d_set_surface_width",
+    "ferro_viewport2_d_visual3_d_surface_height",
+    "ferro_viewport2_d_visual3_d_set_surface_height",
+    "ferro_viewport2_d_visual3_d_is_interactive",
+    "ferro_viewport2_d_visual3_d_set_is_interactive",
+    "ferro_viewport2_d_visual3_d_last_uv",
+    "ferro_viewport2_d_visual3_d_last_local_2d",
+    "ferro_viewport2_d_visual3_d_is_pointer_pressed",
+    "ferro_viewport2_d_visual3_d_routed_event_count",
+    "ferro_viewport2_d_visual3_d_interpolate_hit_uv",
+    "ferro_viewport2_d_visual3_d_project_uv_to_2d",
+    "ferro_viewport2_d_visual3_d_project_hit",
+    "ferro_viewport2_d_visual3_d_dispatch_projected_pointer",
+    "ferro_viewport2_d_visual3_d_create_curved_panel_mesh",
     "ferro_viewport3_d_visual_new",
     "ferro_viewport3_d_visual_camera",
     "ferro_viewport3_d_visual_set_camera",

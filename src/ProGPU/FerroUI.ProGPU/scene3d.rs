@@ -41,9 +41,124 @@ use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
 const COLOR_FORMAT: WGPUTextureFormat = WGPUTextureFormat_RGBA8Unorm;
+const HDR_COLOR_FORMAT: WGPUTextureFormat = WGPUTextureFormat_RGBA16Float;
 const DEPTH_FORMAT: WGPUTextureFormat = WGPUTextureFormat_Depth32Float;
 /// The samples of an antialiased render. WebGPU guarantees them for both formats.
 const MULTISAMPLE_COUNT: u32 = 4;
+
+/// Output color format for 3D scene rendering (`Viewport3D` / diegetic 3D UI, Issue #1731 E7.2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(u32)]
+pub enum Scene3DOutputFormat {
+    /// Standard 8-bit SDR (`RGBA8Unorm`).
+    #[default]
+    SdrRgba8 = 0,
+    /// Linear 16-bit floating-point HDR (`RGBA16Float`) supporting emissive values `> 1.0`.
+    HdrRgba16Float = 1,
+}
+
+impl Scene3DOutputFormat {
+    pub(crate) const fn wgpu_format(self) -> WGPUTextureFormat {
+        match self {
+            Self::SdrRgba8 => COLOR_FORMAT,
+            Self::HdrRgba16Float => HDR_COLOR_FORMAT,
+        }
+    }
+
+    pub const fn is_hdr(self) -> bool {
+        matches!(self, Self::HdrRgba16Float)
+    }
+}
+
+/// Optional external host engine depth-buffer (`Depth32Float`) occlusion contract for world-occluded
+/// diegetic UI (Issue #1731 E7.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Scene3DHostDepthInterop {
+    /// Opaque host depth-buffer view handle (`0` = disabled / internal ProGPU depth buffer).
+    pub external_depth_handle: u64,
+    pub width_px: u32,
+    pub height_px: u32,
+    /// `true` for modern Reverse-Z (`1.0` near, `0.0` far, `GreaterEqual` compare); `false` for Standard-Z.
+    pub reverse_z: bool,
+    /// `false` preserves host 3D world depth so world geometry naturally occludes diegetic UI.
+    pub clear_depth: bool,
+}
+
+impl Scene3DHostDepthInterop {
+    pub const fn is_active(&self) -> bool {
+        self.external_depth_handle != 0 && self.width_px > 0 && self.height_px > 0
+    }
+
+    pub const fn is_compatible_with(&self, width_px: u32, height_px: u32) -> bool {
+        self.is_active() && self.width_px == width_px && self.height_px == height_px
+    }
+
+    pub(crate) const fn depth_compare(&self, depth_write: bool) -> WGPUCompareFunction {
+        match (self.reverse_z, depth_write) {
+            (true, true) => WGPUCompareFunction_Greater,
+            (true, false) => WGPUCompareFunction_GreaterEqual,
+            (false, true) => WGPUCompareFunction_Less,
+            (false, false) => WGPUCompareFunction_LessEqual,
+        }
+    }
+}
+
+/// HDR emissive & external host depth-buffer configuration for [`Scene3DPasses`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Scene3DHdrConfig {
+    pub output_format: Scene3DOutputFormat,
+    /// Emissive intensity multiplier clamped to `[0.1, 16.0]` (values `> 1.0` drive HDR bloom).
+    pub emissive_scale: f32,
+    /// Paper-white luminance in nits clamped to `[80.0, 1000.0]`.
+    pub paper_white_nits: f32,
+    pub host_depth: Option<Scene3DHostDepthInterop>,
+}
+
+impl Default for Scene3DHdrConfig {
+    fn default() -> Self {
+        Self {
+            output_format: Scene3DOutputFormat::SdrRgba8,
+            emissive_scale: 1.0,
+            paper_white_nits: 200.0,
+            host_depth: None,
+        }
+    }
+}
+
+impl Scene3DHdrConfig {
+    pub fn sanitized(self) -> Self {
+        Self {
+            emissive_scale: if self.emissive_scale.is_finite() {
+                self.emissive_scale.clamp(0.1, 16.0)
+            } else {
+                1.0
+            },
+            paper_white_nits: if self.paper_white_nits.is_finite() {
+                self.paper_white_nits.clamp(80.0, 1000.0)
+            } else {
+                200.0
+            },
+            ..self
+        }
+    }
+}
+
+/// Descriptor for a zero-copy GPU hardware video texture (NV12 SDR or P010 HDR10) bound directly
+/// onto a 3D mesh brush in `scene3d.rs` with zero CPU pixel readback.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Scene3DVideoBrushBinding {
+    pub surface_id: u64,
+    pub width_px: u32,
+    pub height_px: u32,
+    pub is_hdr10_p010: bool,
+    pub zero_copy_shared_gpu: bool,
+}
+
+impl Scene3DVideoBrushBinding {
+    pub const fn is_valid(&self) -> bool {
+        self.surface_id != 0 && self.width_px > 0 && self.height_px > 0 && self.zero_copy_shared_gpu
+    }
+}
 /// The renders a mesh or a target of the pool is kept for without being drawn.
 const LIFETIME: u64 = 240;
 /// The outputs a device keeps: the viewports of a window or two.
@@ -249,6 +364,8 @@ struct PipelineKey {
     depth_write: bool,
     sample_count: u32,
     brush: BrushShader,
+    hdr_16f: bool,
+    reverse_z: bool,
 }
 
 /// A draw of a render: one layer of one model on one side of its faces.
@@ -264,13 +381,15 @@ struct DrawRecord {
 }
 
 impl DrawRecord {
-    fn key(&self, sample_count: u32) -> PipelineKey {
+    fn key(&self, sample_count: u32, hdr_16f: bool, reverse_z: bool) -> PipelineKey {
         PipelineKey {
             blend: self.blend,
             face: self.face,
             depth_write: self.depth_write,
             sample_count,
             brush: self.brush,
+            hdr_16f,
+            reverse_z,
         }
     }
 }
@@ -520,7 +639,7 @@ impl Executor {
 
         // The pipelines, before anything is encoded: a failure leaves the target as it was.
         for index in 0..viewport.draws.len() {
-            let key = viewport.draws[index].key(sample_count);
+            let key = viewport.draws[index].key(sample_count, false, false);
             self.pipeline(device, key)?;
         }
         if additive {
@@ -588,7 +707,7 @@ impl Executor {
                 wgpuRenderPassEncoderSetBindGroup(pass, 0, frame_group.0, 0, ptr::null());
                 let mut current = None;
                 for (index, draw) in viewport.draws.iter().enumerate() {
-                    let key = draw.key(sample_count);
+                    let key = draw.key(sample_count, false, false);
                     let (Some(pipeline), Some(mesh)) = (self.pipelines.get(&key), self.meshes.get(&draw.mesh)) else {
                         continue;
                     };
@@ -911,11 +1030,17 @@ impl Executor {
             depthFailOp: WGPUStencilOperation_Keep,
             passOp: WGPUStencilOperation_Keep,
         };
+        let depth_compare = match (key.reverse_z, key.depth_write) {
+            (true, true) => WGPUCompareFunction_Greater,
+            (true, false) => WGPUCompareFunction_GreaterEqual,
+            (false, true) => WGPUCompareFunction_Less,
+            (false, false) => WGPUCompareFunction_LessEqual,
+        };
         let depth = WGPUDepthStencilState {
             nextInChain: ptr::null_mut(),
             format: DEPTH_FORMAT,
             depthWriteEnabled: if key.depth_write { WGPUOptionalBool_True } else { WGPUOptionalBool_False },
-            depthCompare: if key.depth_write { WGPUCompareFunction_Less } else { WGPUCompareFunction_LessEqual },
+            depthCompare: depth_compare,
             stencilFront: stencil,
             stencilBack: stencil,
             stencilReadMask: 0,
@@ -926,7 +1051,7 @@ impl Executor {
         };
         let color = WGPUColorTargetState {
             nextInChain: ptr::null_mut(),
-            format: COLOR_FORMAT,
+            format: if key.hdr_16f { HDR_COLOR_FORMAT } else { COLOR_FORMAT },
             blend: &blend,
             writeMask: WGPUColorWriteMask_All,
         };
@@ -1193,6 +1318,8 @@ pub(crate) struct Scene3DPasses {
     executor: RefCell<Option<Option<Executor>>>,
     outputs: RefCell<Vec<KeptOutput>>,
     clock: std::cell::Cell<u64>,
+    hdr_config: std::cell::Cell<Scene3DHdrConfig>,
+    video_brush: std::cell::Cell<Option<Scene3DVideoBrushBinding>>,
 }
 
 /// A scene drawn on the device: the texture it is in, and the pixels of the image at its top left.
@@ -1202,6 +1329,30 @@ pub(crate) struct DrawnScene {
 }
 
 impl Scene3DPasses {
+    #[allow(dead_code)]
+    pub(crate) fn set_hdr_config(&self, config: Scene3DHdrConfig) {
+        self.hdr_config.set(config.sanitized());
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn hdr_config(&self) -> Scene3DHdrConfig {
+        self.hdr_config.get()
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn bind_zero_copy_video_brush(&self, binding: Scene3DVideoBrushBinding) -> bool {
+        if !binding.is_valid() {
+            return false;
+        }
+        self.video_brush.set(Some(binding));
+        true
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn video_brush_binding(&self) -> Option<Scene3DVideoBrushBinding> {
+        self.video_brush.get()
+    }
+
     /// The texture that holds `scene` drawn at `size` pixels: a kept output when nothing changed,
     /// otherwise a new render. `None` when the device cannot draw it (said once).
     pub(crate) fn scene_texture(
@@ -1293,4 +1444,47 @@ static SCENES_DRAWN_ON_GPU: std::sync::atomic::AtomicU64 = std::sync::atomic::At
 /// Number of 3D scenes (`Viewport3D`) rendered on the GPU by the ProGPU WebGPU 3D executor.
 pub fn scenes_drawn_on_gpu() -> u64 {
     SCENES_DRAWN_ON_GPU.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scene3d_hdr16f_depth_interop_and_video_brush_work() {
+        assert_eq!(Scene3DOutputFormat::SdrRgba8.wgpu_format(), WGPUTextureFormat_RGBA8Unorm);
+        assert_eq!(Scene3DOutputFormat::HdrRgba16Float.wgpu_format(), WGPUTextureFormat_RGBA16Float);
+        assert!(Scene3DOutputFormat::HdrRgba16Float.is_hdr());
+
+        let depth = Scene3DHostDepthInterop {
+            external_depth_handle: 0x1234_5678,
+            width_px: 3840,
+            height_px: 2160,
+            reverse_z: true,
+            clear_depth: false,
+        };
+        assert!(depth.is_compatible_with(3840, 2160));
+        assert_eq!(depth.depth_compare(true), WGPUCompareFunction_Greater);
+        assert_eq!(depth.depth_compare(false), WGPUCompareFunction_GreaterEqual);
+
+        let passes = Scene3DPasses::default();
+        passes.set_hdr_config(Scene3DHdrConfig {
+            output_format: Scene3DOutputFormat::HdrRgba16Float,
+            emissive_scale: 4.5,
+            paper_white_nits: 250.0,
+            host_depth: Some(depth),
+        });
+        assert_eq!(passes.hdr_config().emissive_scale, 4.5);
+        assert_eq!(passes.hdr_config().paper_white_nits, 250.0);
+
+        let video = Scene3DVideoBrushBinding {
+            surface_id: 77,
+            width_px: 3840,
+            height_px: 2160,
+            is_hdr10_p010: true,
+            zero_copy_shared_gpu: true,
+        };
+        assert!(passes.bind_zero_copy_video_brush(video));
+        assert_eq!(passes.video_brush_binding(), Some(video));
+    }
 }

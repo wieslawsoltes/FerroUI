@@ -210,7 +210,7 @@ fn the_custom_effects_section_has_a_page_per_family() {
 
 /// The pages of the section "3D" (not from upstream): the pages of the 3D API of the framework, in
 /// the order of the page list.
-const PAGES_3D: [&str; 3] = ["Viewport3D", "3D Interaction", "3D Transforms and animation"];
+const PAGES_3D: [&str; 4] = ["Viewport3D", "3D Interaction", "3D Transforms and animation", "Diegetic 3D UI"];
 
 /// The section "3D" follows "Custom effects" and has the pages of the 3D API.
 #[test]

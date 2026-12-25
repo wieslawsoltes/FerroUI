@@ -56,6 +56,22 @@ impl Viewport3DInput {
             None => hit_route.clone(),
         };
         self.update_over(viewport, over, e.pointer(), Some(e), hit.as_ref());
+        if let Some(hit_ref) = hit.as_ref() {
+            if let Some(host_2d) = hit_ref.visual_hit().cast::<crate::Viewport2DVisual3D>() {
+                if let Some(uv) = crate::Viewport2DVisual3D::interpolate_hit_uv(hit_ref) {
+                    let kind = match event {
+                        Some(PointerEvent3D::Pressed) => crate::DiegeticPointerKind::Press,
+                        Some(PointerEvent3D::Released) => crate::DiegeticPointerKind::Release,
+                        _ => crate::DiegeticPointerKind::Move,
+                    };
+                    if host_2d.dispatch_projected_pointer(uv, kind).is_some()
+                        && matches!(event, Some(PointerEvent3D::Pressed | PointerEvent3D::Released))
+                    {
+                        e.set_handled(true);
+                    }
+                }
+            }
+        }
         let Some(event) = event else { return };
         let route = match captured {
             Some(capture) => capture.route,
