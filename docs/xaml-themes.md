@@ -61,7 +61,7 @@ units of the build's own output.
 |---|---|---|
 | Plain resources: brushes with a literal colour or a resource colour, `x:Double`, `Thickness`, `CornerRadius`, `Color`, `x:String`, `{StaticResource}` aliases | Static row tables, one shared builder per shape (`rt::add_literal_brushes`, `rt::add_double_resources`, ...) | Added at load. A value row (`x:Double`, `Thickness`, `CornerRadius`, `Color`, `x:String`) is added as its value; a brush or alias row is built on its first lookup (section 2.2) |
 | Other resources | One deferred build function per resource (`rt::add_deferred_resource`) | On first lookup |
-| Control themes | One static table per theme, interpreted by `rt::build_control_theme`; selector chains are static slices, shared when identical | Once per theme, on first use of the control type |
+| Control themes | One static table per theme, read by `rt::build_control_theme`; selector chains are static slices, shared when identical | The theme once, on first use of the control type; its setters and nested styles when an element needs them (section 2.6) |
 | Control templates | Native code; what every element repeats (the parent stack, the end of the initialisation, the name, a `{CompiledBinding}` bound to a property) is a call of a shared helper of `rt` (`docs/porting/xaml.md`, 9.3.7) | Every time a control applies its template |
 | Template bindings in a template | Runs of (target, source) pairs, applied by `rt::bind_template_bindings` | With the template |
 | Dynamic resources in a template | Runs on one object of (property, key) pairs, bound by `rt::bind_dynamic_resources`; one alone is a call of `rt::bind_dynamic_resource` | With the template |
@@ -283,6 +283,43 @@ trimming (section 3) are unchanged, and a shape the encoder does not recognise s
 checked-in references of section 2 are native output: with another backend their comparison
 tests fail by design. Design, coverage and measurements:
 [docs/porting/typed-xaml.md](porting/typed-xaml.md).
+
+### 2.6 Control themes stay tables until an element needs a part
+
+A control theme of a theme has many nested styles, one for each state and part, with a selector and setters each.
+`rt::build_control_theme` therefore gives the `ControlTheme` its table (`ferroui_base::styling::StyleTable`,
+`src/FerroUI.Base/styling/style_table.rs`) and makes at once only what depends on the place the theme is built at, in the
+order of the document: the theme it is based on, templates, `{StaticResource}` values and values that need statements. So a
+missing resource is the same error at the same line and position, at the same moment, and a static resource is the one that
+was there when the theme was built, whatever becomes of it later.
+
+The rest becomes objects when it is needed:
+
+| Part | Made |
+|---|---|
+| The setters of the control theme | When the first element is styled with it, or when `setters()` is read |
+| A nested style | When the style engine finds that its selector matches an element or may match it in another state, or when `children()` is read |
+| The setters of a nested style | With the rule that the engine makes of it, or when they are read |
+| The selector of a nested style | When the engine cannot decide it from the steps alone, or when it is read |
+| The binding of a `{DynamicResource}` in a setter | When the resource is looked up for the first element, or when the value of the setter is read |
+
+So a control that is shown has objects for nearly all of its nested styles: one for `:pointerover` may match as soon as the
+pointer comes. What stays data are the selectors, and the styles for parts and types that the control does not have.
+
+The engine reads the steps of a selector directly (`styling/engine/table.rs`). That gives the same condition as the
+selector the steps stand for, so there is one set of rules, whether a style is data or an object. Two properties hold for
+everybody who works with themes at run time:
+
+- A nested style has one object for as long as its theme lives. Reading `children()` gives the objects the engine already
+  made, and the others with them. A change of a setter, of a selector or of the list reaches the elements as with a theme
+  written in code; from the first reading on the engine asks the objects.
+- `BasedOn` works in both directions between a theme that is a table and one made in code.
+
+The test `theme_tables` of the Fluent, Simple and WinUI themes makes the rules of every control theme of the program both
+ways, from the table and from the same document loaded at run time, and compares them.
+
+A setter value costs time at load when it is a `{StaticResource}` or needs statements. A `{DynamicResource}` and a constant
+cost nothing until they are used.
 
 ## 3. Units and theme trimming
 

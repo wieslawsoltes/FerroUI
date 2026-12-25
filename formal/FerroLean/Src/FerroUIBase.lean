@@ -186,3 +186,4 @@ import FerroLean.Src.FerroUIBase.OwnLayout
 import FerroLean.Src.FerroUIBase.ObservedMask
 import FerroLean.Src.FerroUIBase.WalkedPlaces
 import FerroLean.Src.FerroUIBase.MovedPixels
+import FerroLean.Src.FerroUIBase.StyleTables

@@ -32,6 +32,8 @@ the winner of its state.
 |---|---|
 | Rule lists by element kind, the making of rules, caches | `src/FerroUI.Base/styling/engine/mod.rs` |
 | Selectors compiled to conditions over classes | `styling/engine/compile.rs` |
+| The same for selectors that are data in a table | `styling/engine/table.rs` |
+| Control themes as data, and what makes objects of them | `styling/style_table.rs` |
 | Classes as bits, element names as numbers | `styling/engine/names.rs` |
 | Rule sets, states, winners, edges | `styling/engine/set.rs` |
 | Rules that ask for classes above the element | `styling/engine/above.rs` |
@@ -92,6 +94,12 @@ walk comes from looks for itself, and so does what is below it (`engine/attached
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
 and of its templated parent (`/template/` selectors). A class has a number and, for the first 128, a
 bit (`names.rs`); a condition is a mask test.
+
+**Control themes that are data.** The markup compiler writes a control theme as a table: setters, and nested styles with
+their selectors as steps. The engine reads the steps (`engine/table.rs`) with the walk of `compile.rs` and the same facts, and
+has a nested style made an object only when it matches an element of the kind or is open
+(`StyleSource::matching`). When somebody read the nested styles as objects, or changed a selector, the engine asks the objects
+from then on. Both ways give the same rules; `docs/xaml-themes.md`, section 2.6, says what is made when.
 
 **Open rules.** A selector that reads more than the facts and the classes (other elements, a position,
 a property, a container) is *open*: it is matched at each element, and an activator of the element
