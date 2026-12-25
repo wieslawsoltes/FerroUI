@@ -822,7 +822,7 @@ fn real_io_surface_is_imported_through_external_objects_and_retired() {
     imported.dispose();
     drop(imported);
     let deadline = Instant::now() + Duration::from_secs(5);
-    while budget.gpu_reads() > 0 || drops.load(Ordering::SeqCst) == 0 {
+    while budget.gpu_reads() > 0 || drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
         assert!(Instant::now() < deadline, "Quartz real IOSurface did not retire");
         std::thread::yield_now();
     }
