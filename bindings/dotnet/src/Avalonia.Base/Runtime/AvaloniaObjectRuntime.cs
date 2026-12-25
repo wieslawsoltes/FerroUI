@@ -25,34 +25,30 @@ namespace Avalonia
         public AvaloniaObject()
         {
             if (!FerroNative.IsAvailable) return;
-            _isOfFerro = FerroObjects.IsTaking && FerroObjects.IsFor(out _ferroHandle);
-            var handle = _isOfFerro ? _ferroHandle : Make();
-            if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
-            _ferroHandle = handle;
-            if (_record == 0)
-            {
-                _weak = FerroWeak.For(this);
-                _address = FerroElements.Add(WeakHandle, handle);
-            }
+            var taken = FerroObjects.IsTaking ? FerroObjects.ForThis() : null;
+            ref readonly var made = ref taken != null ? ref *taken : ref Make();
+            (_ferroHandle, _address, _weak) = (made.Handle, (nint)made.Object, GCHandle.FromIntPtr((nint)made.Record->Data));
+            if (taken == null) _record = (nint)made.Record;
+            else (_isOfFerro, _weak.Target) = (true, this);
         }
 
         /// <summary>The object of FerroUI is made already, for one without values that only hears of it.</summary>
         private protected AvaloniaObject(ulong handle)
         {
-            (_ferroHandle, _weak) = (handle, FerroWeak.For(this));
-            _address = FerroElements.Add(WeakHandle, handle);
+            _weak = FerroWeak.For(this);
+            (_ferroHandle, _address) = (handle, FerroElements.Add(WeakHandle, handle));
             FerroElementBridge.Attach(handle, _weak, 0);
         }
 
-        /// <summary>Makes the object of FerroUI: a type of FerroUI stands for each class of .NET. No class has a part in it, as one that stands in for another
-        /// in a test would.</summary>
-        private ulong Make()
+        /// <summary>Makes the object of FerroUI, of the type there is for each class of .NET. No class has a part in it, as one that stands in for another in a test would.</summary>
+        private ref readonly FerroMade Make()
         {
             FerroNative.EnsureUiInitialized();
-            ref readonly var made = ref FerroClasses.Make(this);
-            (_address, _record, _weak) = ((nint)made.Object, (nint)made.Record, GCHandle.FromIntPtr((nint)made.Record->Data));
-            return made.Handle;
+            return ref FerroClasses.Make(this);
         }
+
+        /// <summary>FerroUI has this object from now on for one it made, and gives it again for the same handle: <paramref name="owner"/> keeps it, where it is an element.</summary>
+        internal virtual void Taken(nint owner) => OnTaken();
 
         /// <summary>The handle of the object in FerroUI, 0 where that is not there.</summary>
         public ulong FerroHandle => _ferroHandle;

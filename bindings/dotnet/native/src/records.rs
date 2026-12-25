@@ -22,6 +22,10 @@ const KNOWN: u8 = 1;
 const HELD: u8 = 1 << 1;
 /// Another one: .NET waits for the end of the updates that run ([`Record::updates`]).
 const WAITS: u8 = 1 << 2;
+/// Another one: .NET is about to make its object, with others ([`Record::is_due`]).
+const DUE: u8 = 1 << 3;
+/// Another one, of one that is due: it has to be connected once it has its object ([`Record::set_due`]).
+const CONNECTS: u8 = 1 << 4;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET has the same struct (`FerroRecord`).
 /// On 64-bit systems it is a line of the memory of the processor.
@@ -126,6 +130,22 @@ impl Record {
         self.mark(WAITS);
     }
 
+    /// Whether .NET is about to make the object, which it has a handle and a weak one for by now: who asks for it meanwhile gets no others.
+    pub(crate) fn is_due(&self) -> bool {
+        self.has(DUE)
+    }
+
+    /// .NET makes the object now; `connects` is told when it has.
+    pub(crate) fn set_due(&self, connects: bool) {
+        self.marks.set(self.marks.get() | if connects { DUE | CONNECTS } else { DUE });
+    }
+
+    /// .NET has made the object that was due: whether it has to be connected, `None` where none was due.
+    pub(crate) fn end_due(&self) -> Option<bool> {
+        let marks = self.marks.replace(self.marks.get() & !(DUE | CONNECTS));
+        (marks & DUE != 0).then_some(marks & CONNECTS != 0)
+    }
+
     /// The element is in no tree any more, and counts among those that may wait for the collector.
     pub(crate) fn leave(&self) {
         if !self.has_left.swap(true, Ordering::Relaxed) {
@@ -193,6 +213,8 @@ ferroui_base::ferro_thread_local! {
     static ALIVE: Cell<usize> = const { Cell::new(0) };
     /// Where the blocks are, for a look that borrows nothing.
     static BLOCKS: RecordBlocks = const { RecordBlocks { first: Cell::new(std::ptr::null()), count: Cell::new(0) } };
+    /// Something was put into a table for an object without a record ([`hold`]), which happens to few programs.
+    static HOLDS_BEFORE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The record of an object, none for one .NET has no object for.
@@ -291,11 +313,19 @@ fn add_block(number: usize) -> &'static Record {
     place_of(number).expect("the block is there")
 }
 
-/// Something is in a table by the address of an object from now on, which is looked for when .NET lets go of it (`managed::forget`). One
-/// without a record is looked for where it gets one.
+/// Something is in a table by the address of an object from now on, which is looked for when .NET lets go of it (`managed::forget`). For one
+/// without a record, those that get one from then on are looked for ([`hold_from_before`]).
 pub(crate) fn hold(object: &FerroObject) {
-    if let Some(record) = record_of(object) {
-        record.mark(HELD);
+    match record_of(object) {
+        Some(record) => record.mark(HELD),
+        None => HOLDS_BEFORE.with(|holds| holds.set(true)),
+    }
+}
+
+/// An object FerroUI made got its record: something may be in a table for it from before.
+pub(crate) fn hold_from_before(object: &FerroObject) {
+    if HOLDS_BEFORE.with(Cell::get) {
+        hold(object);
     }
 }
 
@@ -387,6 +417,30 @@ pub(crate) mod tests {
         other.set_record_number(8);
         assert!(give_record(&other).data.get().is_null());
         assert_eq!(alive(), objects.len());
+    }
+
+    /// An object .NET lets go of is looked for in the tables where something was put into one for it, also before it had its record.
+    #[test]
+    fn what_was_held_before_the_record_is_looked_for() {
+        let objects = [(); 3].map(|()| FerroObject::new());
+        let gone = |object: &Ref<FerroObject>| {
+            let mut held = Vec::new();
+            take_from(std::iter::once((object.record_number(), 8 as *mut c_void)), |address| held.push(address));
+            held
+        };
+        let give = |place: usize| {
+            objects[place].set_record_number(place as u32 + 1);
+            give_record(&objects[place]).data.set(8 as *mut c_void);
+            hold_from_before(&objects[place]);
+        };
+        give(0);
+        assert!(gone(&objects[0]).is_empty());
+        hold(&objects[1]);
+        give(1);
+        assert_eq!(gone(&objects[1]), [std::ptr::from_ref(&*objects[1]).addr()]);
+        give(2);
+        hold(&objects[2]);
+        assert_eq!(gone(&objects[2]).len(), 1);
     }
 
     /// Who waits for the end of the updates is told it once and then, as if .NET had been told each that began and ended (`ToldWhenHeard.lean`).

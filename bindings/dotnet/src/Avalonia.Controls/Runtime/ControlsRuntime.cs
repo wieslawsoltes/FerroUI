@@ -142,10 +142,6 @@ namespace Avalonia.Controls
                 known.SetCurrentValue(Primitives.HeaderedContentControl.HeaderProperty, headered.Header);
         }
 
-        internal void Step(Control container, FerroContainer what, int index = -1, int before = -1) => FerroCalls.ContainerStep(NativeAddress, container.NativeAddress, (int)what, index, before);
-
-        protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer(NativeAddress, container.NativeAddress);
-
         internal sealed override void ElementClearContainer(nint place, bool isReused)
         {
             if (At(place) is not Control container) return;

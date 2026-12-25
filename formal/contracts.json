@@ -61351,7 +61351,7 @@
     {
       "id": "dotnet.values.box_is_read_each_time",
       "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroCells.g.cs",
-      "pattern": "nint TextBoxCanUndo\\(nint element\\) => \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\[\\d+\\]\\) \\+ \\(nint\\)s_places\\[\\d+\\];",
+      "pattern": "nint TextBoxCanUndo\\(nint element\\) => \\*\\(nint\\*\\)\\(element \\+ s_\\d+\\) \\+ s_\\d+;",
       "law": "FerroLean.Bindings.DotNet.CellsInPlace.a_remembered_box_is_old"
     },
     {

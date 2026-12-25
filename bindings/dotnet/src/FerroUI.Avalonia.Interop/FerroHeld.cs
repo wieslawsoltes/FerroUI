@@ -7,6 +7,9 @@ public interface IFerroHolder
 
     /// <summary>The entry of the class of the object (<see cref="FerroClass"/>), for one a program has in use only where it makes objects of it.</summary>
     Type? ClassEntry => null;
+
+    /// <summary>Lets go of what it only knows, after a collection that found it: on the thread of the finalizers.</summary>
+    void Forget() { }
 }
 
 /// <summary>What FerroUI has of an object of .NET (<c>Form</c> in <c>managed_object.rs</c>): the weak handle of the one that keeps it with the

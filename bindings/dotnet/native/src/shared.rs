@@ -10,8 +10,9 @@ use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_
 use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_wake, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
-use crate::records::Record;
+use crate::records::{ferro_avalonia_record_blocks, Record};
 use crate::slots::{ferro_avalonia_inherited_version, ferro_avalonia_slot_over, ferro_avalonia_slot_read, SlotProperty};
+use ferroui_base::language_binding::TreePlaces;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::FerroObject;
 use ferroui_capi::{FerroSignalTable, FerroStatus, FERRO_OK};
@@ -79,7 +80,104 @@ mod trees {
     use super::*;
 
     pub unsafe fn is_in_visual_tree(target: *const FerroObject) -> bool {
-        target.byte_add(ferroui_base::language_binding::TreePlaces::ALL.presentation_source as usize).cast::<usize>().read() != 0
+        target.byte_add(TreePlaces::ALL.presentation_source as usize).cast::<usize>().read() != 0
+    }
+
+    /// That of nobody for an object without one.
+    pub unsafe fn record(target: *const FerroObject) -> *const Record {
+        crate::records::record_of(&*target).map_or((*ferro_avalonia_record_blocks()).first.get().read(), std::ptr::from_ref)
+    }
+}
+
+/// The ways up the trees of the elements, from the address of one to that of the next (`TreePlaces`): whether one is above another, how far, and where two
+/// meet. Nobody holds what is on the way, as nothing changes a tree meanwhile.
+pub mod ways {
+    use super::*;
+
+    const PLACES: TreePlaces = TreePlaces::ALL;
+
+    /// A word of an element with the address of the counts of another one, null for none.
+    #[inline]
+    unsafe fn word(element: *const u8, place: usize) -> *const u8 {
+        element.byte_add(place).cast::<*const u8>().read()
+    }
+
+    /// Whether an element is the root of what is below it. It is its own logical root then; one that was closed is none any more, and is in its host until all
+    /// heard of it, whose logical parent it is.
+    #[inline]
+    unsafe fn is_root(element: *const u8, above: *const u8) -> bool {
+        let root = word(element, PLACES.logical_root as usize);
+        let own = if root.is_null() { word(above, PLACES.parent as usize) } else { root };
+        own.wrapping_add(PLACES.object as usize) == element
+    }
+
+    /// What FerroUI has above an element, null for nothing. The first count of one that is gone is 0.
+    #[inline]
+    unsafe fn above(element: *const u8, place: usize) -> *const u8 {
+        let counts = word(element, place);
+        if counts.is_null() || counts.cast::<usize>().read() == 0 { std::ptr::null() } else { counts.byte_add(PLACES.object as usize) }
+    }
+
+    /// Whether what is above a root is the host FerroUI has a window in: for .NET nothing is above a root but what it put it into itself.
+    #[inline]
+    unsafe fn is_host(element: *const u8, above: *const u8) -> bool {
+        is_root(element, above) && (*trees::record(above.cast::<FerroObject>())).class.get() == 0
+    }
+
+    /// The next one on the way, null at its end.
+    #[inline]
+    unsafe fn next(element: *const u8, place: usize) -> *const u8 {
+        let above = above(element, place);
+        if !above.is_null() && is_host(element, above) { std::ptr::null() } else { above }
+    }
+
+    /// Whether an element is the next one above another. Somebody holds both, so neither is gone.
+    pub unsafe fn is_above(element: *const u8, above: *const u8, is_visual: bool) -> bool {
+        word(element, if is_visual { PLACES.visual_parent as usize } else { PLACES.parent as usize }).wrapping_add(PLACES.object as usize) == above
+    }
+
+    /// How many steps up the visual tree or the logical one it is from an element to another one: 0 to itself, and -1 where that is not above it.
+    pub unsafe fn distance(from: *const u8, to: *const u8, is_visual: bool) -> i32 {
+        let place = if is_visual { PLACES.visual_parent as usize } else { PLACES.parent as usize };
+        let mut element = from;
+        let mut below = from;
+        let mut steps = 0_i32;
+        while element != to {
+            let counts = word(element, place);
+            if counts.is_null() || counts.cast::<usize>().read() == 0 {
+                return -1;
+            }
+            below = element;
+            element = counts.byte_add(PLACES.object as usize);
+            steps = steps.wrapping_add(1);
+        }
+        // Nothing is above a host, so a way that goes on through one ends without the other.
+        if steps > 0 && is_host(below, to) { -1 } else { steps }
+    }
+
+    /// How many elements are above one.
+    pub unsafe fn depth(from: *const u8, is_visual: bool) -> i32 {
+        let place = if is_visual { PLACES.visual_parent as usize } else { PLACES.parent as usize };
+        let mut element = next(from, place);
+        let mut steps = 0_i32;
+        while !element.is_null() {
+            element = next(element, place);
+            steps = steps.wrapping_add(1);
+        }
+        steps
+    }
+
+    /// The nearest element of the visual tree that has two elements in it, which may be one of them; null for none. Each of the two goes up, and from the top
+    /// on it goes the way of the other: then both have made as many steps where the ways meet, and where they do not, both are at the end at once.
+    pub unsafe fn common(one: *const u8, other: *const u8) -> *const u8 {
+        let place = PLACES.visual_parent as usize;
+        let mut left = one;
+        let mut right = other;
+        while left != right {
+            left = if left.is_null() { other } else { next(left, place) };
+            right = if right.is_null() { one } else { next(right, place) };
+        }
+        left
     }
 }
 

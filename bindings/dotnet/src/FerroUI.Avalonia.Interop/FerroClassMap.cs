@@ -51,10 +51,7 @@ public sealed class FerroClassMap
         => map.TryGetValue(name, out var type) ? (FerroClass)RuntimeHelpers.GetUninitializedObject(type) : null;
 
     /// <summary>Controls start: what FerroUI writes of the classes of the program has its place.</summary>
-    public static void Place()
-    {
-        foreach (var known in s_classes) known?.Place();
-    }
+    public static void Place() { foreach (var known in s_classes) known?.Place(); }
 
     /// <summary>Whether the program has the class of an entry.</summary>
     internal static bool Has(Type entry) => Array.Exists(s_classes, known => known?.GetType() == entry);

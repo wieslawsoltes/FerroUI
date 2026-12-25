@@ -231,8 +231,9 @@ internal static partial class ElementBinder
         return (read, write.Length == 0 ? write : $"{write[..^2]} {place} = value; }}");
     }
 
-    /// <summary>What .NET has sent before arrives before the call.</summary>
-    private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("TakeIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
+    /// <summary>What .NET has sent before arrives before the call. It changes no cell of an object: what waits has an effect on a layout or a drawing only.</summary>
+    private static string Flushed(string body)
+        => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("TakeIfPending", StringComparison.Ordinal) && !body.Contains(".FerroCells.", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
 
     /// <summary>A handler that throws below the call throws to who made it. Nothing is thrown through a call of FerroUI, so one call needs no <c>finally</c>.</summary>
     internal static string Entered(string body)
