@@ -606,46 +606,50 @@ fn elements_a_rule_tells_apart_have_other_facts_or_a_list_that_is_not_empty() {
 #[cfg(not(feature = "language-binding"))]
 #[test]
 fn the_lists_are_looked_up_once_for_elements_of_one_kind() {
-    use_new_engine(true);
-    let looks = |count: usize| {
-        let (root, (panel, _items)) = (root(), panel(count));
-        super::LOOKS.set(0);
-        set_child(&root, &panel);
-        super::LOOKS.get()
-    };
-    let few = looks(3);
-    assert_ne!(few, 0);
-    assert_eq!(looks(300), few);
+    crate::property_store::undisturbed(0, || {
+        use_new_engine(true);
+        let looks = |count: usize| {
+            let (root, (panel, _items)) = (root(), panel(count));
+            super::LOOKS.set(0);
+            set_child(&root, &panel);
+            super::LOOKS.get()
+        };
+        let few = looks(3);
+        assert_ne!(few, 0);
+        assert_eq!(looks(300), few);
+    });
 }
 
 /// The same for each kind of a deep subtree, whatever is between two elements of a kind.
 #[cfg(not(feature = "language-binding"))]
 #[test]
 fn the_lists_are_looked_up_once_for_each_kind_of_a_deep_subtree() {
-    use_new_engine(true);
-    let looks = |count: usize| {
-        let (root, outer) = (root(), TestPanel::new());
-        for _ in 0..count {
-            let (tile, inner) = (TestPanel::new(), TestPanel::new());
-            inner.set_name(Some("inner".into()));
-            let named = Class1::new();
-            named.set_name(Some("named".into()));
-            set_child(&tile, &Class1::new());
-            set_child(&tile, &inner);
-            set_child(&inner, &Class3::new());
-            set_child(&inner, &named);
-            set_child(&inner, &Class1::new());
-            set_child(&outer, &tile);
-        }
-        // Each time from the same: nothing is there that the other one asked.
-        super::forget_last();
-        super::LOOKS.set(0);
-        set_child(&root, &outer);
-        super::LOOKS.get()
-    };
-    let few = looks(2);
-    assert_ne!(few, 0);
-    assert_eq!(looks(200), few);
+    crate::property_store::undisturbed(0, || {
+        use_new_engine(true);
+        let looks = |count: usize| {
+            let (root, outer) = (root(), TestPanel::new());
+            for _ in 0..count {
+                let (tile, inner) = (TestPanel::new(), TestPanel::new());
+                inner.set_name(Some("inner".into()));
+                let named = Class1::new();
+                named.set_name(Some("named".into()));
+                set_child(&tile, &Class1::new());
+                set_child(&tile, &inner);
+                set_child(&inner, &Class3::new());
+                set_child(&inner, &named);
+                set_child(&inner, &Class1::new());
+                set_child(&outer, &tile);
+            }
+            // Each time from the same: nothing is there that the other one asked.
+            super::forget_last();
+            super::LOOKS.set(0);
+            set_child(&root, &outer);
+            super::LOOKS.get()
+        };
+        let few = looks(2);
+        assert_ne!(few, 0);
+        assert_eq!(looks(200), few);
+    });
 }
 
 /// Two kinds of elements in turn, both with a rule, whose questions have the same place: neither has the lists looked up again for the other. Which types
@@ -653,43 +657,45 @@ fn the_lists_are_looked_up_once_for_each_kind_of_a_deep_subtree() {
 #[cfg(not(feature = "language-binding"))]
 #[test]
 fn kinds_that_share_a_place_are_looked_up_once_each() {
-    use super::Question;
-    use_new_engine(true);
-    let root = TestRoot::new();
-    // More than there are places.
-    let names: Vec<String> = (0..=super::PLACES).map(|index| format!("kind-{index}")).collect();
-    names.iter().for_each(|name| root.styles().add(width(of().name(name), 5.0)));
-    let named = |name: &str| {
-        let item = Class1::new();
-        item.set_name(Some(name.into()));
-        item
-    };
-    // The names have numbers once the rules were asked for.
-    set_child(&root, &named(&names[0]));
-    let scope = super::scope_of(&[super::list_number(&root.styles())]).expect("the number of the styles above");
-    let like = |name: &str| super::Like { facts: super::facts(&named(name)), theme: 0, parent_theme: 0, scope };
-    let mut first = vec![None; super::PLACES];
-    let (one, other) = names.iter().find_map(|name| first[like(name).place()].replace(name).map(|known| (known, name))).expect("two of one place");
-    let looks = |count: usize| {
-        let (panel, items): (_, Vec<_>) = (TestPanel::new(), (0..count).flat_map(|_| [named(one), named(other)]).collect());
-        items.iter().for_each(|item| set_child(&panel, item));
-        super::forget_last();
-        super::LOOKS.set(0);
-        set_child(&root, &panel);
-        let looks = super::LOOKS.get();
-        assert!(items.iter().all(|item| item.min_width() == 5.0));
-        // The place of the question that is there for an element like this one.
-        let kept = |item: &Ref<Class1>| {
-            let facts = super::facts(item);
-            super::LAST.with(|last| last.borrow().likes.all.iter().flatten().find(|(like, _)| like.facts == facts).map(|(like, _)| like.place()))
+    crate::property_store::undisturbed(0, || {
+        use super::Question;
+        use_new_engine(true);
+        let root = TestRoot::new();
+        // More than there are places.
+        let names: Vec<String> = (0..=super::PLACES).map(|index| format!("kind-{index}")).collect();
+        names.iter().for_each(|name| root.styles().add(width(of().name(name), 5.0)));
+        let named = |name: &str| {
+            let item = Class1::new();
+            item.set_name(Some(name.into()));
+            item
         };
-        let (one, other) = (kept(&items[0]), kept(&items[1]));
-        assert!(one.is_some() && one == other, "both were asked for with one place, and are beside each other: {one:?}, {other:?}");
-        looks
-    };
-    let few = looks(3);
-    assert_ne!(few, 0);
-    assert_eq!(looks(100), few);
+        // The names have numbers once the rules were asked for.
+        set_child(&root, &named(&names[0]));
+        let scope = super::scope_of(&[super::list_number(&root.styles())]).expect("the number of the styles above");
+        let like = |name: &str| super::Like { facts: super::facts(&named(name)), theme: 0, parent_theme: 0, scope };
+        let mut first = vec![None; super::PLACES];
+        let (one, other) = names.iter().find_map(|name| first[like(name).place()].replace(name).map(|known| (known, name))).expect("two of one place");
+        let looks = |count: usize| {
+            let (panel, items): (_, Vec<_>) = (TestPanel::new(), (0..count).flat_map(|_| [named(one), named(other)]).collect());
+            items.iter().for_each(|item| set_child(&panel, item));
+            super::forget_last();
+            super::LOOKS.set(0);
+            set_child(&root, &panel);
+            let looks = super::LOOKS.get();
+            assert!(items.iter().all(|item| item.min_width() == 5.0));
+            // The place of the question that is there for an element like this one.
+            let kept = |item: &Ref<Class1>| {
+                let facts = super::facts(item);
+                super::LAST.with(|last| last.borrow().likes.all.iter().flatten().find(|(like, _)| like.facts == facts).map(|(like, _)| like.place()))
+            };
+            let (one, other) = (kept(&items[0]), kept(&items[1]));
+            assert!(one.is_some() && one == other, "both were asked for with one place, and are beside each other: {one:?}, {other:?}");
+            looks
+        };
+        let few = looks(3);
+        assert_ne!(few, 0);
+        assert_eq!(looks(100), few);
+    });
 }
 
 /// Answers whose questions have one place are kept beside each other, the last place before the first.

@@ -42,6 +42,7 @@ pub(crate) struct PropertyEqualsSelector {
 
 impl PropertyEqualsSelector {
     pub fn new(previous: Option<Selector>, property: &'static FerroProperty, value: BoxedValue) -> Self {
+        property.mark_tested();
         Self { previous, property, value: ExpectedValue::Value(value), selector_string: OnceCell::new() }
     }
 

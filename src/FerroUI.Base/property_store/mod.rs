@@ -34,6 +34,8 @@ pub use follow_entry::FollowRow;
 pub(crate) use follow_entry::Followed;
 pub(crate) use frame_priority::{FramePriority, FrameType};
 pub(crate) use hot_value::{advance_metadata_generation, metadata_generation};
+#[cfg(test)]
+pub(crate) use hot_value::undisturbed;
 #[doc(hidden)]
 pub use hot_value::{HotStamp, HotValue};
 pub use immediate_value_frame::ImmediateValueFrame;
@@ -60,6 +62,6 @@ pub(crate) use value_store::{is_one_going, ValueStore};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use value_store::{take_beginnings, take_endings, take_turns};
+pub(crate) use value_store::{take_activators_asked, take_beginnings, take_endings, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::states_going;

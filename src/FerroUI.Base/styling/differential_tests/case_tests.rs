@@ -866,6 +866,86 @@ fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
     });
 }
 
+/// An element that notes each change of a value it is told of, also of one under an animation, and that begins its transition again there, as an element does
+/// whose brush is on the way to another one.
+#[repr(C)]
+struct Moving {
+    base: StyledElement,
+    told: RefCell<Vec<String>>,
+    again: RefCell<Option<Rc<crate::property_store::TransitionRun<i32>>>>,
+}
+
+ferro_class!(Moving: StyledElement);
+ferro_impl_classes!(Moving: StyledElementImpl);
+
+impl FerroObjectImpl for Moving {
+    fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        if (0..4).any(|index| int_property(index).as_property().id() == change.property().id()) {
+            let (name, value, is_under) = (change.property().name(), change.get_new_value::<i32>(), !change.is_effective_value_change());
+            this.told.borrow_mut().push(format!("{name} {value} {:?}{}", change.priority(), if is_under { " (base)" } else { "" }));
+            let again = this.again.borrow().clone().filter(|_| is_under && change.property().id() == plain().as_property().id());
+            if let Some(again) = again {
+                again.begins(this.upcast(), value + 1000);
+            }
+        }
+        Self::parent_on_property_changed_core(this, change);
+    }
+}
+
+/// Rules turn while a transition of their property runs, as those of a button that is let go before its brush is that of the pressed one: what comes under the
+/// transition is told, and the property is not looked at for it. For an element whose template gives the property a value in its list, for one with a frame, and
+/// for one with neither. One of the two transitions begins where its property has no value.
+#[test]
+fn rules_that_turn_under_a_transition_tell_the_value_under_it() {
+    use crate::property_store::{TransitionRun, ValueStore};
+    use data::BindingPriority::Animation;
+    let run = |given: usize, again: bool| {
+        let (root, control) = (TestRoot::new(), Class2::new());
+        let part = instantiate(Moving { base: StyledElement::construct(), told: RefCell::default(), again: RefCell::default() });
+        if given == 1 {
+            part.set_template_value(plain(), 300);
+        }
+        let _given = (given == 2).then(|| part.set_value_with_priority(plain(), 40, Template));
+        control.logical_children().add(part.clone().upcast::<StyledElement>());
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        let of = |class: &str| Selectors::of_type::<Moving>().class(class);
+        root.styles().add(Style::with_setters(Selectors::of_type::<Moving>(), [Setter::new(plain(), 30)]));
+        root.styles().add(Style::with_setters(of("one"), [Setter::new(other(), 11), Setter::new(plain(), 10)]));
+        root.styles().add(Style::with_setters(of("two"), [Setter::new(plain(), 20)]));
+        root.logical_children().add(control.clone().upcast::<StyledElement>());
+        part.apply_styling();
+        let object: &FerroObject = (*part).upcast();
+        let (first, second) = (TransitionRun::new(plain()), TransitionRun::new(other()));
+        first.begins(object, 500);
+        second.begins(object, 600);
+        part.again.replace(again.then(|| first.clone()));
+        part.told.take();
+        ValueStore::take_looks();
+        crate::property_store::take_going_counts();
+        let mut all = Vec::new();
+        for (class, comes) in [("one", true), ("two", true), ("one", false), ("two", false), ("two", true), ("one", true), ("two", false), ("one", false)] {
+            if comes { part.classes().add(class) } else { let _ = part.classes().remove(class); }
+            let bases = [plain(), other()].map(|property| part.values().get_boxed_base_value(property.as_property()).map(|base| (*base).downcast_ref::<i32>().copied()));
+            assert_eq!(part.values().get_priority(plain().as_property()), Animation);
+            all.push(format!("{class} {comes}: {:?}, {} {bases:?}", part.told.take(), part.get_value(plain())));
+        }
+        let looks = (ValueStore::take_looks(), crate::property_store::take_going_counts()[2]);
+        first.ends(object);
+        second.ends(object);
+        all.push(format!("{:?}, {} {}", part.told.take(), part.get_value(plain()), part.get_value(other())));
+        (all, looks)
+    };
+    for (given, again) in [(0, false), (1, false), (2, false), (0, true), (1, true), (2, true)] {
+        testing::use_new_engine(false);
+        let (frames, _) = run(given, again);
+        testing::use_new_engine(true);
+        let (rules, looks) = run(given, again);
+        assert_eq!(rules, frames, "{given}, {again}");
+        assert!(frames[0].contains("DiffPlain 10 StyleTrigger (base)") && frames[0].contains("DiffOther 11 StyleTrigger (base)"), "{}", frames[0]);
+        assert_eq!(looks, (0, 0), "looks at a property, and at all: {given}, {again}");
+    }
+}
+
 /// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
 #[test]
 fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
@@ -1088,6 +1168,56 @@ fn who_listens_because_a_style_changed_hears_of_the_next_change() {
         resource(&of.root.resources(), "first", 1001);
         assert_eq!(calls.get(), Some(1));
     });
+}
+
+/// A handler that hears of a property before the activators of the styles do gives the element a class: the rule that asks for both is on from then on.
+#[test]
+fn a_class_that_comes_while_a_property_is_told_finds_its_new_value() {
+    in_each_engine(|of| {
+        let selector = Selectors::of_type::<Class1>().property_equals(plain(), 10).class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new(other(), 11)]));
+        let (part, seen) = (of.part.downgrade(), Rc::new(Cell::new(0)));
+        let sees = seen.clone();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == plain().as_property().id()) {
+                    part.classes().set("one", change.get_new_value::<i32>() == 10);
+                    sees.set(part.get_value(other()));
+                }
+            })
+            .detach();
+        of.attach();
+        for (value, found) in [(10, 11), (9, 4), (10, 11)] {
+            of.part.set_value(plain(), value);
+            assert_eq!(seen.get(), found);
+        }
+    });
+}
+
+/// The handlers of the collection hear of a class first, then the styles, then the listeners of the classes in the order in which they were added, also
+/// those who listened before the styles came. The styles are not among the listeners.
+#[test]
+fn the_styles_hear_of_a_class_after_the_collection_and_before_the_listeners() {
+    testing::use_new_engine(true);
+    let of = Part::new();
+    of.style(Some("one"), &[(other(), 11)]);
+    let classes = of.part.classes();
+    let hears = |name: &'static str| {
+        let (part, told) = (of.part.downgrade(), of.told.clone());
+        move || told.borrow_mut().push(format!("{name} finds {}", part.upgrade().map_or(0, |part| part.get_value(other()))))
+    };
+    classes.add_listener(Rc::new(hears("the first listener")));
+    of.attach();
+    classes.add_listener(Rc::new(hears("the second listener")));
+    let of_collection = hears("the collection");
+    classes.add_collection_changed(Rc::new(move |_| of_collection()));
+    assert_eq!(classes.listener_count(), 2);
+    classes.add("one");
+    let told = ["the collection finds 4", "DiffOther 4 to 11 StyleTrigger", "the first listener finds 11", "the second listener finds 11"];
+    of.is(other(), 11, StyleTrigger, &told);
+    classes.remove("one");
+    let told = ["the collection finds 11", "DiffOther 11 to 4 Unset", "the first listener finds 4", "the second listener finds 4"];
+    of.is(other(), 4, Unset, &told);
 }
 
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
