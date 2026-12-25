@@ -623,7 +623,7 @@ fn real_d3d11_nt_handle_is_imported_drawn_and_retired_on_ganesh_vulkan_gpu() {
     drop(imported);
     drop(surface);
     let deadline = Instant::now() + Duration::from_secs(5);
-    while gpu.poll_pending_gpu_work() || drops.load(Ordering::SeqCst) == 0 {
+    while gpu.poll_pending_gpu_work() || drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
         assert!(Instant::now() < deadline, "Vulkan Ganesh D3D11 NT frame did not retire");
         std::thread::yield_now();
     }
