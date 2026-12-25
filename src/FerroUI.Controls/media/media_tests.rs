@@ -87,6 +87,9 @@ fn a_connected_reveal_brush_attaches_the_border_lights_to_the_window() {
     let lights = top_level.lights().to_vec();
     assert_eq!(5, lights.len(), "four border lights and an ambient light");
     assert_eq!(4, lights.iter().filter(|light| light.is::<RevealBorderLight>()).count());
+    // A window that is made while a brush is connected has them from the start.
+    let later = services.another_top_level();
+    assert_eq!(5, later.lights().to_vec().len());
     // The brush targets the border light of its theme and the ambient light.
     let ids = brush.light_target_ids();
     assert!(ids.iter().any(|id| id == REVEAL_BORDER_LIGHT_DARK_THEME_ID));
@@ -113,6 +116,15 @@ fn a_connected_reveal_brush_attaches_the_border_lights_to_the_window() {
     assert!(!brush.is_connected());
     assert_eq!(0, connected_reveal_brushes());
     assert!(top_level.lights().to_vec().is_empty());
+    assert!(later.lights().to_vec().is_empty());
+    assert!(services.another_top_level().lights().to_vec().is_empty(), "no brush is connected any more");
+
+    // The next brush gives them to all windows again, and to one that is made after it.
+    services.set_content(&border.upcast::<Control>());
+    services.run_jobs();
+    for window in [top_level, later, services.another_top_level()] {
+        assert_eq!(5, window.lights().to_vec().len());
+    }
 }
 
 #[test]
