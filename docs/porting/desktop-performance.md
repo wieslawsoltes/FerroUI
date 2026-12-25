@@ -11082,7 +11082,7 @@ style benchmarks 564.
 
 - A binding with the priority of a local value has 5 instructions more: it says that it has asked.
 - That a binding tells `NaN` once adds 2 to one that tells another number, and saves 485 where it tells `NaN` again.
-- A direct property costs more than on main, and is not repaired here. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
+- A direct property costs more than on main, which section 9.r8-motion-4 repairs. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
   (`FerroObject::tell_listeners`) are calls now, which save their registers before they find that nobody is there: about 30 instructions, read from the machine code, for each change of any property. The rest is the setter, which on
   main was a part of the loop of the program.
 
@@ -11092,3 +11092,29 @@ A transition that is replaced costs 2,322 instructions, where it had 2,370.
 The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
 
 Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.
+
+### 9.r8-motion-4 One function raises a change, and calls those who hear it
+
+A change of a property is told to the classes of the object, to the handlers of the property and to those who listen to the object. Most changes are heard by nobody. That was found by two calls, which saved up to 14 registers
+each before they looked (`PropertyChangedObservable::notify`, `FerroObject::tell_listeners`), and the rest of the telling was a part of each function that sets a direct property.
+
+`FerroObject::raise_property_changed_values` is one function for all setters now. It asks whether there is anybody, for the handlers one load and one comparison, for the listeners the bit of the property, and calls those who hear
+alone. It asks at the same moments as before, after the classes and after the handlers, so a listener that comes while a class is told hears the change; and those who hear are told from a counted copy of the list, so that no
+borrow is held while they are.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A direct number of an object by itself, with nobody who listens | 74 | 79 | 78 | 0.95x |
+| A direct number of a control | 202 | 200 | 100 | 2.02x |
+| The same, with a listener of another property | 263 | 222 | 105 | 2.50x |
+| A direct number with one listener | 810 | 831 | 757 | 1.07x |
+| A direct number that is set by its property | 285 | 241 | 137 | 2.08x |
+| A direct number that a binding reads | 1,363 | 1,325 | 1,165 | 1.17x |
+| A direct flag that a style reads | 3,158 | 2,916 | 2,700 | 1.17x |
+| A direct text of a control | 1,186 | 1,184 | 1,083 | 1.10x |
+| A direct object of a control | 265 | 263 | 161 | 1.65x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. "This" has sections 9.r8-motion-5 and 9.r8-motion-6 as well: a control
+that sets a direct value gains from the first of them. A direct number of an object by itself stays 4 instructions above main, for the question whether a selector asks about the property; section 9.r8-motion-8 goes on there.
+
+Test: `the_first_listener_that_comes_while_the_classes_are_told_hears_the_change`. The operation `a direct number` of the gate counts a direct value that is set beside `a number`.

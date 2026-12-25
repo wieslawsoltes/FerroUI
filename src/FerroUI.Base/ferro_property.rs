@@ -1155,11 +1155,16 @@ impl PropertyChangedObservable {
         )
     }
 
-    #[inline]
+    /// Runs the handlers of the property.
+    #[inline(always)]
     pub(crate) fn notify(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if self.handlers.is_empty() {
-            return;
+        if !self.handlers.is_empty() {
+            self.run_handlers(e);
         }
+    }
+
+    #[inline(never)]
+    fn run_handlers(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         crate::perf_count!(PropertyChangesWithPropertyHandlers);
         let class = e.sender().get_type();
         let route = self.routes.get(class).unwrap_or_else(|| self.route_of(class));
