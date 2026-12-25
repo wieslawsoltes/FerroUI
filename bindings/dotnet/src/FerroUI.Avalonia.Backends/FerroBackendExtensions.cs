@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using Avalonia;
 using FerroUI.Avalonia.Interop;

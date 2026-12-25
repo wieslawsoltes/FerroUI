@@ -69,7 +69,12 @@ impl Drop for NetAssembly {
     }
 }
 
-/// The assemblies that were asked for, by the names in the addresses.
+/// The name of an assembly as the table has it. An address has it escaped and, where .NET made the address, in lower case; who forgets one names it as it is.
+fn key(name: &str) -> String {
+    UriExtensions::unescape_data_string(name).to_lowercase()
+}
+
+/// The assemblies that were asked for, by their [`key`].
 fn known() -> MutexGuard<'static, HashMap<String, Arc<NetAssembly>>> {
     static KNOWN: OnceLock<Mutex<HashMap<String, Arc<NetAssembly>>>> = OnceLock::new();
     KNOWN.get_or_init(Mutex::default).lock().unwrap_or_else(PoisonError::into_inner)
@@ -115,20 +120,21 @@ impl IAssemblyDescriptorResolver for Resolver {
         if name.is_empty() {
             return Err("the address names no assembly".to_owned());
         }
-        let found = known().get(name).cloned();
+        let key = key(name);
+        let found = known().get(&key).cloned();
         // Nobody holds the table while .NET loads an assembly: that may ask for an asset.
         let found = match found {
             Some(found) => found,
             None => {
                 let found = self.ask(name).ok_or_else(|| format!("there is no assembly {name}"))?;
-                known().insert(name.to_owned(), found.clone());
+                known().insert(key, found.clone());
                 found
             }
         };
         Ok(Rc::new(Known(found)))
     }
     fn invalidate_assembly_cache(&self, name: &str) {
-        let gone = known().remove(name);
+        let gone = known().remove(&key(name));
         drop(gone);
     }
     fn invalidate_assembly_cache_all(&self) {
@@ -316,6 +322,10 @@ pub unsafe extern "C" fn ferro_avalonia_assets_forget(name: *const c_char, lengt
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// How often an assembly was found.
+    static FOUND: AtomicUsize = AtomicUsize::new(0);
 
     /// The resources of an assembly: a document in UTF-8 with its mark, one in UTF-16, and the assets of the project, with a document, too.
     fn resources() -> [(&'static str, Vec<u8>); 3] {
@@ -339,8 +349,9 @@ mod tests {
     unsafe extern "C" fn find(name: *const u8, length: i64, _: *mut c_void, into: *mut c_void) {
         // SAFETY: the test calls this as FerroUI does.
         unsafe {
-            // As .NET does: an address has the name in lower case.
-            if slice(name, length).eq_ignore_ascii_case(b"Own.Project") {
+            // As .NET does: an address has the name in lower case, and escaped.
+            if slice(name, length).eq_ignore_ascii_case(b"Own.Project") || slice(name, length) == b"a%20project" {
+                FOUND.fetch_add(1, Ordering::Relaxed);
                 let names = ["Own.Project"].into_iter().chain(resources().map(|(name, _)| name)).collect::<Vec<_>>().join("\n");
                 ferro_avalonia_assembly_is(into, std::ptr::null_mut(), names.as_ptr().cast(), names.len() as i64);
             }
@@ -366,6 +377,24 @@ mod tests {
         let expected = [("/Documents/A%20wide.axaml", "wide"), ("/Documents/Card.axaml", "card"), ("/Views/Other.axaml", "other")];
         assert_eq!(read, expected.map(|(path, text)| (path.to_owned(), Some(text.to_owned()))));
         assert!(documents_in("No.Project").is_empty());
+
+        // An assembly is there once, whatever the case of its name and however it is written, and is found again once it was forgotten.
+        forget(None);
+        for (address, names) in [("avares://own.project/Views/Other.axaml", ["Own.Project", "own.project"]), ("avares://a%20project/Views/Other.axaml", ["A Project", "a%20project"])] {
+            for name in names {
+                let before = FOUND.load(Ordering::Relaxed);
+                assert_eq!(document_at(&Url::parse(address).unwrap()).as_deref(), Some("other"));
+                assert_eq!(document_at(&Url::parse(address).unwrap()).as_deref(), Some("other"));
+                assert_eq!(FOUND.load(Ordering::Relaxed), before + 1);
+                forget(Some(name));
+            }
+        }
+    }
+
+    fn forget(name: Option<&str>) {
+        let (at, length) = name.map_or((std::ptr::null(), 0), |name| (name.as_ptr().cast(), name.len() as i64));
+        // SAFETY: the bytes of the name live through the call.
+        assert_eq!(unsafe { ferro_avalonia_assets_forget(at, length) }, ferroui_capi::FERRO_OK);
     }
 
     #[test]

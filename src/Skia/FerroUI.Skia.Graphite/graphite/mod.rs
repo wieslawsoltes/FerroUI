@@ -23,6 +23,8 @@ pub use graphite_prewarm::GraphitePrewarmContext;
 pub(crate) use pipelined_layer::{band_clips, band_count};
 #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
 pub(crate) use pipelined_layer::BandInsert;
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
+pub(crate) use pipelined_layer::LONG_RECORDING;
 pub use pipelined_layer::{IPipelinedLayerTexture, LayerTexture, PipelinedLayerSurface};
 
 #[cfg(all(target_vendor = "apple", feature = "metal"))]

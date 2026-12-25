@@ -1,5 +1,7 @@
+use super::ISkiaGpu;
 use skia_safe::{Image, ImageInfo, MipmapMode, SamplingOptions, Surface, SurfaceProps};
 use std::any::Any;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The Skia GPU backend a context runs on.
@@ -112,6 +114,13 @@ pub trait ISkiaGrContext {
     /// counts the calls, and a layer with such draws is drawn directly.
     fn note_direct_only_draw(&self) {}
 
+    /// How many frames are being drawn on surfaces of the context, kept by `OpenFrame`. `None`, the default: the
+    /// context does not know, and what is drawn on a surface is sent when its drawing ends.
+    #[doc(hidden)]
+    fn open_frames(&self) -> Option<&Cell<usize>> {
+        None
+    }
+
     /// Whether the GPU device behind the context was lost.
     fn is_lost(&self) -> bool;
 
@@ -130,6 +139,39 @@ pub trait ISkiaGrContext {
 
     /// Trims GPU caches and purgeable resources at `level`.
     fn trim_memory(&self, _level: ferroui_base::platform::MemoryTrimLevel) {}
+}
+
+/// A frame that is being drawn on a surface of a context, from the beginning of its drawing to its end.
+///
+/// What is drawn on a further surface meanwhile is drawn for that frame, which reads it: it goes to the GPU with the
+/// work of the frame ([`flush_standalone`]), in the order it was recorded in, and not in a submission of its own.
+pub(crate) struct OpenFrame(Rc<dyn ISkiaGrContext>);
+
+impl OpenFrame {
+    pub(crate) fn on(gr_context: Rc<dyn ISkiaGrContext>) -> Self {
+        if let Some(open) = gr_context.open_frames() {
+            open.set(open.get() + 1);
+        }
+        Self(gr_context)
+    }
+}
+
+impl Drop for OpenFrame {
+    fn drop(&mut self) {
+        if let Some(open) = self.0.open_frames() {
+            open.set(open.get() - 1);
+        }
+    }
+}
+
+/// Sends what was drawn on a surface that no window shows to the GPU, so that what only that drawing needed is
+/// given back at once: unless it was drawn for a frame that is still open, whose own end sends it ([`OpenFrame`]).
+pub(crate) fn flush_standalone(gpu: &dyn ISkiaGpu) {
+    let Some(gr_context) = gpu.try_get_gr_context() else { return };
+    if gr_context.value().open_frames().is_none_or(|open| open.get() == 0) {
+        gr_context.value().flush();
+    }
+    gr_context.dispose();
 }
 
 /// A prewarm of GPU pipelines on a recorder of its own; see

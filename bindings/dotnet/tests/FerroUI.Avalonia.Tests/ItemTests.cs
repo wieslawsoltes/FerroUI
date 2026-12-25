@@ -8,6 +8,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Media;
+using Avalonia.Input;
+using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -225,5 +228,90 @@ internal static partial class Program
         valued.Items.Add("b");
         Close(Shown(valued));
         Assert(valued.SelectedIndex == 1, $"The item with the value is selected, not {valued.SelectedIndex}");
+    }
+
+    /// <summary>A list that moves its selection as its keys do.</summary>
+    private sealed class MovingList : ListBox
+    {
+        protected override Type StyleKeyOverride => typeof(ListBox);
+        public bool Move(NavigationDirection way) => MoveSelection(way, wrap: true);
+    }
+
+    /// <summary>What official tests check with services FerroUI has in another form: a UI thread for each test, no keyboard, and a timer that outlives its press.</summary>
+    private static void TestFocusAndSelection()
+    {
+        static T Shown<T>(T control) where T : Control { new Window { Width = 300, Height = 300, Content = control }.Show(); return control; }
+        static Window Of(Control control) => (Window)TopLevel.GetTopLevel(control)!;
+        static Point At(Control control) => control.TranslatePoint(new Point(5, 5), Of(control))!.Value;
+        static void Click(Control control) { Of(control).MouseMove(At(control)); Of(control).MouseDown(At(control), MouseButton.Left); Of(control).MouseUp(At(control), MouseButton.Left); }
+
+        // Looking for an item that takes the focus ends where none does.
+        foreach (var (way, selected) in new[] { (NavigationDirection.Next, 0), (NavigationDirection.First, -1), (NavigationDirection.Last, -1) })
+        {
+            var moving = Shown(new MovingList { Items = { new ListBoxItem { Focusable = false }, new ListBoxItem { Focusable = false } }, SelectedIndex = selected });
+            Assert(!moving.Move(way) && moving.SelectedIndex == selected, $"{way} selects {moving.SelectedIndex}");
+            Of(moving).Close();
+        }
+
+        // Of equal items the one that is pressed is selected, and that one is brought into view.
+        var list = Shown(new ListBox { ItemsSource = new[] { "a", "b", "c", "a", "b", "c" }, SelectionMode = SelectionMode.AlwaysSelected });
+        Click(list.ContainerFromIndex(1)!);
+        var (pressed, asked) = (list.ContainerFromIndex(3)!, new List<object?>());
+        list.AddHandler(Control.RequestBringIntoViewEvent, (_, e) => asked.Add(e.TargetObject), handledEventsToo: true);
+        Click(pressed);
+        Dispatcher.UIThread.RunJobs();
+        Assert(list.SelectedIndex == 3 && list.GetRealizedContainers().Single(static one => one.Classes.Contains(":selected")) == pressed, $"The item at 3 is selected, not {list.SelectedIndex}");
+        Assert(asked.Count > 0 && asked.All(one => one == pressed), $"Shown are {string.Join(", ", asked.Select(one => list.IndexFromContainer((Control)one!)))}");
+        Of(list).Close();
+
+        // An element that gets the focus is scrolled to where its scroll viewer does that.
+        foreach (bool scrolls in new[] { true, false })
+        {
+            var last = new Button { Height = 900 };
+            var viewer = Shown(new ScrollViewer { BringIntoViewOnFocusChange = scrolls, Content = new StackPanel { Children = { new Button { Height = 900 }, last } } });
+            last.Focus();
+            Of(last).UpdateLayout();
+            Assert(last.IsFocused && viewer.Offset.Y > 0 == scrolls, $"The offset is {viewer.Offset.Y} where it scrolls: {scrolls}");
+            Of(viewer).Close();
+        }
+
+        // A finger gives the focus when it leaves, not when it comes.
+        var touched = Shown(new Button { Width = 50, Height = 50 });
+        var finger = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, true);
+        touched.RaiseEvent(new PointerPressedEventArgs(touched, finger, Of(touched), default, 0, new(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+        Assert(!touched.IsFocused, "The finger is still there");
+        touched.RaiseEvent(new PointerReleasedEventArgs(touched, finger, Of(touched), default, 1, new(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+        Assert(touched.IsFocused, "The finger left");
+        Of(touched).Close();
+
+        // A press is held when its time is over, and not when it ended or went away before.
+        var held = Shown(new Border { Background = Brushes.Red });
+        InputElement.SetIsHoldWithMouseEnabled(held, true);
+        var states = new List<HoldingState>();
+        held.AddHandler(InputElement.HoldingEvent, (_, e) => states.Add(e.HoldingState));
+        foreach (var (what, ends) in new (int, Action<Window>)[] { (0, static window => window.MouseUp(new Point(50, 50), MouseButton.Left)), (0, static window => window.MouseMove(new Point(150, 150))), (1, static _ => { }) })
+        {
+            Of(held).MouseDown(new Point(50, 50), MouseButton.Left);
+            ends(Of(held));
+            using var time = new System.Threading.CancellationTokenSource(400);
+            Dispatcher.UIThread.MainLoop(time.Token);
+            Assert(states.Count(static state => state == HoldingState.Started) == what, $"Held {what} times: {string.Join(", ", states)}");
+            Of(held).MouseUp(new Point(50, 50), MouseButton.Left);
+        }
+        Of(held).Close();
+
+        // An element hears that there are other resources when it comes into the tree of a window, and not while its parent is in none.
+        var (below, heard) = (new Border(), 0);
+        below.ResourcesChanged += (_, _) => heard++;
+        var around = new Decorator { Resources = { { "a", "b" } }, Child = below };
+        Assert(heard == 0, $"Its parent is in no tree, heard {heard}");
+        var inTree = Shown(new Decorator());
+        inTree.Child = around;
+        Assert(heard == 1, $"The resources around it are others once, heard {heard}");
+        Of(inTree).Close();
+
+        var box = Shown(new AutoCompleteBox { ItemsSource = new[] { "a" }, FilterMode = AutoCompleteFilterMode.Custom });
+        Refuses<InvalidOperationException>(() => box.Text = "a", "A filter of its own is needed");
+        Of(box).Close();
     }
 }

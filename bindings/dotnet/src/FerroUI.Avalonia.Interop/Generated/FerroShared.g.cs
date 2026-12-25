@@ -400,6 +400,9 @@ public enum FerroRun
     Timer = 3,
     /// <summary>What the platform of .NET was asked for with <c>FERRO_ASK_READY</c>.</summary>
     Ready = 4,
+    /// <summary>Nothing more: the dispatcher has ended, and its timers with it, those of FerroUI too where
+    /// it is that of the UI thread.</summary>
+    End = 5,
 }
 
 /// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>

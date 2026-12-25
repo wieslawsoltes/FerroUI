@@ -2,11 +2,11 @@
 
 use crate::members_bitmaps::out_of_range;
 use ferroui_base::media::text_formatting::{DrawableTextRun, ShapedBuffer, ShapedTextRun, TextRun, TextShaper, TextShaperOptions};
-use ferroui_base::media::{FontFeatureCollection, GlyphTypeface, IPlatformTypeface};
+use ferroui_base::media::{FontFeatureCollection, GlyphRun, GlyphTypeface, IPlatformTypeface};
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_NOT_SUPPORTED};
-use ferroui_capi_base::{memory, opaque, FerroBaseGlyphInfo, FerroBaseOpenTypeTag, FerroBaseSize, FerroSlice};
+use ferroui_capi_base::{memory, opaque, FerroBaseGlyphInfo, FerroBaseGlyphRunMetrics, FerroBaseOpenTypeTag, FerroBaseSize, FerroSlice};
 use std::ffi::c_char;
 use std::io::Read;
 use std::rc::Rc;
@@ -52,6 +52,37 @@ pub unsafe extern "C" fn ferro_avalonia_text_shaper_shape_text(
         let glyphs = opaque::get_rc::<TextShaper>(this)?.shape_text(&ReadOnlyMemory::from_slice(text), &options);
         out.set(opaque::insert_rc(glyphs));
         Ok(())
+    })
+}
+
+/// The metrics of the glyph run that would be made of this, which .NET only describes until something needs the object: of the glyphs with these
+/// indices or, where there are none, of `glyph_infos`. UI thread only.
+///
+/// # Safety
+/// The lists have the lengths that are said, and `out` can be written.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn ferro_avalonia_glyph_run_measured(
+    glyph_typeface: FerroHandle,
+    font_rendering_em_size: f64,
+    characters: *const u16,
+    characters_count: i64,
+    glyph_indices: *const u16,
+    glyph_indices_count: i64,
+    glyph_infos: *const FerroBaseGlyphInfo,
+    glyph_infos_count: i64,
+    bidi_level: i32,
+    out: *mut FerroBaseGlyphRunMetrics,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (out, characters, indices, glyphs) =
+            unsafe { (shim::out(out)?, shim::slice(characters, characters_count)?, shim::slice(glyph_indices, glyph_indices_count)?, shim::slice(glyph_infos, glyph_infos_count)?) };
+        let glyphs = glyphs.iter().map(|glyph| glyph.into_rust()).collect::<Outcome<Vec<_>>>()?;
+        opaque::with::<GlyphTypeface, _>(glyph_typeface, |typeface| {
+            out.set(FerroBaseGlyphRunMetrics::from_rust(&GlyphRun::metrics_of(typeface, font_rendering_em_size, characters, indices, &glyphs, bidi_level)));
+            Ok(())
+        })
     })
 }
 

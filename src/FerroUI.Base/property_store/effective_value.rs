@@ -1,4 +1,4 @@
-use super::{entry_ptr_eq, IValueEntry};
+use super::{entry_ptr_eq, FixedValueEntry, IValueEntry};
 use crate::data::{BindingPriority, BindingValueType};
 use crate::ferro_property::value_equals;
 use crate::ferro_property_metadata::{CoerceValueCallback, CoercionOperations, DefaultCoercionOperations};
@@ -20,9 +20,10 @@ pub(crate) trait EffectiveValueDyn: Any {
     fn end_reevaluation(&self, owner: &FerroObject);
     /// Reads the entry as this property's Rust type, then applies it.
     fn apply_entry(&self, owner: &FerroObject, entry: &dyn IValueEntry, priority: BindingPriority);
-    /// Takes a value that an entry gives already, and tells nobody.
-    fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority);
-    fn remove_animation_and_raise(&self, owner: &FerroObject);
+    /// Takes a value that there is already, of `entry` where one gives it, and tells nobody.
+    fn adopt(&self, value: &BoxedValue, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority);
+    /// Makes the base value the value, and tells the change.
+    fn set_to_base_and_raise(&self, owner: &FerroObject);
     fn coerce_value(&self, owner: &FerroObject);
     fn raise_unset(
         &self,
@@ -142,11 +143,11 @@ impl EffectiveValueState {
 
     /// The value that was just written is that of `entry`, with `priority`.
     #[inline(never)]
-    fn adopt(&self, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+    fn adopt(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         self.priority.set(priority);
         self.base_priority.set(priority);
         self.is_overriden_current_value.set(false);
-        self.value_entry.set(Some(entry.clone()));
+        self.value_entry.set(entry.cloned());
     }
 
     fn update_value_entry(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
@@ -174,8 +175,9 @@ impl EffectiveValueState {
             // If we've received an animation value and the current value is a
             // non-animation value, then the current entry becomes our base entry.
             if current > BindingPriority::LocalValue && current < BindingPriority::Inherited {
+                // The list of a template has none (`take_from_list`).
                 let entry = self.value_entry.take();
-                debug_assert!(entry.is_some());
+                debug_assert!(entry.is_some() || current == BindingPriority::Template);
                 self.base_value_entry.set(entry);
             }
             replace(&self.value_entry, entry);
@@ -437,9 +439,50 @@ impl dyn EffectiveValueDyn {
     /// its uncoerced base value as the input.
     pub(crate) fn remove_animation(&self, owner: &FerroObject) {
         let state = self.state();
+        debug_assert!(state.priority.get() != BindingPriority::Animation);
+        debug_assert!(state.base_priority.get() != BindingPriority::Unset);
         state.pending_coercion.set(EntryCoercion::RestoreBase);
-        self.remove_animation_and_raise(owner);
+        state.update_value_entry(None, BindingPriority::Animation);
+        self.set_to_base_and_raise(owner);
         state.pending_coercion.set(EntryCoercion::Recompute);
+    }
+
+    /// The animation of the value ended, and what is under it is what it was: the base value is the value again, and what gives it is not asked.
+    pub(crate) fn end_animation(&self, owner: &FerroObject) {
+        let state = self.state();
+        // A handler of the change may ask what gives the value.
+        let entry = if state.base_priority.get() > BindingPriority::LocalValue { state.base_value_entry.get() } else { None };
+        let ended = state.value_entry.replace(entry);
+        state.priority.set(BindingPriority::Unset);
+        if let Some(ended) = ended {
+            ended.unsubscribe();
+        }
+        self.set_to_base_and_raise(owner);
+    }
+
+    /// The list of the template of the element gives the value: that is one without an entry, which has the priority of a template.
+    pub(crate) fn take_from_list(&self, owner: &FerroObject, value: &BoxedValue) {
+        let state = self.state();
+        state.took_current_value.set(state.is_overriden_current_value.get());
+        state.update_value_entry(None, BindingPriority::Template);
+        self.apply_entry(owner, &FixedValueEntry { property: state.property, value: value.clone() }, BindingPriority::Template);
+    }
+
+    /// Whether the value is the one of the list of the template, or was set over that.
+    pub(crate) fn is_of_list(&self) -> bool {
+        let state = self.state();
+        state.priority.get() == BindingPriority::Template && state.value_entry.with(|entry| entry.is_none())
+    }
+
+    /// The list of the template is written out: `entry` gives from now on what the list gave.
+    pub(crate) fn has_entry_for_list(&self, entry: &Rc<dyn IValueEntry>) {
+        let state = self.state();
+        let is_under_animation = state.priority.get() <= BindingPriority::Animation && state.base_priority.get() == BindingPriority::Template;
+        if self.is_of_list() {
+            state.value_entry.set(Some(entry.clone()));
+        } else if is_under_animation && state.base_value_entry.with(|entry| entry.is_none()) {
+            state.base_value_entry.set(Some(entry.clone()));
+        }
     }
 
     /// The uncoerced inputs become the values again, for a property whose coercion is explicit
@@ -465,11 +508,21 @@ impl dyn EffectiveValueDyn {
         self.state().took_current_value.set(true);
     }
 
-    /// Whether a look leaves the value as it is where nothing gives its property a value: a value set by
-    /// `set_current_value` that did not take over from another and whose coercion is not explicit.
-    pub(crate) fn kept_by_a_look_without_givers(&self) -> bool {
+    /// A local value comes, and does not take the place of a value that was set over that of an animation: the next look finds that of the animation again.
+    pub(crate) fn takes_local_value(&self) {
         let state = self.state();
-        state.is_overriden_current_value.get() && !state.took_current_value.get() && !state.explicit_coercion
+        if state.is_overriden_current_value.get() && state.priority.get() <= BindingPriority::Animation {
+            state.took_current_value.set(true);
+        }
+    }
+
+    /// Whether a look asks for the value anew ([`begin_reevaluation`](EffectiveValueState::begin_reevaluation)), as of every value but a local one and one
+    /// set by `set_current_value`, which something stronger replaces. No answer for one whose coercion is explicit, and for one under an animation.
+    pub(crate) fn is_begun_anew_by_a_look(&self) -> Option<bool> {
+        let state = self.state();
+        let priority = state.priority.get();
+        let is_begun_anew = priority != BindingPriority::LocalValue && !state.is_overriden_current_value.get();
+        (!state.explicit_coercion && (!is_begun_anew || priority == state.base_priority.get())).then_some(is_begun_anew)
     }
 
     /// Whether a look at the property can change the value though nothing that gives it a value did.
@@ -1274,7 +1327,7 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         self.set_and_raise_core(owner, value, priority, false, false);
     }
 
-    fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+    fn adopt(&self, value: &BoxedValue, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         let mut stored: Option<T> = None;
         self.state.property.routes().route_copy_value(value.as_any(), &mut stored);
         self.set_value_alone(stored.expect("a value of the value type"));
@@ -1282,10 +1335,7 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         self.state.adopt(entry, priority);
     }
 
-    fn remove_animation_and_raise(&self, owner: &FerroObject) {
-        debug_assert!(self.state.priority.get() != BindingPriority::Animation);
-        debug_assert!(self.state.base_priority.get() != BindingPriority::Unset);
-        self.state.update_value_entry(None, BindingPriority::Animation);
+    fn set_to_base_and_raise(&self, owner: &FerroObject) {
         // A coerced value takes its uncoerced base value instead (`EntryCoercion::RestoreBase`).
         let base = ferroui_system::expected!(self.base_value(), "base value is set");
         self.set_and_raise_core(owner, base, self.state.base_priority.get(), false, false);

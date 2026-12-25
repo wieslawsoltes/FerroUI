@@ -540,60 +540,64 @@ Handwritten C# went from 44,566 to 43,975 lines: 12,528 lines were removed and 1
 
 ### 14.3 Upstream Tests
 
-| Suite | Round 4 | Now | Failed now |
-|---|---:|---:|---:|
-| Headless | 85 / 85 | 75 / 85 | 10 |
-| Themes and extras | 25 / 25 | 23 / 25 | 2 |
-| Base | 979 / 980 | 966 / 980 | 14 |
-| Markup | 291 / 296 | 292 / 296 | 4 |
-| Controls | 1,225 / 1,282 | 1,165 / 1,282 | 117 |
-| **Total** | **2,605 / 2,668** | **2,521 / 2,668 (94.5%)** | **147** |
+State of 24 December 2026. The tests of the official packages, version 12.2.1, are compiled from their own sources and run on FerroUI.
 
-The own tests (`FerroUI.Avalonia.Tests`) went from 22 to 38. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
+| Suite | Tests | Passed | Skipped | Failed |
+|---|---:|---:|---:|---:|
+| Headless | 87 | 86 | 1 | 0 |
+| Themes and extras | 28 | 28 | 0 | 0 |
+| Base | 1,267 | 1,263 | 0 | 4 |
+| Markup | 440 | 439 | 1 | 0 |
+| Controls | 3,049 | 3,039 | 0 | 10 |
+| **Total** | **4,871** | **4,855 (99.7%)** | **2** | **14** |
 
-Two comparisons with the official packages cover what unit tests do not. A gallery of 54 controls and 57 scenes of a large drawing application, built unchanged against both, are rendered and compared. 53 of the 54 controls have no difference, and the last has 0.10% of its pixels (a rotated text). In 56 of the 57 scenes at most 0.4% of the pixels differ, and in the last, 1.2%, the official rendering shows a ruler that is out of date.
+That is macOS. On Linux 22 failed in the last run, before the helpers of the tests were corrected as below: the same 14, and 8 of those that are corrected. The two that are skipped are skipped by their own sources. In round 8 there were 2,668 tests in these suites, and 147 of them failed.
+
+**What is not run.** A test that uses a class of the original which is not public, and which FerroUI has in Rust, does not compile: its layout manager, value store, compositor, or the parts of its controls. 303 of the 622 files are left out for that, one of them in part, with 3,334 of 6,885 test methods (counted by their attributes; a method with several rows of data is one). FerroUI has those tests in Rust, beside the code they check. `scripts/dotnet_left_out.py` finds what compiles by now, and `left-out.json` beside a suite has the parts of files.
+
+**The helpers of the tests** (`FerroUI.Avalonia.UpstreamTests.Harness`) are the original ones where those compile. The others stand for the platform, the root and the devices of a test, and give FerroUI what a test sets up. They change no result: a test that needs another behaviour of FerroUI than an application gets stays a failure and is in the next section. Three helpers were wrong, which cost eight tests on Linux and five on macOS, where the order of the tests is another one:
+
+- The platform of windows was a copy that did not place its popups, so a flyout at the pointer was at 0, 0. Now it is the original file.
+- A timer of FerroUI that an earlier test left, as that of the text search of a list, was counted by a test that looks for one timer. They end with their test now, as the dispatcher of the original does.
+- For the element around a window the tests got the window. They get that element now.
+
+The own tests (`FerroUI.Avalonia.Tests`) are 140. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
+
+Two comparisons with the official packages cover what unit tests do not (20 December 2026). A gallery of 54 controls and 57 scenes of a large drawing application, built unchanged against both, are rendered and compared. 53 of the 54 controls have no difference, and the last has 0.10% of its pixels (a rotated text). In 56 of the 57 scenes at most 0.4% of the pixels differ, and in the last, 1.2%, the official rendering shows a ruler that is out of date.
 
 ### 14.4 Failing Upstream Tests and Their Reasons
 
-**The test replaces or observes a part that is now in FerroUI.** An application is not affected.
+No failure is an unknown one. Each is one of three kinds, and what an application can notice of it has a row in `docs/porting/DEVIATIONS.md`, section FerroUI.DotNet. Where the behaviour can be checked another way, own test 140 does.
 
-| Tests | Count | Reason |
-|---|---:|---|
-| `LayoutableTests` | 7 | A mock layout manager of .NET waits for calls; FerroUI has the layout manager |
-| `VirtualizingCarouselPanelTests` (all classes) | 25 | They drive the swipe recognizer and the transition of the .NET panel and look at its children; the panel is FerroUI's |
-| `PopupTests`, `MouseDeviceTests` | 10 | They read the desktop position of popup windows from the headless platform; FerroUI shows popups of a headless window over the window |
-| `NumericUpDownTests` | 14 | The control is tested in a window that is never shown; FerroUI writes its text when it is. In a shown window the same steps pass (own test 32) |
-| `PipsPagerTests` | 6 | They look for the buttons and the size of the .NET template, which FerroUI sets on its own parts |
-| `LayoutTransformControlTests` | 6 | They read `TransformRoot.RenderTransform`, which FerroUI sets without telling .NET |
-| `FluentButtonSpinnerTests`, `SliderTests` | 4 | They look for parts by type in the template of FerroUI |
-| `ScrollViewerTests_ILogicalScrollable`, `ScrollContentPresenterTests_ILogicalScrollable` | 3 | The presenter is tested without a window, or asked for the arrangement FerroUI does |
-| `LayoutableTests_EffectiveViewportChanged`, `FullLayoutTests` | 3 | The scroll bar of the default theme takes 18 units of the viewport |
+**The test needs that something is missing.** The services of the test have no keyboard, so in the original nothing gets the focus, and the test counts what is left. FerroUI always has a keyboard. In an application both sides give the focus.
 
-**The behaviour differs.** An application may notice.
+| Test | What it finds |
+|---|---|
+| `SelectingItemsControlTests.Should_Apply_Selected_Pseudoclass_To_Correct_Item_When_Duplicate_Items_Are_Present` | `:focus-within` beside the pseudo classes it lists. The selected item is the right one (own test 140) |
+| `ScrollViewerTests.BringIntoViewOnFocusChange_False_Does_Not_Scroll_Child_Control_Into_View_When_Focused` | It does not set the property it is about, so the viewer scrolls. Where it is set, it does not (own test 140) |
+| `ListBoxTests.Clicking_Item_Should_Raise_BringIntoView_For_Correct_Control` | The item is brought into view twice, for the focus and for the selection. No other is (own test 140) |
 
-| Tests | Count | Difference |
-|---|---:|---|
-| `DrawerPageTests`, `PageNavigationHostTests` | 23 | Pages: the drawer and the content of a `DrawerPage` are no logical children, and it does not raise `NavigatedTo` and `NavigatedFrom` |
-| `ListBoxVirtualizationTests` | 7 | Other containers than expected are realized after a scroll to an item out of view or with a focused item. Not analysed further; what such lists show is the same in both comparisons above |
-| `CommandBarOverflowKeyboardTests`, `CommandBarItemWidthTests` | 7 | The bar does not decide again which commands overflow when the visibility of one changes |
-| `TableViewTests` | 6 | `TableViewColumn.ActualWidth` is not a number until the table is shown, and does not follow later changes |
-| `SelectingItemsControlTests_AutoSelect` | 4 | The selected item of a list that becomes visible is scrolled to another place in the viewport; a selection changed inside `SelectionChanged` while one is required falls back to the first item |
-| `ScrollBarTests` | 3 | `ScrollBar.Scroll` is not raised |
-| `AutoCompleteBoxAutomationPeerTests`, `ToggleSplitButtonAutomationPeerTests` | 4 | Expanding through the automation peer of .NET does not reach the control |
-| `InputPaneTests`, `TreeViewBringIntoViewTests` | 4 | `InputPaneAwareDecorator` does not resize; bringing a nested item of a tree into view does not reach it |
-| XAML (`XamlSourceInfoTests`, `BasicTests`, `OptionsMarkupExtensionTests`, `AvaloniaIntrinsicsTests`) | 4 | Details of the loader at run time: source information of nested dictionaries, the order of `EndInit`, lists in an options extension, the type of an error |
-| `ListBoxTests_Multiple`, `ListBoxTests_Single`, `TemplatedControlTests`, `InputElement_Enabled`, `LoggingTests`, `StyledElementTests_Theming` | 6 | One detail each: a second range with two modifiers, a pen press, inherited letter spacing, an overridden `IsEnabledCore`, a log message, the moment a theme is applied |
-| `MathUtilitiesTests` | 1 | The last bit of `Math.Round` in this .NET version; also failed before |
+**The test looks at how the original works inside.**
+
+| Test | Reason |
+|---|---|
+| `SelectingItemsControlTests.MoveSelection_…` (3) | They make their controls on a thread of their own, to end one that hangs. The controls of FerroUI belong to one thread. On that, the three cases end with nothing selected (own test 140) |
+| `GesturesTests.Hold_Should_Not_Raised_…` (2) | They want the timer of a press that has ended, to have it tick for nothing. FerroUI has stopped it. A press that ends or moves away is not held (own test 140) |
+| `ListBoxTests.LayoutManager_Should_Measure_Arrange_All` | It reads private fields of the layout manager |
+| `TopLevelTests.Impl_Input_Should_Pass_Input_To_InputManager` | It puts an input manager of its own into the services. FerroUI has its own, and gives it the input of a platform |
+| `StyledElementTests.Adding_To_Logical_Tree_Raises_ResourcesChanged` | It puts the root of a tree below another element. FerroUI has a root in a window already. Another element hears of the resources once, when it comes into the tree of a window (own test 140) |
+| `MathUtilitiesTests.Two_Equivalent_Double_Values_Are_Close` | `Math.Round` of this version of .NET gives 42.419999999999987 for a sum of the test that is to be 42.42. The part of it that calls FerroUI passes |
+
+**The behaviour differs.**
+
+| Test | Difference |
+|---|---|
+| `AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception` | It wants an `Exception` and no class derived from it. FerroUI throws an `InvalidOperationException` with the same text |
+| `DatePickerTests.Selector_ItemHeight_Change_Should_Update_Layout_State`, one of its two rows | A selector that does not loop is as much larger as its first and last item need to come to the middle |
 
 ### 14.5 Members Without Behaviour
 
-These exist for binary compatibility and do nothing yet, or return nothing:
-
-- `Calendar.SelectedDates` and `Calendar.BlackoutDates`
-- The stacks of `NavigationPage`, `CarouselPage` and `TabbedPage`
-- `NativeMenu.Items` and the menu bar of the system
-- Transitions between pages that an application implements itself (`IPageTransition`); `PageSlide`, `CrossFade` and combinations of them run in FerroUI
-- Container queries, the managed file chooser, and drawing with OpenGL
+None without a reason. 436 members of the public API only give a default or do nothing where the original does something. 90 entries of `bindings/dotnet/unanswered.json` say why that is right for them, and `scripts/dotnet_unanswered.py --check` fails for one that has no entry. Those an application may miss have a row in `DEVIATIONS.md` too.
 
 ### 14.6 Performance
 

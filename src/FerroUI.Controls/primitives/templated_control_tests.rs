@@ -423,6 +423,30 @@ fn template_focus_target_is_the_marked_template_child() {
     assert!(target.get_template_focus_target().unwrap().is::<Border>());
 }
 
+/// Additional: every control above the one that lost the focus is told, and looks through its template
+/// for the element with the focus visual only while a glow is around one.
+#[test]
+fn losing_the_focus_looks_through_no_template() {
+    let _scope = test_scope();
+    let _focus = crate::test_support_buttons::focus_scope();
+    let targets = [TemplatedControl::new(), TemplatedControl::new()];
+    let panel = Panel::new();
+    for target in &targets {
+        target.set_focusable(true);
+        target.set_template(template(decorator_panel_tree));
+        panel.children().add(target.clone());
+    }
+    let _root = TestRoot::with_child(panel);
+    targets.iter().for_each(|target| target.apply_template());
+
+    assert!(targets[0].focus());
+    let before = super::templated_control::FOCUS_TARGETS_LOOKED_FOR.get();
+    assert!(targets[1].focus());
+
+    assert!(!targets[0].is_focused() && targets[1].is_focused());
+    assert_eq!(before, super::templated_control::FOCUS_TARGETS_LOOKED_FOR.get());
+}
+
 /// A content control with the resource "red" whose template is a content
 /// presenter with the background bound to that resource.
 fn content_control_with_resource_bound_presenter() -> Ref<ContentControl> {

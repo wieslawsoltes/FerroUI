@@ -85,6 +85,8 @@ pub(crate) struct ValueFrameBase {
     is_shared: Cell<bool>,
     /// The frame came after the styles of its object, which wins among frames of one rank.
     is_after_styles: Cell<bool>,
+    /// Nothing in the frame gives a value now: it counts as absent.
+    is_idle: Cell<bool>,
     priority: BindingPriority,
     frame_priority: FramePriority,
 }
@@ -96,6 +98,7 @@ impl ValueFrameBase {
             owner: OptionCell::new(),
             is_shared: Cell::new(false),
             is_after_styles: Cell::new(false),
+            is_idle: Cell::new(false),
             priority,
             frame_priority: FramePriority::new(priority, type_),
         }
@@ -121,6 +124,16 @@ impl ValueFrameBase {
     #[inline]
     pub fn set_after_styles(&self, value: bool) {
         self.is_after_styles.set(value);
+    }
+
+    #[inline]
+    pub fn is_idle(&self) -> bool {
+        self.is_idle.get()
+    }
+
+    #[inline]
+    pub fn set_idle(&self, value: bool) {
+        self.is_idle.set(value);
     }
 
     /// Marks the frame as shared between several stores: it no longer has a
@@ -253,6 +266,11 @@ pub(crate) trait ValueFrame: Any {
     /// since it was last read.
     fn get_is_active(&self) -> (bool, bool);
 
+    /// Whether an entry of the frame may give the property a value now, whether the frame is active or not.
+    fn has_say_in(&self, property: &FerroProperty) -> bool {
+        self.base().contains(property)
+    }
+
     /// Releases the frame's entries.
     fn dispose(&self) {
         self.base().unsubscribe_all();
@@ -264,6 +282,11 @@ pub(crate) trait ValueFrame: Any {
 impl dyn ValueFrame {
     pub fn is_active(&self) -> bool {
         self.get_is_active().0
+    }
+
+    /// Whether a style of the element has the frame, not a value that something gives at a priority.
+    pub fn is_of_style(&self) -> bool {
+        self.base().priority() > BindingPriority::Animation && !self.as_any().is::<super::ImmediateValueFrame>()
     }
 
     /// Looks up the entry for `property`. Returns the entry if present and the

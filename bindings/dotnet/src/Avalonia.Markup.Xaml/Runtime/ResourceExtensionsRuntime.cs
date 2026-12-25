@@ -1,4 +1,3 @@
-#nullable enable
 using Avalonia.Logging;
 using Avalonia.Markup.Xaml.Converters;
 using Avalonia.Media;

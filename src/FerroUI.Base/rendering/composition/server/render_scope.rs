@@ -43,6 +43,8 @@ crate::ferro_thread_local! {
     /// the visual that painted each and the area it covers, in device
     /// pixels.
     static BACKDROP_REGIONS: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>> = const { RefCell::new(Vec::new()) };
+    /// How often something was drawn that shows or replaces what is behind it (`note_shows_what_is_behind`).
+    static SHOWN_FROM_BEHIND: Cell<u64> = const { Cell::new(0) };
     /// Local-space subtree bounds hint for the visual whose projective
     /// (`contains_perspective()`) transform is currently being set on the canvas.
     static PERSPECTIVE_BOUNDS_HINTS: RefCell<Vec<Rect>> = const { RefCell::new(Vec::new()) };
@@ -114,6 +116,19 @@ pub fn brush_light_ids() -> Arc<[String]> {
         .unwrap_or_else(|| Arc::from(Vec::<String>::new()))
 }
 
+/// Says that what is being drawn shows what is behind it, or takes it away: another picture wherever something else is behind,
+/// and none in a surface of its own, where nothing is. Everything that draws so says it here, before it looks at what there is
+/// to draw, so that whoever wants to keep a drawing has one thing to ask ([`shown_from_behind`]) and no list of brushes.
+pub(crate) fn note_shows_what_is_behind() {
+    SHOWN_FROM_BEHIND.with(|shown| shown.set(shown.get().wrapping_add(1)));
+}
+
+/// How often [`note_shows_what_is_behind`] was called on this thread: a drawing after which this is the same number shows
+/// nothing but itself.
+pub(crate) fn shown_from_behind() -> u64 {
+    SHOWN_FROM_BEHIND.with(Cell::get)
+}
+
 /// Whether `ancestor` is `visual` or one of its ancestors.
 pub(crate) fn is_self_or_ancestor(ancestor: &ServerCompositionVisual, visual: &Rc<ServerCompositionVisual>) -> bool {
     let mut current = Some(visual.clone());
@@ -158,6 +173,7 @@ fn device_rect(rect: Rect, transform: Matrix) -> LtrbRect {
 /// Nothing is drawn outside a render, for a visual that is not in the tree
 /// of the render, or deeper than [`MAX_BACKDROP_DEPTH`] backdrops.
 pub fn draw_backdrop(canvas: &mut dyn IDrawingContextImpl, rect: Rect) -> bool {
+    note_shows_what_is_behind();
     if rect.width <= 0.0 || rect.height <= 0.0 {
         return false;
     }

@@ -10725,3 +10725,230 @@ What is worse than on `main`, line by line with its cause, is in [performance-re
 Two things are easy to undo by accident. Link-time optimization over all crates decides what is inlined: the walk of the theme variant had 10% fewer instructions without it and 10% more with it, until its calls
 were cut. And a write that changes nothing is not free: a class that no selector names wrote an empty mask into its element, one more line of memory for each, which cost 7% of the time with the same number of
 instructions.
+
+### 9.r8-controls-1 Who follows one property hears that one
+
+An object asks whether one of its listeners hears a property before it tells a change, and an inherited change that nobody at an element hears is not raised there. A listener of all properties
+(`property_changed`) answers yes to each. Listeners in 25 files of the controls followed one to four properties that way and compared the property in the handler: a hot key, a popup and the ancestors of its target, an
+adorner, a text box and its presenter, the headers and cells of a table view, a native host, a title bar, a state trigger, a navigation view, an auto suggest box, a pivot, a page host, the
+editor, the ink toolbar, a video in full window, the column headers of the data grid. They name the properties now. `utils::HeardProperties` holds several properties of several objects with one handler, and gives
+them back when it is dropped. The order of the listeners is the same: one list, in the order they came.
+
+What stays with all properties: automation peers and the text input method, which follow the properties of whatever control they are given, and drawing helpers that repaint for any of them.
+
+A transform that is tracked to the root (`TransformTrackingHelper`: an adorner, a popup, the text input method of a focused text box) made a handler and a subscription for every element on the way. One handler
+hears the bounds of all of them.
+
+Tests: `heard_properties_tests`, `a_tracked_transform_hears_everything_above_with_one_handler`.
+
+### 9.r8-controls-2 The handles of a touch selection wait for a touch
+
+A text box that got the focus made a canvas with three thumbs, gave them their template and styles, put them into the layer of the selection and took them out again with the focus: 65 of 100 samples of a focus change
+between two text boxes. The handles are hidden until a finger or a pen touches the text. The presenter notes that they are due (`handles_are_due`) and makes them at the first press or tap that is not one of a
+mouse, and before a menu opens, as the handles close it when the text changes.
+
+Tests: `the_handles_are_made_by_the_first_touch`, `a_change_of_the_text_closes_the_menu_of_the_text_box`.
+
+### 9.r8-controls-3 A press asks once what is under the pointer
+
+- A button of a mouse that went down tested its position three times: for the raw event, for the press, and for the pointer that was captured. The element the raw event was tested for is taken for the press, and a
+  capture for the element the pointer is over already changes nothing there.
+- `PointerCaptureChanging` and `PointerCaptureLost` are told to each element of the way up with args of their own. The same args go on where nobody kept them (`go_on_with`).
+- `GotFocus`, `PointerEntered` and others that go to one element built a route, a list and a counted reference to the element, for the class handlers alone. Without a handler at the element the walk along a route gets a
+  route of one marker on the stack (`EventRoute::raise_to_classes`).
+- An element that loses the focus told every element it is in to clear a flag, and the way down to it looked through all children of each. The way goes up from the element (`clear_focus_within_below`).
+- Every control above the one that lost the focus looked through its template for the element that its focus visual adorns, to end a glow that is hardly ever shown. It looks while there is one.
+- A press in a text box made a copy of its text in UTF-16, and each move of the caret one or two. They are made for the selection of a word, and a position is checked against the text up to it.
+
+The walk along a route stayed one function with the listeners of the classes in it: with a second caller of its inner part the compiler took that out of the loop, and a move of the pointer took 187 instructions more.
+
+Tests: `a_press_takes_the_element_its_event_was_tested_for`, `the_args_of_a_lost_capture_somebody_keeps_stay_those_of_their_element`, `a_direct_event_only_a_class_hears_makes_no_route`,
+`only_what_the_focus_leaves_and_enters_is_told_so`, `losing_the_focus_looks_through_no_template`, `a_position_of_the_caret_is_kept_within_the_text`.
+
+### 9.r8-controls-4 A place in a text is found by one walk
+
+- The run under a distance was found by asking every run before it for its own hit. The runs are walked by their widths, and the one that is hit is asked.
+- The place of a character asked its run for the distance of its two edges, each from the first glyph on. The second goes on from the first (`GlyphRun::get_distances`), and nothing is allocated.
+- The line at a height was found by a walk from the first one. The lines of a text mostly have one height, so the line at `y / height` is looked at first (`line_index_at_y`).
+- The metrics of a run are read by each step. The function that gives them held the one that measures, and was never a part of its callers: they got a copy of 56 bytes for one number.
+
+What is left of the hit is the walk along the advances of the glyphs, a chain of additions in which each needs the one before. The result has to be the sum in this order, to the last bit: a click on the edge of a
+character is compared with it.
+
+Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs).
+
+### 9.r8-controls-5 Texts that differ in their brush have different hashes
+
+The caches of layouts and of prepared paragraphs compare the brush of a text and left it out of the hash. The same text in 81 brushes was one bucket, and finding one of them compared up to 81: 3,240 comparisons for the
+first page of them, 3,321 for each one after it. The hash has what the comparison compares: the color of a solid brush that cannot change, the address of any other. The first page compares nothing now, and
+each one after it 81.
+
+Tests: `a_text_is_not_compared_with_the_same_text_of_another_brush`, `the_same_brushes_have_the_same_hash`.
+
+### 9.r8-controls-6 What sections 9.r8-controls-1 to 9.r8-controls-4 gave
+
+Counted on 25 December 2026 on an Apple M3 Pro, profile `dist`, against the state before these sections: a window with controls of the theme, input as the platform sends it, and 880 characters in lines of 300
+pixels. Instructions of a hundredth more or less are scatter.
+
+| | Instructions before | After | Factor | Blocks before | After |
+|---|---:|---:|---:|---:|---:|
+| The focus goes to the next text box | 332,547 | 87,995 | 3.78x | 265.0 | 26.0 |
+| A press on the next text box, with the release | 588,918 | 291,522 | 2.02x | 375.6 | 84.1 |
+| A press on a button, with the release | 160,912 | 142,249 | 1.13x | 77.5 | 56.5 |
+| The focus goes to the next button | 33,138 | 29,142 | 1.14x | 16 | 13 |
+| The pointer goes to the next button | 44,298 | 43,236 | 1.02x | 14 | 14 |
+| The pointer moves in a button | 7,276 | 7,300 | 1.00x | 2 | 2 |
+| The place of a character | 6,209 | 2,761 | 2.25x | 2 | 0 |
+| The character at a point | 1,553 | 1,099 | 1.41x | 0 | 0 |
+| A combo box opened and closed, in the window | 638,827 | 619,568 | 1.03x | 366 | 325 |
+| A combo box opened and closed, in a window of its own | 879,049 | 859,189 | 1.02x | 535 | 494 |
+
+What is left of a focus change and of a press are the pseudo-classes, each set for itself, with the rules and transitions they turn: 55 of 100 samples of the focus, more than half of a press on a button. The layout of the
+content is half of a popup that opens.
+
+### 9.r8-pixels-1 A frame has one command buffer
+
+Skia adds what a recorder drew to the command buffer that is open, and only a submit sends that to the GPU. Two places submitted in the middle of a frame.
+
+**The bands of the frame before.** The threads of the bands (section 9.33) insert what they drew after the flush of their frame, and the next frame sent it when it began, so that the GPU draws while the frame is
+recorded. That is worth a command buffer when the recording takes long. A frame of `rows` reaches its flush after 0.7 ms on an Apple M1, and its own command buffer takes the bands along as soon. The sooner the
+threads are done, the more frames had the third command buffer: that the bands are drawn in fewer instructions than on `main` made it more. The bands are sent by themselves when the frame before took 4 ms or longer
+from its beginning to its flush, a quarter of a frame at 60 Hz (`sends_bands_first`, `pipelined_layer.rs`).
+
+**A surface that is drawn for a frame.** A render target that no window shows flushes its context when its drawing ends, so that the memory of the drawing is given back at once. Where a frame draws such a surface
+for itself, a visual that is kept as an image for example, that was a submit in the middle of the frame. The context counts the frames that are being drawn on it (`OpenFrame`, `i_skia_gr_context.rs`), and a surface that is drawn
+meanwhile leaves the flush to the end of the frame. The order stays: what the recorder of the context has is inserted before the bands that read it.
+
+The copy of the pixels a scroll moves (section 9.152) is a recording and no submit, and had no part in it.
+
+Apple M3 Pro, Metal, 240 frames, the mean of two rounds in turns. On the left each frame waits until the GPU has drawn it, as in the gate, and one of the command buffers is that of the harness. On the right the frames
+come at the pace of a display of 60 Hz and wait for nothing, as in a window.
+
+| Command buffers for a frame | main | Before | Now | At 60 Hz: main | Before | Now |
+|---|---:|---:|---:|---:|---:|---:|
+| `rows`, three band threads | 2.21 | 3.00 | 2.00 | 1.04 | 2.00 | 1.00 |
+| `cards`, three band threads | 1.86 | 2.58 | 2.05 | 0.96 | 2.00 | 1.13 |
+| `patchwork`, tier 17, three band threads | 2.42 | 3.16 | 2.09 | 1.89 | 2.17 | 1.10 |
+| `gauntlet`, tier 16, three band threads | 2.81 | 2.89 | 2.54 | 1.89 | 2.00 | 1.64 |
+| `patchwork`, tier 17 | 2.02 | 2.17 | 2.00 | | | |
+
+`cards` has fewer on `main` since 17 of its 240 frames do not reach the screen there; those that do have 2.00 for each. Here all 240 do, and 12 of them send the bands of the frame before by themselves, as it took 4 ms or
+longer to record.
+
+| At 60 Hz, three band threads | The GPU is busy, before | Now | Factor | Refreshes missed in two rounds, main | Before | Now |
+|---|---:|---:|---:|---:|---:|---:|
+| `rows` | 3.78 ms | 1.97 ms | 1.92x | 505 | 0 | 0 |
+| `cards` | 4.89 ms | 3.26 ms | 1.50x | 384 | 5 | 0 |
+| `patchwork`, tier 17 | 4.13 ms | 2.81 ms | 1.47x | 1 | 2 | 1 |
+| `gauntlet`, tier 16 | 10.43 ms | 8.28 ms | 1.26x | 10 | 4 | 3 |
+
+Memory: about 37 lines of the patchwork get an image of their own in one frame, some 150 frames after the start. Each flushed the context, so 37 command buffers were under way at once, and the program took 22 to 26
+MB more in that frame. With three band threads the second half of the 240 frames adds 8 MB now, before 24 and on `main` 15 (the mean of four rounds), and at 60 Hz all frames together add 26 MB in place of 70. All 240 frames of
+the gate add 17 MB in place of 27; on `main` nothing is left of that, since `main` gives back some 30 MB of its start in the first frames. It ends at 857 MB, and this at 688.
+
+**What it costs in the gate.** The harness waits for the GPU at the end of each frame, and a frame whose bands are sent later has less of the GPU's work behind it when it begins to wait. The frames of the gate with three
+band threads take 0.3 to 2.4 ms longer than before for that. They stay below `main` in all four scenes:
+
+| Time of a frame of the gate, which waits for the GPU, three band threads | main | Before | Now | More than before | Against main |
+|---|---:|---:|---:|---:|---:|
+| `rows` | 38.6 ms | 2.7 ms | 3.0 ms | 0.3 ms | 12.9x faster |
+| `cards` | 28.9 ms | 4.6 ms | 7.0 ms | 2.4 ms | 4.1x faster |
+| `patchwork`, tier 17 | 13.0 ms | 3.3 ms | 4.3 ms | 1.0 ms | 3.0x faster |
+| `gauntlet`, tier 16 | 14.6 ms | 10.5 ms | 12.3 ms | 1.8 ms | 1.2x faster |
+
+No window waits for the GPU. What a window gets is in the second table of this section: at 60 Hz the GPU is busy for 1.26x to 1.92x less time, and no more refreshes are missed. The bands and the frame would be one command buffer that
+the GPU gets at once if the window was composed before its layer is recorded; the order of the two is the compositor's.
+
+**What leaves the context before the frame ends.** Whoever hands out a texture or its pixels sends the commands first, so nothing depends on the flush that a surface did at its end:
+
+| What leaves | Who sends the commands |
+|---|---|
+| Pixels read back, a bitmap that is saved, the snapshot for another thread, a frame that is captured, a page that is rasterized | `ISkiaGrContext::snapshot_to_raster`: Graphite flushes and then reads, Ganesh flushes while it reads |
+| The API of the device, leased by a program | `ISkiaApiLease::try_lease_platform_graphics_api`, before it gives the API away |
+| An image from another device or queue (video, embedded views, a drawing surface) | nothing of the frame goes over, the image comes in. The import flushes before it signals its semaphore, and a frame of a video goes back when the command buffer that read it is done |
+| A scene in 3D | its own commands read the frames of a video and pixels in memory only. What they write is not written again before the flush of the frame that shows it (`flush_count`) |
+| Another context of the same device | nothing goes over: an image of a context is drawn on that context only (`frame_context_id`) |
+
+Test, on Metal for Ganesh and Graphite: `pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave`.
+
+Tests: `the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long`, `a_surface_drawn_within_a_frame_is_sent_with_the_frame`; both count the command buffers of a Metal device.
+
+### 9.r8-pixels-2 The threads of the bands destroy the pictures of the frame before
+
+The render thread kept the pictures of a frame until the threads had played them, and destroyed them when it received their answers, while the next frame waited for it. The pictures go with the bands of the next frame to
+the threads now (`Band::spent`, `pipelined_layer.rs`), one to each, which destroy them after they have inserted what they drew and have answered. All that a picture holds counts its holders with atomics, and a texture of
+Graphite goes back to its cache through a queue, from whichever thread. A band that failed is still drawn by the render thread, which has the pictures until the answers are there, and where no frame follows it destroys them
+as before.
+
+| Millions of instructions a frame, Apple M3 Pro, Metal, three band threads | Render thread, main | Before | Now | Factor | Band threads, before | Now | All threads, before | Now |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gauntlet`, tier 16 | 61.8 | 62.1 | 60.2 | 1.03x | 113.5 | 115.9 | 228.8 | 229.3 |
+| `patchwork`, tier 17 | 71.4 | 14.9 | 14.6 | 1.02x | 23.3 | 23.5 | 57.2 | 57.1 |
+| `cards` | 44.4 | 40.7 | 40.3 | 1.01x | 51.0 | 52.0 | 100.0 | 100.5 |
+| `rows` | 250.5 | 6.92 | 6.83 | 1.01x | 6.29 | 6.36 | 42.1 | 42.1 |
+| `moves` | | 31.7 | 31.1 | 1.02x | 35.3 | 36.0 | 69.7 | 69.8 |
+| `items` | | 17.4 | 17.0 | 1.02x | 20.6 | 21.0 | 47.1 | 46.9 |
+
+In none of 22 scenes the render thread does more, and the sum differs by less than it does from one run of the same program to the next. Test: `the_bands_destroy_the_pictures_of_the_frame_before`.
+
+### 9.r8-pixels-3 Where the copy of a scroll is tested
+
+`check_moved_pixels` (`unit_tests/moved_scenes.rs`) gives every pixel of a layer another color, moves rectangles and compares each byte. It checks a move by itself, before a frame that draws over it, and before
+one that is drawn in bands, since the copy has to come after the frame before and in front of the next one.
+
+| Layer | Test | Runs on |
+| --- | --- | --- |
+| In memory | `moved_pixels_of_a_layer_in_memory_...` (`ferroui-skia-core`) | everywhere |
+| Ganesh, Metal | `moved_pixels_of_a_layer_on_the_gpu_...` (`ferroui-skia-ganesh`, feature `metal`) | macOS |
+| Ganesh, OpenGL 3.3 and OpenGL ES 3.0: the surface Skia makes, and a frame buffer both ways up | `moved_pixels_of_a_layer_on_open_gl_...` (`ferroui-skia-ganesh`) | where EGL has the platform without surfaces (Mesa) |
+| Ganesh, Vulkan | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-ganesh`, feature `vulkan`, `--test vulkan_frames`) | any Vulkan device |
+| Graphite, Metal | `moved_pixels.rs` (`ferroui-skia-graphite`, feature `metal`) | macOS |
+| Graphite, Vulkan: an ordinary layer, and one whose frames the threads draw | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-graphite`, feature `vulkan`) | any Vulkan device |
+
+Without a driver a test says why it does nothing and passes. `FERROUI_OPENGL_TEST_REQUIRE=1` and `FERROUI_VULKAN_TEST_REQUIRE=1` make it fail instead.
+
+### 9.r8-motion-1 What moves is a row of the table of its clock
+
+A transition that started made an observable of its progress, one of its values, a binding with its observer and a subscription to the clock, boxed the value it came from and the one it went to, and all of it
+was disposed of at the end. A run of key frames subscribed to the clock too.
+
+An object has one row for each of its transitions now (`TransitionRow`), made with the first change of the property. The row has the values in their own type and is itself the entry of the property in the store,
+with the priority of animations. A start gives it a time and two values. The rows of a clock are one table (`ClockRows`) with one subscription: a tick is one walk over them in the order they began, and one that
+ends leaves by its number. Runs of key frames are rows of the same table, and the clock is asked for no frames when all rows rest.
+
+A transition that is replaced while it runs stays in the store and goes on from the value shown. The value it went to before was told in between until now, and is not any more (DEVIATIONS.md).
+
+A class of transitions says how it goes from one value to another (`Transition::STEPS`). One that does not, as the springs of the Material theme, a class of an application or any other `ITransition`, is applied for
+each change as before.
+
+An animation read its key frames for every element it started on, and copied the list of all registered animators for each setter. It reads them once for all elements now, and again when a frame, a setter, a value
+or the list of animators has changed. Animators of an application and values from a binding are made for each start. A run asked its animation for all its properties in each tick, and does that when one of them has
+changed.
+
+From .NET a transition that starts asks what it is only when one of the transitions has changed since; a curve with numbers is asked for each start, as nobody says that they are others.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before | This | Factor | Blocks before | This |
+|---|---:|---:|---:|---:|---:|
+| A change without a transition | 427 | 425 | 1.00x | 0 | 0 |
+| A transition starts | 7,781 | 4,024 | 1.93x | 8 | 2 |
+| A transition is replaced | 11,336 | 2,299 | 4.93x | 10 | 1 |
+| A transition is replaced before a tick | 9,925 | 3,261 | 3.04x | 9 | 1 |
+| A tick of a transition | 1,240 | 1,192 | 1.04x | 0 | 0 |
+| A transition ends | 3,099 | 2,828 | 1.10x | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,847 | 1.10x | 0 | 0 |
+| A transition of a brush starts | 10,573 | 6,466 | 1.64x | 9 | 3 |
+| The first transition of an element | 8,641 | 6,229 | 1.39x | 14 | 8 |
+| An animation with key frames starts | 17,746 | 9,426 | 1.88x | 32 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,647 | 1.02x | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,225 | 1.24x | 0 | 0 |
+| Value: by a style with an animation | 21,561 | 13,222 | 1.63x | 36 | 25 |
+
+Both states in turns on one machine, a thousand elements in each case, twice, the lesser of the two. A tick that moves a number takes 54 ns where it took 67. From .NET a transition that starts takes 244 ns and
+242 ns with the official packages, one call where there were two, no managed memory and 928 bytes with the packages; an earlier run without the table had 684 ns and 286 ns. The 2 blocks of a start are the frame the
+property store makes for the animation.
+
+A transition of an element that is not visible runs to its end, as in the reference: it is short, and an application may wait for its last value. Key frames of styles rest there (section 9.132).
+
+Tests: `a_row_does_what_a_binding_of_the_values_does` runs 180 random courses of 120 steps with rows and with bindings and compares all that can be seen after each step;
+`all_runs_of_a_transition_are_one_row_and_all_that_start_in_a_frame_one_subscription`, `an_animation_that_has_changed_does_what_a_new_one_does`, `a_run_goes_on_with_what_its_animation_is_now`,
+`frames_are_asked_for_as_long_as_one_of_all_that_runs_needs_them`.

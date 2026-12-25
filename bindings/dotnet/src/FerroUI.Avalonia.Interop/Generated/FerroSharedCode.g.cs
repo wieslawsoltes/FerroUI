@@ -314,31 +314,70 @@ public static unsafe class FerroTurns
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int Highest(in JobPlaces places) => places.First + 31 - (int)BitOperations.LeadingZeroCount(Math.Max(Volatile.Read(ref *places.Waiting), 1u));
 
-    /// <summary>Gives a job its turn where the last thing FerroUI has to do is a turn of this priority: it
-    /// is one more of those then. Any thread.</summary>
-    public static bool Add(in JobPlaces places, int priority)
+    /// <summary>Gives a job its turn. Where the last thing FerroUI has to do at this priority is a turn, and
+    /// nothing but turns came after it, it is one more of those, and the platform is asked to call unless
+    /// somebody has since it last did. Any thread.</summary>
+    public static void Add(in JobPlaces places, int priority)
     {
-        ref uint last = ref *places.LastTurns;
-        var seen = Volatile.Read(ref last);
-        while ((seen >> 24 & 0x7f) == (uint)(priority - places.First + 1) && (seen & 0xff_ffff) != 0xff_ffff)
+        int at = priority - places.First;
+        ref uint turns = ref *(places.Turns + (nint)at);
+        var seen = Volatile.Read(ref turns);
+        while (seen != 0 && (seen & 0x3fff_ffff) != 0x3fff_ffff)
         {
-            if (Interlocked.CompareExchange(ref last, seen + 1, seen) == seen) return true;
-            seen = Volatile.Read(ref last);
+            if (Interlocked.CompareExchange(ref turns, seen + 1, seen) == seen)
+            {
+                if ((Volatile.Read(ref *places.Calls) & 1u << (int)at) == 0) FerroNative.Check(FerroImports.JobsWake(places.Jobs));
+                return;
+            }
+            seen = Volatile.Read(ref turns);
         }
-        return false;
+        FerroNative.Check(FerroImports.JobsPost(places.Jobs, priority));
     }
 
     /// <summary>The turns of this priority after the one that runs, where the next of them is the next thing
     /// FerroUI has to do, and else 0.</summary>
     public static uint Following(in JobPlaces places, int priority)
     {
-        var first = 1u << 31 | (uint)(priority - places.First + 1) << 24;
-        var seen = Volatile.Read(ref *places.LastTurns);
-        return seen >= first + 2 && seen <= first + 0xff_ffff && *places.GoesOn != 0 && Highest(in places) == priority ? seen : 0;
+        var seen = Volatile.Read(ref *(places.Turns + (nint)(priority - places.First)));
+        return (seen & 0xbfff_ffff) > 0x8000_0000u && *places.GoesOn != 0 && Highest(in places) == priority ? seen : 0;
     }
 
     /// <summary>Takes one of the turns <c>following</c> found, where they are the same yet.</summary>
-    public static bool Take(in JobPlaces places, uint seen) => Interlocked.CompareExchange(ref *places.LastTurns, seen - 1, seen) == seen;
+    public static bool Take(in JobPlaces places, int priority, uint seen) => Interlocked.CompareExchange(ref *(places.Turns + (nint)(priority - places.First)), seen - 1 | 0x4000_0000, seen) == seen;
+}
+
+/// <summary>What becomes of the timers of .NET, until FerroUI takes it (<c>managed_jobs.rs</c>).</summary>
+public static unsafe class FerroTimers
+{
+    /// <summary>How many timers have room among the notes.</summary>
+    public const uint Room = 16;
+
+    /// <summary>Notes what a timer is from now on, behind the others. Of one that is there already only this
+    /// counts, and that it began. The thread of the dispatcher only.</summary>
+    public static void Note(in JobPlaces places, long number, int priority, long ticks, long since, bool begins)
+    {
+        TimerNotes* notes = places.Timers;
+        // Room first: FerroUI may ask .NET while it takes the notes.
+        if (notes->Count == Room) FerroNative.Check(FerroImports.JobsTimers(places.Jobs));
+        TimerNote* all = notes->All;
+        uint count = notes->Count;
+        uint at = 0;
+        while (at < count && (all + (nint)at)->Number != number) at = at + 1;
+        uint begun = begins || at < count && (all + (nint)at)->Begins != 0 ? 1u : 0u;
+        notes->Count = at == count ? count + 1 : count;
+        while (at + 1 < count)
+        {
+            *(all + (nint)at) = *(all + ((nint)at + 1));
+            at = at + 1;
+        }
+        TimerNote* last = all + (nint)at;
+        last->Number = number;
+        last->Ticks = ticks;
+        last->Since = since;
+        last->Priority = priority;
+        last->Begins = begun;
+        if (notes->IsAwaited == 0) FerroNative.Check(FerroImports.JobsTimers(places.Jobs));
+    }
 }
 
 /// <summary>What elements answered to questions for resources (<c>managed_resources.rs</c>).</summary>

@@ -47,6 +47,17 @@ pub struct TextLineImpl {
     vertical_padding: Cell<f32>,
 }
 
+/// Where some characters of a run begin and end.
+struct RunEdges {
+    left: f64,
+    right: f64,
+    /// The first of the characters in the glyphs of the run, moved to the start of its cluster, and the one after the last.
+    start_index: i32,
+    end_index: i32,
+    /// How far the first was moved.
+    cluster_offset: i32,
+}
+
 /// The vertical box of a line, from the metrics of its runs.
 pub(super) struct LineBox {
     ascent: f64,
@@ -602,11 +613,9 @@ impl TextLineImpl {
     }
 
     fn get_run_text_source_position(&self, visual_run_index: usize) -> i32 {
-        if let Some(indexed_text_runs) = self.indexed_text_runs() {
-            for indexed_text_run in indexed_text_runs.iter() {
-                if indexed_text_run.run_index.get() == visual_run_index as i32 {
-                    return indexed_text_run.text_source_character_index;
-                }
+        if let Some(indexed_text_runs) = &*self.indexed_text_runs.borrow() {
+            if let Some(run) = indexed_text_runs.iter().find(|run| run.run_index.get() == visual_run_index as i32) {
+                return run.text_source_character_index;
             }
         }
 
@@ -974,61 +983,18 @@ impl TextLineImpl {
         remaining_length: i32,
         current_position: i32,
     ) -> TextRunBounds {
-        let is_left_to_right = current_run.bidi_level() % 2 == 0;
         let glyph_run = current_run.glyph_run();
-
-        let mut start_x = current_x;
-        let mut end_x = current_x;
-
-        // Determine the start of the first hit in local positions
-        let run_offset = 0.max(first_text_source_index - current_position);
-        let first_cluster = glyph_run.metrics().first_cluster;
-
-        // The start index needs to be relative to the first cluster
-        let mut start_index = first_cluster + run_offset;
-        let end_index = start_index + remaining_length;
+        let RunEdges { left, right, start_index, end_index, cluster_offset } =
+            Self::get_run_edges(current_run, current_x, first_text_source_index, remaining_length, current_position);
 
         // Current position is a text source index and first cluster is relative to the GlyphRun's buffer.
-        let text_source_offset = current_position - first_cluster;
+        let text_source_offset = current_position - glyph_run.metrics().first_cluster;
 
         // Deviation (DEVIATIONS.md, Text formatting).
         // A leading or middle ellipsis retains a suffix of the original glyph
         // buffer. Its first cluster can be greater than its compacted position
         // in the collapsed line, so this translation is legitimately negative.
         debug_assert!(text_source_offset >= 0 || self.has_collapsed);
-
-        let mut cluster_offset = 0;
-
-        // Cluster boundary correction
-        if run_offset > 0 {
-            let (character_hit, _) = glyph_run.find_nearest_character_hit(start_index);
-            let cluster_start = character_hit.first_character_index();
-            let cluster_end = cluster_start + character_hit.trailing_length();
-
-            if cluster_start < start_index && cluster_end > start_index {
-                // Remember the cluster correction offset
-                cluster_offset = start_index - cluster_start;
-
-                // Move to the start of the cluster
-                start_index -= cluster_offset;
-            }
-        }
-
-        // Find the visual start and end position of the hit
-        let start_offset = glyph_run.get_distance_from_character_hit(CharacterHit::new(start_index));
-        let end_offset = glyph_run.get_distance_from_character_hit(CharacterHit::new(end_index));
-
-        if is_left_to_right {
-            end_x = start_x + end_offset;
-            start_x += start_offset;
-        } else {
-            // We need the distance from right to left and get_distance_from_character_hit returns a
-            // distance from left to right so we need to adjust the offsets
-            let run_width = current_run.size().width;
-
-            start_x -= run_width - start_offset;
-            end_x -= run_width - end_offset;
-        }
 
         // Find the start of the hit
         let (start_hit, _) = glyph_run.find_nearest_character_hit(start_index);
@@ -1052,22 +1018,67 @@ impl TextLineImpl {
 
         let covered_length = 0.max((start_hit_index - end_hit_index).abs() - cluster_offset);
 
-        // Normalize bounds
-        if end_x < start_x {
-            std::mem::swap(&mut end_x, &mut start_x);
-        }
-
-        let run_width = end_x - start_x;
-
         // We need to adjust the local position to the text source
         let text_source_index = text_source_offset + start_hit_index + cluster_offset;
 
         TextRunBounds::new(
-            Rect::new(start_x, 0.0, run_width, self.height()),
+            Rect::new(left, 0.0, right - left, self.height()),
             text_source_index,
             covered_length,
             text_run.clone(),
         )
+    }
+
+    /// Where `remaining_length` characters from `first_text_source_index` on begin and end in a run that is at
+    /// `current_position` in the text, and at `current_x`: its left edge, or the right one where it goes from right to left.
+    fn get_run_edges(
+        current_run: &ShapedTextRun,
+        current_x: f64,
+        first_text_source_index: i32,
+        remaining_length: i32,
+        current_position: i32,
+    ) -> RunEdges {
+        let glyph_run = current_run.glyph_run();
+
+        // Determine the start of the first hit in local positions
+        let run_offset = 0.max(first_text_source_index - current_position);
+
+        // The start index needs to be relative to the first cluster
+        let mut start_index = glyph_run.metrics().first_cluster + run_offset;
+        let end_index = start_index + remaining_length;
+
+        let mut cluster_offset = 0;
+
+        // Cluster boundary correction
+        if run_offset > 0 {
+            let (character_hit, _) = glyph_run.find_nearest_character_hit(start_index);
+            let cluster_start = character_hit.first_character_index();
+            let cluster_end = cluster_start + character_hit.trailing_length();
+
+            if cluster_start < start_index && cluster_end > start_index {
+                // Remember the cluster correction offset
+                cluster_offset = start_index - cluster_start;
+
+                // Move to the start of the cluster
+                start_index -= cluster_offset;
+            }
+        }
+
+        // Find the visual start and end position of the hit
+        let (start_offset, end_offset) = glyph_run.get_distances(start_index, end_index);
+
+        let (start_x, end_x) = if current_run.bidi_level() % 2 == 0 {
+            (current_x + start_offset, current_x + end_offset)
+        } else {
+            // We need the distance from right to left and get_distance_from_character_hit returns a
+            // distance from left to right so we need to adjust the offsets
+            let run_width = current_run.size().width;
+            (current_x - (run_width - start_offset), current_x - (run_width - end_offset))
+        };
+
+        // Normalize bounds
+        let (left, right) = if end_x < start_x { (end_x, start_x) } else { (start_x, end_x) };
+        RunEdges { left, right, start_index, end_index, cluster_offset }
     }
 
     pub fn finalize_line(&self) {
@@ -1461,10 +1472,8 @@ impl TextLine for TextLineImpl {
 
         distance -= self.start();
 
-        let text_runs_length = text_runs.len();
-
         let mut first_index = 0i32;
-        let mut last_index = text_runs_length as i32 - 1;
+        let mut last_index = text_runs.len() as i32 - 1;
 
         // The end of line run has no width and is never hit. It sits at the visual end of the
         // paragraph direction, so it is the first run of a right-to-left line.
@@ -1493,95 +1502,33 @@ impl TextLine for TextLineImpl {
             );
         }
 
-        // process hit that happens within the line
-        let mut character_hit = CharacterHit::default();
+        // The hit is within the line: the run it is in is found first, and only that one is asked.
+        let mut hit_run = None;
         let mut current_distance = 0.0;
+        // Where two runs meet, the first of them is hit, but behind a run that goes from right to left the second one.
+        let mut is_behind_right_to_left = false;
 
-        let mut i = first_index as usize;
+        for (index, run) in text_runs.iter().enumerate().take(last_index as usize + 1).skip(first_index as usize) {
+            hit_run = Some((index, distance - current_distance));
 
-        while i as i32 <= last_index {
-            let mut current_run = &text_runs[i];
-            let mut current_visual_index = i;
+            // Deviation (DEVIATIONS.md, Text formatting): behind a run that goes from right to left upstream leaves out the width of
+            // the objects in the line, and finds a character further on.
+            let Some(drawable_text_run) = run.as_drawable() else { continue };
+            let run_end = current_distance + drawable_text_run.size().width;
 
-            if current_run
-                .downcast_ref::<ShapedTextRun>()
-                .is_some_and(|shaped_run| !shaped_run.shaped_buffer().is_left_to_right())
-            {
-                let mut right_to_left_index = i;
+            is_behind_right_to_left |=
+                run.downcast_ref::<ShapedTextRun>().is_some_and(|run| !run.shaped_buffer().is_left_to_right());
 
-                while right_to_left_index + 1 <= text_runs_length - 1 {
-                    right_to_left_index += 1;
-
-                    let next_shaped = text_runs[right_to_left_index].downcast_ref::<ShapedTextRun>();
-
-                    if next_shaped.is_none_or(|next_shaped| next_shaped.shaped_buffer().is_left_to_right()) {
-                        break;
-                    }
-
-                    right_to_left_index += 1;
-                }
-
-                let mut j = i;
-
-                // The loop condition is upstream's (it tests `i`, not `j`); the loop
-                // ends through the bounds check and the return below.
-                #[allow(clippy::while_immutable_condition)]
-                while i <= right_to_left_index {
-                    if j > text_runs_length - 1 {
-                        break;
-                    }
-
-                    current_run = &text_runs[j];
-                    current_visual_index = j;
-
-                    let Some(shaped_run) = current_run.downcast_ref::<ShapedTextRun>() else {
-                        j += 1;
-
-                        continue;
-                    };
-
-                    let shaped_run_width = shaped_run.size().width;
-
-                    if current_distance + shaped_run_width <= distance {
-                        current_distance += shaped_run_width;
-
-                        j += 1;
-
-                        continue;
-                    }
-
-                    return Self::get_run_character_hit(
-                        &**current_run,
-                        self.get_run_text_source_position(j),
-                        distance - current_distance,
-                    );
-                }
+            if distance < run_end || distance == run_end && !is_behind_right_to_left {
+                break;
             }
 
-            character_hit = Self::get_run_character_hit(
-                &**current_run,
-                self.get_run_text_source_position(current_visual_index),
-                distance - current_distance,
-            );
-
-            if let Some(drawable_text_run) = current_run.as_drawable() {
-                if i < text_runs_length - 1 && current_distance + drawable_text_run.size().width < distance {
-                    current_distance += drawable_text_run.size().width;
-
-                    i += 1;
-
-                    continue;
-                }
-            } else {
-                i += 1;
-
-                continue;
-            }
-
-            break;
+            current_distance = run_end;
         }
 
-        character_hit
+        hit_run.map_or_else(CharacterHit::default, |(index, distance)| {
+            Self::get_run_character_hit(&*text_runs[index], self.get_run_text_source_position(index), distance)
+        })
     }
 
     fn get_distance_from_character_hit(&self, character_hit: CharacterHit) -> f64 {
@@ -1661,31 +1608,18 @@ impl TextLine for TextLineImpl {
             &mut directional_width,
         );
 
+        // The caret is at the leading edge of the first run of the direction, which is the last one in the order they are drawn in
+        // where they go from right to left.
+        let (run_index, x) = match current_direction {
+            FlowDirection::LeftToRight => (first_run_index, current_x),
+            FlowDirection::RightToLeft => (last_run_index, current_x + directional_width),
+        };
+        let text_runs = self.text_runs.borrow();
+        let Some(shaped_text_run) = text_runs[run_index as usize].downcast_ref::<ShapedTextRun>() else { return x };
+        let edges = Self::get_run_edges(shaped_text_run, x, character_index, 1, current_position);
         match current_direction {
-            FlowDirection::RightToLeft => self
-                .get_text_run_bounds_right_to_left(
-                    first_run_index,
-                    last_run_index,
-                    current_x + directional_width,
-                    character_index,
-                    current_position,
-                    1,
-                )
-                .0
-                .rectangle()
-                .right(),
-            FlowDirection::LeftToRight => self
-                .get_text_bounds_left_to_right(
-                    first_run_index,
-                    last_run_index,
-                    current_x,
-                    character_index,
-                    current_position,
-                    1,
-                )
-                .0
-                .rectangle()
-                .left(),
+            FlowDirection::LeftToRight => edges.left,
+            FlowDirection::RightToLeft => edges.right,
         }
     }
 

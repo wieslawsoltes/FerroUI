@@ -8,7 +8,7 @@ use super::effective_value::{cast_effective_value, entry_value};
 use super::{
     entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
-    ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame,
+    ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame, ValueFrameBase,
 };
 use crate::data::core::SinkRef;
 use crate::data::{BindingExpressionBase, BindingPriority, BindingValueType};
@@ -39,12 +39,14 @@ mod side_cell;
 mod style_part;
 #[path = "template_part.rs"]
 mod template_part;
+#[path = "transitions.rs"]
+#[allow(dead_code)]
+mod transitions;
+pub(crate) use style_part::is_one_going;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use style_part::take_beginnings;
-#[cfg(all(feature = "language-binding", test))]
-pub(crate) use style_part::take_turns;
+pub(crate) use style_part::{take_beginnings, take_endings, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use style_part::states_going;
 
@@ -1225,7 +1227,9 @@ impl ValueStore {
                 let codec = property.styled_codec_if_any().filter(|_| self.get_rare_effective_value(property).is_none());
                 let mut give = |out: &mut dyn Any| entry_value(&**entry, out).filter(|value| (**value).type_id() == property.property_type());
                 if !codec.is_some_and(|codec| codec.set_local_given(owner, &mut give)) {
-                    self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry);
+                    let effective = self.get_or_add_effective_value(owner, property);
+                    effective.takes_local_value();
+                    effective.set_local_value_and_raise_entry(owner, &**entry);
                 }
             } else if priority > BindingPriority::LocalValue
                 && !self.has_higher_than_local_frames()
@@ -1577,11 +1581,12 @@ impl ValueStore {
         let effective = match effective {
             Some(effective) => effective,
             None => {
-                // The value of a style, else the inherited value, else the default value.
-                let old_value = if at_once && !prop.inherits() {
-                    property.get_default_value_for(owner)
-                } else {
+                // The value of a style, else the inherited value, else the default value. The store has neither a slot nor an effective value here.
+                let old_value = if prop.inherits() {
                     self.get_stored_value(owner, property)
+                } else {
+                    let given = if at_once { None } else { self.style_stored::<S>(id) };
+                    given.unwrap_or_else(|| property.get_default_value_for(owner))
                 };
                 let changed = !crate::ferro_property::value_equals(&old_value, &value);
                 let new_for_notify = changed.then(|| value.clone());
@@ -1626,6 +1631,7 @@ impl ValueStore {
     ) -> Option<EffectiveValueRef> {
         if (self.bloom_mask.get() & bloom_bit(property.id())) != 0 {
             if let Some(effective) = self.get_rare_effective_value(property) {
+                effective.takes_local_value();
                 return Some(effective);
             }
         }
@@ -2255,12 +2261,51 @@ impl ValueStore {
             Some(existing) if !existing.changes_by_a_look() && self.changes_in_place(&existing, property, entry, priority) => {
                 existing.set_and_raise(owner, entry, priority);
             }
+            // An animation begins: no other one gives the property a value.
+            Some(existing)
+                if priority == BindingPriority::Animation
+                    && existing.priority() > priority
+                    && self.keeps_base(property, &existing)
+                    && entry.has_value() =>
+            {
+                existing.set_and_raise(owner, entry, priority);
+            }
             Some(existing) => {
                 if priority <= existing.base_priority() {
                     self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
                 }
             }
             None => self.add_value_of_source(owner, property, entry, priority),
+        }
+    }
+
+    /// Whether a look at the property finds the base value as it is: an animation of it begins and ends without one. Each change of what gives the base
+    /// value is told when it comes, but for what [`changes_in_place`](Self::changes_in_place) says, and an expression that was ended.
+    fn keeps_base(&self, property: &'static FerroProperty, value: &EffectiveValueRef) -> bool {
+        self.styling_count() == 0
+            && value.is_settled()
+            && !value.changes_by_a_look()
+            && !property.has_coercion()
+            && !self.waits_to_be_told(property.id())
+            && !self.rare.get().is_some_and(|rare| rare.has_ended.get())
+    }
+
+    /// An animation of a property that has the value `existing` ended: `entry`, or the one of a binding that is in its frame no more.
+    fn animation_ended(&self, owner: &FerroObject, property: &'static FerroProperty, existing: EffectiveValueRef, entry: Option<&Rc<dyn IValueEntry>>) {
+        let is_other = |frame: &Rc<dyn ValueFrame>| {
+            let is_its_own = |entry| frame.base().find_entry(property).is_some_and(|other| entry_ptr_eq(&other, entry));
+            frame.has_say_in(property) && !entry.is_some_and(is_its_own)
+        };
+        let has_others = || {
+            let frames = self.rare().frames.borrow();
+            let mut animations = frames.iter().rev().take_while(|frame| frame.base().priority() <= BindingPriority::Animation);
+            animations.any(is_other)
+        };
+        if existing.priority() == BindingPriority::Animation && self.keeps_base(property, &existing) && !has_others() {
+            let _guard = self.evaluate();
+            existing.end_animation(owner);
+        } else {
+            self.reevaluate_effective_value(owner, property, Some(existing), None, false);
         }
     }
 
@@ -2412,11 +2457,8 @@ impl ValueStore {
                 let mut frames = rare.frames.borrow_mut();
                 if let Some(index) = frames.iter().position(|f| frame_ptr_eq(f, frame)) {
                     frames.remove(index);
-                    let empty = frames.is_empty();
-                    let higher = frames.iter().any(|f| f.base().priority() < BindingPriority::LocalValue);
                     drop(frames);
-                    self.set_flag(FLAG_HAS_FRAMES, !empty);
-                    self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, higher);
+                    self.note_frames();
                     self.frames_did_change();
                 }
             }
@@ -2429,9 +2471,28 @@ impl ValueStore {
         }
         if let Some(existing) = self.get_or_promote_effective_value(owner, property) {
             if frame.base().priority() <= existing.priority() {
-                self.reevaluate_effective_value(owner, property, Some(existing), None, false);
+                self.animation_ended(owner, property, existing, None);
+            } else if frame.base().priority() <= existing.base_priority() {
+                // Under an animation nobody hears that the base value has gone: the next look finds what is there now.
+                existing.came_without_a_look();
             }
         }
+    }
+
+    /// How often this thread looked at one property to find its value; the count begins anew.
+    #[cfg(test)]
+    pub(crate) fn take_looks() -> u32 {
+        LOOKS.with(|looks| looks.replace(0))
+    }
+
+    /// Notes whether there are frames, and whether one of them is above the local values. One that is idle counts as absent.
+    fn note_frames(&self) {
+        let frames = self.rare().frames.borrow();
+        let mut there = frames.iter().rev().map(|frame| frame.base()).filter(|frame| !frame.is_idle());
+        // The strongest is the last one.
+        let strongest = there.next().map(ValueFrameBase::priority);
+        self.set_flag(FLAG_HAS_FRAMES, strongest.is_some());
+        self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, strongest.is_some_and(|priority| priority < BindingPriority::LocalValue));
     }
 
     #[cfg(test)]
@@ -2439,17 +2500,11 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return false };
         let removed = {
             let mut frames = rare.frames.borrow_mut();
-            let item = frames.iter().position(|f| frame_ptr_eq(f, frame)).map(|i| frames.remove(i));
-            if item.is_some() {
-                let empty = frames.is_empty();
-                let higher = frames.iter().any(|f| f.base().priority() < BindingPriority::LocalValue);
-                self.set_flag(FLAG_HAS_FRAMES, !empty);
-                self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, higher);
-            }
-            item
+            frames.iter().position(|f| frame_ptr_eq(f, frame)).map(|i| frames.remove(i))
         };
         match removed {
             Some(frame) => {
+                self.note_frames();
                 frame.dispose();
                 self.frames_did_change();
                 self.reevaluate_effective_values(owner, None);
@@ -2465,7 +2520,7 @@ impl ValueStore {
             return;
         }
         self.remove_frames_where(owner, |frame| {
-            !frame.as_any().is::<ImmediateValueFrame>() && frame.base().frame_priority().is_type(type_)
+            frame.is_of_style() && frame.base().frame_priority().is_type(type_)
         });
     }
 
@@ -2484,15 +2539,10 @@ impl ValueStore {
                     removed.push(frames.remove(i));
                 }
             }
-            if !removed.is_empty() {
-                let empty = frames.is_empty();
-                let higher = frames.iter().any(|f| f.base().priority() < BindingPriority::LocalValue);
-                self.set_flag(FLAG_HAS_FRAMES, !empty);
-                self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, higher);
-            }
             removed
         };
         if !removed.is_empty() {
+            self.note_frames();
             for frame in &removed {
                 frame.dispose();
             }
@@ -2567,7 +2617,10 @@ impl ValueStore {
         priority: BindingPriority,
     ) -> Rc<ImmediateValueFrame> {
         debug_assert!(priority != BindingPriority::LocalValue);
-        self.write_out_template_of(owner, property);
+        if priority == BindingPriority::Template {
+            // It has a value of that priority already.
+            self.write_out_template_of(owner, property);
+        }
         let index = self.binary_search_frame(FramePriority::new(priority, FrameType::Style));
         if index > 0 {
             if let Some(rare) = self.rare.get() {
@@ -2874,10 +2927,11 @@ impl ValueStore {
         ignore_local_value: bool,
     ) {
         let _guard = self.evaluate();
+        #[cfg(test)]
+        LOOKS.with(|looks| looks.set(looks.get() + 1));
 
-        if self.styling_count() == 0 && self.has_template_part() && self.is_of_template(property.id()) {
-            self.write_out_template(owner);
-            current = current.or_else(|| self.get_rare_effective_value(property));
+        if current.is_none() && self.styling_count() == 0 && self.is_listed(property) && self.find_inline_index(property.id()).is_none() {
+            current = self.get_or_promote_effective_value(owner, property);
         }
 
         'restart: loop {
@@ -2891,7 +2945,7 @@ impl ValueStore {
                 return;
             }
 
-            if self.has_style() {
+            if self.has_style() || self.is_listed(property) {
                 return self.reevaluate_one_with_style(owner, property, current, changed_value_entry, ignore_local_value);
             }
 
@@ -3221,8 +3275,8 @@ impl ValueStore {
             // Neither a template nor a style gives it one without an effective value.
             return self.get_rare_effective_value(property);
         }
-        self.write_out_template_of(owner, property);
-        self.get_rare_effective_value(property).or_else(|| self.promote_style_winner(owner, property))
+        let known = self.get_rare_effective_value(property);
+        known.or_else(|| self.promote_template_value(owner, property)).or_else(|| self.promote_style_winner(owner, property))
     }
 
     /// The diagnostic of the store: its effective values of local value
@@ -3269,6 +3323,7 @@ impl ValueStore {
 
         for (_, giver) in self.all_givers() {
             frames.push(match giver {
+                style_part::Giver::Frame(frame) if frame.base().is_idle() => continue,
                 style_part::Giver::Frame(frame) => match StyleValueFrameDiagnostic::new(&frame) {
                     Some(style_frame) => Rc::new(style_frame),
                     None => Rc::new(ValueFrameDiagnostic::new(frame)),
@@ -3277,6 +3332,7 @@ impl ValueStore {
                     Some(rule) => Rc::new(rule),
                     None => continue,
                 },
+                style_part::Giver::List => continue,
             });
         }
 
@@ -3302,13 +3358,15 @@ impl ValueStore {
     }
 
     fn binary_search_frame(&self, priority: FramePriority) -> usize {
-        if !self.has_frames() {
-            return 0;
-        }
         self.rare.get().map_or(0, |rare| {
             rare.frames.borrow().partition_point(|f| priority <= f.base().frame_priority())
         })
     }
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static LOOKS: Cell<u32> = const { Cell::new(0) };
 }
 
 struct EvaluatingGuard<'a> {

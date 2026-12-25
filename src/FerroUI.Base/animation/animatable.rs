@@ -1,3 +1,4 @@
+use crate::animation::transition_row::TransitionRow;
 use crate::animation::{Clock, IClock, ITransition, TransitionInstance, Transitions};
 use crate::collections::{CollectionChangedHandler, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use crate::data::BindingPriority;
@@ -43,7 +44,16 @@ struct KnownTransition {
     transition: Rc<dyn ITransition>,
     /// Made when the property changes for the first time: until then its base value is the one it has, which the change says
     /// ([`Animatable::keep_base_value`]). Most objects of a page come and go without one.
-    state: Option<Rc<TransitionState>>,
+    state: Option<TransitionState>,
+}
+
+impl Drop for KnownTransition {
+    fn drop(&mut self) {
+        // The table of the clock has the row too. What was applied ends with its subscription.
+        if let Some(TransitionState::Row(row)) = &self.state {
+            row.end();
+        }
+    }
 }
 
 impl TransitionData {
@@ -58,9 +68,30 @@ impl TransitionData {
     fn has_property(&self, property: &FerroProperty) -> bool {
         self.any_property(|known| known == property)
     }
+
+    /// Whether one of the transitions for `property` does not know its base value yet, `None` where there is none for it. In one walk: each tick of a
+    /// transition is a change of its property.
+    #[inline(never)]
+    fn is_new_for(&self, property: &FerroProperty) -> Option<bool> {
+        let mut found = None;
+        for known in self.known.borrow().iter().filter(|known| known.transition.property() == property) {
+            let is_new = known.state.as_ref().is_none_or(|state| !state.is_for(property));
+            found = Some(is_new || found == Some(true));
+        }
+        found
+    }
 }
 
-struct TransitionState {
+/// What an object keeps of a transition: the base value of its property, and what runs.
+#[derive(Clone)]
+enum TransitionState {
+    /// The transition is a row of the table of its clock.
+    Row(Rc<TransitionRow>),
+    /// It is applied for each run, and says how that ends.
+    Applied(Rc<AppliedTransition>),
+}
+
+struct AppliedTransition {
     instance: RefCell<Option<Subscription>>,
     /// The progress behind `instance`, when the transition reported one.
     progress: RefCell<Option<Rc<TransitionInstance>>>,
@@ -69,13 +100,47 @@ struct TransitionState {
 }
 
 impl TransitionState {
-    fn new(base_value: BoxedValue) -> Rc<Self> {
-        Rc::new(Self {
+    /// The state of `transition` for `property` of an object, whose base value is the one before `change`, or the one it has.
+    fn new(object: &Animatable, transition: &dyn ITransition, property: &'static FerroProperty, change: Option<&FerroPropertyChangedEventArgs<'_>>) -> Self {
+        if let Some(row) = transition.new_row().filter(|row| row.animates(property)) {
+            row.keep_base(object, change);
+            return Self::Row(row);
+        }
+        let base_value = match change {
+            // A base value that changes under an animation is told without the old one: had the animation given the property another value, that
+            // change would have come first.
+            Some(change) => change.old_value().and_then(|old| property.routes().route_box_value(old)).unwrap_or_else(|| object.get_value_untyped(property)),
+            None => object.get_animation_base_value(property),
+        };
+        Self::Applied(Rc::new(AppliedTransition {
             instance: RefCell::new(None),
             progress: RefCell::new(None),
             base_value: RefCell::new(base_value),
             interruption_state: RefCell::new(None),
-        })
+        }))
+    }
+
+    /// A row animates the property it was made for. What is applied is asked for each run.
+    fn is_for(&self, property: &FerroProperty) -> bool {
+        match self {
+            Self::Row(row) => row.animates(property),
+            Self::Applied(_) => true,
+        }
+    }
+
+    /// Ends what runs.
+    fn end(&self) {
+        match self {
+            Self::Row(row) => row.end(),
+            Self::Applied(applied) => {
+                let instance = applied.instance.borrow_mut().take();
+                *applied.progress.borrow_mut() = None;
+                *applied.interruption_state.borrow_mut() = None;
+                if let Some(instance) = instance {
+                    instance.dispose();
+                }
+            }
+        }
     }
 }
 
@@ -180,10 +245,14 @@ crate::ferro_overrides! { impl FerroObjectImpl for Animatable {
                 this.unsubscribe_from_collection(old_transitions);
                 this.remove_transitions(&to_remove);
             }
-        } else if !change.property().is_direct() && this.starts_transition(change.property()) {
-            this.keep_base_value(change);
-            if change.priority() > BindingPriority::Animation && this.start_transition(change.property()) {
-                return;
+        } else if !change.property().is_direct() && this.transitions_enabled.get() {
+            if let Some(is_new) = this.transition_data().and_then(|data| data.is_new_for(change.property())) {
+                if is_new {
+                    this.keep_base_value(change);
+                }
+                if change.priority() > BindingPriority::Animation && this.start_transition(change.property()) {
+                    return;
+                }
             }
         }
 
@@ -259,57 +328,94 @@ impl Animatable {
         marks
     }
 
-    /// Notes what the base value of a property was before the change that is told now, the first one since the object has a transition for it.
+    /// Notes what the base value of a property was before the change that is told now, the first one since the object has a transition for it: also one
+    /// that was for another property before.
     fn keep_base_value(&self, change: &FerroPropertyChangedEventArgs<'_>) {
         let Some(data) = self.transition_data() else { return };
         let property = change.property();
-        let is_new = |known: &KnownTransition| known.state.is_none() && known.transition.property() == property;
-        if !data.known.borrow().iter().any(is_new) {
-            return;
+        // The property had its base value until now (`add_transitions`), so that is the old value of the change.
+        loop {
+            let is_new = |known: &&KnownTransition| known.transition.property() == property && known.state.as_ref().is_none_or(|state| !state.is_for(property));
+            let new = data.known.borrow().iter().find(is_new).map(|known| (known.transition.clone(), known.state.clone()));
+            let Some((transition, before)) = new else { return };
+            if let Some(before) = before {
+                before.end();
+            }
+            let state = TransitionState::new(self, &*transition, property, Some(change));
+            if let Some(known) = data.known.borrow_mut().iter_mut().find(|known| Rc::ptr_eq(&known.transition, &transition)) {
+                known.state = Some(state);
+            }
         }
-        // The property had its base value until now (`add_transitions`), so that is the old value of the change. A base value that changes under an
-        // animation is told without one: had the animation given the property another value, that change would have come first.
-        let before = change.old_value().and_then(|old| property.routes().route_box_value(old)).unwrap_or_else(|| self.get_value_untyped(property));
-        data.known.borrow_mut().iter_mut().filter(|known| is_new(known)).for_each(|known| known.state = Some(TransitionState::new(before.clone())));
     }
 
     /// Starts the last transition of the object for `property`, where its base value is another one now. Whether that was done.
     fn start_transition(&self, property: &'static FerroProperty) -> bool {
-        let data = self.transition_data_or_new();
+        let Some(data) = self.transition_data() else { return false };
+        let only = {
+            let known = data.known.borrow();
+            let mut of_property = known.iter().filter(|known| known.transition.property() == property);
+            let first = of_property.next();
+            // Several are asked in the order of the collection, which is not the one they came in.
+            first.filter(|_| of_property.next().is_none()).and_then(|known| Some((known.transition.clone(), known.state.clone()?)))
+        };
+        if let Some((transition, state)) = only {
+            return self.start_from(data, &transition, &state, property);
+        }
         let Some(transitions) = self.transitions() else { return false };
         for transition in transitions.snapshot().iter().rev().filter(|transition| transition.property() == property) {
             let Some(state) = self.try_get_state(transition) else { continue };
-
-            let mut old_value = state.base_value.borrow().clone();
-            let new_value = self.get_animation_base_value(property);
-            if *old_value == *new_value {
-                continue;
+            if self.start_from(data, transition, &state, property) {
+                return true;
             }
-            *state.base_value.borrow_mut() = new_value.clone();
-
-            // We need to transition from the current animated value if present,
-            // instead of the old base value.
-            let animated_value = self.get_value_untyped(property);
-            if *new_value != *animated_value {
-                old_value = animated_value;
-            }
-
-            let clock = self.clock().unwrap_or_else(Clock::global_clock);
-            let interruption_state = state.interruption_state.borrow_mut().take();
-            let instance = state.instance.borrow_mut().take();
-            *state.progress.borrow_mut() = None;
-            if let Some(instance) = instance {
-                instance.dispose();
-            }
-            *data.applying_transition_instance.borrow_mut() = None;
-            let context = TransitionContext::enter(&data.transition_context, interruption_state);
-            let instance = transition.apply(self, clock, &old_value, &new_value);
-            *state.interruption_state.borrow_mut() = context.finish();
-            *state.progress.borrow_mut() = data.applying_transition_instance.borrow_mut().take();
-            *state.instance.borrow_mut() = Some(Subscription::new(instance));
-            return true;
         }
         false
+    }
+
+    /// Starts `transition` where the property has another base value than the one it knows.
+    fn start_from(&self, data: &TransitionData, transition: &Rc<dyn ITransition>, state: &TransitionState, property: &'static FerroProperty) -> bool {
+        let clock = || self.clock().unwrap_or_else(Clock::global_clock);
+        let applied = match state {
+            TransitionState::Row(row) => {
+                if !row.takes_base(self) {
+                    return false;
+                }
+                match transition.time() {
+                    Some(time) => row.start(self, clock(), time),
+                    None => row.end(),
+                }
+                return true;
+            }
+            TransitionState::Applied(applied) => applied,
+        };
+
+        let mut old_value = applied.base_value.borrow().clone();
+        let new_value = self.get_animation_base_value(property);
+        if *old_value == *new_value {
+            return false;
+        }
+        *applied.base_value.borrow_mut() = new_value.clone();
+
+        // We need to transition from the current animated value if present,
+        // instead of the old base value.
+        let animated_value = self.get_value_untyped(property);
+        if *new_value != *animated_value {
+            old_value = animated_value;
+        }
+
+        let clock = clock();
+        let interruption_state = applied.interruption_state.borrow_mut().take();
+        let instance = applied.instance.borrow_mut().take();
+        *applied.progress.borrow_mut() = None;
+        if let Some(instance) = instance {
+            instance.dispose();
+        }
+        *data.applying_transition_instance.borrow_mut() = None;
+        let context = TransitionContext::enter(&data.transition_context, interruption_state);
+        let instance = transition.apply(self, clock, &old_value, &new_value);
+        *applied.interruption_state.borrow_mut() = context.finish();
+        *applied.progress.borrow_mut() = data.applying_transition_instance.borrow_mut().take();
+        *applied.instance.borrow_mut() = Some(Subscription::new(instance));
+        true
     }
 
     /// Whether the object keeps state for transitions.
@@ -450,7 +556,7 @@ impl Animatable {
             let shows_base_value = self.values().shows_base_value(property) && !property.coerces(|| self.get_type());
             #[cfg(test)]
             let shows_base_value = shows_base_value && !KEEPS_AT_ONCE.get();
-            let state = (!shows_base_value).then(|| TransitionState::new(self.get_animation_base_value(property)));
+            let state = (!shows_base_value).then(|| TransitionState::new(self, &**t, property, None));
             let mut known = data.known.borrow_mut();
             if known.iter().any(|known| &known.transition == t) {
                 crate::refuse!(Argument, return, "An item with the same key has already been added.");
@@ -465,12 +571,7 @@ impl Animatable {
         let Some(data) = self.transition_data() else { return };
         for t in items {
             if let Some(state) = self.try_get_state(t) {
-                let instance = state.instance.borrow_mut().take();
-                *state.progress.borrow_mut() = None;
-                *state.interruption_state.borrow_mut() = None;
-                if let Some(instance) = instance {
-                    instance.dispose();
-                }
+                state.end();
             }
             let mut known = data.known.borrow_mut();
             let removed = known.iter().position(|known| &known.transition == t).map(|at| known.remove(at));
@@ -484,13 +585,25 @@ impl Animatable {
     /// last applied. `None` when the transition is not one of the object's
     /// transitions or has not been applied.
     pub fn try_get_transition_instance(&self, transition: &Rc<dyn ITransition>) -> Option<Rc<TransitionInstance>> {
-        self.try_get_state(transition).and_then(|state| state.progress.borrow().clone())
+        match self.try_get_state(transition)? {
+            TransitionState::Row(row) => row.instance(),
+            TransitionState::Applied(applied) => applied.progress.borrow().clone(),
+        }
     }
 
     /// Called by a transition while it is being applied, with the progress
     /// that drives the values it binds.
     pub(crate) fn report_transition_instance(&self, instance: &Rc<TransitionInstance>) {
         *self.transition_data_or_new().applying_transition_instance.borrow_mut() = Some(instance.clone());
+    }
+
+    /// The same for a transition that is a row itself, whose progress nobody else has a use for.
+    pub(crate) fn report_transition_row(&self, row: &TransitionRow) {
+        if self.transition_data().is_some_and(|data| data.transition_context.borrow().applying) {
+            if let Some(instance) = row.instance() {
+                self.report_transition_instance(&instance);
+            }
+        }
     }
 
     /// Takes state left by the preceding application of the same transition on this object.
@@ -517,7 +630,7 @@ impl Animatable {
         }
     }
 
-    fn try_get_state(&self, transition: &Rc<dyn ITransition>) -> Option<Rc<TransitionState>> {
+    fn try_get_state(&self, transition: &Rc<dyn ITransition>) -> Option<TransitionState> {
         self.transition_data()?.known.borrow().iter().find(|known| &known.transition == transition)?.state.clone()
     }
 

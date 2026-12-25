@@ -336,14 +336,7 @@ impl InputElementImpl for Control {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
 
-        let target = this.get_template_focus_target();
-        crate::media::on_control_lost_focus(
-            this,
-            target.as_ref().map(|target| {
-                let visual: &ferroui_base::Visual = target;
-                visual
-            }),
-        );
+        crate::media::on_control_lost_focus(this);
 
         if let Some(focus_adorner) = this.focus_adorner_element() {
             if let Some(adorner_layer) = focus_adorner.parent().and_then(|parent| parent.cast::<Panel>()) {

@@ -27,22 +27,6 @@ impl TransformOperationsAnimator {
         TransformOperations::interpolate(old_value, new_value, progress)
     }
 
-    /// The operation list of a transform; the identity when the transform
-    /// is absent or not an operation list.
-    pub(crate) fn ensure_operations(value: &Option<Rc<dyn ITransform>>) -> Rc<TransformOperations> {
-        let Some(value) = value else { return TransformOperations::identity() };
-        match value.as_any().downcast_ref::<TransformOperations>() {
-            Some(operations) => {
-                let mut builder = TransformOperations::create_builder(operations.operations().len());
-                for operation in operations.operations() {
-                    builder.append(operation.clone());
-                }
-                builder.build()
-            }
-            None => TransformOperations::identity(),
-        }
-    }
-
     /// Validates a key frame: its value must be an operation list.
     pub fn validate(&self, item: &Ref<AnimatorKeyFrame>) {
         let valid = item.with_value(|value| {

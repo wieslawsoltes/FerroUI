@@ -19,6 +19,9 @@ internal sealed class BindTable
 
     /// <summary>Types of which each instance owns a handle of FerroUI.</summary>
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Members of a class whose objects are what their constructors were given until something needs the object: what each says before that, which is an
+    /// expression or the function that takes the description.</summary>
+    public Dictionary<string, string> Described { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes platforms derive from, whose `On…` raises its event in the thread of the user interface, whoever calls it.</summary>
     public HashSet<string> Posted { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The struct of the library an object is given to FerroUI as: its fields have the names of the properties.</summary>
@@ -242,6 +245,7 @@ internal sealed class BindTable
             Converters = Read("converters"),
             Converting = Read("converting"),
             Defaults = Read("defaults"),
+            Described = Read("described"),
             Either = Read("either"),
             Extends = Read("extends"),
             Features = Read("features"),

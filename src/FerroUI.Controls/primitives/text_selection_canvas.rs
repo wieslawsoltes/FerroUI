@@ -835,7 +835,7 @@ impl TextSelectionHandleCanvas {
         self.close_flyout();
     }
 
-    fn presenter_pressed(&self, e: &PointerPressedEventArgs) {
+    pub(crate) fn presenter_pressed(&self, e: &PointerPressedEventArgs) {
         self.is_in_touch_mode.set(e.pointer().type_() != PointerType::Mouse);
     }
 
@@ -846,7 +846,7 @@ impl TextSelectionHandleCanvas {
         }
     }
 
-    fn presenter_tapped(&self, e: &TappedEventArgs) {
+    pub(crate) fn presenter_tapped(&self, e: &TappedEventArgs) {
         self.is_in_touch_mode.set(e.pointer().type_() != PointerType::Mouse);
 
         if self.is_in_touch_mode.get() {

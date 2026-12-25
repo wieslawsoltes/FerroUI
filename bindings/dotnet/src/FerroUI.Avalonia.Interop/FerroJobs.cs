@@ -6,7 +6,7 @@ public abstract unsafe partial class FerroJobs
     /// <summary>The lowest priority of the jobs that run.</summary>
     public const int Lowest = -5;
 
-    private readonly JobPlaces _places;
+    protected readonly JobPlaces _places;
     private readonly bool _isUiThread;
     private long _since;
     private (FerroRun How, CancellationToken Until) _run;
@@ -30,7 +30,7 @@ public abstract unsafe partial class FerroJobs
     /// <summary>Gives a job its turn. Any thread.</summary>
     public void Place(int priority)
     {
-        if (!FerroTurns.Add(in _places, priority)) FerroNative.Check(FerroImports.JobsPost(_places.Jobs, priority));
+        FerroTurns.Add(in _places, priority);
         GC.KeepAlive(this);
     }
 
@@ -39,7 +39,7 @@ public abstract unsafe partial class FerroJobs
     private bool GoesOn(int priority)
     {
         while (FerroTurns.Following(in _places, priority) is not 0 and var seen && Ask(FerroAsk.Now, 0) == _since)
-            if (FerroTurns.Take(in _places, seen)) return true;
+            if (FerroTurns.Take(in _places, priority, seen)) return true;
         return false;
     }
 
