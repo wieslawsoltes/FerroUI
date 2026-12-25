@@ -513,7 +513,8 @@ fn token(table: usize, row: u32) -> i32 {
     (table as i32) << 24 | row as i32
 }
 
-/// The name in FerroUI of what is the framework's, and the name itself of everything else.
+/// The name in FerroUI of what is the framework's, and the name itself of everything else. The compiler asks for namespaces, types and methods by it; a
+/// document names properties, events and fields, so those keep their names.
 fn own_name(is_own: bool, name: &'static str) -> Cow<'static, str> {
     if is_own && name.contains("Avalonia") { Cow::Owned(ferro_name(name)) } else { Cow::Borrowed(name) }
 }
@@ -581,9 +582,9 @@ impl Assembly {
         image.attributes(table, row).filter_map(read).collect()
     }
 
-    /// The attributes of a row that say something to markup: what the compilers of C# add does not.
+    /// The attributes of a row that say something to markup: what the compilers of C# add does not, but for the name of the indexer of a type.
     fn told(&self, table: usize, row: u32) -> Attributes {
-        let told = self.attributes(table, row, |namespace, _| !namespace.starts_with("System") || namespace == "System.ComponentModel");
+        let told = self.attributes(table, row, |namespace, name| !namespace.starts_with("System") || namespace == "System.ComponentModel" || name == "DefaultMemberAttribute");
         told.into_iter().map(|attribute| Rc::new(attribute) as Rc<dyn IXamlCustomAttribute>).collect()
     }
 }
@@ -848,7 +849,7 @@ impl ManagedType {
                     declaring: this.clone(),
                     assembly: assembly.clone(),
                     row,
-                    name: own_name(is_own, image.text(PROPERTY, row, 1)),
+                    name: Cow::Borrowed(image.text(PROPERTY, row, 1)),
                     getter: method(PROPERTY, row, 2),
                     setter: method(PROPERTY, row, 1),
                     signature: OnceCell::new(),
@@ -856,7 +857,7 @@ impl ManagedType {
                 })
             });
             let events = image.events(row).map(|row| {
-                let name = own_name(is_own, image.text(EVENT, row, 1));
+                let name = Cow::Borrowed(image.text(EVENT, row, 1));
                 Rc::new(Event { declaring: this.clone(), name, add: method(EVENT, row, 8), remove: method(EVENT, row, 16) })
             });
             let fields = image.fields(row).map(|row| {
@@ -866,7 +867,7 @@ impl ManagedType {
                     assembly: assembly.clone(),
                     row,
                     flags: access(bits) | if bits & 0x10 != 0 { STATIC } else { 0 } | if bits & 0x40 != 0 { LITERAL } else { 0 },
-                    name: own_name(is_own, image.text(FIELD, row, 1)),
+                    name: Cow::Borrowed(image.text(FIELD, row, 1)),
                     number: Cell::default(),
                     type_: OnceCell::new(),
                     attributes: OnceCell::new(),

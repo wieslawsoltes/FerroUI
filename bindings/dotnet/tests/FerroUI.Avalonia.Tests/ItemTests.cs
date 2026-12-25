@@ -408,6 +408,12 @@ internal static partial class Program
         }
         Assert(string.Join(", ", read) == "3 day 3, 9 day 9, 9 day 9", $"The dates are {string.Join(", ", read)}");
         ((Window)TopLevel.GetTopLevel(dates)!).Close();
+
+        // Markup that is read when the program runs binds to the items of a list and of a dictionary, and to what a class calls its members, by types.
+        var books = (StackPanel)global::Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader.Load("<StackPanel xmlns='https://github.com/avaloniaui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' " +
+            "xmlns:l='clr-namespace:Avalonia.Own.Things' x:DataType='l:Shelf'><TextBlock Text='{CompiledBinding Books[1]}'/><TextBlock Text='{CompiledBinding Places[top]}'/><TextBlock Text='{CompiledBinding AvaloniaNotes}'/></StackPanel>", typeof(global::Avalonia.Own.Things.Shelf).Assembly);
+        books.DataContext = new global::Avalonia.Own.Things.Shelf();
+        Assert(books.Children is [TextBlock { Text: "second" }, TextBlock { Text: "3" }, TextBlock { Text: "note" }], $"The books are {string.Join(", ", books.Children.Select(static one => ((TextBlock)one).Text))}");
     }
 
     private sealed class Doing(bool can) : System.Windows.Input.ICommand
