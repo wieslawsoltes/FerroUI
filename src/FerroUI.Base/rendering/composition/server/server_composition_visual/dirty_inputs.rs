@@ -2,6 +2,7 @@ use super::ServerCompositionVisual;
 use crate::platform::LtrbRect;
 use crate::rendering::composition::generated::{CompositionVisualChangedFields as F, ServerCompositionVisualProps as P};
 use crate::rendering::composition::server::CompositionProperty;
+use std::rc::Rc;
 
 const COMPOSITION_FIELDS_MASK: F = F::OPACITY
     .union(F::OPACITY_ANIMATED)
@@ -91,6 +92,10 @@ const KEPT_SURFACE_DIRTY: u8 = 8;
 const MOVED_ONLY: u8 = 16;
 /// Something below the visual cannot be in a kept surface of the visual ([`super::KeptSurfacePool::divide`]).
 const KEPT_SURFACE_DIVIDED: u8 = 32;
+/// Child visuals passed each other in the order they are painted in.
+const CHILDREN_PASSED: u8 = 64;
+/// Nothing of the visual was seen when the last update pass left it.
+const SHOWED_NOTHING: u8 = 128;
 
 const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
@@ -168,8 +173,12 @@ impl ServerCompositionVisual {
 
         let size_is_drawn = size && !self.is_drawn_the_same_at_any_size();
 
-        if clip_to_bounds || is(P::id_of_opacity_property().base()) || size_is_drawn {
+        let is_opacity = is(P::id_of_opacity_property().base());
+        if clip_to_bounds || is_opacity || size_is_drawn {
             self.trigger_composition_fields_dirty();
+        }
+        if is_opacity {
+            self.is_shown_or_hidden();
         }
 
         if size_is_drawn
@@ -236,7 +245,15 @@ impl ServerCompositionVisual {
         self.clip_size_dirty.set(true);
     }
 
+    /// What is below the visual may be seen from now on, or not.
+    fn is_shown_or_hidden(&self) {
+        if let Some(compositor) = self.compositor() {
+            compositor.animations().visibility_changed();
+        }
+    }
+
     pub(crate) fn trigger_visible_dirty(&self) {
+        self.is_shown_or_hidden();
         self.enqueue_for_readback_update();
         self.enqueue_for_own_bounds_recompute();
     }
@@ -269,11 +286,27 @@ impl ServerCompositionVisual {
         self.winui_members_parent_changed();
     }
 
-    /// The visual is painted before or after other child visuals of its parent than before, and need not have changed itself: it is drawn
+    /// The visual is painted before or after other child visuals or items of its parent than before, and need not have changed itself: it is drawn
     /// again with all that is under it (not from upstream, which draws nothing; docs/porting/desktop-performance.md, section 9.136).
     pub(crate) fn order_changed(&self) {
         self.delay_propagate_flags.set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER);
         self.enqueue_own_properties_recompute();
+    }
+
+    /// The two of each of `pairs`, by their numbers in `children`, are painted in the other order than before. The update pass, which knows where each is,
+    /// adds what both of them cover to the dirty region.
+    pub(crate) fn children_passed(&self, children: &[Rc<ServerCompositionVisual>], pairs: &[(u32, u32)]) {
+        let Some(collection) = self.children().filter(|_| !pairs.is_empty()) else { return };
+        collection.note_passed(pairs.iter().map(|(one, other)| (children[*one as usize].weak(), children[*other as usize].weak())));
+        self.draw_item_flags.set(self.draw_item_flags.get() | CHILDREN_PASSED);
+        self.something_below_changed();
+    }
+
+    /// Whether child visuals passed each other since the last call; the update pass asks.
+    pub(super) fn take_children_passed(&self) -> bool {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(flags & !CHILDREN_PASSED);
+        flags & CHILDREN_PASSED != 0
     }
 
     pub(crate) fn add_extra_dirty_rect(&self, rect: LtrbRect) {
@@ -324,8 +357,13 @@ impl ServerCompositionVisual {
     /// visual, and the bounds of the content are computed again. The visual is not dirty for
     /// render: what else it shows is not drawn again for an item (section 9.42).
     pub(crate) fn content_items_changed(&self) {
-        self.invalidate_kept_surface();
         self.draw_item_flags.set(self.draw_item_flags.get() | DRAW_ITEMS_DIRTY);
+        self.something_below_changed();
+    }
+
+    /// The update pass is to come here and to add rectangles that it finds itself, as extra dirty rects of the visual, which is not dirty for render.
+    fn something_below_changed(&self) {
+        self.invalidate_kept_surface();
         if self.delay_propagate_flags.get() & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS == 0 {
             // A rect the update pass has not taken yet stays; one it took is not added again.
             if !self.needs_to_add_extra_dirty_rect_to_dirty_region.get() {
@@ -358,6 +396,17 @@ impl ServerCompositionVisual {
     pub(super) fn set_has_moved_only(&self, value: bool) {
         let flags = self.draw_item_flags.get();
         self.draw_item_flags.set(if value { flags | MOVED_ONLY } else { flags & !MOVED_ONLY });
+    }
+
+    #[inline]
+    pub(super) fn showed_nothing(&self) -> bool {
+        self.draw_item_flags.get() & SHOWED_NOTHING != 0
+    }
+
+    #[inline]
+    pub(super) fn set_showed_nothing(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | SHOWED_NOTHING } else { flags & !SHOWED_NOTHING });
     }
 
     #[inline]

@@ -6,10 +6,11 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
+use super::awaited::{Awaited, Held};
 use super::dispatcher::DispatcherLocal;
 use super::dispatcher_priority_queue::NOT_QUEUED;
 use super::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
@@ -98,8 +99,7 @@ pub(crate) struct OperationCore {
     /// How many turns are left, unless others join them, where the words of the queue have the number.
     #[cfg(feature = "language-binding")]
     turns: std::sync::atomic::AtomicU32,
-    inner: Mutex<OperationInner>,
-    finished: Condvar,
+    inner: Awaited<OperationInner>,
 }
 
 /// The items of the queue that stand for turns of a language binding.
@@ -152,8 +152,7 @@ impl OperationCore {
             is_turns: false,
             #[cfg(feature = "language-binding")]
             turns: Default::default(),
-            inner: Mutex::new(OperationInner { callback, ..OperationInner::default() }),
-            finished: Condvar::new(),
+            inner: Awaited::new(OperationInner { callback, ..OperationInner::default() }),
         })
     }
 
@@ -188,8 +187,8 @@ impl OperationCore {
         core
     }
 
-    fn lock(&self) -> MutexGuard<'_, OperationInner> {
-        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+    fn lock(&self) -> Held<'_, OperationInner> {
+        self.inner.lock()
     }
 
     #[inline]
@@ -293,7 +292,7 @@ impl OperationCore {
         let (callback, wakers, handlers) = {
             let mut inner = self.lock();
             let result = (inner.callback.take(), std::mem::take(&mut inner.wakers), inner.aborted.clone());
-            self.finished.notify_all();
+            inner.tell();
             result
         };
         // The callback will never run; release whatever it captured.
@@ -311,7 +310,7 @@ impl OperationCore {
         let (wakers, handlers) = {
             let mut inner = self.lock();
             let result = (std::mem::take(&mut inner.wakers), inner.completed.clone());
-            self.finished.notify_all();
+            inner.tell();
             result
         };
         for waker in wakers {
@@ -437,10 +436,7 @@ impl OperationCore {
     /// Blocks the calling (non-dispatcher) thread until the operation is
     /// completed or aborted.
     fn block_until_finished(&self) {
-        let mut inner = self.lock();
-        while matches!(self.status(), DispatcherOperationStatus::Pending | DispatcherOperationStatus::Executing) {
-            inner = self.finished.wait(inner).unwrap_or_else(PoisonError::into_inner);
-        }
+        self.inner.wait(None, |_| self.is_finished());
     }
 
     fn is_finished(&self) -> bool {
@@ -554,14 +550,7 @@ impl OperationCore {
     /// Blocks the calling (non-dispatcher) thread; returns whether the
     /// operation finished in time.
     fn block_until_finished_or_timeout(&self, timeout: Duration) -> bool {
-        let inner = self.lock();
-        let (_inner, _result) = self
-            .finished
-            .wait_timeout_while(inner, timeout, |_| {
-                matches!(self.status(), DispatcherOperationStatus::Pending | DispatcherOperationStatus::Executing)
-            })
-            .unwrap_or_else(PoisonError::into_inner);
-        self.is_finished()
+        self.inner.wait(Some(timeout), |_| self.is_finished())
     }
 
     /// Pumps a nested frame until the operation is completed or aborted, or

@@ -28,6 +28,8 @@ mod rounded_fast_path_tests;
 mod skia_options_tests;
 mod test_font_manager;
 mod two_level_cache_tests;
+mod window_histories;
+mod window_histories_tests;
 
 pub(crate) use test_font_manager::TestFontManager;
 
