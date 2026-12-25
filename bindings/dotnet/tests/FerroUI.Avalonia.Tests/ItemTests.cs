@@ -409,6 +409,14 @@ internal static partial class Program
         Assert(string.Join(", ", read) == "3 day 3, 9 day 9, 9 day 9", $"The dates are {string.Join(", ", read)}");
         ((Window)TopLevel.GetTopLevel(dates)!).Close();
 
+        var text = new TextBlock();
+        var run = new global::Avalonia.Controls.Documents.Run("Hello");
+        text.Inlines!.Add(run);
+        text.Inlines = null;
+        Assert(run.Parent is null, "The text has it no more");
+        text.Inlines = [run];
+        Assert(run.Parent == text && text.Inlines.Text == "Hello", "The text has it again");
+
         // Markup that is read when the program runs binds to the items of a list and of a dictionary, and to what a class calls its members, by types.
         var books = (StackPanel)global::Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader.Load("<StackPanel xmlns='https://github.com/avaloniaui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' " +
             "xmlns:l='clr-namespace:Avalonia.Own.Things' x:DataType='l:Shelf'><TextBlock Text='{CompiledBinding Books[1]}'/><TextBlock Text='{CompiledBinding Places[top]}'/><TextBlock Text='{CompiledBinding AvaloniaNotes}'/></StackPanel>", typeof(global::Avalonia.Own.Things.Shelf).Assembly);

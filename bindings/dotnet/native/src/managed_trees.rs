@@ -13,7 +13,7 @@ use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
 use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_controls::documents::{Inline, Span};
+use ferroui_controls::documents::{Inline, InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
@@ -347,8 +347,10 @@ pub(crate) fn lists_of_block(object: &FerroObject, which: i32, with: &mut dyn Fn
     let Some(block) = object.downcast_ref::<TextBlock>().filter(|_| matches!(which, INLINES | KNOWN_INLINES)) else { return };
     if which == INLINES {
         crate::changes::take();
-        // It makes its list when it is asked for it, and tells the change.
-        block.inlines();
+        // It makes its list when it is asked for it, and tells the change. One whose list was taken away gets another.
+        if block.inlines().is_none() {
+            block.set_inlines(Some(InlineCollection::new()));
+        }
     }
     if let Some(record) = record_of(object) {
         record.add_watch(Marks::of(TextBlock::text_property().id()));
