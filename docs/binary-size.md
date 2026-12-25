@@ -431,8 +431,8 @@ What keeps code in this library, and what decides it:
   `own-markup`, which every library .NET loads has; the sets a program is linked with do not, as it keeps every class. What each of them and
   the tables of the types keep is listed below ("What markup keeps").
 - **Relocations.** A library for macOS 11.0 has a list of all pointers in its constants, 254,680 bytes in the library of 22 December, and all
-  of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
-  link asks for 12.0 now (`scripts/dotnet_linker.py`); the difference is not measured yet.
+  of them are changed when it is loaded. For macOS 12.0 and later the linker writes chained fixups instead. The last
+  link asks for 13.3 now, which the library needs (`scripts/dotnet_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
   Its size is above.
 - **Names of Rust types.** A message names the type of a value, and Rust has a text of its own for each type a name is taken of. In the library
@@ -2771,16 +2771,30 @@ With `PublishTrimmed` alone the loader is there when the application needs it, a
 whole; a class only a document names in another assembly needs a `TrimmerRootAssembly` item for that assembly
 ([1.6](dotnet-build-configuration.md#16-documents-axaml)).
 
-A window with a button and a text, computed on the references of an archive without most of these parts (macOS arm64, all but Skia) and on the graph of
-the compiler ahead of time; **an application with all of it has not been linked yet**:
+**Looked at and left out.** These stay in every program although the smallest one does not use them (kB of the archive that hang on each alone, computed):
 
-| | Before | Now | The same window in Rust, or no code of ours |
-| --- | ---: | ---: | ---: |
-| The library in the program | all of it | 10.5 MB | 9.5 MB |
-| .NET | 6.2 MB | 4.2 MB | 2.7 MB |
+| What | kB | Why it stays |
+| --- | ---: | --- |
+| Reading and writing PNG, JPEG, GIF, BMP, ICO and WBMP | 911 | The renderer names them in its table of functions. The functions of .NET for bitmaps could bring them, but bitmaps are also made without those: the window system reads the picture of a clipboard or of a drag, the renderer reads the noise of the acrylic material, a text can be converted to a bitmap; and the icons of windows, menus and the tray, cursors and pictures that are given away are written as PNG. A text box reads the clipboard and a window has an icon, so nearly every application would have the formats all the same, and a way that was forgotten would be a picture that is not there |
+| The conversions of values from text and from other types | 754 | They are registered in four lists. By the first use of a type each would come by itself, but one that is missed no longer converts, without a word |
+| Addresses (`url`, with the names of hosts) | 199 | Nine places use it |
+| Combining two geometries | 159 | `Border` draws every frame with unequal corners or thicknesses with it |
 
-`scripts/dotnet_published.py` publishes the same small application and one with every control, trimmed and compiled ahead, with these packages and
-with the official ones, and compares the sizes of the files. With `--check` it fails where one grew by more than 1 %.
+**Linked and started** (macOS arm64, 25 December 2026, stripped; the starts are in
+[dotnet-build-configuration.md](dotnet-build-configuration.md#trimming-the-native-side)):
+
+| Application | FerroUI.DotNet, the library in the program | The library beside it | Official packages, one processor | Factor |
+| --- | ---: | ---: | ---: | ---: |
+| `HelloWorld` | 22,376,432 | 38,479,776 | 24,260,272 | 0.92x |
+| `Contacts` | 24,904,512 | 39,947,440 | 24,424,816 | 1.02x |
+| `EveryControl` | 27,055,056 | 38,825,856 | 25,679,248 | 1.05x |
+
+Of the smallest one 17.33 MB are the library (12.43 MB from Rust, 4.90 MB of Skia and the other C and C++ parts), 5.70 MB .NET with the program, and 0.38 MB what the linker adds (its
+map; these add up to more than the file, as parts of it are zero and take no place in it). The hello world in Rust, without Skia and with another theme, has 8.47 MB in the same count:
+1.47 times as much for the .NET one.
+
+Each application shows its window, and ends with an error when no frame of it was drawn within ten seconds. `scripts/dotnet_published.py` publishes them, trimmed and compiled ahead, with
+these packages and with the official ones, and compares the sizes of the files. It fails where one is not published or does not draw, and with `--check` where one grew by more than 1 %.
 
 #### Applications that are not compiled ahead
 
