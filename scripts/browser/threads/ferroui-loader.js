@@ -570,6 +570,10 @@ function shouldStartEarlyWebGpu() {
         if (mode && !mode.split(";").some((entry) => entry.trim() === "webgpu")) {
             return false;
         }
+        const backend = (params.get("backend") ?? params.get("progpuBackend") ?? params.get("ProGpuBackend") ?? "").toLowerCase();
+        if (backend === "webgl2") {
+            return false;
+        }
     }
     return true;
 }
