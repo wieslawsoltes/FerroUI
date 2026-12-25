@@ -451,3 +451,17 @@
 450	method ferroui_browser::rendering::SkiaWebGpuRenderTarget::dispose
 451	static_method ferroui_browser::BrowserRenderingMode::dawn_webgpu_fallback_chain
 452	method ferroui_browser::BrowserPlatformOptions::with_dawn_webgpu
+453	const ferroui_browser::BROWSER_OVERLAY_BASE_Z_INDEX
+454	enum ferroui_browser::BrowserOverlayGraphicsMode
+455	struct ferroui_browser::BrowserOverlayCanvasStyle
+456	function ferroui_browser::browser_overlay_canvas_style
+457	struct ferroui_browser::BrowserOverlayCanvasTile
+458	struct ferroui_browser::BrowserOverlaySurfaceProvider
+459	method ferroui_browser::BrowserOverlayCanvasTile::graphics_mode
+460	method ferroui_browser::BrowserOverlayCanvasTile::style
+461	method ferroui_browser::BrowserOverlayCanvasTile::is_visible
+462	method ferroui_browser::BrowserOverlayCanvasTile::contains_device_pixel
+463	constructor ferroui_browser::BrowserOverlaySurfaceProvider::new
+464	method ferroui_browser::BrowserOverlaySurfaceProvider::graphics_mode
+465	method ferroui_browser::BrowserOverlaySurfaceProvider::active_tile_count
+466	method ferroui_browser::BrowserOverlaySurfaceProvider::should_capture_css_pointer

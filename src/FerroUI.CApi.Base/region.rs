@@ -1,12 +1,14 @@
-//! Area-gated C ABI shim for [`PixelRegion`] (#2495, #2118, #2260).
+//! Area-gated C ABI slice helpers for [`PixelRegion`] (#2495, #2118, #2260).
 //!
 //! Compiled only when the optional `region` feature of `ferroui-capi-base`
 //! (`area-region` on `ferroui-capi-app`) is selected, so applications and
-//! manifests that do not use region inspection link +0 B of this module.
+//! manifests that do not use region rectangle-slice extraction link +0 B of
+//! this module. Standard `PixelRegion` value/boolean/query exports are
+//! generated in `crate::generated`.
 
 use crate::memory::{self, FerroSlice};
 use crate::opaque;
-use ferroui_base::{PixelRect, PixelRegion, PixelRegionOp};
+use ferroui_base::{PixelRect, PixelRegion};
 use ferroui_capi::shim::{
     self, FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER,
@@ -50,20 +52,6 @@ pub const FERRO_PIXEL_REGION_OP_DIFFERENCE: i32 = 2;
 /// Symmetric difference (`A △ B`).
 pub const FERRO_PIXEL_REGION_OP_XOR: i32 = 3;
 
-#[inline]
-fn decode_op(op: i32) -> shim::Outcome<PixelRegionOp> {
-    match op {
-        FERRO_PIXEL_REGION_OP_UNION => Ok(PixelRegionOp::Union),
-        FERRO_PIXEL_REGION_OP_INTERSECT => Ok(PixelRegionOp::Intersect),
-        FERRO_PIXEL_REGION_OP_DIFFERENCE => Ok(PixelRegionOp::Difference),
-        FERRO_PIXEL_REGION_OP_XOR => Ok(PixelRegionOp::Xor),
-        _ => Err(shim::fault(
-            FERRO_INVALID_ARGUMENT,
-            "unknown PixelRegionOp value",
-        )),
-    }
-}
-
 /// Allocates an empty [`PixelRegion`] opaque handle.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pixel_region_create(out: *mut FerroHandle) -> FerroStatus {
@@ -71,147 +59,6 @@ pub unsafe extern "C" fn ferro_pixel_region_create(out: *mut FerroHandle) -> Fer
         let out = unsafe { shim::out(out)? };
         out.set(opaque::insert(PixelRegion::new()));
         Ok(())
-    })
-}
-
-/// Batch-constructs a canonical [`PixelRegion`] handle from `count` rectangles.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_from_rects(
-    rects: *const FerroRegionPixelRect,
-    count: i64,
-    out: *mut FerroHandle,
-) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out)? };
-        let count = shim::index(count)?;
-        if count == 0 {
-            out.set(opaque::insert(PixelRegion::new()));
-            return Ok(());
-        }
-        if rects.is_null() {
-            return Err(shim::fault(FERRO_NULL_POINTER, "rects pointer is NULL"));
-        }
-        if (rects as usize) % std::mem::align_of::<FerroRegionPixelRect>() != 0 {
-            return Err(shim::fault(
-                FERRO_INVALID_ARGUMENT,
-                "rects pointer is not aligned for FerroRegionPixelRect",
-            ));
-        }
-        let Some(byte_len) = count.checked_mul(std::mem::size_of::<FerroRegionPixelRect>()) else {
-            return Err(shim::fault(
-                FERRO_INVALID_ARGUMENT,
-                "rects byte length overflows usize",
-            ));
-        };
-        if byte_len > isize::MAX as usize {
-            return Err(shim::fault(
-                FERRO_INVALID_ARGUMENT,
-                "rects byte length exceeds isize::MAX",
-            ));
-        }
-        let slice = unsafe { std::slice::from_raw_parts(rects, count) };
-        let mut converted = Vec::with_capacity(count);
-        for &r in slice {
-            converted.push(PixelRect::from(r));
-        }
-        out.set(opaque::insert(PixelRegion::from_rects(&converted)));
-        Ok(())
-    })
-}
-
-/// Unions a single rectangle into the [`PixelRegion`] referenced by `handle`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_add_rect(
-    handle: FerroHandle,
-    rect: FerroRegionPixelRect,
-) -> FerroStatus {
-    shim::run(|| {
-        opaque::with_mut::<PixelRegion, _>(handle, |region| {
-            region.add_rect(PixelRect::from(rect));
-            Ok(())
-        })
-    })
-}
-
-/// Computes `a <op> b` and returns a new [`PixelRegion`] handle in `out`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_op(
-    a: FerroHandle,
-    b: FerroHandle,
-    op: i32,
-    out: *mut FerroHandle,
-) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out)? };
-        let op = decode_op(op)?;
-        let result = opaque::with::<PixelRegion, _>(a, |ra| {
-            opaque::with::<PixelRegion, _>(b, |rb| Ok(ra.op(rb, op)))
-        })?;
-        out.set(opaque::insert(result));
-        Ok(())
-    })
-}
-
-/// Queries whether the region is empty.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_is_empty(
-    handle: FerroHandle,
-    out: *mut bool,
-) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out)? };
-        opaque::with::<PixelRegion, _>(handle, |region| {
-            out.set(region.is_empty());
-            Ok(())
-        })
-    })
-}
-
-/// Queries the tight bounding [`FerroRegionPixelRect`] of the region.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_bounds(
-    handle: FerroHandle,
-    out: *mut FerroRegionPixelRect,
-) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out)? };
-        opaque::with::<PixelRegion, _>(handle, |region| {
-            out.set(FerroRegionPixelRect::from(region.bounds_pixel_rect()));
-            Ok(())
-        })
-    })
-}
-
-/// Queries whether pixel `(x, y)` is contained in the region.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_contains_point(
-    handle: FerroHandle,
-    x: i32,
-    y: i32,
-    out: *mut bool,
-) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out)? };
-        opaque::with::<PixelRegion, _>(handle, |region| {
-            out.set(region.contains_xy(x, y));
-            Ok(())
-        })
-    })
-}
-
-/// Queries whether `rect` intersects the region.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_pixel_region_intersects_rect(
-    handle: FerroHandle,
-    rect: FerroRegionPixelRect,
-    out: *mut bool,
-) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out)? };
-        opaque::with::<PixelRegion, _>(handle, |region| {
-            out.set(region.intersects_rect(PixelRect::from(rect)));
-            Ok(())
-        })
     })
 }
 
@@ -240,6 +87,25 @@ pub unsafe extern "C" fn ferro_pixel_region_rects(
                 ));
             }
             if needed > 0 {
+                if (buffer as usize) % std::mem::align_of::<FerroRegionPixelRect>() != 0 {
+                    return Err(shim::fault(
+                        FERRO_INVALID_ARGUMENT,
+                        "buffer pointer is not aligned for FerroRegionPixelRect",
+                    ));
+                }
+                let Some(byte_len) = needed.checked_mul(std::mem::size_of::<FerroRegionPixelRect>())
+                else {
+                    return Err(shim::fault(
+                        FERRO_INVALID_ARGUMENT,
+                        "buffer byte length overflows usize",
+                    ));
+                };
+                if byte_len > isize::MAX as usize {
+                    return Err(shim::fault(
+                        FERRO_INVALID_ARGUMENT,
+                        "buffer byte length exceeds isize::MAX",
+                    ));
+                }
                 let dst = unsafe { std::slice::from_raw_parts_mut(buffer, needed) };
                 for (slot, rect) in dst.iter_mut().zip(region.rects()) {
                     *slot = FerroRegionPixelRect::from(rect);
@@ -283,20 +149,24 @@ pub unsafe extern "C" fn ferro_pixel_region_release(handle: FerroHandle) -> Ferr
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ferro_slice_release;
+    use crate::{
+        ferro_pixel_region_add_rect, ferro_pixel_region_contains_xy, ferro_pixel_region_from_rects,
+        ferro_pixel_region_is_empty, ferro_pixel_region_op, ferro_slice_release,
+        FerroBasePixelRect,
+    };
     use ferroui_capi::FERRO_OK;
 
     #[test]
     fn region_c_abi_roundtrip_and_views() {
         unsafe {
             let input = [
-                FerroRegionPixelRect {
+                FerroBasePixelRect {
                     x: 0,
                     y: 0,
                     width: 20,
                     height: 10,
                 },
-                FerroRegionPixelRect {
+                FerroBasePixelRect {
                     x: 20,
                     y: 0,
                     width: 20,
@@ -314,7 +184,7 @@ mod tests {
             assert_eq!(
                 ferro_pixel_region_add_rect(
                     h_b,
-                    FerroRegionPixelRect {
+                    FerroBasePixelRect {
                         x: 10,
                         y: 0,
                         width: 20,
@@ -336,12 +206,12 @@ mod tests {
 
             let mut contains = false;
             assert_eq!(
-                ferro_pixel_region_contains_point(h_diff, 5, 5, &mut contains),
+                ferro_pixel_region_contains_xy(h_diff, 5, 5, &mut contains),
                 FERRO_OK
             );
             assert!(contains);
             assert_eq!(
-                ferro_pixel_region_contains_point(h_diff, 15, 5, &mut contains),
+                ferro_pixel_region_contains_xy(h_diff, 15, 5, &mut contains),
                 FERRO_OK
             );
             assert!(!contains);
