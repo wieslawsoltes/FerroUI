@@ -63,6 +63,9 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vello_bold_simulation_outline_width(0.0, std::ptr::null_mut()) } < 0, "ferro_vello_bold_simulation_outline_width");
     assert!(unsafe { ferro_mip_levels_blended(0, std::ptr::null_mut()) } < 0, "ferro_mip_levels_blended");
     assert!(unsafe { ferro_path_measure_length(0, std::ptr::null_mut()) } < 0, "ferro_path_measure_length");
+    assert!(unsafe { ferro_vrooom_perf_telemetry_from_env(std::ptr::null_mut()) } < 0, "ferro_vrooom_perf_telemetry_from_env");
+    assert!(unsafe { ferro_vrooom_perf_telemetry_is_active(0, std::ptr::null_mut()) } < 0, "ferro_vrooom_perf_telemetry_is_active");
+    assert!(unsafe { ferro_vrooom_perf_telemetry_format_line(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vrooom_perf_telemetry_format_line");
     assert!(unsafe { ferro_summary_phase(0, 0, std::ptr::null_mut()) } < 0, "ferro_summary_phase");
     assert!(unsafe { ferro_summary_report(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_summary_report");
     assert!(ferro_scope_set_bytes(0, 0) < 0, "ferro_scope_set_bytes");
@@ -78,13 +81,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vello_drawing_context_impl_text_options(0, std::ptr::null_mut()) } < 0, "ferro_vello_drawing_context_impl_text_options");
     assert!(ferro_vello_drawing_context_impl_set_text_options(0, zeroed()) < 0, "ferro_vello_drawing_context_impl_set_text_options");
     assert!(unsafe { ferro_vello_ellipse_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_ellipse_geometry_impl_new");
-    assert!(unsafe { ferro_vello_font_manager_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_font_manager_impl_new");
-    assert!(unsafe { ferro_font_manager_impl_try_match_family_style(0, std::ptr::null(), 1, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_try_match_family_style");
-    assert!(unsafe { ferro_font_manager_impl_legacy_make_typeface(0, false, std::ptr::null(), 0, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_legacy_make_typeface");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_vello_font_manager_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_font_manager_impl_new");
+    assert!(unsafe { ferro_font_manager_impl_try_match_family_style(0, std::ptr::null(), 1, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_try_match_family_style");
+    assert!(unsafe { ferro_font_manager_impl_legacy_make_typeface(0, false, std::ptr::null(), 0, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_legacy_make_typeface");
     assert!(unsafe { ferro_vello_framebuffer_render_target_new(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_new");
     assert!(unsafe { ferro_vello_framebuffer_render_target_from_render_target(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_from_render_target");
     assert!(unsafe { ferro_vello_path_empty(std::ptr::null_mut()) } < 0, "ferro_vello_path_empty");

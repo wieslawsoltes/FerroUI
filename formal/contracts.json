@@ -63811,6 +63811,27 @@
       "law": "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom",
       "pattern": "check_android_apk_vrooom_guardrail[\\s\\S]*?vulkan\\.vrooom\\.so",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_base.android_sync_fd_capi_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "ferro_known_platform_graphics_external_semaphore_handle_types_android_sync_fd",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_controls_extra.render3d_vrooom_tier_capi_export",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_render3d.h",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_animated_visuals_contract",
+      "pattern": "FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_GOOGLE_VROOOM[\\s\\S]*?ferro_render3d_classify_scene3d_adapter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.vulkan_vrooom_and_ahb_capi_export",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_vulkan.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_PREFER_VROOOM[\\s\\S]*?ferro_vulkan_align_to_16k_page[\\s\\S]*?ferro_vulkan_options_software_driver_policy",
+      "dotall": true
     }
   ]
 }

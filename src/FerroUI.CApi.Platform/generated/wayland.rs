@@ -102,6 +102,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode` with the value `value`.
+    pub fn wayland_wsi_transport_mode_from(value: i32) -> Outcome<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode> {
+        match value {
+            0 => Ok(::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::DmaBufV1),
+            1 => Ok(::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::WlShmFallback),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode`.
+    pub fn wayland_wsi_transport_mode_to(value: ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode) -> i32 {
+        match value {
+            ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::DmaBufV1 => 0,
+            ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::WlShmFallback => 1,
+        }
+    }
+
     /// The member of `ferroui_wayland::server::transient::wayland_input_dispatcher::ScrollAxis` with the value `value`.
     pub fn scroll_axis_from(value: i32) -> Outcome<::ferroui_wayland::server::transient::wayland_input_dispatcher::ScrollAxis> {
         match value {
@@ -685,6 +702,18 @@ pub unsafe extern "C" fn ferro_wayland_prepare_wayland_vulkan_options(base: Ferr
         let base = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_vulkan::VulkanOptions>(base)?;
         let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::prepare_wayland_vulkan_options(base, has_use_dmabuf_swapchain.then_some(use_dmabuf_swapchain), has_linux_dmabuf);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vulkan::VulkanOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_select_wayland_wsi_transport(has_linux_dmabuf: bool, force_wsi_shm: bool, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport(has_linux_dmabuf, force_wsi_shm);
+        out.set(crate::wayland::enums::wayland_wsi_transport_mode_to(result));
         Ok(())
     })
 }
@@ -1686,6 +1715,54 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_interface_new(instance: FerroHandl
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanInterface>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_bind(this: FerroHandle, connection_gen: u64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind(receiver, connection_gen);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_can_present_on(this: FerroHandle, active_connection_gen: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on(receiver, active_connection_gen);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_dispose_vulkan(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan(receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_destroy_wl_surface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface(receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
         Ok(())
     })
 }

@@ -214,3 +214,10 @@
 213	struct ferroui_wayland::WaylandKeyEvent
 214	method ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_enter
 215	method ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_layer_closed
+216	enum ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode
+217	function ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport
+218	enum ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle
+219	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind
+220	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on
+221	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan
+222	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface

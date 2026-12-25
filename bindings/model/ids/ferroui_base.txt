@@ -11619,3 +11619,4 @@
 11618	trait_method ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering
 11619	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE
 11620	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+11621	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD

@@ -154,3 +154,7 @@
 153	method ferroui_vello::VelloFontFace::units_per_em
 154	method ferroui_vello::VelloTypeface::face
 155	constructor ferroui_vello::WriteableBitmapImpl::new
+156	struct ferroui_vello::perf::VrooomPerfTelemetry
+157	constructor ferroui_vello::perf::VrooomPerfTelemetry::from_env
+158	method ferroui_vello::perf::VrooomPerfTelemetry::is_active
+159	method ferroui_vello::perf::VrooomPerfTelemetry::format_line

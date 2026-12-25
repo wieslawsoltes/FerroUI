@@ -17,6 +17,8 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_render3d_classify_scene3d_adapter(false, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_render3d_classify_scene3d_adapter");
+    assert!(unsafe { ferro_render3d_counts_as_cpu_fallback(0, std::ptr::null_mut()) } < 0, "ferro_render3d_counts_as_cpu_fallback");
     assert!(unsafe { ferro_render3d_scenes_drawn_on_cpu(std::ptr::null_mut()) } < 0, "ferro_render3d_scenes_drawn_on_cpu");
     assert!(unsafe { ferro_render3d_report_scene_drawn_on_cpu(std::ptr::null(), 1) } < 0, "ferro_render3d_report_scene_drawn_on_cpu");
     assert!(unsafe { ferro_render3d_lights_left_out(std::ptr::null_mut()) } < 0, "ferro_render3d_lights_left_out");
@@ -79,12 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_brush_texels_sample_bilinear(0, std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_brush_texels_sample_bilinear");
     assert!(unsafe { ferro_brush_texels_sample_bilinear_view(0, std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_brush_texels_sample_bilinear_view");
     assert!(unsafe { ferro_material_brush_of(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_material_brush_of");
-    assert!(unsafe { ferro_material_brush_shader(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_shader");
-    assert!(unsafe { ferro_material_brush_uniforms(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_uniforms");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_material_brush_shader(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_shader");
+    assert!(unsafe { ferro_material_brush_uniforms(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_uniforms");
     assert!(unsafe { ferro_material_brush_texture(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_texture");
     assert!(unsafe { ferro_material_brush_is_unsampled(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_is_unsampled");
     assert!(unsafe { ferro_material_brush_to_unsampled(0, std::ptr::null_mut()) } < 0, "ferro_material_brush_to_unsampled");
