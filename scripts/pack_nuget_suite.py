@@ -148,7 +148,10 @@ def render_per_rid_targets(pkg_id: str, plat: dict, lib_stem: str, staged_files:
 
     if os_name == "ios":
         static_lib = f"lib{lib_stem}.a"
-        frameworks = " ".join(plat.get("apple_frameworks", ["Foundation", "UIKit", "Metal", "QuartzCore"]))
+        # Metal Performance Shaders is used by the drawing with Quartz on Metal alone, and the SDK of the simulator does not have it.
+        shaders = ["MetalPerformanceShaders"] if ".Quartz." in pkg_id and not rid.startswith("iossimulator") else []
+        frameworks = " ".join(plat["apple_frameworks"] + shaders)
+        libraries = " ".join(f"-l{library}" for library in plat["apple_libraries"])
         rid_cond = (
             "$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('iossimulator'))"
             if rid.startswith("iossimulator")
@@ -168,6 +171,7 @@ def render_per_rid_targets(pkg_id: str, plat: dict, lib_stem: str, staged_files:
       <SmartLink>true</SmartLink>
       <ForceLoad Condition="'$(FerroUIIsLinked)' != 'true'">true</ForceLoad>
       <Frameworks>{frameworks}</Frameworks>
+      <LinkerFlags>{libraries}</LinkerFlags>
     </NativeReference>
   </ItemGroup>
 </Project>

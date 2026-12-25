@@ -401,16 +401,43 @@ class NativePackagingTests(unittest.TestCase):
             self.assertEqual(command[command.index("--crate-type") + 1], kind)
             self.assertEqual(command[command.index("--features") + 1], features)
 
-    def test_a_program_is_linked_with_what_the_library_needs_of_macos(self) -> None:
+    def test_a_program_is_linked_with_what_the_library_needs_of_the_system(self) -> None:
         # An archive does not say what it needs of the system, so a crate that begins to use another library would only be noticed by who links an application.
         targets = (REPO_ROOT / "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Deploy.targets").read_text(encoding="utf-8")
-        given = {name for names in re.findall(r'<Native(?:Framework|SystemLibrary) Include="([^"]+)"', targets.split("StartsWith('osx')")[1].split("</ItemGroup>")[0]) for name in names.split(";")}
-        given |= {"objc", "z", "CoreFoundation", "Foundation"}  # What .NET links itself.
-        crates = ("src/FerroUI.Base", "src/FerroUI.CApi", "src/FerroUI.Metal", "src/FerroUI.Native", "src/Quartz", "src/Skia")
-        files = subprocess.run(["git", "grep", "-l", "#\\[link(name", "--", *(f"{crate}/*.rs" for crate in crates)], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.split()
-        needed = {name: file for file in files if "/tests" not in file and "/examples/" not in file for name in re.findall(r'#\[link\(name = "([^"]+)"', (REPO_ROOT / file).read_text(encoding="utf-8"))}
-        self.assertIn("compression", needed)
-        self.assertEqual({}, {name: file for name, file in needed.items() if name not in given and name not in ("kernel32", "user32", "oleaut32")})
+        given = {"macos": {name for names in re.findall(r'<Native(?:Framework|SystemLibrary) Include="([^"]+)"', targets.split("StartsWith('osx')")[1].split("</ItemGroup>")[0]) for name in names.split(";")}}
+        given["macos"] |= {"objc", "z", "CoreFoundation", "Foundation"}  # What .NET links itself, as it does objc and Foundation on iOS.
+        for plat in self.matrix["platforms"]:
+            if plat["os"] == "ios":
+                written = pns.render_per_rid_targets(f"FerroUI.DotNet.Native.Quartz.{plat['rid']}", plat, "ferroui_avalonia", [])
+                given[plat["rid"]] = {"objc", *re.search("<Frameworks>(.*)</Frameworks>", written)[1].split(), *re.findall(r"-l(\S+?)(?=[ <])", written)}
+        self.assertEqual({"macos", "ios-arm64", "iossimulator-arm64"}, set(given))
+
+        shared = ("src/FerroUI.Base", "src/FerroUI.CApi", "src/FerroUI.Metal", "src/Quartz/FerroUI.Quartz", "src/Skia")
+        crates = {"macos": (*shared, "src/FerroUI.Native"), "ios": (*shared, "src/iOS/FerroUI.iOS")}
+        # The crates of `objc2` name the framework they are made for.
+        objc2 = {"io-surface": "IOSurface", "metal": "Metal", "open-gl-es": "OpenGLES", "quartz-core": "QuartzCore", "ui-kit": "UIKit", "core-foundation": "CoreFoundation"}
+        elsewhere = {"kernel32", "user32", "oleaut32", "android"}
+        fixtures = ("CoreVideo", "src/Quartz/FerroUI.Quartz/build.rs")  # Only for the tests of the media.
+        for system, known in given.items():
+            needed = {}
+            folders = crates["macos" if system == "macos" else "ios"]
+            files = subprocess.run(["git", "ls-files", "--", *(f"{crate}/{kind}" for crate in folders for kind in ("*.rs", "*Cargo.toml"))], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.split()
+            for file in files:
+                if re.search(r"/tests?[/.]|/examples/|_tests?\.rs$|/unit_tests/", file):
+                    continue
+                text = (REPO_ROOT / file).read_text(encoding="utf-8")
+                names = re.findall(r'#\[link\(name = "([^"]+)"', text)
+                if file.endswith("build.rs"):
+                    names += re.findall(r"link-lib=(?:framework=)?([\w+]+)\"", text)
+                    names += [name for listed in re.findall(r"for framework in \[([^\]]*)\]", text) for name in re.findall(r'"(\w+)"', listed)]
+                if file.endswith("Cargo.toml") and system != "macos":
+                    names += [objc2[name] for name in re.findall(r"(?m)^objc2-([a-z-]+) =", text) if name in objc2]
+                needed.update((name, file) for name in names if name not in elsewhere and (name, file) != fixtures)
+            if system == "iossimulator-arm64":
+                self.assertNotIn("MetalPerformanceShaders", known)  # Its SDK has none, and `build.rs` does not ask for it there.
+                needed.pop("MetalPerformanceShaders", None)
+            self.assertIn("compression", needed)
+            self.assertEqual({}, {name: file for name, file in needed.items() if name not in known}, system)
 
     def test_a_compiled_crate_gets_no_path_of_the_machine(self) -> None:
         env = dict(os.environ)
