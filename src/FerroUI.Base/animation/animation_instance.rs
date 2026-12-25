@@ -240,6 +240,8 @@ pub(crate) struct AnimationRun {
     base_clock: Rc<dyn IClock>,
     /// The time of the run, which starts with the first tick and stands still while the run is paused.
     time: ClockTime,
+    /// How often the animation had changed when the run read its properties ([`Animation::changes`]).
+    read_at: Cell<Option<u64>>,
     ease_func: RefCell<Easing>,
     fill_mode: Cell<FillMode>,
     is_first_frame: Cell<bool>,
@@ -301,6 +303,7 @@ impl AnimationRun {
             detached_sub: RefCell::new(None),
             base_clock,
             time: ClockTime::default(),
+            read_at: Cell::new(None),
             ease_func: RefCell::new(ease_func),
             fill_mode: Cell::new(FillMode::None),
             is_first_frame: Cell::new(true),
@@ -329,9 +332,14 @@ impl AnimationRun {
 
     fn fetch_properties(&self) -> Result<(), AnimationError> {
         let animation = &self.animation;
-        animation.update_easing(&self.ease_func);
-
         self.speed_ratio_prev.set(self.speed_ratio.get());
+        self.playback_direction_prev.set(self.playback_direction.get());
+        let changes = animation.changes();
+        if self.read_at.replace(Some(changes)) == Some(changes) {
+            return Ok(());
+        }
+
+        animation.update_easing(&self.ease_func);
         self.speed_ratio.set(animation.speed_ratio());
         check_speed_ratio(self.speed_ratio.get())?;
 
@@ -354,8 +362,6 @@ impl AnimationRun {
             self.iteration_count.set(None);
         }
 
-        self.playback_direction_prev
-            .set(self.playback_direction.get());
         self.playback_direction.set(animation.playback_direction());
         self.fill_mode.set(animation.fill_mode());
         Ok(())
