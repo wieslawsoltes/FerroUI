@@ -230,6 +230,17 @@ pub(crate) fn net_hears_what_a_property_shows() {
     heard(data, 0, of_ferro(red));
     trigger.unwrap().dispose();
     heard(data, of_ferro(red), of_ferro(green));
+
+    // The same where .NET's property gets it alone, as its own value and as a current one: what is taken away shows the theme again.
+    for how in [1, 0] {
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_write(last.at(), of.address, of.kind, none.as_ptr().cast(), how, null_mut()), FERRO_OK) };
+        heard(data, of_ferro(green), 0);
+        assert!(last.object.get_value(own).is_none() && last.object.value_is_overridden(own.as_property()) == (how == 1), "{how}");
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_clear(last.at(), of.address, null_mut()), FERRO_OK) };
+        heard(data, 0, of_ferro(green));
+    }
     theme.unwrap().dispose();
     heard(data, of_ferro(green), 0);
 

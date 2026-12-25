@@ -391,10 +391,18 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
     if !has_own(this, property) {
         return if had { call(|| clear(this, own, true)) } else { FERRO_OK };
     }
-    let has = this.value_priority(property);
+    let (has, is_current) = (this.value_priority(property), this.value_is_overridden(property));
+    // A current value has the priority of what is below it.
+    let is_there = if is_current { this.value_is_overridden(own) } else { has >= this.value_priority(own) };
     // Before .NET has the handle of the object it gives nothing; it gives all it has when it gets that.
-    if has >= this.value_priority(own) || known_handle(this).is_none() {
+    if is_there || known_handle(this).is_none() {
         return FERRO_OK;
+    }
+    // None where it was the default is no change for .NET, but it hides what a theme gives.
+    if property.as_styled::<ManagedObject>().is_some_and(|property| this.with_value(property, |object| object.form().number == 0)) {
+        let none = Counterpart { property: own, id: 0, kind: if kind_beside(own) == 9 { 9 } else { 2 }, length: 0, value: 0 };
+        // SAFETY: none has the address of nothing.
+        return shown::alone(this, own, || unsafe { crate::values::give_counterpart(this, &none, Some(property), is_current) });
     }
     let Some((data, calls)) = managed_of(this) else { return FERRO_OK };
     let mut room: Room = [0; 8];
