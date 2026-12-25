@@ -29,32 +29,28 @@ namespace FerroLean.Src.FerroUIBase.StyleTurns
 /-! ## Current values -/
 
 /-- What a look sees of an effective value: whether it was set over a style, took over from one, or is coerced on demand,
-and whether a rule of the state, a frame or the edge gives its property. -/
+whether the edge tells its property, and whether something else that gives it changes the value (`is_changed_by_a_look`). -/
 structure Value where
   overridden : Bool
   took : Bool
   explicit : Bool
-  given : Bool
+  told : Bool
+  changed : Bool
 
 /-- `changes_by_a_look`. -/
 def changesByALook (v : Value) : Bool := v.overridden || v.took || v.explicit
 
-/-- `kept_by_a_look_without_givers`. -/
-def keptWithoutGivers (v : Value) : Bool := v.overridden && !v.took && !v.explicit
-
 /-- `looks_change_current_values`: the element goes by a look. -/
 def looksChange (vs : List Value) : Bool :=
-  vs.any (fun v => changesByALook v && (!keptWithoutGivers v || v.given))
+  vs.any (fun v => changesByALook v && (v.told || v.changed))
 
-/-- Where the element goes by the edge, each value either does not change by a look, or is a current value that nothing
-gives. -/
+/-- Where the element goes by the edge, each value either does not change by a look, or is one that the edge does not tell
+and that nothing else changes. -/
 theorem by_the_edge_every_value_is_kept (vs : List Value) (h : looksChange vs = false) :
-    ∀ v ∈ vs, changesByALook v = false ∨ (keptWithoutGivers v = true ∧ v.given = false) := by
+    ∀ v ∈ vs, changesByALook v = false ∨ (v.told = false ∧ v.changed = false) := by
   intro v hv
-  simp only [looksChange, List.any_eq_false] at h
-  have hv' := h v hv
-  rcases v with ⟨o, t, e, g⟩
-  cases o <;> cases t <;> cases e <;> cases g <;> simp_all [changesByALook, keptWithoutGivers]
+  have hv' := List.any_eq_false.mp h v hv
+  cases changed : changesByALook v <;> simp_all
 
 /-- An effective value in a look: its priority (smaller is stronger), whether it is a current value, its value and the
 entry it has. -/
@@ -78,6 +74,45 @@ def replaces (h : Held) (g : Giver) : Bool :=
 def look (h : Held) : List Giver → Held
   | [] => h
   | g :: gs => if replaces h g then ⟨g.priority, false, g.value, g.entry⟩ else look h gs
+
+/-- `is_changed_by_a_look`: whether something that gives the property changes the value. One that a look begins anew is
+changed by another giver that is as strong or stronger, and where its own is gone; the others by one that replaces them. -/
+def isChanged (anew : Bool) (h : Held) (givers : List Giver) : Bool :=
+  if anew then
+    givers.any (fun g => decide (g.entry ≠ h.entry) && decide (g.priority ≤ h.priority))
+      || !(givers.any (fun g => decide (g.entry = h.entry)))
+  else givers.any (replaces h)
+
+/-- A look that begins a value anew takes the first giver. -/
+def lookAnew (givers : List Giver) : Option Held :=
+  givers.head?.map (fun g => ⟨g.priority, false, g.value, g.entry⟩)
+
+/-- Where nothing replaces the value, a look keeps it. -/
+theorem a_look_keeps_what_nothing_replaces (h : Held) (givers : List Giver) (same : isChanged false h givers = false) :
+    look h givers = h := by
+  induction givers with
+  | nil => rfl
+  | cons g rest ih => simp_all [isChanged, look]
+
+/-- Where a value is begun anew and nothing changes it, a look, which meets the strongest giver first, finds its own. -/
+theorem a_look_that_begins_anew_finds_the_same (h : Held) (givers : List Giver)
+    (sorted : givers.Pairwise (fun a b => a.priority ≤ b.priority))
+    (own : ∀ g ∈ givers, g.entry = h.entry → g.priority = h.priority ∧ g.value = h.value)
+    (same : isChanged true h givers = false) :
+    lookAnew givers = some ⟨h.priority, false, h.value, h.entry⟩ := by
+  cases givers with
+  | nil => simp [isChanged] at same
+  | cons g rest =>
+    by_cases e : g.entry = h.entry
+    · have := own g (by simp) e
+      simp [lookAnew, e, this.1, this.2]
+    · simp only [isChanged, ite_true, Bool.or_eq_false_iff, Bool.not_eq_false', List.any_eq_false,
+        List.any_eq_true, decide_eq_true_eq, Bool.and_eq_true, not_and] at same
+      obtain ⟨others, o, ho, is_own⟩ := same
+      have later : o ∈ rest := (List.mem_cons.mp ho).resolve_left (fun x => e (x ▸ is_own))
+      have le := (List.pairwise_cons.mp sorted).1 o later
+      rw [(own o ho is_own).1] at le
+      exact absurd le (others g (by simp) e)
 
 /-- The end of a look: the default is coerced again where nothing is left (`priority` is that of nothing), except over a
 current value. -/

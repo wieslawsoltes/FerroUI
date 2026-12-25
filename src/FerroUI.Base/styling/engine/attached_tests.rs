@@ -637,6 +637,8 @@ fn the_lists_are_looked_up_once_for_each_kind_of_a_deep_subtree() {
             set_child(&inner, &Class1::new());
             set_child(&outer, &tile);
         }
+        // Each time from the same: nothing is there that the other one asked.
+        super::forget_last();
         super::LOOKS.set(0);
         set_child(&root, &outer);
         super::LOOKS.get()
@@ -644,6 +646,74 @@ fn the_lists_are_looked_up_once_for_each_kind_of_a_deep_subtree() {
     let few = looks(2);
     assert_ne!(few, 0);
     assert_eq!(looks(200), few);
+}
+
+/// Two kinds of elements in turn, both with a rule, whose questions have the same place: neither has the lists looked up again for the other. Which types
+/// share a place follows from their addresses, so these are names, and the test looks for two that do.
+#[cfg(not(feature = "language-binding"))]
+#[test]
+fn kinds_that_share_a_place_are_looked_up_once_each() {
+    use super::Question;
+    use_new_engine(true);
+    let root = TestRoot::new();
+    // More than there are places.
+    let names: Vec<String> = (0..=super::PLACES).map(|index| format!("kind-{index}")).collect();
+    names.iter().for_each(|name| root.styles().add(width(of().name(name), 5.0)));
+    let named = |name: &str| {
+        let item = Class1::new();
+        item.set_name(Some(name.into()));
+        item
+    };
+    // The names have numbers once the rules were asked for.
+    set_child(&root, &named(&names[0]));
+    let scope = super::scope_of(&[super::list_number(&root.styles())]).expect("the number of the styles above");
+    let like = |name: &str| super::Like { facts: super::facts(&named(name)), theme: 0, parent_theme: 0, scope };
+    let mut first = vec![None; super::PLACES];
+    let (one, other) = names.iter().find_map(|name| first[like(name).place()].replace(name).map(|known| (known, name))).expect("two of one place");
+    let looks = |count: usize| {
+        let (panel, items): (_, Vec<_>) = (TestPanel::new(), (0..count).flat_map(|_| [named(one), named(other)]).collect());
+        items.iter().for_each(|item| set_child(&panel, item));
+        super::forget_last();
+        super::LOOKS.set(0);
+        set_child(&root, &panel);
+        let looks = super::LOOKS.get();
+        assert!(items.iter().all(|item| item.min_width() == 5.0));
+        // The place of the question that is there for an element like this one.
+        let kept = |item: &Ref<Class1>| {
+            let facts = super::facts(item);
+            super::LAST.with(|last| last.borrow().likes.all.iter().flatten().find(|(like, _)| like.facts == facts).map(|(like, _)| like.place()))
+        };
+        let (one, other) = (kept(&items[0]), kept(&items[1]));
+        assert!(one.is_some() && one == other, "both were asked for with one place, and are beside each other: {one:?}, {other:?}");
+        looks
+    };
+    let few = looks(3);
+    assert_ne!(few, 0);
+    assert_eq!(looks(100), few);
+}
+
+/// Answers whose questions have one place are kept beside each other, the last place before the first.
+#[test]
+fn questions_of_one_place_do_not_take_it_from_each_other() {
+    use super::{Question, Table, NEAR, PLACES};
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    struct Asked(usize);
+    impl Question for Asked {
+        fn place(&self) -> usize {
+            PLACES - 1
+        }
+    }
+    let mut table = Table::<Asked, usize>::default();
+    assert_eq!(table.get(&Asked(0)), None);
+    (0..NEAR).for_each(|one| assert_eq!(table.put(Asked(one), one), ((PLACES - 1 + one) % PLACES, None)));
+    (0..NEAR).for_each(|one| assert_eq!(table.get(&Asked(one)), Some(&one)));
+    // The same question has one answer.
+    assert_eq!(table.put(Asked(2), 7), (1, Some((Asked(2), 2))));
+    assert_eq!(table.get(&Asked(2)), Some(&7));
+    // One that finds all places taken takes that of one other.
+    assert!(table.put(Asked(NEAR), NEAR).1.is_some());
+    assert_eq!((0..NEAR).filter(|one| table.get(&Asked(*one)).is_some()).count(), NEAR - 1);
+    assert_eq!(table.get(&Asked(NEAR)), Some(&NEAR));
 }
 
 /// An element is found to be like the last one, and then changes itself where it is told: what is below it has what is there after that.

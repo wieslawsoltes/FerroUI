@@ -17,6 +17,9 @@ mod resource_entry;
 mod setter_binding_entry;
 pub(crate) mod shared_boxes;
 mod template_shape;
+// The rows of the transitions are its users.
+#[allow(dead_code)]
+mod transition_frame;
 #[cfg(all(test, feature = "language-binding"))]
 mod inherited_version_tests;
 mod value_entry;
@@ -41,6 +44,8 @@ pub(crate) use setter_binding_entry::SetterBindingEntry;
 #[cfg(test)]
 pub(crate) use template_shape::ShapeItem;
 pub(crate) use template_shape::TemplateShape;
+#[cfg(test)]
+pub(crate) use transition_frame::Run as TransitionRun;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;
 pub(crate) use compact_store::bloom_bit;
@@ -52,12 +57,10 @@ pub use value_store::inherited_version;
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::inherited_value_changes;
 pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};
-pub(crate) use value_store::ValueStore;
+pub(crate) use value_store::{is_one_going, ValueStore};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use value_store::take_beginnings;
-#[cfg(all(feature = "language-binding", test))]
-pub(crate) use value_store::take_turns;
+pub(crate) use value_store::{take_beginnings, take_endings, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::states_going;

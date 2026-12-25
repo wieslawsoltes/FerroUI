@@ -40,7 +40,7 @@ pub struct StyleBase {
     /// Whether the engine made something of the style.
     known: super::engine::Known,
     rule: OptionCell<Weak<super::engine::Rule>>,
-    is_watched: Cell<bool>,
+    has_rules: Cell<bool>,
 }
 
 /// The setters of a style: the entries all its instances share, and the setters that are instanced for each element.
@@ -143,7 +143,7 @@ impl StyleBase {
             source: OptionCell::new(),
             known: Default::default(),
             rule: OptionCell::new(),
-            is_watched: Cell::new(false),
+            has_rules: Cell::new(false),
         }
     }
 
@@ -158,22 +158,12 @@ impl StyleBase {
         &self.rule
     }
 
-    /// Has the lists of setters and animations say when they change.
-    pub(super) fn watch_setters(&self) {
-        if self.is_watched.replace(true) {
-            return;
+    /// Rules were made of the setters and animations, or none as there are none: a change of their lists is one of a setter from now on.
+    pub(super) fn note_rules(&self) {
+        if !self.has_rules.replace(true) {
+            self.setters.get().into_iter().for_each(FerroList::note_rules);
+            self.animations.get().into_iter().for_each(FerroList::note_rules);
         }
-        self.setters.get().into_iter().for_each(|list| self.watch(list));
-        self.animations.get().into_iter().for_each(|list| self.watch(list));
-    }
-
-    fn watch<T: Clone + 'static>(&self, list: &FerroList<T>) {
-        let weak = self.to_ref().downgrade();
-        list.add_collection_changed(Rc::new(move |_: &crate::collections::NotifyCollectionChangedEventArgs<'_, T>| {
-            if let Some(this) = weak.upgrade() {
-                this.known.touched();
-            }
-        }));
     }
 
     pub(super) fn has_animations(&self) -> bool {
@@ -290,8 +280,8 @@ impl StyleBase {
 
     fn new_list<T: Clone + 'static>(&self) -> FerroList<T> {
         let list = FerroList::new();
-        if self.is_watched.get() {
-            self.watch(&list);
+        if self.has_rules.get() {
+            list.note_rules();
         }
         list
     }

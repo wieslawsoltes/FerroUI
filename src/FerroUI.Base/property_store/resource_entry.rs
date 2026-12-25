@@ -26,10 +26,20 @@ pub(crate) struct ResourceEntry {
     host: OptionCell<WeakResourceHost>,
     /// The number of the last change of resources when the value was looked up.
     looked_up_at: Cell<i32>,
+    /// When it began to give the element its value, as a number that grows; 0 while it gives none. The expression of the original begins to listen then. With
+    /// a language binding the setters go by when their entries were made, as elements that share what they find do (`styling::engine::found::History`).
+    #[cfg(not(feature = "language-binding"))]
+    began: Cell<u32>,
     priority: BindingPriority,
     is_theme_invariant: Cell<bool>,
     /// The resource is not there: the expression of the original publishes the unset value.
     is_unset: Cell<Option<bool>>,
+}
+
+#[cfg(not(feature = "language-binding"))]
+crate::ferro_thread_local! {
+    /// The number of the last setter that began to give a value.
+    static BEGAN: Cell<u32> = const { Cell::new(0) };
 }
 
 // An element without a language binding has one for each setter of its theme that names a resource (docs/porting/desktop-performance.md, section 9.119).
@@ -53,6 +63,8 @@ impl ResourceEntry {
             value: OptionCell::new(),
             host: OptionCell::new(),
             looked_up_at: Cell::new(looked_up_at),
+            #[cfg(not(feature = "language-binding"))]
+            began: Cell::new(0),
             priority,
             is_theme_invariant: Cell::new(false),
             is_unset: Cell::new(None),
@@ -91,6 +103,12 @@ impl ResourceEntry {
     /// Whether the resource stays what it is until resources change: it was found, and is the same for every theme variant there.
     pub(crate) fn stays_found(&self) -> bool {
         self.is_theme_invariant.get() && self.host.is_some()
+    }
+
+    /// Where it is among the setters of the element that give it values, by when they began to.
+    #[cfg(not(feature = "language-binding"))]
+    pub(crate) fn began(&self) -> u32 {
+        self.began.get()
     }
 
     /// The number of the last change of resources when the value was looked up.
@@ -137,7 +155,15 @@ impl IValueEntry for ResourceEntry {
         self.property
     }
 
+    /// It is asked where it is about to give the value.
     fn has_value(&self) -> bool {
+        #[cfg(not(feature = "language-binding"))]
+        if self.began.get() == 0 {
+            self.began.set(BEGAN.with(|began| {
+                began.set(began.get().wrapping_add(1).max(1));
+                began.get()
+            }));
+        }
         true
     }
 
@@ -150,5 +176,8 @@ impl IValueEntry for ResourceEntry {
         self.value.get()
     }
 
-    fn unsubscribe(&self) {}
+    fn unsubscribe(&self) {
+        #[cfg(not(feature = "language-binding"))]
+        self.began.set(0);
+    }
 }

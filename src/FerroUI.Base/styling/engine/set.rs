@@ -2,8 +2,9 @@
 
 use super::compile::{ClassTest, When};
 use super::names::Mask;
+use crate::controls::Classes;
 use crate::data::BindingPriority;
-use crate::property_store::{FramePriority, FrameType, IValueEntry};
+use crate::property_store::{FramePriority, FrameType, IValueEntry, TemplateShape};
 use crate::styling::{Setter, SetterBase, StyleBase, StyleInstance};
 use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
 use smallvec::SmallVec;
@@ -109,6 +110,16 @@ pub(crate) struct Key {
 /// The mark of a class of the templated parent among those without a bit.
 const OF_PARENT: u32 = 1 << 31;
 
+/// What a [`Key`] says of an element whose set goes by classes ([`StyleSet::goes_by_classes`]): the classes that the rules ask for, a bit for each of
+/// [`StyleSet::high`] and a bit for each open rule.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct By {
+    own: Mask,
+    parent: Mask,
+    high: u64,
+    open: u64,
+}
+
 /// The rules an element matches by its structure, weakest first. What is on is said by its states.
 pub(crate) struct StyleSet {
     pub rules: Box<[Rc<Rule>]>,
@@ -149,9 +160,10 @@ pub(crate) struct StyleSet {
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
-    /// The classes of the element, all of which have a bit, and what its activators say decide which rules are on: where a change of them leads is the
-    /// same for every element in a state ([`StyleState::turn`]), but for one that holds a value of a property of `uncertain`.
-    pub goes_by_own: bool,
+    /// The classes of the element and of its templated parent and what its activators say decide which rules are on, few enough to compare in one step
+    /// ([`By`]): where a change of them leads is the same for every element in a state ([`StyleState::turn`]), but for one that holds a value of a property
+    /// of `uncertain`.
+    pub goes_by_classes: bool,
     /// The classes of the element alone decide which rules are on, and nothing runs at an element beside its values: no animations, and nobody who
     /// tells it of a rule. Entries of its own it makes when it is asked for them.
     pub is_plain: bool,
@@ -182,8 +194,8 @@ pub(crate) struct StyleSet {
 
 /// Where an element went from a state.
 struct Turn {
-    /// The classes it had then, those the rules ask for, and what its activators said, a bit for each open rule.
-    by: (Mask, u64),
+    /// The classes it had then and what its activators said.
+    by: By,
     to: NonNull<StyleState>,
     /// What changed, none where it stayed.
     edge: Option<Rc<Edge>>,
@@ -218,6 +230,14 @@ pub(crate) struct StyleState {
 
 crate::ferro_thread_local! {
     static SERIAL: Cell<u64> = const { Cell::new(1) };
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many sets were made.
+    pub(super) static SETS_MADE: Cell<u32> = const { Cell::new(0) };
+    /// How many edges were put in the order in which a template has them told.
+    pub(crate) static EDGES_OF_TEMPLATES: Cell<u32> = const { Cell::new(0) };
 }
 
 #[inline]
@@ -294,6 +314,8 @@ impl StyleSet {
     }
 
     fn make(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8, found: Option<Found>) -> Rc<Self> {
+        #[cfg(test)]
+        SETS_MADE.set(SETS_MADE.get() + 1);
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
         rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
         #[cfg(feature = "language-binding")]
@@ -324,7 +346,7 @@ impl StyleSet {
                     *(if is_parent { &mut parent } else { &mut own }) |= test.mask;
                     high.extend(test.high.iter().map(|class| if is_parent { class | OF_PARENT } else { *class }));
                 });
-                if *when == When::Open {
+                if when.is_open() {
                     open.push(index as u32);
                 }
             }
@@ -374,7 +396,7 @@ impl StyleSet {
         let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
             is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
-            goes_by_own: (own != 0 || !open.is_empty()) && open.len() <= 64 && parent == 0 && high.is_empty() && !animated,
+            goes_by_classes: (own != 0 || parent != 0 || !open.is_empty() || !high.is_empty()) && open.len() <= 64 && high.len() <= 64 && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             naming,
             batches,
@@ -476,6 +498,23 @@ impl StyleSet {
         if self.high.first().is_some_and(|class| class & OF_PARENT == 0) { Mask::MAX } else { self.own }
     }
 
+    /// Whether a rule tests a class of the element, or of its templated parent, by its number.
+    #[inline]
+    pub fn asks_for(&self, class: u32, is_parent: bool) -> bool {
+        let (asked, of) = if is_parent { (self.parent, OF_PARENT) } else { (self.own, 0) };
+        match super::bit(class) {
+            0 => self.high.binary_search(&(class | of)).is_ok(),
+            bit => asked & bit != 0,
+        }
+    }
+
+    /// The classes of the templated parent that the rules test, all bits where some have none, or where a rule is open: its activator is asked anew with
+    /// every change that the element hears of.
+    pub fn asked_of_parent(&self) -> Mask {
+        let has_high = self.high.last().is_some_and(|class| class & OF_PARENT != 0);
+        if has_high || !self.open.is_empty() { Mask::MAX } else { self.parent }
+    }
+
     /// Adds classes to the key of a state: those of the element, or of its templated parent.
     pub fn add_classes(&self, key: &mut Key, is_parent: bool, mask: Mask, high: &[u32]) {
         let (asked, to) = if is_parent { (self.parent, &mut key.parent) } else { (self.own, &mut key.own) };
@@ -485,6 +524,34 @@ impl StyleSet {
             key.high.extend(high.iter().map(of).filter(|class| self.high.binary_search(class).is_ok()));
             key.high.sort_unstable();
         }
+    }
+
+    /// What the classes of the element, those of its templated parent and its activators are to the rules. `None` where a list has a class twice.
+    #[inline]
+    pub fn by(&self, own: Option<&Classes>, parent: Option<&Classes>, open: u64) -> Option<By> {
+        let mut high = 0;
+        let own = self.asked_of(own, &mut high, 0)? & self.own;
+        let parent = self.asked_of(parent, &mut high, OF_PARENT)? & self.parent;
+        Some(By { own, parent, high, open })
+    }
+
+    /// The classes of a list that have a bit; those without one that the rules ask for are added to `high`. `None` where the list has a class twice.
+    #[inline]
+    fn asked_of(&self, classes: Option<&Classes>, high: &mut u64, of: u32) -> Option<Mask> {
+        let Some(classes) = classes else { return Some(0) };
+        let (mask, is_twice) = classes.mask();
+        if is_twice {
+            return None;
+        }
+        if !self.high.is_empty() {
+            *high |= self.places_in_high(classes, of);
+        }
+        Some(mask)
+    }
+
+    #[inline(never)]
+    fn places_in_high(&self, classes: &Classes, of: u32) -> u64 {
+        classes.high().iter().filter_map(|class| self.high.binary_search(&(class | of)).ok()).fold(0, |all, at| all | 1 << at)
     }
 
     /// The state for a key.
@@ -522,11 +589,11 @@ impl StyleSet {
         for (index, rule) in self.rules.iter().enumerate() {
             let is = match &rule.when {
                 None => true,
-                Some(When::Open) => {
-                    let place = self.open.binary_search(&(index as u32)).expect("the rule is open");
-                    open[place / 64] >> (place % 64) & 1 != 0
+                Some(when) => {
+                    let place = if self.open.is_empty() { None } else { self.open.binary_search(&(index as u32)).ok() };
+                    let is_open = place.is_some_and(|place| open[place / 64] >> (place % 64) & 1 != 0);
+                    when.holds(is_open, &|is_parent, test| has(rule, is_parent, test))
                 }
-                Some(when) => when.holds(&|is_parent, test| has(rule, is_parent, test)),
             };
             if is {
                 set_on(&mut on, index, true);
@@ -628,7 +695,12 @@ impl StyleSet {
         !self.without.borrow().is_empty() || !self.with.borrow().is_empty() || !self.batched.borrow().is_empty()
     }
 
-    /// Lets go of other sets, which may hold this one.
+    /// Stays until it is told to [`forget`](Self::forget): it knows itself.
+    pub(super) fn stay(self: &Rc<Self>) {
+        self.batched.borrow_mut().push(self.clone());
+    }
+
+    /// Lets go of other sets, which may hold this one, and of itself.
     pub(super) fn forget(&self) {
         self.without.borrow_mut().clear();
         self.with.borrow_mut().clear();
@@ -673,19 +745,17 @@ impl StyleState {
         &self.winners
     }
 
-    /// Where an element of this state goes whose own classes became `own` and whose activators say `open`, and what changes by it, none where it stays: what
-    /// an element before it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
+    /// Where an element of this state goes with the classes and activators that are `by` now, and what changes by it, none where it stays: what an element
+    /// before it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
     #[inline]
-    pub fn turn(&self, own: Mask, open: u64) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
-        let by = (own & self.set().own, open);
+    pub fn turn(&self, by: By) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
         self.turns.borrow().iter().find(|turn| turn.by == by).map(|turn| (turn.to, turn.edge.clone()))
     }
 
-    /// Notes where an element of this state went when its own classes became `own` and its activators said `open`. Only a state of the same set is noted: one
-    /// of another set was found by what is around the element. Nor is one where a setter of a resource gives its first value: the element gets a set that
-    /// knows so.
-    pub fn remember_turn(&self, own: Mask, open: u64, to: &StateRef) {
-        if !self.set().goes_by_own || !std::ptr::eq(self.set, to.set) || self.turn(own, open).is_some() {
+    /// Notes where an element of this state went when its classes and activators became `by`. Only a state of the same set is noted: one of another set was
+    /// found by what is around the element. Nor is one where a setter of a resource gives its first value: the element gets a set that knows so.
+    pub fn remember_turn(&self, by: By, to: &StateRef) {
+        if !self.set().goes_by_classes || !std::ptr::eq(self.set, to.set) || self.turn(by).is_some() {
             return;
         }
         #[cfg(feature = "language-binding")]
@@ -698,7 +768,7 @@ impl StyleState {
         if turns.len() >= 16 {
             turns.clear();
         }
-        turns.push(Turn { by: (own & self.set().own, open), to: to.0, edge });
+        turns.push(Turn { by, to: to.0, edge });
     }
 
     /// The rules that are on and have the property, from the strongest to the weakest.
@@ -840,6 +910,9 @@ pub(crate) struct Edge {
     /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
     /// element that has told the changes before that place still reads from its old state. Made the first time asked.
     untold_old: std::cell::OnceCell<Box<[u64]>>,
+    /// The changes as an element is told them whose template gives some of the properties, by the list of its values and how many items of that it has:
+    /// `None` where that is as they are here.
+    of_templates: RefCell<Vec<(Rc<TemplateShape>, usize, Option<Rc<Edge>>)>>,
     /// Which of the changes nobody hears.
     #[cfg(feature = "language-binding")]
     quiet: crate::language_binding::KnownQuiet,
@@ -902,6 +975,7 @@ impl Edge {
             all_from,
             looks_at_all,
             untold_old: std::cell::OnceCell::new(),
+            of_templates: RefCell::default(),
             #[cfg(feature = "language-binding")]
             quiet: Default::default(),
         }
@@ -911,6 +985,24 @@ impl Edge {
     #[cfg(feature = "language-binding")]
     pub fn quiet(&self, element: &crate::FerroObject) -> Option<(Rc<crate::language_binding::Quiet>, crate::language_binding::Marks)> {
         self.quiet.on(element, element.get_type(), &self.changes)
+    }
+
+    /// This edge as an element with the first `count` items of a list of a template goes it, which `make` says for the first one: `None` where it is the same.
+    pub fn of_template(self: Rc<Self>, shape: &Rc<TemplateShape>, count: usize, make: impl FnOnce(&Edge) -> Option<Edge>) -> Rc<Edge> {
+        let known = self.of_templates.borrow().iter().find(|(of, items, _)| Rc::ptr_eq(of, shape) && *items == count).map(|(.., edge)| edge.clone());
+        let edge = known.unwrap_or_else(|| {
+            #[cfg(test)]
+            EDGES_OF_TEMPLATES.with(|made| made.set(made.get() + 1));
+            let edge = make(&self).map(Rc::new);
+            let mut all = self.of_templates.borrow_mut();
+            // The parts of one step of a template go an edge; more are those of a program that makes up templates.
+            if all.len() >= 8 {
+                all.clear();
+            }
+            all.push((shape.clone(), count, edge.clone()));
+            edge
+        });
+        edge.unwrap_or(self)
     }
 
     /// The presence bits of the properties that change at `told` and after and had a value before.
