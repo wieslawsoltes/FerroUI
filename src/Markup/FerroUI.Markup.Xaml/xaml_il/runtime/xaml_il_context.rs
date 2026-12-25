@@ -22,7 +22,7 @@ use std::rc::{Rc, Weak};
 
 use smallvec::SmallVec;
 
-use ferroui_base::controls::{INameScope, ResourceKey, ResourceValue};
+use ferroui_base::controls::{INameScope, IThemeVariantProvider, ResourceKey, ResourceValue};
 use ferroui_base::data::core::WeakValue;
 use ferroui_base::metadata::{service, IServiceProvider, MarkupValue};
 use ferroui_base::styling::{Setter, ThemeVariant};
@@ -702,6 +702,14 @@ impl XamlIlContext {
         let theme_variant = variant.or_else(of_dictionary);
         let own = parents.iter().rev().filter_map(Parent::resource_node).collect();
         Some(ResourcePlace { own, outer, theme_variant, setter_property })
+    }
+
+    /// For content that waited for a reader: the dictionaries among the parents of this context, the nearest first, and the theme
+    /// variant that those around it gave when it was declared.
+    pub(crate) fn declared_variant(&self) -> Option<(Vec<Rc<dyn IThemeVariantProvider>>, Option<ThemeVariant>)> {
+        let declared = self.parents_around()??.declared_variant()?.clone();
+        let provider = |parent: &Parent| <Rc<dyn IThemeVariantProvider>>::from_xaml_object(parent.value().as_ref()?);
+        Some((self.parents.borrow().iter().rev().filter_map(provider).collect(), declared))
     }
 
     fn shared_direct_parents(&self) -> Rc<Vec<BoxedValue>> {

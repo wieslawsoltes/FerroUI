@@ -351,8 +351,9 @@ What this means for the values of the items:
 
 | Value | When it is decided |
 |---|---|
-| `{StaticResource}` | When the menu is made: each is looked up once, and the function that makes the items gets the values. A resource that an item around it declares is still nearer. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
+| `{StaticResource}` | When the menu is made: there is one look-up for each place that names a resource, so a resource with `x:Shared="False"` is made anew for each of them, and the function that makes the items gets the values. A resource that an item around it declares is still nearer. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
 | `{DynamicResource}`, bindings | As always: they follow their source from the moment the item exists |
+| The theme variant that a theme dictionary around the menu gives its items | When the menu is made: it is the key that the dictionary has then, even if the key changes before the items are read |
 | `{x:Static}`, constants | When the items are read |
 | An error in an item, such as a value of the wrong type | When the items are read, with the same text. The menu then has no items, and the next reader tries again. |
 

@@ -6460,7 +6460,7 @@ fn build_menu_flyout_resource_nearer_xaml_deferred_1(
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
     // menu_flyout_resource_nearer.xaml(4,4) Placement
     menu_flyout_0.set_value(::ferroui_controls::primitives::PopupFlyoutBase::placement_property(), ::ferroui_controls::PlacementMode::Bottom);
-    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["Copy", "Corners"], build_menu_flyout_resource_nearer_xaml_content_0, 4, 4)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &["Copy", "Corners", "Copy"], build_menu_flyout_resource_nearer_xaml_content_0, 4, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }

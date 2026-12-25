@@ -10,7 +10,7 @@
 //! loader fails.
 
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt::Display;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -45,6 +45,7 @@ use super::{
     IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, XamlIlContext,
     XamlIlContextDefinition, XamlIlRuntimeHelpers, XmlNamespaceTypes, XmlNamespaces,
 };
+use super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
 use crate::converters::{ColorToBrushConverter, ITypeDescriptorContext};
 use crate::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory;
 use crate::markup_extensions::StaticResourceExtension;
@@ -1821,9 +1822,9 @@ pub fn defer(
 /// Leaves the elements a document adds to a collection property of `owner` for the first reader of the property
 /// ([`IContentOnDemand`], docs/xaml-themes.md 2.7): `build` adds them to the object that [`content_owner`] gives it.
 ///
-/// `resources` are the keys the elements name with `{StaticResource}`. They are looked up here, where the content is
-/// declared, and `build` gets the values, whatever became of the resources until then. If there is none for one of them,
-/// the content is built here and now, so that its error is the error of the document that is loaded.
+/// `resources` are the keys the elements name with `{StaticResource}`, one for each place that names it. They are looked up
+/// here, where the content is declared, and `build` gets the values, whatever became of the resources until then. If there is
+/// none for one of them, the content is built here and now, so that its error is the error of the document that is loaded.
 pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
     context: &Rc<XamlIlContext>,
     owner: &Ref<T>,
@@ -1851,10 +1852,14 @@ fn content_with_resources(
     position: i32,
 ) -> Result<(Rc<DeferredContent>, bool), XamlLoadError> {
     let capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
-    let found = capture.find_resources(resources);
+    let (found, variant) = capture.find_resources(resources);
     let all = found.is_some();
     let held = HeldResources(found.unwrap_or_default());
-    let builder = DeferredContentBuilder::try_new(move |services| build(services, &held));
+    let builder = DeferredContentBuilder::try_new(move |services| {
+        held.give_again();
+        DeferredParentServiceProvider::set_declared_variant(services, variant.clone());
+        build(services, &held)
+    });
     Ok((XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context), all))
 }
 
@@ -1863,14 +1868,33 @@ pub type ContentBuild = fn(&Rc<dyn IServiceProvider>, &HeldResources) -> Result<
 
 /// The static resources that the content of an object names, with the values they had where it is declared.
 #[derive(Default)]
-pub struct HeldResources(Vec<(&'static str, ResourceValue)>);
+pub struct HeldResources(Vec<HeldResource>);
+
+/// The value for one of the places that name a resource. A resource that is not shared (`x:Shared="False"`) is made anew for
+/// each of them, so each place gets a value of its own.
+pub(super) struct HeldResource {
+    key: &'static str,
+    value: ResourceValue,
+    given: Cell<bool>,
+}
+
+impl HeldResource {
+    pub fn new(key: &'static str, value: ResourceValue) -> Self {
+        Self { key, value, given: Cell::new(false) }
+    }
+}
 
 impl HeldResources {
+    /// The content is built from its beginning, perhaps after a build that failed and whose objects are gone.
+    fn give_again(&self) {
+        self.0.iter().for_each(|held| held.given.set(false));
+    }
+
     /// What `{StaticResource key}` gives an object of the content that `context` builds: the resource of an object of the content
     /// around it, or else the one of the declaration. `None` if the declaration had none.
     fn get(&self, context: &Rc<XamlIlContext>, key: &str) -> Option<ResourceValue> {
-        let (_, held) = self.0.iter().find(|(name, _)| *name == key)?;
-        Some(context.resource_of_own_parents(key).unwrap_or_else(|| held.clone()))
+        let held = self.0.iter().find(|held| held.key == key && !held.given.replace(true))?;
+        Some(context.resource_of_own_parents(key).unwrap_or_else(|| held.value.clone()))
     }
 }
 

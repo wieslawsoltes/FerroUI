@@ -52,7 +52,7 @@ pub(super) fn start_of_last(additions: &[Addition], end: usize) -> usize {
     })
 }
 
-/// The keys, as Rust literals, of the static resources the statements `added` look up, each once; `None` if they
+/// The keys, as Rust literals, of the static resources the statements `added` look up, one for each look-up; `None` if they
 /// ask the place for anything that can answer differently when they run later. `before` are the statements in
 /// front of them and `owner` the local of the object they add to.
 pub(super) fn static_resources(before: &[String], added: &[String], owner: &str, extensions: &Extensions) -> Option<Vec<String>> {
@@ -73,11 +73,7 @@ pub(super) fn static_resources(before: &[String], added: &[String], owner: &str,
             return None;
         }
         if let Some((_, member)) = statement.split_once(&format!("{}::", extensions.static_resource)) {
-            if let Some(key) = key_of(member)? {
-                if !keys.contains(&key) {
-                    keys.push(key);
-                }
-            }
+            keys.extend(key_of(member)?);
         }
     }
     Some(keys)
@@ -175,7 +171,7 @@ mod tests {
             "context.set_target_property(::core::option::Option::None);",
             "rt::pop_parent_end_init(&context, &item_0, 3, 4)?;",
         ];
-        assert_eq!(asked(&["let menu_0 = ::x::Menu::new();"], &added), Some(vec!["\"B \\\" context\"".to_string(), "\"C\"".to_string()]));
+        assert_eq!(asked(&["let menu_0 = ::x::Menu::new();"], &added), Some(vec!["\"B \\\" context\"".to_string(), "\"C\"".to_string(), "\"C\"".to_string()]));
     }
 
     #[test]

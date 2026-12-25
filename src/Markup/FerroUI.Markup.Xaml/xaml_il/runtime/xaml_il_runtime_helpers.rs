@@ -1,6 +1,7 @@
 //! Port of `XamlIl/Runtime/XamlIlRuntimeHelpers.cs`: the helpers compiled
 //! (and interpreted) markup calls at run time.
 
+use super::compiled::HeldResource;
 use super::{
     FerroXamlIlXmlNamespaceInfo, IFerroXamlIlControlTemplateProvider, IFerroXamlIlEagerParentStackProvider,
     IFerroXamlIlParentStackProvider, IFerroXamlIlXmlNamespaceInfoProvider, XamlIlParentStackProviderWrapper,
@@ -192,14 +193,13 @@ impl DeferredCapture {
         find_in(&held, key, variant_of(&held).as_ref())
     }
 
-    /// [`find_resource`](Self::find_resource) for each of the `keys`; `None` if one of them is not there.
-    pub(crate) fn find_resources(&self, keys: &[&'static str]) -> Option<Vec<(&'static str, ResourceValue)>> {
-        if keys.is_empty() {
-            return Some(Vec::new());
-        }
+    /// [`find_resource`](Self::find_resource) for each of the `keys`, `None` if one of them is not there; and the theme variant
+    /// they are looked up for.
+    pub(super) fn find_resources(&self, keys: &[&'static str]) -> (Option<Vec<HeldResource>>, Option<ThemeVariant>) {
         let held = self.parent_resource_nodes.hold();
         let variant = variant_of(&held);
-        keys.iter().map(|key| Some((*key, find_in(&held, &ResourceKey::from(*key), variant.as_ref())?))).collect()
+        let find = |key: &&'static str| Some(HeldResource::new(key, find_in(&held, &ResourceKey::from(*key), variant.as_ref())?));
+        (keys.iter().map(find).collect(), variant)
     }
 
     /// Builds content of a compiled resource row with this capture: what
@@ -454,6 +454,8 @@ pub(super) struct DeferredParentServiceProvider {
     resource_nodes: OnceCell<SmallVec<[XamlResourceNode; 2]>>,
     /// Their stack, once it is asked for.
     stack: OnceCell<Rc<Vec<BoxedValue>>>,
+    /// For content that waited for a reader: the theme variant of the nearest dictionary when it was declared.
+    declared_variant: OnceCell<Option<ThemeVariant>>,
     name_scope: NameScopeRef,
     root_object: Option<BoxedValue>,
     runtime_platform: RefCell<Option<Rc<dyn IRuntimePlatform>>>,
@@ -478,6 +480,7 @@ impl DeferredParentServiceProvider {
             resource_nodes: OnceCell::new(),
             parent_resource_nodes,
             stack: OnceCell::new(),
+            declared_variant: OnceCell::new(),
             name_scope,
             root_object,
             runtime_platform: RefCell::new(None),
@@ -514,7 +517,19 @@ impl DeferredParentServiceProvider {
 
     /// The theme variant of the nearest dictionary among the captured nodes that has one.
     pub(super) fn dictionary_variant(&self) -> Option<ThemeVariant> {
-        variant_of(&self.held)
+        self.declared_variant().cloned().unwrap_or_else(|| variant_of(&self.held))
+    }
+
+    pub(super) fn declared_variant(&self) -> Option<&Option<ThemeVariant>> {
+        self.declared_variant.get()
+    }
+
+    /// The content that is built with `service_provider` was declared when the nearest dictionary had this `variant`: it gets the
+    /// resources it would have got then, whatever key the dictionary has by now.
+    pub(super) fn set_declared_variant(service_provider: &Rc<dyn IServiceProvider>, variant: Option<ThemeVariant>) {
+        if let Some(this) = Self::of(service_provider) {
+            let _ = this.declared_variant.set(variant);
+        }
     }
 
     fn get_parent_stack_provider_from_services(&self) -> Option<Rc<dyn IFerroXamlIlEagerParentStackProvider>> {
