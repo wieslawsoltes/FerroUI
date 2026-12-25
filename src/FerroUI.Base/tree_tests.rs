@@ -386,6 +386,35 @@ fn invalidating_measure_queues_layout_pass_on_render() {
     assert!(source.renderer.dirty.get() > 0);
 }
 
+/// The root of a tree inherits from `places`, one after the other, as a pop-up does from who opens it: what is added below it afterwards has the styles there.
+fn styles_below_a_root_at(places: &[Option<bool>]) -> Vec<f64> {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    let [styled, other, inner] = std::array::from_fn(|_| TestRoot::new());
+    let style = styling::Style::with_setters(styling::Selectors::of_type::<Leaf>(), [styling::Setter::new(Layoutable::min_width_property(), 5.0)]);
+    styled.styles().add(style);
+    let below = Leaf::new(1.0, 1.0);
+    inner.logical_children().add(below.clone().upcast());
+    let at = |is_styled: &Option<bool>| {
+        let place = is_styled.map(|is_styled| if is_styled { &styled } else { &other }.clone().upcast::<FerroObject>());
+        inner.set_inheritance_parent(place);
+        let leaf = Leaf::new(1.0, 1.0);
+        below.logical_children().add(leaf.clone().upcast());
+        leaf.apply_styling();
+        leaf.min_width()
+    };
+    places.iter().map(at).collect()
+}
+
+#[test]
+fn below_a_root_that_goes_to_another_place_the_styles_are_those_of_that_place() {
+    assert_eq!(styles_below_a_root_at(&[Some(true), Some(false), Some(true), None]), [5.0, 0.0, 5.0, 0.0]);
+}
+
+#[test]
+fn below_a_root_that_was_in_no_place_the_styles_are_those_of_its_first_place() {
+    assert_eq!(styles_below_a_root_at(&[None, Some(true)]), [0.0, 5.0]);
+}
+
 #[test]
 fn layout_rounding_snaps_to_device_pixels() {
     // The layout manager verifies that it is called on the UI thread.

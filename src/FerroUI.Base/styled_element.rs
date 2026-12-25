@@ -1216,6 +1216,10 @@ impl StyledElement {
             if engine::is_scope(known) && self.style_scope() != Some(known) {
                 self.forget_scopes_below();
             }
+            // The root of a tree keeps none itself, but those below it do.
+            if self.is_logical_root() {
+                self.forget_scopes_below();
+            }
         }
     }
 
