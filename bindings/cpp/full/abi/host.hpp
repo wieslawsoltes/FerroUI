@@ -42,6 +42,98 @@ inline FerroStatus view_close(FerroHandle view) {
     static std::atomic<void*> sym_{nullptr};
     return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_close)>(sym_, "ferro_view_close")(view);
 }
+inline FerroHandle view_create_external_dx12(void *device, void *command_queue, int32_t width_px, int32_t height_px, double dpi_scale) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_create_external_dx12)>(sym_, "ferro_view_create_external_dx12")(device, command_queue, width_px, height_px, dpi_scale);
+}
+inline FerroHandle view_create_external_vulkan(void *device, void *queue, int32_t width_px, int32_t height_px, double dpi_scale) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_create_external_vulkan)>(sym_, "ferro_view_create_external_vulkan")(device, queue, width_px, height_px, dpi_scale);
+}
+inline FerroHandle view_create_external_metal(void *device, void *command_queue, int32_t width_px, int32_t height_px, double dpi_scale) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_create_external_metal)>(sym_, "ferro_view_create_external_metal")(device, command_queue, width_px, height_px, dpi_scale);
+}
+inline FerroHandle view_create_external_wgpu(void *device, void *queue, int32_t width_px, int32_t height_px, double dpi_scale) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_create_external_wgpu)>(sym_, "ferro_view_create_external_wgpu")(device, queue, width_px, height_px, dpi_scale);
+}
+inline FerroHandle view_create_offscreen_rgba(int32_t width_px, int32_t height_px, double dpi_scale) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_create_offscreen_rgba)>(sym_, "ferro_view_create_offscreen_rgba")(width_px, height_px, dpi_scale);
+}
+inline FerroStatus view_destroy_external(FerroHandle view) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_destroy_external)>(sym_, "ferro_view_destroy_external")(view);
+}
+inline FerroStatus view_set_root_external(FerroHandle view, FerroHandle root) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_set_root_external)>(sym_, "ferro_view_set_root_external")(view, root);
+}
+inline FerroStatus view_set_modal_capture(FerroHandle view, bool modal_active) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_set_modal_capture)>(sym_, "ferro_view_set_modal_capture")(view, modal_active);
+}
+inline FerroStatus view_resize(FerroHandle view, int32_t width_px, int32_t height_px, double dpi_scale) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_resize)>(sym_, "ferro_view_resize")(view, width_px, height_px, dpi_scale);
+}
+inline FerroStatus view_set_hdr_options(FerroHandle view, const void *config) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_set_hdr_options)>(sym_, "ferro_view_set_hdr_options")(view, config);
+}
+inline FerroStatus view_set_upscale_options(FerroHandle view, const void *config) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_set_upscale_options)>(sym_, "ferro_view_set_upscale_options")(view, config);
+}
+inline FerroStatus view_set_color_vision(FerroHandle view, const void *config) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_set_color_vision)>(sym_, "ferro_view_set_color_vision")(view, config);
+}
+inline FerroStatus view_update(FerroHandle view, double dt_seconds, void *out_token) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_update)>(sym_, "ferro_view_update")(view, dt_seconds, out_token);
+}
+inline FerroStatus view_render_dx12(FerroHandle view, const void *params) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_render_dx12)>(sym_, "ferro_view_render_dx12")(view, params);
+}
+inline FerroStatus view_render_vulkan(FerroHandle view, const void *params) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_render_vulkan)>(sym_, "ferro_view_render_vulkan")(view, params);
+}
+inline FerroStatus view_render_metal(FerroHandle view, const void *params) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_render_metal)>(sym_, "ferro_view_render_metal")(view, params);
+}
+inline FerroStatus view_render_wgpu(FerroHandle view, const void *params) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_render_wgpu)>(sym_, "ferro_view_render_wgpu")(view, params);
+}
+inline FerroStatus view_render_offscreen_rgba(FerroHandle view, void *out_rgba, int64_t capacity_bytes, int64_t *out_written) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_render_offscreen_rgba)>(sym_, "ferro_view_render_offscreen_rgba")(view, out_rgba, capacity_bytes, out_written);
+}
+inline int32_t view_inject_pointer(FerroHandle view, int32_t kind, double x, double y, int32_t _button, double _wheel_x, double _wheel_y, int32_t _modifiers) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_pointer)>(sym_, "ferro_view_inject_pointer")(view, kind, x, y, _button, _wheel_x, _wheel_y, _modifiers);
+}
+inline int32_t view_inject_key(FerroHandle view, bool _is_down, int32_t _key_code, int32_t _scan_code, int32_t _modifiers) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_key)>(sym_, "ferro_view_inject_key")(view, _is_down, _key_code, _scan_code, _modifiers);
+}
+inline int32_t view_inject_text(FerroHandle view, const char *text_utf8, int64_t len) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_text)>(sym_, "ferro_view_inject_text")(view, text_utf8, len);
+}
+inline int32_t view_inject_gamepad_state(FerroHandle view, const void *packet) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_gamepad_state)>(sym_, "ferro_view_inject_gamepad_state")(view, packet);
+}
+inline int32_t view_inject_ray3d(FerroHandle view, double uv_x, double uv_y, int32_t kind, int32_t button, int32_t modifiers) {
+    static std::atomic<void*> sym_{nullptr};
+    return ::ferroui::detail::resolve_cached<decltype(&::ferro_view_inject_ray3d)>(sym_, "ferro_view_inject_ray3d")(view, uv_x, uv_y, kind, button, modifiers);
+}
 
 }  // namespace host
 }  // namespace abi

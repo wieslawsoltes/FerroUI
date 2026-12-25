@@ -73,7 +73,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Base", .coreFramework, 1849, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
-  ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
+  ⟨"src/FerroUI.CApi", .dataReactiveDi, 102, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 8, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,

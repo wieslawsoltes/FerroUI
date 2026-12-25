@@ -44,6 +44,7 @@ PYTHON = load("generate_python_bindings")
 SWIFT = load("generate_swift_bindings")
 ZIG = load("generate_zig_bindings")
 LEAN4 = load("generate_lean4_bindings")
+LUA = load("generate_lua_bindings")
 sys.path.insert(0, os.path.join(SCRIPTS, "capi"))
 _collect = importlib.util.spec_from_file_location("collect_manifest", os.path.join(SCRIPTS, "capi", "collect_manifest.py"))
 COLLECT = importlib.util.module_from_spec(_collect)
@@ -1397,6 +1398,43 @@ def view : VNode := rsx! {
         go_sel = dict(GO.generate(self.model, manifest))["model_v2.go"]
         self.assertIn('"ferro_button_click_mode"', go_sel)
         self.assertNotIn('"ferro_sharpen_effect_kernel_view"', go_sel)
+
+
+class LuaTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(LUA.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.lua_text = LUA.generate(cls.model)
+        cls.luau_text = LUA.generate_luau_types(cls.model)
+        cls.c_text = LUA.generate_c_module(cls.model)
+
+    def test_identifiers_escape_lua_keywords(self):
+        self.assertEqual(LUA.snake(["font", "size"]), "font_size")
+        self.assertEqual(LUA.safe("end"), "end_value")
+        self.assertEqual(LUA.safe("function"), "function_value")
+        self.assertEqual(LUA.safe("2d"), "v_2d")
+
+    def test_full_lua_bindings_expose_classes_and_engine_view(self):
+        self.assertIn("ferro_view_create_external_dx12", self.lua_text)
+        self.assertIn("ferro_view_update", self.lua_text)
+        self.assertIn("ferro_view_inject_ray3d", self.lua_text)
+        self.assertIn("M.EngineView = EngineView", self.lua_text)
+        self.assertIn("M.Button = Button", self.lua_text)
+        self.assertIn("--!strict", self.luau_text)
+        self.assertIn("export type EngineView =", self.luau_text)
+        self.assertIn("luaopen_ferroui_native", self.c_text)
+
+    def test_lua_selection_narrows_classes(self):
+        sel = LUA.generate(self.model, {"classes": ["Button"]})
+        self.assertIn("M.Button = Button", sel)
+        self.assertNotIn("M.DataGrid = DataGrid", sel)
+
+    def test_generated_lua_bindings_are_up_to_date(self):
+        out_lua = os.path.join(LUA.OUT, LUA.FILE)
+        self.assertTrue(os.path.exists(out_lua), f"missing {out_lua}")
+        with open(out_lua, encoding="utf-8") as f:
+            self.assertEqual(f.read(), self.lua_text, "bindings/lua/full/ferroui.lua is stale")
 
 
 def OSPREY_MODEL():

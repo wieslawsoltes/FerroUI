@@ -163,12 +163,13 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
         }
         let format_matches = match m.format {
             FrameFormat::Nv12 => self.drm_format == DRM_NV12,
+            FrameFormat::P010 => false,
             FrameFormat::Rgba8 => matches!(self.drm_format, DRM_XB24 | DRM_AB24),
             FrameFormat::Bgra8 => matches!(self.drm_format, DRM_XR24 | DRM_AR24),
         };
         let alpha_type = match (m.format, m.alpha) {
-            (FrameFormat::Nv12, FrameAlpha::Opaque) => AlphaType::Opaque,
-            (FrameFormat::Nv12, _) => return Err(FrameError::UnsupportedFormat),
+            (FrameFormat::Nv12 | FrameFormat::P010, FrameAlpha::Opaque) => AlphaType::Opaque,
+            (FrameFormat::Nv12 | FrameFormat::P010, _) => return Err(FrameError::UnsupportedFormat),
             (_, FrameAlpha::Opaque) => AlphaType::Opaque,
             (_, FrameAlpha::Premultiplied) if matches!(self.drm_format, DRM_AR24 | DRM_AB24) => AlphaType::Premul,
             _ => return Err(FrameError::UnsupportedFormat),

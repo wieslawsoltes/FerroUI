@@ -257,9 +257,25 @@ mod types;
 mod value_types;
 // The C types of the areas of #2069-#2078 that the function table names, in every library.
 mod area_types;
+// The C types of the windowless game-engine host API (#1731 E4.1-E4.2), in every library.
+mod engine_host_types;
+// Windowless split-thread game-engine host API (#1731 E4.1-E4.2), behind feature `engine-host`.
+#[cfg(feature = "engine-host")]
+mod engine_host;
 mod values;
 
 pub use api::*;
+pub use engine_host_types::*;
+#[cfg(feature = "engine-host")]
+pub use engine_host::{
+    ferro_view_create_external_dx12, ferro_view_create_external_metal, ferro_view_create_external_vulkan,
+    ferro_view_create_external_wgpu, ferro_view_create_offscreen_rgba, ferro_view_destroy_external,
+    ferro_view_inject_gamepad_state, ferro_view_inject_key, ferro_view_inject_pointer, ferro_view_inject_ray3d,
+    ferro_view_inject_text, ferro_view_render_dx12, ferro_view_render_metal, ferro_view_render_offscreen_rgba,
+    ferro_view_render_vulkan, ferro_view_render_wgpu, ferro_view_resize, ferro_view_set_color_vision,
+    ferro_view_set_hdr_options, ferro_view_set_modal_capture, ferro_view_set_root_external,
+    ferro_view_set_upscale_options, ferro_view_update,
+};
 pub use api_table::FerroApi;
 #[cfg(feature = "assets")]
 pub use assets::{

@@ -845,12 +845,58 @@ pub struct FerroApi {
     pub window_compare_frame: Option<unsafe extern "C" fn(window: FerroHandle, reference: FerroHandle, tolerance: i32, differing_pixels: *mut i64, total_pixels: *mut i64, diff_x: *mut i32, diff_y: *mut i32, diff_width: *mut i32, diff_height: *mut i32, diff_image: *mut FerroHandle) -> FerroStatus>,
     /// [`ferro_headless_set_text`](crate::ferro_headless_set_text).
     pub headless_set_text: Option<unsafe extern "C" fn(contrast: f64, gamma: f64, outlines: i32) -> FerroStatus>,
+    /// [`ferro_view_create_external_dx12`](crate::ferro_view_create_external_dx12).
+    pub view_create_external_dx12: Option<unsafe extern "C" fn(device: *mut c_void, command_queue: *mut c_void, width_px: i32, height_px: i32, dpi_scale: f64) -> FerroHandle>,
+    /// [`ferro_view_create_external_vulkan`](crate::ferro_view_create_external_vulkan).
+    pub view_create_external_vulkan: Option<unsafe extern "C" fn(device: *mut c_void, queue: *mut c_void, width_px: i32, height_px: i32, dpi_scale: f64) -> FerroHandle>,
+    /// [`ferro_view_create_external_metal`](crate::ferro_view_create_external_metal).
+    pub view_create_external_metal: Option<unsafe extern "C" fn(device: *mut c_void, command_queue: *mut c_void, width_px: i32, height_px: i32, dpi_scale: f64) -> FerroHandle>,
+    /// [`ferro_view_create_external_wgpu`](crate::ferro_view_create_external_wgpu).
+    pub view_create_external_wgpu: Option<unsafe extern "C" fn(device: *mut c_void, queue: *mut c_void, width_px: i32, height_px: i32, dpi_scale: f64) -> FerroHandle>,
+    /// [`ferro_view_create_offscreen_rgba`](crate::ferro_view_create_offscreen_rgba).
+    pub view_create_offscreen_rgba: Option<unsafe extern "C" fn(width_px: i32, height_px: i32, dpi_scale: f64) -> FerroHandle>,
+    /// [`ferro_view_destroy_external`](crate::ferro_view_destroy_external).
+    pub view_destroy_external: Option<unsafe extern "C" fn(view: FerroHandle) -> FerroStatus>,
+    /// [`ferro_view_set_root_external`](crate::ferro_view_set_root_external).
+    pub view_set_root_external: Option<unsafe extern "C" fn(view: FerroHandle, root: FerroHandle) -> FerroStatus>,
+    /// [`ferro_view_set_modal_capture`](crate::ferro_view_set_modal_capture).
+    pub view_set_modal_capture: Option<unsafe extern "C" fn(view: FerroHandle, modal_active: bool) -> FerroStatus>,
+    /// [`ferro_view_resize`](crate::ferro_view_resize).
+    pub view_resize: Option<unsafe extern "C" fn(view: FerroHandle, width_px: i32, height_px: i32, dpi_scale: f64) -> FerroStatus>,
+    /// [`ferro_view_set_hdr_options`](crate::ferro_view_set_hdr_options).
+    pub view_set_hdr_options: Option<unsafe extern "C" fn(view: FerroHandle, config: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_set_upscale_options`](crate::ferro_view_set_upscale_options).
+    pub view_set_upscale_options: Option<unsafe extern "C" fn(view: FerroHandle, config: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_set_color_vision`](crate::ferro_view_set_color_vision).
+    pub view_set_color_vision: Option<unsafe extern "C" fn(view: FerroHandle, config: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_update`](crate::ferro_view_update).
+    pub view_update: Option<unsafe extern "C" fn(view: FerroHandle, dt_seconds: f64, out_token: *mut c_void) -> FerroStatus>,
+    /// [`ferro_view_render_dx12`](crate::ferro_view_render_dx12).
+    pub view_render_dx12: Option<unsafe extern "C" fn(view: FerroHandle, params: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_render_vulkan`](crate::ferro_view_render_vulkan).
+    pub view_render_vulkan: Option<unsafe extern "C" fn(view: FerroHandle, params: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_render_metal`](crate::ferro_view_render_metal).
+    pub view_render_metal: Option<unsafe extern "C" fn(view: FerroHandle, params: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_render_wgpu`](crate::ferro_view_render_wgpu).
+    pub view_render_wgpu: Option<unsafe extern "C" fn(view: FerroHandle, params: *const c_void) -> FerroStatus>,
+    /// [`ferro_view_render_offscreen_rgba`](crate::ferro_view_render_offscreen_rgba).
+    pub view_render_offscreen_rgba: Option<unsafe extern "C" fn(view: FerroHandle, out_rgba: *mut c_void, capacity_bytes: i64, out_written: *mut i64) -> FerroStatus>,
+    /// [`ferro_view_inject_pointer`](crate::ferro_view_inject_pointer).
+    pub view_inject_pointer: Option<unsafe extern "C" fn(view: FerroHandle, kind: i32, x: f64, y: f64, _button: i32, _wheel_x: f64, _wheel_y: f64, _modifiers: i32) -> i32>,
+    /// [`ferro_view_inject_key`](crate::ferro_view_inject_key).
+    pub view_inject_key: Option<unsafe extern "C" fn(view: FerroHandle, _is_down: bool, _key_code: i32, _scan_code: i32, _modifiers: i32) -> i32>,
+    /// [`ferro_view_inject_text`](crate::ferro_view_inject_text).
+    pub view_inject_text: Option<unsafe extern "C" fn(view: FerroHandle, text_utf8: *const c_char, len: i64) -> i32>,
+    /// [`ferro_view_inject_gamepad_state`](crate::ferro_view_inject_gamepad_state).
+    pub view_inject_gamepad_state: Option<unsafe extern "C" fn(view: FerroHandle, packet: *const c_void) -> i32>,
+    /// [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d).
+    pub view_inject_ray3d: Option<unsafe extern "C" fn(view: FerroHandle, uv_x: f64, uv_y: f64, kind: i32, button: i32, modifiers: i32) -> i32>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 400;
+pub(crate) const ENTRIES: i32 = 423;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1514,4 +1560,50 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, window_compare_frame, ferro_window_compare_frame);
     #[cfg(feature = "headless")]
     entry!(table, headless_set_text, ferro_headless_set_text);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_create_external_dx12, ferro_view_create_external_dx12);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_create_external_vulkan, ferro_view_create_external_vulkan);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_create_external_metal, ferro_view_create_external_metal);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_create_external_wgpu, ferro_view_create_external_wgpu);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_create_offscreen_rgba, ferro_view_create_offscreen_rgba);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_destroy_external, ferro_view_destroy_external);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_set_root_external, ferro_view_set_root_external);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_set_modal_capture, ferro_view_set_modal_capture);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_resize, ferro_view_resize);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_set_hdr_options, ferro_view_set_hdr_options);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_set_upscale_options, ferro_view_set_upscale_options);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_set_color_vision, ferro_view_set_color_vision);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_update, ferro_view_update);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_render_dx12, ferro_view_render_dx12);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_render_vulkan, ferro_view_render_vulkan);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_render_metal, ferro_view_render_metal);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_render_wgpu, ferro_view_render_wgpu);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_render_offscreen_rgba, ferro_view_render_offscreen_rgba);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_inject_pointer, ferro_view_inject_pointer);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_inject_key, ferro_view_inject_key);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_inject_text, ferro_view_inject_text);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_inject_gamepad_state, ferro_view_inject_gamepad_state);
+    #[cfg(feature = "engine-host")]
+    entry!(table, view_inject_ray3d, ferro_view_inject_ray3d);
 }

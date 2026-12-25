@@ -2111,6 +2111,8 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_FRAME_COLOR_REC709_LIMITED 1
 #define FERRO_BASE_FRAME_COLOR_REC709_FULL 2
 #define FERRO_BASE_FRAME_COLOR_UNSUPPORTED 3
+#define FERRO_BASE_FRAME_COLOR_BT2020_PQ_LIMITED 4
+#define FERRO_BASE_FRAME_COLOR_BT2020_PQ_FULL 5
 
 /* The members of `ferroui_base::rendering::composition::frames::FrameError`. */
 #define FERRO_BASE_FRAME_ERROR_INVALID_DIMENSIONS 0
@@ -2133,6 +2135,7 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_FRAME_FORMAT_RGBA8 0
 #define FERRO_BASE_FRAME_FORMAT_BGRA8 1
 #define FERRO_BASE_FRAME_FORMAT_NV12 2
+#define FERRO_BASE_FRAME_FORMAT_P010 3
 
 /* The members of `ferroui_base::rendering::composition::frames::FrameRotation`. */
 #define FERRO_BASE_FRAME_ROTATION_NONE 0
@@ -2599,6 +2602,14 @@ typedef struct FerroBaseRoundedRectKeypoints {
     FerroBasePoint bottom_left;
     FerroBasePoint left_bottom;
 } FerroBaseRoundedRectKeypoints;
+
+/* `ferroui_base::media::ScRgbColor` as a C struct. */
+typedef struct FerroBaseScRgbColor {
+    float a;
+    float r;
+    float g;
+    float b;
+} FerroBaseScRgbColor;
 
 /* `ferroui_base::media::StringSplitOptions` as a C struct. */
 typedef struct FerroBaseStringSplitOptions {
@@ -3349,6 +3360,12 @@ typedef struct FerroBaseGpuTransferCount {
     uint64_t copies;
     uint64_t conversions;
 } FerroBaseGpuTransferCount;
+
+/* `ferroui_base::rendering::composition::frames::HdrMasteringMetadata` as a C struct. */
+typedef struct FerroBaseHdrMasteringMetadata {
+    float max_cll_nits;
+    float max_fall_nits;
+} FerroBaseHdrMasteringMetadata;
 
 /* `ferroui_base::rendering::composition::frames::PixelTransferCount` as a C struct. */
 typedef struct FerroBasePixelTransferCount {
@@ -17168,6 +17185,18 @@ FerroStatus ferro_color_from_argb(uint8_t a, uint8_t r, uint8_t g, uint8_t b, Fe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_from_rgb(uint8_t r, uint8_t g, uint8_t b, FerroBaseColor* out);
 
+// Calls `ferroui_base::media::Color::from_scrgb_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_from_scrgb_f32(float a, float r, float g, float b, FerroBaseColor* out);
+
+// Calls `ferroui_base::media::Color::from_scrgb_hdr`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_from_scrgb_hdr(float a, float r, float g, float b, FerroBaseScRgbColor* out);
+
+// Calls `ferroui_base::media::Color::to_scrgb_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_to_scrgb_f32(const FerroBaseColor* this, FerroBaseScRgbColor* out);
+
 // Calls `ferroui_base::media::Color::from_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_from_uint32(uint32_t value, FerroBaseColor* out);
@@ -17215,6 +17244,38 @@ FerroStatus ferro_color_rgb_to_hsv(uint8_t red, uint8_t green, uint8_t blue, uin
 // Calls `ferroui_base::media::Color::normalized_rgb_to_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_normalized_rgb_to_hsv(double r, double g, double b, double a, FerroBaseHsvColor* out);
+
+// Calls `ferroui_base::media::ScRgbColor::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_new(float a, float r, float g, float b, FerroBaseScRgbColor* out);
+
+// Calls `ferroui_base::media::ScRgbColor::from_rgb`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_from_rgb(float r, float g, float b, FerroBaseScRgbColor* out);
+
+// Calls `ferroui_base::media::ScRgbColor::from_srgb_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_from_srgb_color(FerroBaseColor color, FerroBaseScRgbColor* out);
+
+// Calls `ferroui_base::media::ScRgbColor::to_srgb_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_to_srgb_color(const FerroBaseScRgbColor* this, FerroBaseColor* out);
+
+// Calls `ferroui_base::media::ScRgbColor::scaled_for_paper_white`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_scaled_for_paper_white(const FerroBaseScRgbColor* this, float paper_white_nits, FerroBaseScRgbColor* out);
+
+// Calls `ferroui_base::media::ScRgbColor::is_emissive_hdr`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_is_emissive_hdr(const FerroBaseScRgbColor* this, bool* out);
+
+// Calls `ferroui_base::media::ScRgbColor::to_rgba_array`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_to_rgba_array(const FerroBaseScRgbColor* this, float* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::media::ScRgbColor::to_rgba_array`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sc_rgb_color_to_rgba_array_view(const FerroBaseScRgbColor* this, FerroSlice* out);
 
 // Gets a color with an ARGB value of #fff0f8ff. Any thread.
 //
@@ -29341,6 +29402,10 @@ FerroStatus ferro_frame_mailbox_latest(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::rendering::composition::frames::FrameMailbox::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_frame_mailbox_clear(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::frames::HdrMasteringMetadata::is_valid`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hdr_mastering_metadata_is_valid(const FerroBaseHdrMasteringMetadata* this, bool* out);
 
 // Calls `ferroui_base::rendering::composition::frames::FrameMetadata::validate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

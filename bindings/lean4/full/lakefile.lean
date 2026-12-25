@@ -282,6 +282,16 @@ target ferro_shim_markup.o pkg : System.FilePath := do
     let leanInc := (← getLeanIncludeDir).toString
     buildO oFile srcJob #["-I", leanInc, "-I", cDir] #["-std=c11", "-O2", "-fPIC", "-fvisibility=hidden", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror"] "cc" getLeanTrace
 
+target ferro_shim_engine_host.o pkg : System.FilePath := do
+  let oFile := pkg.buildDir / "c" / "ferro_shim_engine_host.o"
+  let srcJob ← inputTextFile <| pkg.dir / "c" / "ferro_shim_engine_host.c"
+  let cDir := (pkg.dir / "c").toString
+  if System.Platform.isWindows then
+    buildLeanO oFile srcJob #["-I", cDir] #["-std=c11", "-O2", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra"]
+  else
+    let leanInc := (← getLeanIncludeDir).toString
+    buildO oFile srcJob #["-I", leanInc, "-I", cDir] #["-std=c11", "-O2", "-fPIC", "-fvisibility=hidden", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror"] "cc" getLeanTrace
+
 target ferro_shim_generated.o pkg : System.FilePath := do
   let oFile := pkg.buildDir / "c" / "ferro_shim_generated.o"
   let srcJob ← inputTextFile <| pkg.dir / "c" / "ferro_shim_generated.c"
@@ -321,8 +331,9 @@ extern_lib libferro_lean_shim pkg := do
   let o_headless ← ferro_shim_headless.o.fetch
   let o_app_name ← ferro_shim_app_name.o.fetch
   let o_markup ← ferro_shim_markup.o.fetch
+  let o_engine_host ← ferro_shim_engine_host.o.fetch
   let o_generated ← ferro_shim_generated.o.fetch
-  buildStaticLib (pkg.staticLibDir / name) #[o_common, o_core, o_frames, o_signals, o_controls, o_drawing, o_images, o_input, o_accessibility, o_animations, o_transitions, o_composition, o_operations, o_services, o_collections, o_theming, o_system, o_diagnostics, o_values, o_api, o_lifetimes, o_assets, o_host, o_compiled, o_headless, o_app_name, o_markup, o_generated]
+  buildStaticLib (pkg.staticLibDir / name) #[o_common, o_core, o_frames, o_signals, o_controls, o_drawing, o_images, o_input, o_accessibility, o_animations, o_transitions, o_composition, o_operations, o_services, o_collections, o_theming, o_system, o_diagnostics, o_values, o_api, o_lifetimes, o_assets, o_host, o_compiled, o_headless, o_app_name, o_markup, o_engine_host, o_generated]
 
 @[default_target]
 lean_lib FerroUI where
