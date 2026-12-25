@@ -16,7 +16,7 @@ use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
 use crate::shown::{self, Sides};
-use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
+use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, OBJECT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, default_value, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
@@ -380,6 +380,25 @@ pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, take
         }
     }
     answered(this, property, status, told)
+}
+
+/// The property of FerroUI beside one of .NET with an object an application gave, where nobody in .NET hears what becomes of it on this object or below it.
+pub(crate) fn unheard_beside(this: &FerroObject, property: &'static FerroProperty) -> Option<&'static FerroProperty> {
+    let has_heirs = property.inherits() && ferroui_base::language_binding::has_inheritance_children(this);
+    let is_object = !has_heirs && kind_of(property) == OBJECT && has_own(this, property);
+    let (number, own, is_unheard) = if is_object { hearing(this, property) } else { return None };
+    own.filter(|_| number != 0 && is_unheard)
+}
+
+/// Takes the values of both properties away: as nobody in .NET hears it, no change is told to find out what the one of FerroUI has to do.
+pub(crate) fn both_cleared(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, clear_net: impl FnOnce() -> FerroStatus) -> FerroStatus {
+    let (status, _) = written(this, property, Hearing::Heard, std::ptr::null_mut(), clear_net);
+    if status != FERRO_OK {
+        return status;
+    }
+    let status = call(|| taking(this, own, || shown::silently(this, own, || clear(this, own, true))));
+    // What a style gives is there again: in both, or FerroUI's has to follow.
+    if status == FERRO_OK && has_own(this, property) { follow(this, property, own, false) } else { status }
 }
 
 /// Whether an object has a value for a property itself: one somebody gave it, or a current one, which has no giver.

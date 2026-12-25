@@ -314,6 +314,7 @@ mod tests {
         store::tests::a_member_of_an_enumeration_is_its_number();
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         store::tests::what_a_theme_changes_is_told_once();
+        store::tests::what_nobody_hears_is_taken_away_from_both();
         shown::tests::net_hears_what_a_property_shows();
         values::current_tests::a_current_value_of_every_kind_ends_with_that_of_a_theme();
         managed_content::tests::texts_come_as_forms();

@@ -1407,5 +1407,9 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
 pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    crate::store::settled(object, property, true, told, || call(|| object.clear_value_untyped(property)))
+    let clear = || call(|| object.clear_value_untyped(property));
+    match crate::store::unheard_beside(object, property) {
+        Some(own) => crate::store::both_cleared(object, property, own, clear),
+        None => crate::store::settled(object, property, true, told, clear),
+    }
 }
