@@ -723,14 +723,34 @@ pub(crate) mod tests {
         static ASKED: RefCell<Vec<(i32, i64)>> = const { RefCell::new(Vec::new()) };
     }
 
+    /// How many ticks the platform of a test hears at most.
+    const MOST_TICKS: usize = 1000;
+
+    fn ticks_heard() -> usize {
+        ASKED.with_borrow(|asked| asked.iter().filter(|(what, _)| *what == FERRO_ASK_TICK).count())
+    }
+
+    /// Notes a tick. A timer without a time between its ticks that nobody ends would tick for ever: it is stopped then, so that the test fails ([`run`]) and
+    /// does not hang.
+    fn hear_tick(number: i64) {
+        ASKED.with_borrow_mut(|asked| asked.push((FERRO_ASK_TICK, number)));
+        if ticks_heard() > MOST_TICKS {
+            TIMERS.with_borrow(|timers| timers.values().for_each(|known| known.timer.stop()));
+        }
+    }
+
     /// The second job of a test fails, a tick is the last thing who runs the jobs does, and input never waits.
     unsafe extern "C" fn note(_: *mut c_void, what: i32, value: i64) -> i64 {
         if what == FERRO_ASK_NOW || what == FERRO_ASK_INPUT {
             return 0;
         }
+        if what == FERRO_ASK_TICK {
+            hear_tick(value);
+            return 1;
+        }
         ASKED.with_borrow_mut(|asked| asked.push((what, value)));
         let turns = ASKED.with_borrow(|asked| asked.iter().filter(|(what, _)| *what == FERRO_ASK_TURN).count());
-        i64::from(what == FERRO_ASK_TICK || what == FERRO_ASK_TURN && turns == 2)
+        i64::from(what == FERRO_ASK_TURN && turns == 2)
     }
 
     fn turns() -> Vec<i64> {
@@ -755,6 +775,7 @@ pub(crate) mod tests {
     fn run(places: &JobPlaces, how: i32, least: DispatcherPriority) {
         // SAFETY: the jobs are not freed.
         assert_eq!(unsafe { ferro_avalonia_jobs_run(places.jobs, how, least.value()) }, FERRO_OK);
+        assert!(ticks_heard() <= MOST_TICKS, "a timer ticks without an end");
     }
 
     pub(crate) fn a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places() {
@@ -884,7 +905,8 @@ pub(crate) mod tests {
         unsafe {
             let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), note, 0, std::ptr::null());
             set_timer(&places, 7, HOUR, 0, true);
-            // One on another thread ends its own timers. It ends none of this one, whoever asks there.
+            crate::shared::timers::note(&places, 10, DispatcherPriority::NORMAL.value(), HOUR, 0, true);
+            // One on another thread ends its own timers. It ends none of this one, whoever asks there, and does not even read what is noted here.
             let address = places.jobs as usize;
             std::thread::spawn(move || {
                 let there = ferro_avalonia_jobs_new(std::ptr::null_mut(), note, 0, std::ptr::null());
@@ -899,6 +921,7 @@ pub(crate) mod tests {
             .join()
             .unwrap();
             assert_eq!((has(7), own.is_enabled(), draws()), (true, true, true));
+            assert_eq!((has(10), (*places.timers).count.get()), (false, 1));
             // One with a platform of .NET on this thread has its own timers too.
             let beside = ferro_avalonia_jobs_new(std::ptr::null_mut(), note, 1, std::ptr::null());
             set_timer(&beside, 9, HOUR, 0, true);
@@ -907,7 +930,7 @@ pub(crate) mod tests {
             ferro_avalonia_jobs_free(beside.jobs);
 
             run(&places, FERRO_RUN_END, DispatcherPriority::NORMAL);
-            assert_eq!((has(7), own.is_enabled(), draws()), (false, false, true));
+            assert_eq!((has(7), has(10), own.is_enabled(), draws()), (false, false, false, true));
             // What needs its timer again starts it, or makes another one.
             own.start();
             assert!(own.is_enabled() && ferro_avalonia_timer_at(0).number != 0);
@@ -981,6 +1004,48 @@ pub(crate) mod tests {
             }
             run(&places, FERRO_RUN_JOBS, DispatcherPriority::NORMAL);
             assert_eq!(known(), before);
+            ferro_avalonia_jobs_free(places.jobs);
+        }
+    }
+
+    pub(crate) fn a_tick_that_waits_is_none_after_the_end_of_its_timer() {
+        ferroui_base::ferro_thread_local! {
+            static PLACES: Cell<Option<*const JobPlaces>> = const { Cell::new(None) };
+        }
+        /// The tick of the timer 1 ends 2 and has 3 begin again, before the notes are taken: all of it has the highest priority. Each ticks once.
+        unsafe extern "C" fn ask(_: *mut c_void, what: i32, number: i64) -> i64 {
+            if let Some(places) = PLACES.get().filter(|_| what == FERRO_ASK_TICK) {
+                hear_tick(number);
+                let set = |number: i64, ticks: i64| {
+                    // SAFETY: the places of the test below, which are there while it runs the jobs.
+                    unsafe { crate::shared::timers::note(&*places, number, DispatcherPriority::SEND.value(), ticks, 0, ticks > 0) };
+                };
+                set(number, -1);
+                if number == 1 {
+                    set(2, -1);
+                    set(3, 36_000_000_000);
+                }
+            }
+            0
+        }
+        Dispatcher::ui_thread().run_jobs(None);
+        // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+        unsafe {
+            let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), ask, 0, std::ptr::null());
+            PLACES.set(Some(&raw const places));
+            for order in [[1, 2, 3, 4], [1, 3, 2, 4]] {
+                ASKED.with_borrow_mut(Vec::clear);
+                for number in order {
+                    crate::shared::timers::note(&places, number, DispatcherPriority::SEND.value(), 0, 0, true);
+                }
+                run(&places, FERRO_RUN_JOBS, DispatcherPriority::NORMAL);
+                assert_eq!(ASKED.with_borrow(Clone::clone), [(FERRO_ASK_TICK, 1), (FERRO_ASK_TICK, 4)]);
+                // The one that began again has its whole time.
+                assert_eq!([1, 2, 3, 4].map(|number| TIMERS.with_borrow(|timers| timers.contains_key(&number))), [false, false, true, false]);
+                assert!(TIMERS.with_borrow(|timers| timers[&3].timer.time_left()).is_some_and(|left| left > 3_500_000));
+                run(&places, FERRO_RUN_END, DispatcherPriority::NORMAL);
+            }
+            PLACES.set(None);
             ferro_avalonia_jobs_free(places.jobs);
         }
     }
