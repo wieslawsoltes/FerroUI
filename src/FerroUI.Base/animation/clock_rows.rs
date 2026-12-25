@@ -5,7 +5,7 @@
 //! time of a row starts at zero with the first tick after it came, as that of a clock of its own would.
 
 use crate::animation::{IClock, SignedDuration};
-use crate::reactive::{IObserver, ObservableError, Subscription};
+use crate::reactive::{IObserver, Subscription};
 use crate::utilities::HandlerList;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -14,9 +14,6 @@ use std::rc::{Rc, Weak};
 pub(crate) trait ClockRow {
     /// A tick of the clock, which is one for this row where its place says so ([`RowPlace::elapsed`]).
     fn tick(&self, tick: &Tick);
-
-    /// The clock does not tick any more: it failed, or came to its end.
-    fn clock_ended(&self, error: Option<ObservableError>);
 }
 
 /// A tick of a clock for one row.
@@ -28,8 +25,8 @@ pub(crate) struct Tick {
     is_for_new_ones: bool,
 }
 
-/// The place of a row in the table of its clock. The table holds a row strongly: it goes on until it leaves,
-/// whoever else has it.
+/// The place of a row in the table of its clock. The table holds a row strongly: it goes on until it leaves or
+/// the clock goes, whoever else has it.
 #[derive(Default)]
 pub(crate) struct RowPlace {
     rows: RefCell<Weak<ClockRows>>,
@@ -78,7 +75,7 @@ impl RowPlace {
         if before != 0 {
             ClockRows::remove(&left, before, rested);
         }
-        rows.row_came();
+        ClockRows::row_came(&rows, clock);
     }
 
     /// Ends the row. Nothing happens to one that does not run.
@@ -108,9 +105,10 @@ impl RowPlace {
 }
 
 /// The rows on one clock: one subscription to the clock for all of them.
+///
+/// The clock has the table, with the observer it has of it, and nobody else does: a clock that never ticks again takes what runs on it along when it goes.
 struct ClockRows {
-    this: Weak<ClockRows>,
-    clock: Rc<dyn IClock>,
+    clock: Weak<dyn IClock>,
     rows: HandlerList<dyn ClockRow>,
     subscription: RefCell<Option<Subscription>>,
     last_tick: Cell<Option<SignedDuration>>,
@@ -124,48 +122,31 @@ struct ClockRows {
 }
 
 crate::ferro_thread_local! {
-    static TABLES: RefCell<Vec<Rc<ClockRows>>> = const { RefCell::new(Vec::new()) };
+    /// The table of each clock that has one, by the address of the clock. No other clock gets that as long as the table is there, which holds the
+    /// memory of its own ([`ClockRows::clock`]).
+    static TABLES: RefCell<Vec<(*const (), Weak<ClockRows>)>> = const { RefCell::new(Vec::new()) };
 }
 
-struct RowsObserver(Weak<ClockRows>);
-
-impl RowsObserver {
-    fn end(&self, error: Option<ObservableError>) {
-        let Some(rows) = self.0.upgrade() else { return };
-        rows.leave_clock();
-        for (_, row) in rows.rows.snapshot().iter() {
-            row.clock_ended(error.clone());
-        }
-    }
-}
+/// It hears the ticks alone: what runs on a clock that ends, or fails, stands still.
+struct RowsObserver(Rc<ClockRows>);
 
 impl IObserver<SignedDuration> for RowsObserver {
     fn on_next(&self, value: SignedDuration) {
-        if let Some(rows) = self.0.upgrade() {
-            rows.tick(value);
-        }
-    }
-
-    fn on_error(&self, error: ObservableError) {
-        self.end(Some(error));
-    }
-
-    fn on_completed(&self) {
-        self.end(None);
+        self.0.tick(value);
     }
 }
 
 impl ClockRows {
     /// The table of `clock`, made for the first row.
     fn of(clock: &Rc<dyn IClock>) -> Rc<ClockRows> {
-        let known = TABLES.with(|tables| tables.borrow().iter().find(|rows| Rc::ptr_eq(&rows.clock, clock)).cloned());
+        let address = Rc::as_ptr(clock).cast::<()>();
+        let known = TABLES.with(|tables| tables.borrow().iter().find(|(of, _)| *of == address).and_then(|(_, rows)| rows.upgrade()));
         if let Some(rows) = known {
             rows.is_ending.set(false);
             return rows;
         }
-        let rows = Rc::new_cyclic(|this| ClockRows {
-            this: this.clone(),
-            clock: clock.clone(),
+        let rows = Rc::new(ClockRows {
+            clock: Rc::downgrade(clock),
             rows: HandlerList::default(),
             subscription: RefCell::new(None),
             last_tick: Cell::new(None),
@@ -174,19 +155,19 @@ impl ClockRows {
             resting: Cell::new(0),
             rests: Cell::new(false),
         });
-        TABLES.with(|tables| tables.borrow_mut().push(rows.clone()));
+        TABLES.with(|tables| tables.borrow_mut().push((address, Rc::downgrade(&rows))));
         rows
     }
 
     /// A row came: the table is new to the clock, which may tick what is new before its next tick for all. So the clock of the media context does for
     /// what begins in the layout of a frame. Once for all that come between two ticks.
-    fn row_came(&self) {
-        self.count_rest(0);
-        if self.has_new_rows.replace(true) {
+    fn row_came(this: &Rc<Self>, clock: &Rc<dyn IClock>) {
+        this.count_rest(0);
+        if this.has_new_rows.replace(true) {
             return;
         }
-        let subscription = Subscription::new(self.clock.subscribe(Rc::new(RowsObserver(self.this.clone()))));
-        let before = self.subscription.borrow_mut().replace(subscription);
+        let subscription = Subscription::new(clock.subscribe(Rc::new(RowsObserver(this.clone()))));
+        let before = this.subscription.borrow_mut().replace(subscription);
         drop(before);
     }
 
@@ -205,8 +186,14 @@ impl ClockRows {
 
     fn leave_clock(&self) {
         let subscription = self.subscription.borrow_mut().take();
-        TABLES.with(|tables| tables.borrow_mut().retain(|rows| !std::ptr::eq(&**rows, self)));
+        self.is_no_table_any_more();
         drop(subscription);
+    }
+
+    /// The next row of the clock makes another table.
+    fn is_no_table_any_more(&self) {
+        // Where the thread ends the list may have gone first.
+        let _ = TABLES.try_with(|tables| tables.borrow_mut().retain(|(_, rows)| !std::ptr::eq(rows.as_ptr(), self)));
     }
 
     /// So many rows more rest. The clock is told when that makes all rest, or no longer all: what it says to that.
@@ -217,11 +204,12 @@ impl ClockRows {
         if self.rests.replace(rests) == rests {
             return None;
         }
+        let clock = self.clock.upgrade()?;
         if rests {
-            self.clock.subscriber_rests();
+            clock.subscriber_rests();
             return None;
         }
-        self.clock.subscriber_goes_on()
+        clock.subscriber_goes_on()
     }
 
     fn remove(rows: &Weak<ClockRows>, number: u64, rested: bool) {
@@ -237,5 +225,11 @@ impl ClockRows {
         }
         // Those that are left may be the ones that rest.
         rows.count_rest(-isize::from(rested));
+    }
+}
+
+impl Drop for ClockRows {
+    fn drop(&mut self) {
+        self.is_no_table_any_more();
     }
 }

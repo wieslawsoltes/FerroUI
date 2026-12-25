@@ -274,9 +274,6 @@ impl ClockRow for RunRow {
             run.tick(&*self.0, tick.time);
         }
     }
-
-    /// It stands still.
-    fn clock_ended(&self, _error: Option<ObservableError>) {}
 }
 
 impl AnimationRun {

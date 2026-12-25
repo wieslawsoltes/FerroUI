@@ -14,7 +14,7 @@ use crate::data::core::SinkRef;
 use crate::data::{BindingError, BindingExpressionBase, BindingPriority, BindingValueType};
 use crate::ferro_property::value_equals;
 use crate::property_store::{IValueEntry, ImmediateValueFrame};
-use crate::reactive::{IDisposable, ObservableError};
+use crate::reactive::IDisposable;
 use crate::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledProperty, StyledValue, WeakRef};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -365,10 +365,6 @@ impl ClockRow for TransitionRow {
         if is_over && self.place.number() == number {
             self.end();
         }
-    }
-
-    fn clock_ended(&self, _error: Option<ObservableError>) {
-        self.end();
     }
 }
 
