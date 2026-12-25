@@ -18139,7 +18139,7 @@
       "id": "src.ferro_ui_base.animation_animation_property_slot_precedence",
       "file": "src/FerroUI.Base/animation/animation.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart01.animation_animation_property_slot_precedence",
-      "pattern": "ferro_class,\\ ferro_impl_classes,\\ ferro_property,\\ instantiate,\\ BoxedValue,\\ DirectProperty,"
+      "pattern": "ferro_class,\\ ferro_property,\\ instantiate,\\ BoxedValue,\\ DirectProperty,"
     },
     {
       "id": "src.ferro_ui_base.animation_animation_animator_registry_registration_type_contract",
@@ -18745,37 +18745,37 @@
       "id": "src.ferro_ui_base.animation_transitions_bool_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/bool_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_bool_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(BoolTransition:\\ bool,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_box_shadows_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/box_shadows_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_box_shadows_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(BoxShadowsTransition:\\ BoxShadows,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_brush_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/brush_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_brush_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(BrushTransition:\\ Brush,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_color_transition_color_premul8_bounds",
       "file": "src/FerroUI.Base/animation/transitions/color_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_color_transition_color_premul8_bounds",
-      "pattern": "impl\\ Transition<Color>\\ for\\ ColorTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(ColorTransition:\\ Color,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_corner_radius_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/corner_radius_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_corner_radius_transition_rect_extents_nonneg",
-      "pattern": "impl\\ Transition<CornerRadius>\\ for\\ CornerRadiusTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(CornerRadiusTransition:\\ CornerRadius,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_double_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/double_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_double_transition_rect_extents_nonneg",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(DoubleTransition:\\ f64,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_effect_transition_color_premul8_bounds",
@@ -18787,13 +18787,13 @@
       "id": "src.ferro_ui_base.animation_transitions_float_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/float_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_float_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(FloatTransition:\\ f32,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_integer_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/integer_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_transitions_integer_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(IntegerTransition:\\ i32,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_mod_module_exports_contract",
@@ -18805,13 +18805,13 @@
       "id": "src.ferro_ui_base.animation_transitions_point_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/point_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_point_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(PointTransition:\\ Point,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_relative_point_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/relative_point_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_relative_point_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(RelativePointTransition:\\ RelativePoint,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_rotate_3d_transition_clamp_bounds_and_mono",
@@ -18823,7 +18823,7 @@
       "id": "src.ferro_ui_base.animation_transitions_size_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/size_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_size_transition_rect_extents_nonneg",
-      "pattern": "impl\\ Transition<Size>\\ for\\ SizeTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(SizeTransition:\\ Size,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_solid_color_brush_transition_color_premul8_bounds",
@@ -18835,19 +18835,19 @@
       "id": "src.ferro_ui_base.animation_transitions_thickness_transition_rect_extents_nonneg",
       "file": "src/FerroUI.Base/animation/transitions/thickness_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_thickness_transition_rect_extents_nonneg",
-      "pattern": "impl\\ Transition<Thickness>\\ for\\ ThicknessTransition\\ \\{"
+      "pattern": "transition_by_steps!\\(ThicknessTransition:\\ Thickness,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_transform_operations_transition_module_exports_con",
       "file": "src/FerroUI.Base/animation/transitions/transform_operations_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_transform_operations_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(TransformOperationsTransition:\\ TransformValue,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_vector_transition_module_exports_contract",
       "file": "src/FerroUI.Base/animation/transitions/vector_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_transitions_vector_transition_module_exports_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(VectorTransition:\\ Vector,"
     },
     {
       "id": "src.ferro_ui_base.animation_transitions_collection_transitions_type_contract",
@@ -64519,7 +64519,7 @@
       "id": "up122.font_variation_settings_transition_contract",
       "file": "src/FerroUI.Base/animation/transitions/font_variation_settings_transition.rs",
       "law": "FerroLean.Src.FerroUIBase.Upstream122.font_variation_settings_transition_contract",
-      "pattern": "fn\\ do_transition\\("
+      "pattern": "transition_by_steps!\\(FontVariationSettingsTransition:\\ Option<FontVariationSettings>,"
     },
     {
       "id": "up122.platform_key_info_contract",
