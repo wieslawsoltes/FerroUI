@@ -539,6 +539,53 @@ fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() 
     });
 }
 
+/// A value set over that of a template stays at every look, as the entry it was set over is still the one that gives the property a value: the element goes
+/// from state to state without a look at all its values. A rule for the property is another entry, and replaces it.
+#[test]
+fn a_current_value_over_that_of_a_template_needs_no_look() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(other(), 11)]);
+        of.style(Some("two"), &[(plain(), 10)]);
+        give(&of.part, plain(), 300, false);
+        of.attach();
+        of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, Template, &["DiffPlain 300 to 60 Template"]);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 60, Template, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 60, Template, &["DiffOther 11 to 4 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+        of.part.classes().add("two");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 60 to 10 StyleTrigger"]);
+        of.part.classes().remove("two");
+        of.is(plain(), 300, Template, &["DiffPlain 10 to 300 Template"]);
+    });
+}
+
+/// The same for a value that took over from one set by `set_current_value`, while it is the strongest that a look finds.
+#[test]
+fn a_value_that_took_over_from_a_current_value_needs_no_look() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<i32>::new();
+        let _binding = of.part.bind(plain(), Rc::new(source.clone()), Template);
+        source.on_next(20);
+        of.style(Some("one"), &[(other(), 11)]);
+        of.attach();
+        of.part.set_current_value(plain(), 60);
+        source.on_next(30);
+        let told = ["DiffPlain 3 to 20 Template", "DiffPlain 20 to 60 Template", "DiffPlain 60 to 30 Template"];
+        of.is(plain(), 30, Template, &told);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 30, Template, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 30, Template, &["DiffOther 11 to 4 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+    });
+}
+
 /// The values of a template are told in their order, also the one over which a rule stands whose binding gives nothing.
 #[test]
 fn values_of_a_template_are_told_in_order_where_a_rule_gives_none() {

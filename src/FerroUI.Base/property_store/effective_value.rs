@@ -465,11 +465,13 @@ impl dyn EffectiveValueDyn {
         self.state().took_current_value.set(true);
     }
 
-    /// Whether a look leaves the value as it is where nothing gives its property a value: a value set by
-    /// `set_current_value` that did not take over from another and whose coercion is not explicit.
-    pub(crate) fn kept_by_a_look_without_givers(&self) -> bool {
+    /// Whether a look asks for the value anew ([`begin_reevaluation`](EffectiveValueState::begin_reevaluation)), as of every value but a local one and one
+    /// set by `set_current_value`, which something stronger replaces. No answer for one whose coercion is explicit, and for one under an animation.
+    pub(crate) fn is_begun_anew_by_a_look(&self) -> Option<bool> {
         let state = self.state();
-        state.is_overriden_current_value.get() && !state.took_current_value.get() && !state.explicit_coercion
+        let priority = state.priority.get();
+        let is_begun_anew = priority != BindingPriority::LocalValue && !state.is_overriden_current_value.get();
+        (!state.explicit_coercion && (!is_begun_anew || priority == state.base_priority.get())).then_some(is_begun_anew)
     }
 
     /// Whether a look at the property can change the value though nothing that gives it a value did.

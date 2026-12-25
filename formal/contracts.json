@@ -63906,8 +63906,20 @@
     {
       "id": "src.ferro_ui_base.style_turns_current_values_by_the_edge",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if current && self\\.looks_change_current_values\\(&edge, to\\.as_deref\\(\\)\\)",
+      "pattern": "if current && self\\.looks_change_current_values\\(&edge, to\\.as_ref\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.by_the_edge_every_value_is_kept"
+    },
+    {
+      "id": "src.ferro_ui_base.style_current_value_kept_by_a_look",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "Some\\(entry\\) => Self::has_higher_priority\\(entry, priority, Some\\(&\\*\\*value\\), None\\),\\s*None => Self::may_give\\(priority, Some\\(&\\*\\*value\\)\\),",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_keeps_what_nothing_replaces"
+    },
+    {
+      "id": "src.ferro_ui_base.style_current_value_begun_anew",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "_ if is_begun_anew => !is_its_own && priority <= value\\.priority\\(\\),[\\s\\S]*?by_frames \\|\\| by_rules\\(\\) \\|\\| is_begun_anew && !has_its_own",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_that_begins_anew_finds_the_same"
     },
     {
       "id": "src.ferro_ui_base.style_turns_end_of_a_look",

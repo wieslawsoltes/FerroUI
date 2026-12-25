@@ -1467,9 +1467,9 @@ impl ValueStore {
             }
             _ => Edge::between(from.as_deref(), to.as_deref(), turned),
         };
-        // A look has an effect on values that were set over the value of a style, where something gives their
-        // property a value: it replaces them by it. One that nothing gives a value keeps what it is.
-        if current && self.looks_change_current_values(&edge, to.as_deref()) {
+        // A look has an effect on values that were set over the value of a style, where something else gives their
+        // property a value: it replaces them by it. One that nothing else gives a value keeps what it is.
+        if current && self.looks_change_current_values(&edge, to.as_ref()) {
             #[cfg(any(test, feature = "testing"))]
             testing_note([false, true, false]);
             #[cfg(feature = "language-binding")]
@@ -2435,21 +2435,52 @@ impl ValueStore {
         }
     }
 
-    /// Whether a look at the element changes a value that `edge` does not tell: a value set by `set_current_value`
-    /// whose property a rule that is on in `to`, a frame or the edge gives a value (the look replaces it by that), a
-    /// value that took over from one, a value whose coercion is explicit, and any whose expression was ended. A look leaves
-    /// the others as they are.
-    fn looks_change_current_values(&self, edge: &Edge, to: Option<&StyleState>) -> bool {
+    /// Whether a look at the element changes a value that `edge` does not tell: one that something else gives its property
+    /// ([`is_changed_by_a_look`](Self::is_changed_by_a_look)), and any whose expression was ended. A look leaves the others as they are.
+    fn looks_change_current_values(&self, edge: &Edge, to: Option<&StateRef>) -> bool {
         let Some(rare) = self.rare.get() else { return false };
         let values = rare.effective_values.borrow();
         let frames = rare.frames.borrow();
-        rare.has_ended.get() || values.iter().any(|(id, value)| {
-            value.changes_by_a_look()
-                && (!value.kept_by_a_look_without_givers()
-                    || to.is_some_and(|to| to.on_for(*id).next().is_some())
-                    || edge.changes.iter().any(|change| change.property.id() == *id)
-                    || frames.iter().any(|frame| frame.base().contains(value.property())))
-        })
+        rare.has_ended.get()
+            || values.iter().any(|(id, value)| {
+                value.changes_by_a_look()
+                    && (edge.changes.iter().any(|change| change.property.id() == *id) || self.is_changed_by_a_look(value, &frames, to))
+            })
+    }
+
+    /// Whether a look at the element in the state `to` changes a value that was set by `set_current_value` or took over from one, by the questions the look
+    /// asks of each that gives the property a value, a frame or a rule that is on. One set over the value of a template or of a rule stays while that has the
+    /// same entry, as it began over it; one that took over stays where a look finds the entry it has. Of an entry that was not asked yet the answer is yes.
+    fn is_changed_by_a_look(&self, value: &EffectiveValueRef, frames: &[Rc<dyn ValueFrame>], to: Option<&StateRef>) -> bool {
+        let property = value.property();
+        let Some(is_begun_anew) = value.is_begun_anew_by_a_look() else { return true };
+        let mut has_its_own = false;
+        let mut is_replaced = |priority: BindingPriority, entry: Option<Rc<dyn IValueEntry>>| {
+            let is_its_own = entry.as_ref().is_some_and(|entry| value.is_given_by(entry));
+            has_its_own |= is_its_own;
+            match &entry {
+                _ if is_begun_anew => !is_its_own && priority <= value.priority(),
+                Some(entry) => Self::has_higher_priority(entry, priority, Some(&**value), None),
+                None => Self::may_give(priority, Some(&**value)),
+            }
+        };
+        let by_frames = frames.iter().any(|frame| {
+            let frame = frame.base();
+            frame.contains(property) && is_replaced(frame.priority(), frame.find_entry(property))
+        });
+        let mut by_rules = || {
+            to.is_some_and(|to| {
+                to.on_for(property.id()).any(|(rule, place)| {
+                    let of = &to.set().rules[rule as usize];
+                    let entry = match &of.entries[place as usize].kind {
+                        EntryKind::Shared { entry, .. } => Some(entry.clone()),
+                        EntryKind::Own(_) => self.made_rule_entry(to, rule, place),
+                    };
+                    is_replaced(of.priority, entry)
+                })
+            })
+        };
+        by_frames || by_rules() || is_begun_anew && !has_its_own
     }
 
     /// Goes to another state as an element with a frame for each style does: with an effective value for each property,
