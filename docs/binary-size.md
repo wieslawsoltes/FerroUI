@@ -2779,6 +2779,8 @@ whole; a class only a document names in another assembly needs a `TrimmerRootAss
 | The conversions of values from text and from other types | 754 | They are registered in four lists. By the first use of a type each would come by itself, but one that is missed no longer converts, without a word |
 | Addresses (`url`, with the names of hosts) | 199 | Nine places use it |
 | Combining two geometries | 159 | `Border` draws every frame with unequal corners or thicknesses with it |
+| What finds the values between two of an animation, for each kind of value | 404 | An application without animations has it: a page transition can be written as a text, and the panel of a carousel moves its pages with one. The same window in Rust does not have it |
+| The base class of menus, in an application without a menu | 580 | Every control has a property with a context menu as its value. The compiler of .NET keeps the entry of an abstract class when a class that derives from it is only named. `Contacts` has a menu and needs it |
 
 **Linked and started** (macOS arm64, 25 December 2026, stripped; the starts are in
 [dotnet-build-configuration.md](dotnet-build-configuration.md#trimming-the-native-side)):
@@ -2786,12 +2788,15 @@ whole; a class only a document names in another assembly needs a `TrimmerRootAss
 | Application | FerroUI.DotNet, the library in the program | The library beside it | Official packages, one processor | Factor |
 | --- | ---: | ---: | ---: | ---: |
 | `HelloWorld` | 22,376,432 | 38,479,776 | 24,260,272 | 0.92x |
-| `Contacts` | 24,904,512 | 39,947,440 | 24,424,816 | 1.02x |
+| `Contacts` | 24,691,104 | 39,947,440 | 24,424,816 | 1.01x |
 | `EveryControl` | 27,055,056 | 38,825,856 | 25,679,248 | 1.05x |
 
 Of the smallest one 17.33 MB are the library (12.43 MB from Rust, 4.90 MB of Skia and the other C and C++ parts), 5.70 MB .NET with the program, and 0.38 MB what the linker adds (its
 map; these add up to more than the file, as parts of it are zero and take no place in it). The hello world in Rust, without Skia and with another theme, has 8.47 MB in the same count:
 1.47 times as much for the .NET one.
+
+`Contacts` had 24,904,512 bytes while the text of an effect was read with all registered effects, 19 of them with their shaders. .NET has a class for `blur` and `drop-shadow` alone, and
+any other text was an error there before, too; it now asks for those two (`Effect::parse_described`).
 
 Each application shows its window, and ends with an error when no frame of it was drawn within ten seconds. `scripts/dotnet_published.py` publishes them, trimmed and compiled ahead, with
 these packages and with the official ones, and compares the sizes of the files. It fails where one is not published or does not draw, and with `--check` where one grew by more than 1 %.

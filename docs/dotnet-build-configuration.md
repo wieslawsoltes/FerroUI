@@ -11,7 +11,7 @@ that does not exist or does not work today: neither is a promise. Sizes are in M
 | You ship | Set | Native library | Published folder | Start until the first window was shown and closed |
 |---|---|---|---:|---:|
 | [A desktop application](#11-a-desktop-application) | `PublishReadyToRun`, a runtime identifier | full | not measured yet | 91.2 ms (official packages: 168.1 ms) |
-| [A small download](#12-a-small-download) | `PublishAot` with the archive of the library | in the program | 22.4 to 27.1 MB (official packages: 24.3 to 25.7 MB) | [below](#trimming-the-native-side) |
+| [A small download, or a fast first start](#12-a-small-download) | `PublishAot` with the archive of the library | in the program | 22.4 to 27.1 MB (official packages: 24.3 to 25.7 MB) | another measurement: [there](#trimming-the-native-side) |
 | [The fastest start](#13-the-fastest-start) | `PublishReadyToRun` | any | not measured yet | 91.2 ms (155.8 ms without) |
 | [A server without a screen](#14-a-server-without-a-screen) | the package `Headless` and its flavor | `Headless` | not measured yet | not measured yet |
 | [iOS, Android, browser](#15-ios-android-and-the-browser) | the package of the platform | full, or the flavor of the platform | not measured yet | not measured yet |
@@ -71,26 +71,55 @@ An application that uses SkiaSharp as well gets a second native library with Ski
 
 #### Trimming the native side
 
-The smallest form of an application, and the one to choose for a download. Three applications of `bindings/dotnet/samples`, each published in its own folder by
-`scripts/dotnet_published.py` (macOS arm64, 25 December 2026, all files of the folder without symbols, each stripped, the official packages without their parts for
-the other processor):
+`PublishAot` has two forms: with the native library in the program, and with the library as the package has it beside the program. Which one an application needs:
+
+| What counts | Form |
+|---|---|
+| The size of the download, or the first start after an installation or an update | in the program |
+| Repeated starts alone | either one: the difference is within what the machine does |
+| Classes that are not named in the code, as in documents that are loaded while the program runs ([1.6](#16-documents-axaml)) | beside it: in the program are the classes the application names |
+| Several programs in one folder that share the library | beside it |
+| A replaced or a separately signed native library | beside it |
+
+Three applications of `bindings/dotnet/samples`, published by `scripts/dotnet_published.py` (macOS arm64, 25 December 2026): `HelloWorld`, a text and a button;
+`Contacts`, as most applications are, with a menu, a list with a template, fields, pictures, a dialog and bindings; and `EveryControl`, one of each control.
+
+**Size**, all files of the folder without symbols, each stripped, the official packages without their parts for the other processor:
 
 | Application | Library in the program | Library beside it | Official packages | In the program, against official | Beside it, against official |
 |---|---:|---:|---:|---:|---:|
-| `HelloWorld`: a text and a button | 22,376,432 | 38,479,776 | 24,260,272 | 0.92x | 1.59x |
-| `Contacts`, as most are: a menu, a list with a template, fields, pictures, a dialog, bindings | 24,904,512 | 39,947,440 | 24,424,816 | 1.02x | 1.64x |
-| `EveryControl`: one of each control | 27,055,056 | 38,825,856 | 25,679,248 | 1.05x | 1.51x |
+| `HelloWorld` | 22,376,432 | 38,479,776 | 24,260,272 | 0.92x | 1.59x |
+| `Contacts` | 24,691,104 | 39,947,440 | 24,424,816 | 1.01x | 1.64x |
+| `EveryControl` | 27,055,056 | 38,825,856 | 25,679,248 | 1.05x | 1.51x |
 
-The first frame of the open window, from the start of the process, in five turns of all nine programs one after the other on a machine that did other work too, after one
-that is not counted; the middle, and the shortest and longest:
+**First start:** from the start of the process to the first frame of the open window, of a copy the system has not checked yet, as after an installation, though its files are in
+memory. The middle of five, and the shortest and longest:
 
-| Application | Library in the program | Library beside it | Official packages |
-|---|---:|---:|---:|
-| `HelloWorld` | 199 ms (154 to 229) | 189 ms (162 to 220) | 208 ms (174 to 258) |
-| `Contacts` | 189 ms (172 to 241) | 239 ms (221 to 241) | 263 ms (248 to 286) |
-| `EveryControl` | 240 ms (233 to 255) | 204 ms (189 to 228) | 313 ms (289 to 332) |
+| Application | Library in the program | Library beside it | Official packages | In the program, against official | Beside it, against official |
+|---|---:|---:|---:|---:|---:|
+| `HelloWorld` | 494 ms (469 to 594) | 737 ms (685 to 887) | 1,064 ms (997 to 1,433) | 0.46x | 0.69x |
+| `Contacts` | 531 ms (468 to 610) | 829 ms (718 to 1,143) | 1,063 ms (1,060 to 1,776) | 0.50x | 0.78x |
+| `EveryControl` | 567 ms (531 to 603) | 791 ms (730 to 1,077) | 1,139 ms (1,056 to 1,622) | 0.50x | 0.69x |
 
-Which of the two forms of these packages starts faster cannot be told from these times.
+**Repeated start** of one folder, the middle of fifteen turns in which another form begins each time, and the instructions of the process until that frame:
+
+| Application | Library in the program | Library beside it | Official packages | Instructions, in millions: in the program, beside it, official |
+|---|---:|---:|---:|---:|
+| `HelloWorld` | 183 ms (164 to 214) | 210 ms (159 to 252) | 223 ms (184 to 255) | 912, 935, 846 |
+| `Contacts` | 208 ms (167 to 238) | 223 ms (175 to 268) | 242 ms (202 to 291) | 1,035, 1,053, 974 |
+| `EveryControl` | 241 ms (192 to 289) | 253 ms (188 to 299) | 291 ms (246 to 342) | 1,150, 1,158, 1,273 |
+
+The machine did other work too.
+
+- **First start:** the form with the library in the program needs 28 to 36 % less time than the one with the library beside it, and its slowest start was faster than the fastest
+  of the other. The process itself does 4 to 8 % more in a first start than in a repeated one, in every form; the rest of the time goes by
+  outside it, probably in the check of the files by the system.
+- **Repeated start:** the times alone do not decide between the two. The one with the library in the program was ahead in 10, 10 and 8 of the fifteen turns, with 1 to 2 % fewer
+  instructions and 8 to 11 % fewer page faults.
+- **Against the official packages** both forms show the frame earlier. With the library in the program `HelloWorld` and `Contacts` need 8 and 6 % more instructions until then, and
+  `EveryControl` 10 % fewer.
+
+`--starts 15` of the script measures the times again.
 
 ```xml
 <PublishAot>true</PublishAot>
@@ -138,9 +167,9 @@ saves is **not measured yet**. The published assemblies then belong to each othe
 replaces a single one of them in a published folder. `PublishReadyToRunComposite` makes one file of all of them and gives no more in the same
 measurement; without `SelfContained` the SDK ignores it.
 
-`PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of
-[performance-review.md](performance-review.md) is published this way and runs. An
-override of `OnPropertyChanged` is found there, too: the sample `Contacts` has one.
+`PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of [performance-review.md](performance-review.md) is
+published this way and runs. An override of `OnPropertyChanged` is found there, too: the sample `Contacts` has one. How fast three applications start in each of its forms is in
+[Trimming the native side](#trimming-the-native-side).
 
 What the comparison application ships with `PublishAot`, `osx-arm64`, 20 December 2026, all files of the folder:
 
