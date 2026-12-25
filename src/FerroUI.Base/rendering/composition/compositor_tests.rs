@@ -2012,7 +2012,7 @@ fn expression_animation_requeues_target_when_another_animation_is_invalidated_du
 #[test]
 fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
     use super::ICompositionObjectAnimations;
-    use crate::rendering::composition::animations::AnimationIterationBehavior;
+    use crate::rendering::composition::animations::{AnimationIterationBehavior, ICompositionAnimation};
 
     let s = CompositorCanvas::new();
     let panel = TestBorder::filled(0.0, 0.0, 100.0, 100.0);
@@ -2032,8 +2032,11 @@ fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
     s.run_jobs();
     assert_eq!(ticks(30), 30, "it is seen, and turns");
 
-    for hidden in [&spinner, &panel] {
-        hidden.set_is_visible(false);
+    let show_spinner = |is_shown: bool| spinner.set_is_visible(is_shown);
+    let show_panel = |is_shown: bool| panel.set_is_visible(is_shown);
+    let fade_panel = |is_shown: bool| panel.set_opacity(if is_shown { 1.0 } else { 0.0 });
+    for show in [&show_spinner as &dyn Fn(bool), &show_panel, &fade_panel] {
+        show(false);
         s.run_jobs();
         assert!(ticks(30) <= 2, "nobody sees it turn");
         assert_eq!(ticks(30), 0);
@@ -2042,7 +2045,7 @@ fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
         s.run_jobs();
         assert!(ticks(30) <= 2);
 
-        hidden.set_is_visible(true);
+        show(true);
         s.run_jobs();
         s.events.reset();
         assert_eq!(ticks(30), 30, "it is seen again");
@@ -2051,18 +2054,65 @@ fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
 
     // Shown by an animation: the one that turns had its turn in that tick before the panel was shown.
     let of_the_panel = ElementComposition::get_element_visual(&panel).unwrap();
-    of_the_panel.set_visible(false);
     s.run_jobs();
-    ticks(30);
-    assert_eq!(ticks(30), 0);
+    let short = std::time::Duration::from_millis(1);
     let shows = s.compositor.create_boolean_key_frame_animation();
     shows.insert_key_frame(0.5, false);
     shows.insert_key_frame(1.0, true);
-    shows.set_duration(std::time::Duration::from_millis(1));
-    of_the_panel.start_animation("Visible", &*shows);
+    shows.set_duration(short);
+    let fades_in = s.compositor.create_scalar_key_frame_animation();
+    fades_in.insert_key_frame(0.99, 0.0);
+    fades_in.insert_key_frame(1.0, 1.0);
+    fades_in.set_duration(short);
+    let animations: [(&str, &dyn ICompositionAnimation); 2] = [("Visible", &*shows), ("Opacity", &*fades_in)];
+    for (property, animation) in animations {
+        if property == "Visible" {
+            of_the_panel.set_visible(false);
+        } else {
+            of_the_panel.set_opacity(0.0);
+        }
+        s.run_jobs();
+        ticks(30);
+        assert_eq!(ticks(30), 0, "{property}");
+        of_the_panel.start_animation(property, animation);
+        s.run_jobs();
+        std::thread::sleep(2 * short);
+        assert_eq!(ticks(30), 30, "{property}");
+    }
+}
+
+/// What changes below a visual that is hidden or transparent, or in it, is not drawn, and is there when the visual is seen again (section
+/// 9.r8-frame-3).
+#[test]
+fn what_changes_below_a_visual_that_shows_nothing_is_not_drawn_again() {
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::layer(0.0, 0.0, 100.0, 100.0);
+    let child = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    panel.add(&child);
+    s.canvas.add(&panel);
     s.run_jobs();
-    std::thread::sleep(std::time::Duration::from_millis(2));
-    assert_eq!(ticks(30), 30);
+    s.events.reset();
+    let fade = |is_shown: bool| panel.set_opacity(if is_shown { 0.5 } else { 0.0 });
+    let show = |is_shown: bool| panel.set_is_visible(is_shown);
+    for shows in [&fade as &dyn Fn(bool), &show] {
+        shows(false);
+        s.assert_rects(&[Rect::new(0.0, 0.0, 100.0, 100.0)]);
+        child.set_background(Some(Brushes::green()));
+        s.assert_rects(&[]);
+        child.set_bounds(Rect::new(50.0, 50.0, 20.0, 20.0));
+        s.assert_rects(&[]);
+        panel.remove(&child);
+        s.assert_rects(&[]);
+        panel.add(&child);
+        s.assert_rects(&[]);
+        shows(true);
+        s.assert_rects(&[Rect::new(0.0, 0.0, 100.0, 100.0)]);
+        child.set_background(Some(Brushes::red()));
+        s.assert_rects(&[Rect::new(50.0, 50.0, 20.0, 20.0)]);
+        child.set_bounds(Rect::new(10.0, 10.0, 20.0, 20.0));
+        s.run_jobs();
+        s.events.reset();
+    }
 }
 
 /// Not from upstream: a custom visual receives the messages sent to it on

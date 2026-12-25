@@ -94,6 +94,8 @@ const MOVED_ONLY: u8 = 16;
 const KEPT_SURFACE_DIVIDED: u8 = 32;
 /// Child visuals passed each other in the order they are painted in.
 const CHILDREN_PASSED: u8 = 64;
+/// Nothing of the visual was seen when the last update pass left it.
+const SHOWED_NOTHING: u8 = 128;
 
 const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
@@ -171,8 +173,12 @@ impl ServerCompositionVisual {
 
         let size_is_drawn = size && !self.is_drawn_the_same_at_any_size();
 
-        if clip_to_bounds || is(P::id_of_opacity_property().base()) || size_is_drawn {
+        let is_opacity = is(P::id_of_opacity_property().base());
+        if clip_to_bounds || is_opacity || size_is_drawn {
             self.trigger_composition_fields_dirty();
+        }
+        if is_opacity {
+            self.is_shown_or_hidden();
         }
 
         if size_is_drawn
@@ -239,10 +245,15 @@ impl ServerCompositionVisual {
         self.clip_size_dirty.set(true);
     }
 
-    pub(crate) fn trigger_visible_dirty(&self) {
+    /// What is below the visual may be seen from now on, or not.
+    fn is_shown_or_hidden(&self) {
         if let Some(compositor) = self.compositor() {
             compositor.animations().visibility_changed();
         }
+    }
+
+    pub(crate) fn trigger_visible_dirty(&self) {
+        self.is_shown_or_hidden();
         self.enqueue_for_readback_update();
         self.enqueue_for_own_bounds_recompute();
     }
@@ -385,6 +396,17 @@ impl ServerCompositionVisual {
     pub(super) fn set_has_moved_only(&self, value: bool) {
         let flags = self.draw_item_flags.get();
         self.draw_item_flags.set(if value { flags | MOVED_ONLY } else { flags & !MOVED_ONLY });
+    }
+
+    #[inline]
+    pub(super) fn showed_nothing(&self) -> bool {
+        self.draw_item_flags.get() & SHOWED_NOTHING != 0
+    }
+
+    #[inline]
+    pub(super) fn set_showed_nothing(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | SHOWED_NOTHING } else { flags & !SHOWED_NOTHING });
     }
 
     #[inline]

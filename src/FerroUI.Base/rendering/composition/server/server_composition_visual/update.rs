@@ -83,6 +83,16 @@ impl<'a> UpdateContext<'a> {
         }
     }
 
+    /// Whether `node` is drawn again as a whole. One of which nothing was seen before and nothing is now has no place that is drawn again,
+    /// neither itself nor below it (not from upstream, which draws it; section 9.r8-frame-3).
+    fn is_drawn_whole(node: &ServerCompositionVisual) -> bool {
+        if node.shows_nothing() {
+            return node.is_dirty_for_render.get() && !node.showed_nothing();
+        }
+        // The content says whether it has an effect (the default is `effect().is_some()`).
+        node.is_dirty_for_render.get() || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
+    }
+
     fn need_to_push_bounds_affecting_properties(node: &ServerCompositionVisual) -> bool {
         node.is_dirty_for_render_in_subgraph.get()
             || node.needs_to_add_extra_dirty_rect_to_dirty_region.get()
@@ -181,7 +191,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // its new place, and it is not drawn again itself.
         if node.has_moved_only() {
             node.set_has_moved_only(false);
-            if !node.is_dirty_for_render.get() && !self.begin_move(node) {
+            if !node.is_dirty_for_render.get() && !node.shows_nothing() && !self.begin_move(node) {
                 node.is_dirty_for_render.set(true);
             }
         }
@@ -206,9 +216,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // Special handling for effects: just add the entire node's old subtree bounds as a dirty region
         // WPF does this because they had legacy effects with non-affine transforms, we do this because
         // it's something to be done in the future (maybe)
-        if node.is_dirty_for_render.get()
-            || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
-        {
+        if Self::is_drawn_whole(node) {
             // If bounds haven't actually changed, there is no point in adding them now since they will be added
             // again in PostSubgraph.
             if node.needs_bounding_box_update.get() && !self.are_dirty_regions_disabled() {
@@ -221,6 +229,9 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
             // If we added a node in the parent chain to the bbox we don't need to add anything below this node
             // to the dirty region.
+            self.dirty_region_disable_count += 1;
+        }
+        if node.shows_nothing() {
             self.dirty_region_disable_count += 1;
         }
 
@@ -348,11 +359,11 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // Special handling for effects: just add the entire node's old subtree bounds as a dirty region
         // WPF does this because they had legacy effects with non-affine transforms, we do this because
         // it's something to be done in the future (maybe)
-        // As in PreSubgraph: the content says whether it has an effect (the
-        // default is `effect().is_some()`), so the count stays balanced.
-        if node.is_dirty_for_render.get()
-            || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
-        {
+        // As in PreSubgraph, so the counts stay balanced.
+        if node.shows_nothing() {
+            self.dirty_region_disable_count -= 1;
+        }
+        if Self::is_drawn_whole(node) {
             self.dirty_region_disable_count -= 1;
             self.add_to_dirty_region(node.transformed_sub_tree_bounds.get());
         }
@@ -363,6 +374,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
             }
         }
 
+        node.set_showed_nothing(node.shows_nothing());
         node.is_dirty_for_render.set(false);
         node.is_dirty_for_render_in_subgraph.set(false);
         node.needs_bounding_box_update.set(false);

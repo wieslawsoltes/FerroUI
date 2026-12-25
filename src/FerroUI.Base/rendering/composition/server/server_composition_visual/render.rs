@@ -13,6 +13,9 @@ use crate::{Matrix, PixelSize, Vector};
 use smallvec::SmallVec;
 use std::rc::Rc;
 
+/// An opacity up to which nothing is drawn.
+const UNSEEN_OPACITY: f64 = 0.003;
+
 struct KeptTrackFrame {
     start_draws: u32,
     clean_ancestor: bool,
@@ -194,7 +197,7 @@ impl<'a> RenderContext<'a> {
         }
         let visual_opacity = visual.opacity() as f64;
         let effective_opacity = visual_opacity * self.opacity;
-        if effective_opacity <= 0.003 {
+        if effective_opacity <= UNSEEN_OPACITY {
             return false;
         }
 
@@ -851,6 +854,12 @@ impl IServerTreeVisitor for RenderContext<'_> {
 }
 
 impl ServerCompositionVisual {
+    /// Whether nothing of the visual and below it is drawn, whatever it is, since the visual is hidden or has next to no opacity.
+    #[inline]
+    pub(super) fn shows_nothing(&self) -> bool {
+        !self.visible() || f64::from(self.opacity()) <= UNSEEN_OPACITY
+    }
+
     /// Renders the visual and, with `render_children`, its subtree onto
     /// `canvas`. Returns the numbers of visited and rendered visuals.
     pub fn render(
