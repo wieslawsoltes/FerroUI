@@ -524,7 +524,8 @@ internal static partial class Program
         Assert(root.TryFindResource("AccentBrush", ThemeVariant.Light, out var lv) && ReferenceEquals(lv, Brushes.DodgerBlue), "Light theme dictionary");
         Assert(root.TryFindResource("AccentBrush", ThemeVariant.Dark, out var dv) && ReferenceEquals(dv, Brushes.DeepSkyBlue), "Dark theme dictionary");
 
-        // Variants with one key are equal, and each looks where it inherits from, whichever was there first.
+        // Variants with one key are equal, and each looks where it inherits from, whichever was there first. An element looks for a resource when it comes into a window.
+        _ = new Window { Content = root };
         foreach (var name in new[] { "First", "Second" })
         {
             ThemeVariant light = new(name, ThemeVariant.Light), dark = new(name, ThemeVariant.Dark);
