@@ -344,7 +344,7 @@ impl StyleSet {
                     *(if is_parent { &mut parent } else { &mut own }) |= test.mask;
                     high.extend(test.high.iter().map(|class| if is_parent { class | OF_PARENT } else { *class }));
                 });
-                if *when == When::Open {
+                if when.is_open() {
                     open.push(index as u32);
                 }
             }
@@ -587,11 +587,11 @@ impl StyleSet {
         for (index, rule) in self.rules.iter().enumerate() {
             let is = match &rule.when {
                 None => true,
-                Some(When::Open) => {
-                    let place = self.open.binary_search(&(index as u32)).expect("the rule is open");
-                    open[place / 64] >> (place % 64) & 1 != 0
+                Some(when) => {
+                    let place = if self.open.is_empty() { None } else { self.open.binary_search(&(index as u32)).ok() };
+                    let is_open = place.is_some_and(|place| open[place / 64] >> (place % 64) & 1 != 0);
+                    when.holds(is_open, &|is_parent, test| has(rule, is_parent, test))
                 }
-                Some(when) => when.holds(&|is_parent, test| has(rule, is_parent, test)),
             };
             if is {
                 set_on(&mut on, index, true);

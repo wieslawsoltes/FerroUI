@@ -46,7 +46,7 @@ use crate::controls::{ClassChange, Classes, IClassesChangedListener};
 use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType};
 use crate::{FerroObject, Ref, StyledElement, TypeInfo, WeakRef};
-use compile::{ClassTest, Open};
+use compile::{ClassTest, Open, Split};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -104,6 +104,8 @@ struct OpenStyle {
     is_own: bool,
     /// The selector asks for classes above the element, and nothing else that changes (`above::AboveTest`).
     above_test: Option<Rc<above::AboveTest>>,
+    /// The selector asks for classes of the element or of its templated parent too.
+    split: Option<Split>,
 }
 
 /// The class an element of a `>` or descendant selector has to have above it, asked before the selector is.
@@ -1112,7 +1114,10 @@ impl RuleList {
             };
             let result = *results.next().expect("a result for each open style");
             let Some(style) = open.style.upgrade().filter(|_| result != 0) else { continue };
-            let when = (result == 2).then_some(compile::When::Open);
+            let when = match &open.split {
+                Some(split) => split.when(result == 1),
+                None => (result == 2).then_some(compile::When::Open),
+            };
             let Some(rule) = rule(&style, open.type_, when, can_share(&style))? else { continue };
             if result == 2 {
                 activated.push(rule.clone());
@@ -1127,7 +1132,10 @@ impl OpenStyle {
     fn match_for(&self, element: &StyledElement) -> SelectorMatch {
         let Some(style) = self.style.upgrade() else { return SelectorMatch::NEVER_THIS_TYPE };
         if let Some(style) = style.downcast_ref::<Style>() {
-            return style.match_for(element, self.is_own).0;
+            return match self.split.as_ref().zip(style.selector()) {
+                Some((split, selector)) => split.match_for(&selector, element, style.parent().as_deref()),
+                None => style.match_for(element, self.is_own).0,
+            };
         }
         let query = style.downcast_ref::<ContainerQuery>();
         query.map_or(SelectorMatch::NEVER_THIS_TYPE, |query| query.match_for(element, self.is_own))
@@ -1415,7 +1423,12 @@ impl Making<'_> {
         let selector = style.downcast_ref::<Style>().and_then(Style::selector);
         let above = selector.as_ref().and_then(Above::of);
         let above_test = selector.as_ref().filter(|_| style.parent().is_none()).and_then(above::AboveTest::of);
-        self.items.push(Item::Open(Rc::new(OpenStyle { style: style.to_ref().downgrade(), above, type_, is_own: self.is_own, above_test })));
+        let split = match selector.as_ref().map(|selector| Split::of(selector, self.element, style.parent().as_deref())) {
+            Some(Ok(None)) => return,
+            Some(Ok(split)) => split,
+            Some(Err(Open)) | None => None,
+        };
+        self.items.push(Item::Open(Rc::new(OpenStyle { style: style.to_ref().downgrade(), above, type_, is_own: self.is_own, above_test, split })));
     }
 
     fn rule(&mut self, style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<(), Open> {

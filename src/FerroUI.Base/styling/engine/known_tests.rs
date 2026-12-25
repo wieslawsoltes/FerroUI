@@ -263,6 +263,49 @@ fn a_class_without_a_bit_is_nothing_to_an_element_whose_rules_do_not_ask_for_it(
     assert_eq!(values(1), (0.0, 40.0));
 }
 
+/// A selector that looks at a property too asks for its classes as any other one: no activator listens to them, and none is asked for a class that no
+/// rule names.
+#[test]
+fn the_classes_of_an_open_selector_are_in_the_condition_of_its_rule() {
+    let property = || Class1::double_property();
+    let of = || Selectors::of_type_info(None, Class1::TYPE).class("a").property_equals(property(), 5.0).not(Selectors::class(None, "b"));
+    let run = |changes: [usize; 4]| {
+        let root = TestRoot::new();
+        root.styles().add(&style(of(), &[0], 30.0));
+        // `Class1[Double=5].a:nth-child(2n+1)`: two nodes that are asked at the element.
+        root.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE).property_equals(property(), 5.0).class("a").nth_child(2, 1), &[1], 30.0));
+        let panel = TestPanel::new();
+        let element = Class1::new();
+        panel.add_child(&element);
+        set_child(&root, &panel);
+        assert_eq!(element.classes().listener_count(), 0, "nobody but the styles asks for the classes");
+        let toggle = |name: &str| {
+            let is_there = element.classes().contains(name);
+            if is_there { element.classes().remove(name); } else { element.classes().add(name) }
+            !is_there
+        };
+        let mut has = [false; 3];
+        for change in changes {
+            match change {
+                0 => has[0] = toggle("a"),
+                1 => has[1] = toggle("b"),
+                2 => {
+                    has[2] = !has[2];
+                    element.set_value(property(), if has[2] { 5.0 } else { 1.0 });
+                }
+                _ => {
+                    let before = STATES_ASKED.get();
+                    toggle("no selector names this one");
+                    assert_eq!(STATES_ASKED.get(), before);
+                }
+            }
+            let (width, opacity) = (if has == [true, false, true] { 30.0 } else { 0.0 }, if has[0] && has[2] { 0.3 } else { 1.0 });
+            assert_eq!((element.min_width(), element.opacity()), (width, opacity), "{changes:?}, {has:?}");
+        }
+    };
+    [[0, 2, 1, 1], [2, 0, 1, 0], [1, 0, 2, 1], [0, 1, 2, 1], [2, 3, 0, 2], [0, 2, 0, 0]].into_iter().for_each(run);
+}
+
 #[test]
 fn only_the_parts_that_ask_for_a_class_of_their_control_are_told_of_it() {
     let theme = ControlTheme::for_type::<Class1>();
