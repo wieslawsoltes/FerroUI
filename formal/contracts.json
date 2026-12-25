@@ -18360,7 +18360,7 @@
       "id": "src.ferro_ui_base.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject<A:\\ Animator>\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_back_ease_in_type_contract",
@@ -63852,6 +63852,18 @@
       "file": "src/FerroUI/Cargo.toml",
       "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_media3d_weak_backend_propagation",
       "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_lazy_animator_registry_precedence_and_cache_equiv",
+      "file": "src/FerroUI.Base/animation/animation_animator_registry.rs",
+      "law": "FerroLean.Src.FerroUIBase.Animation.lazy_animator_registry_precedence_and_cache_equiv",
+      "pattern": "fn build_built_in_animator\\(value_type: TypeId, is_transform: bool\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_select_key_frame_segment_indices_in_bounds",
+      "file": "src/FerroUI.Base/animation/animators/animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.Animation.select_key_frame_segment_indices_in_bounds",
+      "pattern": "fn select_key_frame_segment\\(key_frames: &\\[Ref<AnimatorKeyFrame>\\], time: f64\\)"
     }
   ]
 }
