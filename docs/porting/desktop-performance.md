@@ -10763,9 +10763,30 @@ Memory: about 37 lines of the patchwork get an image of their own in one frame, 
 MB more in that frame. With three band threads the second half of the 240 frames adds 8 MB now, before 24 and on `main` 15 (the mean of four rounds), and at 60 Hz all frames together add 26 MB in place of 70. All 240 frames of
 the gate add 17 MB in place of 27; on `main` nothing is left of that, since `main` gives back some 30 MB of its start in the first frames. It ends at 857 MB, and this at 688.
 
-What it costs: a frame that waits for the GPU at its end has less of the GPU's work behind it when it begins to wait. With three band threads the frames of the gate take 0.3 (`rows`) to 2.4 ms (`cards`) longer than before for
-that, and 1.2x to 13x less than on `main`. No window waits for the GPU, and no more refreshes are missed. The bands and the frame would be one command buffer that the GPU gets at once if the window was composed before its
-layer is recorded; the order of the two is the compositor's.
+**What it costs in the gate.** The harness waits for the GPU at the end of each frame, and a frame whose bands are sent later has less of the GPU's work behind it when it begins to wait. The frames of the gate with three
+band threads take 0.3 to 2.4 ms longer than before for that. They stay below `main` in all four scenes:
+
+| Time of a frame of the gate, which waits for the GPU, three band threads | main | Before | Now | More than before | Against main |
+|---|---:|---:|---:|---:|---:|
+| `rows` | 38.6 ms | 2.7 ms | 3.0 ms | 0.3 ms | 12.9x faster |
+| `cards` | 28.9 ms | 4.6 ms | 7.0 ms | 2.4 ms | 4.1x faster |
+| `patchwork`, tier 17 | 13.0 ms | 3.3 ms | 4.3 ms | 1.0 ms | 3.0x faster |
+| `gauntlet`, tier 16 | 14.6 ms | 10.5 ms | 12.3 ms | 1.8 ms | 1.2x faster |
+
+No window waits for the GPU. What a window gets is in the second table of this section: at 60 Hz the GPU is busy for 1.26x to 1.92x less time, and no more refreshes are missed. The bands and the frame would be one command buffer that
+the GPU gets at once if the window was composed before its layer is recorded; the order of the two is the compositor's.
+
+**What leaves the context before the frame ends.** Whoever hands out a texture or its pixels sends the commands first, so nothing depends on the flush that a surface did at its end:
+
+| What leaves | Who sends the commands |
+|---|---|
+| Pixels read back, a bitmap that is saved, the snapshot for another thread, a frame that is captured, a page that is rasterized | `ISkiaGrContext::snapshot_to_raster`: Graphite flushes and then reads, Ganesh flushes while it reads |
+| The API of the device, leased by a program | `ISkiaApiLease::try_lease_platform_graphics_api`, before it gives the API away |
+| An image from another device or queue (video, embedded views, a drawing surface) | nothing of the frame goes over, the image comes in. The import flushes before it signals its semaphore, and a frame of a video goes back when the command buffer that read it is done |
+| A scene in 3D | its own commands read the frames of a video and pixels in memory only. What they write is not written again before the flush of the frame that shows it (`flush_count`) |
+| Another context of the same device | nothing goes over: an image of a context is drawn on that context only (`frame_context_id`) |
+
+Test, on Metal for Ganesh and Graphite: `pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave`.
 
 Tests: `the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long`, `a_surface_drawn_within_a_frame_is_sent_with_the_frame`; both count the command buffers of a Metal device.
 

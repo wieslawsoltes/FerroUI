@@ -28,6 +28,8 @@ use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::{Matrix, Point};
 
 mod moved_pixels;
+#[path = "../../../FerroUI.Skia.Core/unit_tests/pixels_within_a_frame.rs"]
+mod pixels_within_a_frame;
 mod shadows;
 
 const WIDTH: i32 = 320;
@@ -1187,6 +1189,19 @@ fn a_surface_drawn_within_a_frame_is_sent_with_the_frame() {
         target.dispose();
         layers.dispose();
     }
+}
+
+/// The same as on Ganesh (`metal/tests.rs` of its crate).
+#[test]
+fn pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    let window = create_info(&layers.gpu, &layers.gr_context);
+    pixels_within_a_frame::check(&layers.context, window, || layers.gr_context.flush_count());
+    layers.dispose();
 }
 
 /// Whether nobody else has the picture.
