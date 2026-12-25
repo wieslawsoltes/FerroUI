@@ -1,5 +1,5 @@
 use super::super::test_mocks::{MockDrawingContext, MockRenderInterface};
-use super::super::MultiDirtyRectTracker;
+use super::super::{MultiDirtyRectTracker, RegionDirtyRectTracker};
 use super::*;
 
 const WIDTH: usize = 200;
@@ -116,14 +116,13 @@ fn many_changes_in_two_corners_do_not_draw_what_is_between_them() {
         let mut changes = Vec::new();
         for (left, top) in [(10.0, 10.0), (1400.0, 640.0)] {
             for place in 0..columns * rows {
-                // So far from each other that no two of them have something in one cell.
                 let (left, top) = (left + (place % columns) as f64 * 48.0, top + (place / columns) as f64 * 40.0);
                 changes.push(LtrbRect::new(left, top, left + 16.0, top + 8.0));
             }
         }
         changes.iter().for_each(|change| tracker.add_rect(*change));
         tracker.finalize_frame(surface);
-        assert_eq!(rects(&tracker).len(), changes.len());
+        assert!(rects(&tracker).len() > SEPARATE_RECTS);
 
         let mut walks = Vec::new();
         tracker.separate_rects(&mut walks);
@@ -136,6 +135,29 @@ fn many_changes_in_two_corners_do_not_draw_what_is_between_them() {
         let drawn: f64 = walks.iter().map(|walk| walk.width() * walk.height()).sum();
         let corners = 2.0 * (columns as f64 * 48.0) * (rows as f64 * 40.0);
         assert!(drawn <= corners, "{drawn} pixels are drawn, the corners have {corners}: {walks:?}");
+    }
+}
+
+/// More than sixteen rows of a list that change in one frame are one rectangle, as sixteen of them are: for each rectangle more the whole tree
+/// is walked once more, and next to nothing lies between the rows.
+#[test]
+fn many_rows_close_to_each_other_are_drawn_as_one_rectangle() {
+    let surface = LtrbRect::new(0.0, 0.0, 1200.0, 900.0);
+    let row = |at: usize| LtrbRect::new(100.0, 50.0 + at as f64 * 30.0, 400.0, 60.0 + at as f64 * 30.0);
+    let platform = MockRenderInterface::default();
+    let (places, few) = (ChangedPlaces::new(&platform), MultiDirtyRectTracker::new(&platform, 24, 1000.0));
+    let region = RegionDirtyRectTracker::new(&platform);
+    for rows in [SEPARATE_RECTS, SEPARATE_RECTS + 1, 24] {
+        for tracker in [&places as &dyn IDirtyRectTracker, &few, &region] {
+            tracker.initialize(surface);
+            tracker.limit_rects(24, 1000.0, false);
+            (0..rows).for_each(|at| tracker.add_rect(row(at)));
+            tracker.finalize_frame(surface);
+            let mut walks = Vec::new();
+            tracker.separate_rects(&mut walks);
+            let all = row(0).union(row(rows - 1)).inflate(crate::Thickness::uniform(1.0));
+            assert_eq!(walks, [all], "{rows} rows");
+        }
     }
 }
 

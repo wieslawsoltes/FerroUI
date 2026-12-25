@@ -1,6 +1,5 @@
 use super::i_dirty_rect_tracker::{
-    full_union, pixel_rect_from_rect_unscaled, separate_dirty_rects, separate_pixel_region_rects,
-    simplify_dirty_rects, VisualizeRandom, SEPARATE_RECTS,
+    full_union, pixel_rect_from_rect_unscaled, separate_rects_of_frame, simplify_dirty_rects, VisualizeRandom,
 };
 use super::multi_dirty_rect_tracker_c_dirty_region::CDirtyRegion2;
 use super::{IDirtyRectCollector, IDirtyRectTracker};
@@ -93,17 +92,9 @@ impl IDirtyRectTracker for MultiDirtyRectTracker {
     }
 
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
-        let inflated = self.inflated_rects.borrow();
-        if inflated.len() > SEPARATE_RECTS {
-            // Merge lowest-area-waste adjacent bands in PixelRegion instead of
-            // collapsing diagonally across the viewport (#2496).
-            separate_pixel_region_rects(&self.pixel_region.borrow(), SEPARATE_RECTS, rects);
-            return;
-        }
         rects.clear();
-        rects.extend_from_slice(&inflated);
-        drop(inflated);
-        separate_dirty_rects(rects);
+        rects.extend_from_slice(&self.inflated_rects.borrow());
+        separate_rects_of_frame(rects);
     }
 
     fn end_draw(&self, ctx: &mut dyn IDrawingContextImpl) {
