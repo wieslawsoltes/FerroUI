@@ -55,7 +55,8 @@ namespace Avalonia
                     t_taken = made + i;
                     var one = maker();
                     t_taken = around;
-                    (one as AvaloniaObject)?.Taken(taken[i].Owner);
+                    if (Unsafe.As<StyledElement>(FerroElementBridge.ElementOfData(taken[i].Owner)) is { } owner) owner.KeepPart(one);
+                    else (one as AvaloniaObject)?.Taken();
                     if (i == 0) first = one;
                 }
             }

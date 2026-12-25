@@ -47,8 +47,8 @@ namespace Avalonia
             return ref FerroClasses.Make(this);
         }
 
-        /// <summary>FerroUI has this object from now on for one it made, and gives it again for the same handle: <paramref name="owner"/> keeps it, where it is an element.</summary>
-        internal virtual void Taken(nint owner) => OnTaken();
+        /// <summary>FerroUI has this object from now on for one it made, and gives it again for the same handle.</summary>
+        internal void Taken() => OnTaken();
 
         /// <summary>The handle of the object in FerroUI, 0 where that is not there.</summary>
         public ulong FerroHandle => _ferroHandle;

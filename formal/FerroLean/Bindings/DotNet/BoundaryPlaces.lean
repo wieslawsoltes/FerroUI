@@ -101,7 +101,7 @@ def placesOf : Area → Places
         native "shared" "distance", native "shared" "common", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
         native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
-        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
+        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "LeavesFor"]
       tests := ["TestVisualTreeAndPanelOps", "TestWalksWhileTheTreeChanges", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders", "TestPeersAndWalks"]
       laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
         ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,

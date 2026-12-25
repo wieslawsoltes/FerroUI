@@ -105,17 +105,10 @@ namespace Avalonia
             private bool _isTaken, _isOver;
             public T Current => Unsafe.As<T>(_at!);
             object IEnumerator.Current => _at!;
-            public bool MoveNext()
-            {
-                if (_isOver) return false;
-                var next = _at is null ? andSelf ? from : Over(from, how) : Over(_at, how);
-                if (next is null) return !(_isOver = true);
-                _at = next;
-                return true;
-            }
-            public IEnumerator<T> GetEnumerator() => (_isTaken ? new(from, how, andSelf) : this).Take();
+            public bool MoveNext() => !_isOver
+                && ((_at is null ? andSelf ? from : Over(from, how) : Over(_at, how)) is { } next ? (_at = next) is not null : !(_isOver = true));
+            public IEnumerator<T> GetEnumerator() => !_isTaken && (_isTaken = true) ? this : new Upward<T>(from, how, andSelf) { _isTaken = true };
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-            private Upward<T> Take() { _isTaken = true; return this; }
             public void Reset() => throw new NotSupportedException();
             public void Dispose() { }
         }
@@ -345,14 +338,10 @@ namespace Avalonia
         /// <summary>What this element shows without a value that says so, as the containers of the items: one, or a list.</summary>
         private object? _kept;
 
-        /// <summary>The element that .NET made around this one, which keeps it where FerroUI made it: what it has of .NET, as handlers and children, is there as long.</summary>
-        private StyledElement? Around => FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
-
-        /// <summary>Whether another element is around this one by now, which keeps it from then on, or none: its template is gone. That it is in no tree does not
-        /// say so, as its owner may be in none either.</summary>
+        /// <summary>Whether another element of .NET is the nearest around this one, which keeps it then, or none: its template is gone. Its owner may be in no tree either.</summary>
         private bool LeavesFor(StyledElement owner)
         {
-            var around = Around;
+            var around = FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
             if (around != owner) around?.Keep(this);
             return around is null ? !FerroTrees.IsInLogicalTree(_address) && !FerroTrees.IsInVisualTree(_address) : around != owner;
         }
@@ -405,12 +394,12 @@ namespace Avalonia
             InitializeIfNeeded();
         }
 
-        internal override void Taken(nint around)
+        /// <summary>An element FerroUI made has its object, which lives as long as this one: that is the nearest around it that .NET made.</summary>
+        internal void KeepPart(object part)
         {
-            if (FerroElementBridge.ElementOfData(around) is not StyledElement owner) return;
-            if (owner._kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
-                many.RemoveAll(one => one is StyledElement { _isOfFerro: true } part && part.LeavesFor(owner));
-            owner.Keep(this);
+            if (_kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
+                many.RemoveAll(one => one is StyledElement { _isOfFerro: true } before && before.LeavesFor(this));
+            Keep(part);
         }
     }
 }

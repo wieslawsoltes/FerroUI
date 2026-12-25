@@ -61405,7 +61405,7 @@
     {
       "id": "dotnet.tree.owner_is_asked_for",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "if \\(around != owner\\) around\\?\\.Keep\\(this\\);\\s*return around is null[\\s\\S]*?part\\.LeavesFor\\(owner\\)",
+      "pattern": "if \\(around != owner\\) around\\?\\.Keep\\(this\\);\\s*return around is null[\\s\\S]*?before\\.LeavesFor\\(this\\)",
       "law": "FerroLean.Bindings.DotNet.TakenObjects.kept_as_long_as_its_owner"
     },
     {
