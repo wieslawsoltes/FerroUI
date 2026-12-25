@@ -62,6 +62,38 @@ FerroStatus ferro_android_frame_stream_take_oriented_frame(FerroHandle this, uin
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_frame_stream_take_clocked_frame(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_media_android::AndroidHardwareBufferFrame::handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_frame_handle(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_is_supported(bool* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::live_sources`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_live_sources(uint32_t* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::live_frames`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_live_frames(uint32_t* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::create`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_create(uint32_t width, uint32_t height, FerroHandle* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::pending`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_pending(FerroHandle this, bool* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::close`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_close(FerroHandle this);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferSource::acquire_latest`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_source_acquire_latest(FerroHandle this, FerroHandle budget, uint64_t source_id, uint64_t generation, FerroHandle device, uint64_t device_generation, FerroHandle* out);
+
 #ifdef __cplusplus
 }
 #endif

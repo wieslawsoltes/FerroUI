@@ -187,6 +187,8 @@ struct AndroidEngine {
     has_own_proxy: bool,
     /// The frames of the page in the frame modes; `None` in the embedded mode.
     frames: Option<Rc<AndroidFrames>>,
+    /// Activity pause/resume subscriptions for clean background suspension and recovery.
+    lifecycle_subs: RefCell<Vec<Rc<dyn IDisposable>>>,
     /// The script of every document.
     script: String,
 }
@@ -200,8 +202,12 @@ impl IWebViewEngine for AndroidEngine {
         if self.is_closed.replace(true) {
             return;
         }
+        for sub in self.lifecycle_subs.borrow_mut().drain(..) {
+            sub.dispose();
+        }
         if let Some(frames) = &self.frames {
             frames.set_active(false);
+            frames.close();
         }
         call_void(&self.java, "close", "()V", &[]);
         let callback = self.callback.borrow_mut().take();
@@ -452,6 +458,29 @@ impl IWebViewEngineFactory for AndroidEngineFactory {
 
         *owner.java.borrow_mut() = Some(java.clone());
         let is_closed = Rc::new(Cell::new(false));
+        let mut lifecycle_subs = Vec::new();
+        if let Some(lifetime) = Application::current()
+            .and_then(|application| application.try_get::<dyn IActivatableLifetime>())
+        {
+            let pause_java = java.clone();
+            let pause_closed = is_closed.clone();
+            lifecycle_subs.push(lifetime.deactivated(Rc::new(move |args: &ActivatedEventArgs| {
+                if !pause_closed.get() && args.kind() == ActivationKind::Background {
+                    call_void(&pause_java, "onPause", "()V", &[]);
+                }
+            })));
+            let resume_java = java.clone();
+            let resume_closed = is_closed.clone();
+            let resume_frames = frames.as_ref().map(Rc::downgrade);
+            lifecycle_subs.push(lifetime.activated(Rc::new(move |args: &ActivatedEventArgs| {
+                if !resume_closed.get() && args.kind() == ActivationKind::Background {
+                    call_void(&resume_java, "onResume", "()V", &[]);
+                    if let Some(frames) = resume_frames.as_ref().and_then(Weak::upgrade) {
+                        frames.resume();
+                    }
+                }
+            })));
+        }
         let engine = Rc::new(AndroidEngine {
             java,
             owner,
@@ -460,6 +489,7 @@ impl IWebViewEngineFactory for AndroidEngineFactory {
             is_closed: is_closed.clone(),
             has_own_proxy,
             frames,
+            lifecycle_subs: RefCell::new(lifecycle_subs),
             script,
         });
         Dispatcher::ui_thread().post_local(

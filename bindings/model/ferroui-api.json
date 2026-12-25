@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -5353019001880585220,
+ "model_fingerprint": 1901727092797005172,
  "generated_areas": [
   {
    "name": "base",
@@ -102546,6 +102546,7 @@
     "ferro_opengl_egl_image_preserved",
     "ferro_opengl_egl_no_image",
     "ferro_opengl_egl_image_preserved_khr",
+    "ferro_opengl_egl_native_buffer_android",
     "ferro_opengl_egl_linux_dma_buf_ext",
     "ferro_opengl_egl_linux_drm_fourcc_ext",
     "ferro_opengl_egl_dma_buf_plane0_fd_ext",
@@ -102810,6 +102811,7 @@
     "ferro_egl_interface_is_create_image_khr_available",
     "ferro_egl_interface_destroy_image_khr",
     "ferro_egl_interface_is_destroy_image_khr_available",
+    "ferro_egl_interface_is_get_native_client_buffer_android_available",
     "ferro_egl_interface_is_query_dma_buf_formats_ext_available",
     "ferro_egl_interface_is_query_dma_buf_modifiers_ext_available",
     "ferro_egl_partial_presentation_prefer_retained_layer",
@@ -110285,7 +110287,15 @@
     "ferro_android_frame_stream_has_pending_frame_work",
     "ferro_android_frame_stream_take_frame",
     "ferro_android_frame_stream_take_oriented_frame",
-    "ferro_android_frame_stream_take_clocked_frame"
+    "ferro_android_frame_stream_take_clocked_frame",
+    "ferro_android_hardware_buffer_frame_handle",
+    "ferro_android_hardware_buffer_source_is_supported",
+    "ferro_android_hardware_buffer_source_live_sources",
+    "ferro_android_hardware_buffer_source_live_frames",
+    "ferro_android_hardware_buffer_source_create",
+    "ferro_android_hardware_buffer_source_pending",
+    "ferro_android_hardware_buffer_source_close",
+    "ferro_android_hardware_buffer_source_acquire_latest"
    ]
   },
   {

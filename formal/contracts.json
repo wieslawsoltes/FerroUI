@@ -63615,6 +63615,76 @@
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation",
       "pattern": "ferro_i_web_view_frame_producer_frame_presented[\\s\\S]*?IWebViewFrameProducer::frame_presented",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_opengl.egl_android_hardware_buffer_import",
+      "file": "src/FerroUI.OpenGL/egl/egl_external_objects_feature_drm.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_external_objects_feature_drm_lifecycle_close_fail_closed",
+      "pattern": "fn import_android_hardware_buffer_image\\([\\s\\S]*?EGL_NATIVE_BUFFER_ANDROID",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.android_hardware_buffer_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Vulkan/android_hardware_buffer.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.android_hardware_buffer_lifecycle_close_fail_closed",
+      "pattern": "pub struct VulkanAhbImporter[\\s\\S]*?VK_ANDROID_external_memory_android_hardware_buffer",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_ahb_frames_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/ahb_frames.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_ahb_frames_lifecycle_close_fail_closed",
+      "pattern": "struct AhbImage[\\s\\S]*?LeasedGpuBitmap::with_owner",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.ndk_hardware_buffer_lifecycle",
+      "file": "src/Android/FerroUI.Android/interop/ndk.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.InteropFiles.interop_ndk_lifecycle_close_fail_closed",
+      "pattern": "pub struct HardwareBuffer[\\s\\S]*?AHardwareBuffer_release",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_android.hardware_buffer_frames_java",
+      "file": "src/FerroUI.Media.Android/java/org/ferroui/media/HardwareBufferFrames.java",
+      "law": "FerroLean.Src.FerroUIMediaAndroid.RootPart01.bt1886_srgb_linear_segment_monotone",
+      "pattern": "public final class HardwareBufferFrames[\\s\\S]*?USAGE_GPU_SAMPLED_IMAGE",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_android.hardware_buffer_source_and_importer",
+      "file": "src/FerroUI.Media.Android/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaAndroid.RootPart02.android_rgba_axis_swap_involution_and_bytes",
+      "pattern": "pub struct AndroidHardwareBufferSource[\\s\\S]*?pub struct AndroidHardwareBufferImporter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls_web_view.webview_android_frames_ahb_dual_path",
+      "file": "src/FerroUI.Controls.WebView/engines/android_frames.rs",
+      "law": "FerroLean.Src.FerroUIControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants",
+      "pattern": "enum FramePath[\\s\\S]*?HardwareBuffer[\\s\\S]*?render_context_changed",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.android_hardware_buffer_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/media_android.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "ferro_android_hardware_buffer_frame_handle[\\s\\S]*?ferro_android_hardware_buffer_source_create",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_graphite.vulkan_ahb_import",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "ANDROID_HARDWARE_BUFFER[\\s\\S]*?GraphiteVulkanAhbImage",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.gl_external_objects_ahb_import",
+      "file": "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
+      "pattern": "DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
+      "dotall": true
     }
   ]
 }

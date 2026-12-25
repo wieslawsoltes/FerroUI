@@ -21,15 +21,17 @@ use std::rc::Rc;
 pub(super) struct DmaBufImport {
     dma_buf_supported: bool,
     has_modifiers: bool,
+    android_hardware_buffer_supported: bool,
     dma_buf_formats_queried: Cell<bool>,
     dma_buf_formats: RefCell<Option<Vec<PlatformGraphicsDrmFormat>>>,
 }
 
 impl DmaBufImport {
-    fn new(dma_buf_supported: bool, has_modifiers: bool) -> Self {
+    fn new(dma_buf_supported: bool, has_modifiers: bool, android_hardware_buffer_supported: bool) -> Self {
         Self {
             dma_buf_supported,
             has_modifiers,
+            android_hardware_buffer_supported,
             dma_buf_formats_queried: Cell::new(false),
             dma_buf_formats: RefCell::new(None),
         }
@@ -38,6 +40,11 @@ impl DmaBufImport {
     /// Whether the context imports dma-buf images (what `TryInitializeDrm` returns).
     pub(super) fn dma_buf_supported(&self) -> bool {
         self.dma_buf_supported
+    }
+
+    /// Whether the context imports `AHardwareBuffer*` images via `EGL_ANDROID_image_native_buffer`.
+    pub(super) fn android_hardware_buffer_supported(&self) -> bool {
+        self.android_hardware_buffer_supported
     }
 }
 
@@ -62,20 +69,22 @@ impl EglExternalObjectsFeature {
     pub(super) fn try_initialize_drm(context: &Rc<EglContext>) -> DmaBufImport {
         let egl = context.display().egl_interface();
         if !egl.is_create_image_khr_available() || !egl.is_destroy_image_khr_available() {
-            return DmaBufImport::new(false, false);
+            return DmaBufImport::new(false, false, false);
         }
 
-        let egl_extensions = match egl.query_string(context.display().handle(), EGL_EXTENSIONS) {
-            Some(egl_extensions) if egl_extensions.contains("EGL_EXT_image_dma_buf_import") => egl_extensions,
-            _ => return DmaBufImport::new(false, false),
+        let Some(egl_extensions) = egl.query_string(context.display().handle(), EGL_EXTENSIONS) else {
+            return DmaBufImport::new(false, false, false);
         };
 
         if !context.gl_interface().get_extensions().iter().any(|extension| extension == "GL_OES_EGL_image") {
-            return DmaBufImport::new(false, false);
+            return DmaBufImport::new(false, false, false);
         }
 
-        let has_modifiers = egl_extensions.contains("EGL_EXT_image_dma_buf_import_modifiers");
-        DmaBufImport::new(true, has_modifiers)
+        let dma_buf_supported = egl_extensions.contains("EGL_EXT_image_dma_buf_import");
+        let has_modifiers = dma_buf_supported && egl_extensions.contains("EGL_EXT_image_dma_buf_import_modifiers");
+        let android_hardware_buffer_supported = egl.is_get_native_client_buffer_android_available()
+            && egl_extensions.contains("EGL_ANDROID_image_native_buffer");
+        DmaBufImport::new(dma_buf_supported, has_modifiers, android_hardware_buffer_supported)
     }
 
     pub(super) fn get_supported_dma_buf_image_formats() -> Vec<PlatformGraphicsExternalImageFormat> {
@@ -260,7 +269,61 @@ impl EglExternalObjectsFeature {
         }
 
         let egl_image = EglImage::new(display, image_handle);
+        Self::bind_egl_image_texture(context, egl_image, handle, properties)
+    }
 
+    /// Imports an Android `AHardwareBuffer*` handle via `EGL_ANDROID_get_native_client_buffer`
+    /// and `EGL_ANDROID_image_native_buffer` (`EGL_NATIVE_BUFFER_ANDROID`), binding it to a
+    /// 2D GLES texture whose lease retires through the shared-frame retirement queue.
+    pub(super) fn import_android_hardware_buffer_image(
+        &self,
+        handle: Rc<dyn IPlatformHandle>,
+        properties: PlatformGraphicsExternalImageProperties,
+    ) -> Result<Rc<dyn IGlExternalImageTexture>, OpenGlError> {
+        if !self.drm.android_hardware_buffer_supported {
+            return Err(Self::not_supported(&*handle));
+        }
+        let raw_ahb = handle.handle() as *const c_void;
+        if raw_ahb.is_null() {
+            return Err(OpenGlError::new("AHardwareBuffer handle must not be null"));
+        }
+        if properties.width <= 0 || properties.height <= 0 {
+            return Err(OpenGlError::new("AHardwareBuffer image dimensions must be positive"));
+        }
+        let Some(context) = self.context.upgrade() else {
+            return Err(OpenGlError::new("Cannot access a disposed object. Object name: 'EglContext'."));
+        };
+
+        let display = context.display();
+        let egl = display.egl_interface();
+        if !egl.is_get_native_client_buffer_android_available() {
+            return Err(Self::not_supported(&*handle));
+        }
+        // SAFETY: `raw_ahb` is a valid `AHardwareBuffer*` retained by `handle` (typically a
+        // `LeasedPlatformHandle` holding an acquired `HardwareBuffer`).
+        let client_buffer = unsafe { egl.get_native_client_buffer_android(raw_ahb) };
+        if client_buffer == 0 {
+            return Err(OpenGlError::new("eglGetNativeClientBufferANDROID returned null"));
+        }
+        let attribs = [EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE];
+        let lock = display.lock();
+        let image_handle =
+            egl.create_image_khr(display.handle(), 0, EGL_NATIVE_BUFFER_ANDROID, client_buffer, &attribs);
+        lock.dispose();
+        if image_handle == 0 {
+            return Err(OpenGlError::new("eglCreateImageKHR failed to import the AHardwareBuffer"));
+        }
+
+        let egl_image = EglImage::new(display, image_handle);
+        Self::bind_egl_image_texture(context, egl_image, handle, properties)
+    }
+
+    fn bind_egl_image_texture(
+        context: Rc<EglContext>,
+        egl_image: EglImage,
+        handle: Rc<dyn IPlatformHandle>,
+        properties: PlatformGraphicsExternalImageProperties,
+    ) -> Result<Rc<dyn IGlExternalImageTexture>, OpenGlError> {
         let gl = context.gl_interface();
         let old_texture = gl.get_integerv(GL_TEXTURE_BINDING_2D);
         let texture = gl.gen_texture();
@@ -495,8 +558,10 @@ mod tests {
     const DISPLAY: isize = 5;
     const CONTEXT: isize = 99;
     const DMA_BUF: &str = KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR;
+    const AHB: &str = KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;
     const SURFACELESS: &str = "EGL_KHR_surfaceless_context";
     const IMPORT: &str = "EGL_KHR_surfaceless_context EGL_EXT_image_dma_buf_import";
+    const IMPORT_AHB: &str = "EGL_KHR_surfaceless_context EGL_ANDROID_image_native_buffer";
     const IMPORT_WITH_MODIFIERS: &str =
         "EGL_KHR_surfaceless_context EGL_EXT_image_dma_buf_import EGL_EXT_image_dma_buf_import_modifiers";
 
@@ -509,8 +574,12 @@ mod tests {
         gl_loader: Option<GetProcAddress>,
         /// What `eglCreateImageKHR` returns.
         image_handle: isize,
+        /// The targets `eglCreateImageKHR` was called with.
+        image_targets: Vec<i32>,
         /// The attribute lists `eglCreateImageKHR` was called with, without the terminator.
         image_attribs: Vec<Vec<i32>>,
+        /// The `AHardwareBuffer*` handles passed to `eglGetNativeClientBufferANDROID`.
+        ahb_buffers: Vec<isize>,
         destroyed_images: Vec<isize>,
         formats: Vec<i32>,
         /// The modifiers of a format with their external-only flags; a format without an
@@ -613,7 +682,7 @@ mod tests {
     unsafe extern "system" fn create_image_khr(
         _display: isize,
         _context: isize,
-        _target: i32,
+        target: i32,
         _client_buffer: isize,
         attribs: *const i32,
     ) -> isize {
@@ -627,9 +696,15 @@ mod tests {
             }
         }
         with(|egl| {
+            egl.image_targets.push(target);
             egl.image_attribs.push(list);
             egl.image_handle
         })
+    }
+
+    unsafe extern "system" fn get_native_client_buffer_android(buffer: *const c_void) -> isize {
+        with(|egl| egl.ahb_buffers.push(buffer as isize));
+        buffer as isize
     }
 
     unsafe extern "system" fn destroy_image_khr(_display: isize, image: isize) -> u32 {
@@ -711,9 +786,10 @@ mod tests {
                 "eglGetProcAddress" => get_proc_address as *const c_void,
                 "eglCreateImageKHR" => create_image_khr as *const c_void,
                 "eglDestroyImageKHR" => destroy_image_khr as *const c_void,
+                "eglGetNativeClientBufferANDROID" => get_native_client_buffer_android as *const c_void,
                 "eglQueryDmaBufFormatsEXT" => query_dma_buf_formats_ext as *const c_void,
                 "eglQueryDmaBufModifiersEXT" => query_dma_buf_modifiers_ext as *const c_void,
-                name if name.ends_with("EXT") || name.ends_with("KHR") => ptr::null(),
+                name if name.ends_with("EXT") || name.ends_with("KHR") || name.ends_with("ANDROID") => ptr::null(),
                 _ => other as *const c_void,
             }
         });
@@ -1123,6 +1199,115 @@ mod tests {
 
         drop(kept);
         // Retirement is queued on the owning GL context until poll_pending_gpu_work runs.
+        assert_eq!(0, drops.load(Ordering::SeqCst));
+        setup.context.poll_pending_gpu_work();
+        assert_eq!(1, drops.load(Ordering::SeqCst));
+        assert_eq!(vec![77], with(|egl| egl.destroyed_images.clone()));
+    }
+
+    #[test]
+    fn android_hardware_buffer_is_advertised_when_extensions_and_entry_points_present() {
+        let env = setup(IMPORT_AHB, "GL_OES_EGL_image");
+        let feature = env.feature().expect("AHB external objects feature");
+        assert!(feature.supported_importable_external_image_types().contains(&AHB.to_owned()));
+        assert_eq!(
+            CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC,
+            feature.get_synchronization_capabilities(AHB)
+        );
+
+        // Missing entry point disables AHB advertisement.
+        let without_proc = setup_without(IMPORT_AHB, "GL_OES_EGL_image", &["eglGetNativeClientBufferANDROID"]);
+        assert!(without_proc.feature().is_none());
+
+        // Missing GL_OES_EGL_image disables AHB advertisement.
+        let without_gl_ext = setup(IMPORT_AHB, "");
+        assert!(without_gl_ext.feature().is_none());
+    }
+
+    #[test]
+    fn android_hardware_buffer_rejects_null_handle_and_non_positive_dimensions() {
+        let setup = setup(IMPORT_AHB, "GL_OES_EGL_image");
+        let feature = setup.feature().expect("AHB feature");
+
+        let null_err = message(feature.import_image(Rc::new(PlatformHandle::new(0, Some(AHB))), properties(None)));
+        assert!(null_err.contains("must not be null"), "got: {null_err}");
+
+        let zero_props = PlatformGraphicsExternalImageProperties { width: 0, height: 100, ..Default::default() };
+        let dim_err = message(feature.import_image(Rc::new(PlatformHandle::new(0x1234, Some(AHB))), zero_props));
+        assert!(dim_err.contains("must be positive"), "got: {dim_err}");
+    }
+
+    #[test]
+    fn leased_android_hardware_buffer_imports_binds_and_retires_through_queue() {
+        use ferroui_base::platform::LeasedPlatformHandle;
+        use ferroui_base::rendering::composition::frames::*;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        use std::time::Duration;
+
+        struct DropFlag(Arc<AtomicUsize>);
+        impl Drop for DropFlag {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let setup = setup(IMPORT_AHB, "GL_OES_EGL_image");
+        let drops = Arc::new(AtomicUsize::new(0));
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let frame = budget
+            .lease(
+                FrameMetadata {
+                    identity: FrameIdentity { source: 2, generation: 1, sequence: 1 },
+                    width: 320,
+                    height: 240,
+                    visible: FrameRegion { x: 0, y: 0, width: 320, height: 240 },
+                    format: FrameFormat::Rgba8,
+                    color: FrameColor::Srgb,
+                    alpha: FrameAlpha::Premultiplied,
+                    rotation: FrameRotation::None,
+                    mirrored: false,
+                    top_left_origin: true,
+                    timestamp: Duration::ZERO,
+                    device: None,
+                    device_generation: setup.context.shared_frame_context_generation(),
+                    planes: vec![FramePlane { offset: 0, stride: 320 * 4, length: 320 * 240 * 4 }],
+                    retained_bytes: 320 * 240 * 4,
+                },
+                DropFlag(drops.clone()),
+            )
+            .unwrap();
+        let fake_ahb: isize = 0x1000_2000;
+        let handle: Rc<dyn IPlatformHandle> =
+            Rc::new(LeasedPlatformHandle::new(fake_ahb, Some(AHB), frame.clone()));
+        let props = PlatformGraphicsExternalImageProperties {
+            width: 320,
+            height: 240,
+            format: PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+            top_left_origin: true,
+            ..Default::default()
+        };
+
+        let texture = setup
+            .feature()
+            .expect("AHB feature")
+            .import_image(handle, props)
+            .expect("leased AHB texture");
+
+        assert_eq!(vec![fake_ahb], with(|egl| egl.ahb_buffers.clone()));
+        assert_eq!(vec![EGL_NATIVE_BUFFER_ANDROID], with(|egl| egl.image_targets.clone()));
+        assert_eq!(vec![vec![EGL_IMAGE_PRESERVED_KHR, EGL_TRUE]], with(|egl| egl.image_attribs.clone()));
+
+        let kept = texture.acquire_frame_lease(frame).expect("acquire_frame_lease succeeds");
+        texture.dispose();
+        drop(texture);
+
+        // Must stay alive while the acquired frame lease is still held.
+        assert_eq!(0, drops.load(Ordering::SeqCst));
+        assert!(with(|egl| egl.destroyed_images.is_empty()));
+
+        drop(kept);
+        // Retirement is deferred until poll_pending_gpu_work runs on the owning GL context.
         assert_eq!(0, drops.load(Ordering::SeqCst));
         setup.context.poll_pending_gpu_work();
         assert_eq!(1, drops.load(Ordering::SeqCst));

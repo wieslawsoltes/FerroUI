@@ -23,9 +23,9 @@ pub mod metal;
 pub mod metal_offscreen;
 mod vello_wgpu_device;
 mod window_frame;
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
 pub mod gl_context_gpu;
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
 pub mod gl_external_objects;
 #[cfg(target_os = "linux")]
 pub mod dma_buf_external_objects;
@@ -95,6 +95,26 @@ pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option
         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
             let reasons = reasons.join("; ");
             logger.log_with_values(None, "The Vello backend draws the windows in software: {Reason}", &[&reasons.as_str()]);
+        }
+        return None;
+    }
+
+    #[cfg(target_os = "android")]
+    {
+        let features: &dyn ferroui_base::platform::IOptionalFeatureProvider = &**graphics_context;
+        if let Some(gl_context) = features.try_get::<dyn ferroui_opengl::IGlContext>() {
+            match gl_context_gpu::VelloGlGpu::new(gl_context) {
+                Ok(gpu) => return Some(gpu),
+                Err(error) => {
+                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
+                        logger.log_with_values(
+                            None,
+                            "The Vello backend draws Android windows in software: {Reason}",
+                            &[&error.reason.as_str()],
+                        );
+                    }
+                }
+            }
         }
         return None;
     }
