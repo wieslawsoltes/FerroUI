@@ -90,3 +90,12 @@ void qm_rectangle_stroke(void *surface, const double *rect, double thickness,
                          double r, double g, double b, double a);
 int qm_box_shadow(void *surface, const double *caster, const double *cutout,
                   double sigma, double r, double g, double b, double a);
+
+void *qm_device(void);
+void *qm_queue(void);
+uint64_t qm_flush_epoch(void);
+uint64_t qm_flush_for_scene3d(void);
+void *qm_surface_texture(void *surface);
+void qm_draw_metal_texture(void *surface, void *texture, double sx, double sy,
+                           double sw, double sh, double dx, double dy,
+                           double dw, double dh, double alpha);
