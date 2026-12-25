@@ -6,6 +6,13 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIVulkan.RootFiles
 
+/-- `src/FerroUI.Vulkan/android_hardware_buffer.rs` (L56-L102): android_hardware_buffer.rs: AHardwareBuffer Vulkan import lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem android_hardware_buffer_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
 /-- `src/FerroUI.Vulkan/dma_buf.rs` (L84-L104): dma_buf.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem dma_buf_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

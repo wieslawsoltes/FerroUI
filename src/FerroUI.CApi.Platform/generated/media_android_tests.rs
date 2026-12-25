@@ -27,5 +27,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_android_frame_stream_take_frame(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_android_frame_stream_take_frame");
     assert!(unsafe { ferro_android_frame_stream_take_oriented_frame(0, 0, 0, 0, false, std::ptr::null_mut()) } < 0, "ferro_android_frame_stream_take_oriented_frame");
     assert!(unsafe { ferro_android_frame_stream_take_clocked_frame(0, std::ptr::null_mut()) } < 0, "ferro_android_frame_stream_take_clocked_frame");
+    assert!(unsafe { ferro_android_hardware_buffer_frame_handle(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_frame_handle");
+    assert!(unsafe { ferro_android_hardware_buffer_source_is_supported(std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_source_is_supported");
+    assert!(unsafe { ferro_android_hardware_buffer_source_live_sources(std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_source_live_sources");
+    assert!(unsafe { ferro_android_hardware_buffer_source_live_frames(std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_source_live_frames");
+    assert!(unsafe { ferro_android_hardware_buffer_source_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_source_create");
+    assert!(unsafe { ferro_android_hardware_buffer_source_pending(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_source_pending");
+    assert!(ferro_android_hardware_buffer_source_close(0) < 0, "ferro_android_hardware_buffer_source_close");
+    assert!(unsafe { ferro_android_hardware_buffer_source_acquire_latest(0, 0, 0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_source_acquire_latest");
 }
 

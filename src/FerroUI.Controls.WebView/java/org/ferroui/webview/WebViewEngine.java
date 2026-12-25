@@ -142,6 +142,26 @@ public final class WebViewEngine {
         }
     }
 
+    /** Forces a fresh frame draw into the active offscreen surface (e.g. after resume or GPU context loss). */
+    public void invalidateFrames() {
+        if (frames != null) {
+            frames.forceInvalidate();
+        }
+    }
+
+    /** Pauses the Android WebView when the host Activity enters the background. */
+    public void onPause() {
+        view.onPause();
+    }
+
+    /** Resumes the Android WebView when the host Activity returns to the foreground. */
+    public void onResume() {
+        view.onResume();
+        if (frames != null) {
+            frames.forceInvalidate();
+        }
+    }
+
     /** Announces a navigation the application asked for; false when a handler canceled it. */
     private boolean announce(String uri) {
         long id = nextNavigation++;
@@ -229,7 +249,10 @@ public final class WebViewEngine {
         }
         final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Window window = windowOf(view.getContext());
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && window != null && view.isAttachedToWindow()) {
+        // In the frame modes (`frames != null`), `FrameHost` draws nothing onto the Activity's
+        // window surface (it renders directly into the offscreen GPU frame surface instead), so
+        // PixelCopy on the window would copy whatever FerroUI controls sit behind/above it.
+        if (frames == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && window != null && view.isAttachedToWindow()) {
             int[] location = new int[2];
             view.getLocationInWindow(location);
             Rect area = new Rect(location[0], location[1], location[0] + width, location[1] + height);

@@ -93932,6 +93932,17 @@ pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_typ
     })
 }
 
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_types_shared_d3_d11_texture(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SHARED_D3D11_TEXTURE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_types_browser_transferred_frame(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

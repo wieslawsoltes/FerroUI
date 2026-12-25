@@ -4263,13 +4263,15 @@ public static unsafe partial class FerroImports
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
     /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
-    /// was asked with. UI thread only.</summary>
+    /// was asked with, null for one that has changed since: FerroUI asks again then. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_start")]
     public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own);
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
     /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
-    /// was asked with. UI thread only.</summary>
+    /// was asked with, null for one that has changed since: FerroUI asks again then. UI thread
+    /// only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own)
     {
@@ -4627,9 +4629,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
-    /// <summary>Has FerroUI take what .NET noted of its timers (<c>TimerNotes</c>): before it runs another
-    /// job, and at once where there is no more room, or the platform is an object of .NET, which may look at
-    /// its clock before. The thread of the dispatcher only.</summary>
+    /// <summary>Has FerroUI take what .NET noted of its timers (<c>TimerNotes</c>): before it looks at them
+    /// again or runs another job, and at once where there is no more room, or the platform is an object of
+    /// .NET, which may look at its clock before. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timers")]
     public static partial int JobsTimers(void* jobs);
 

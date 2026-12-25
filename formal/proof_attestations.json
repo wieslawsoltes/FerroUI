@@ -2212,6 +2212,16 @@
         "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"
       ],
       "reason": "A listener that compared the property of each change follows that one property instead (`property_changed_for`): the same handler runs for the same changes, with the same values. The peer keeps the guard that comes with it."
+    },
+    {
+      "unit": "src/FerroUI.Media.Linux",
+      "files": [
+        "src/FerroUI.Media.Linux/dma_buf.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaLinux.RootFiles.dma_buf_linux_frame_source_discriminants_valid"
+      ],
+      "reason": "The comment at the head of the file says when the route by dma-buf is taken, as the code does since it is on by default. No code changed."
     }
   ]
 }

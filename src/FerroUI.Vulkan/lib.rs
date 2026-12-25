@@ -33,6 +33,8 @@ mod i_vulkan_device;
 mod i_vulkan_platform_surface;
 mod i_vulkan_render_target;
 mod interop;
+#[cfg(target_os = "android")]
+pub mod android_hardware_buffer;
 #[cfg(target_os = "linux")]
 pub mod dma_buf;
 #[cfg(feature = "offscreen")]
@@ -74,6 +76,7 @@ pub use vulkan_options::{
 };
 pub use vulkan_platform_graphics::{IVulkanDeviceFactory, VulkanPlatformGraphics};
 
+pub use vulkan_external_objects_feature::{VulkanFrameCompletionQueue, VulkanLeasedImage};
 pub(crate) use vulkan_external_objects_feature::VulkanExternalObjectsFeature;
 pub(crate) use vulkan_khr_surface_render_target::VulkanKhrRenderTarget;
 

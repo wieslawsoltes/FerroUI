@@ -5,6 +5,8 @@
 //! of a Vulkan render session ([`VulkanSkiaRenderTarget`]) and the import of
 //! images of other devices ([`VulkanSkiaExternalObjectsFeature`]).
 
+#[cfg(target_os = "android")]
+mod ahb_frames;
 #[cfg(target_os = "linux")]
 mod dma_buf_frames;
 #[cfg(feature = "media3d")]
