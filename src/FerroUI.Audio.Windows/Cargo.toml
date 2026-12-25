@@ -1,0 +1,19 @@
+[package]
+name = "ferroui-audio-windows"
+description = "Windows & Xbox XAudio2 + X3DAudio spatial UI audio backend (Windows Sonic / Dolby Atmos / low-latency voice pool) for FerroUI (Issue #1731 E6.2)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-audio = { workspace = true }
+serde = { workspace = true, features = ["derive"] }

@@ -247,6 +247,18 @@
       "primaryLaw": "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"
     },
     {
+      "path": "src/FerroUI.Audio",
+      "domain": "mediaAndCamera",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Src.FerroUIAudio.Root.audio_player_mode_and_seven_cues_sound"
+    },
+    {
+      "path": "src/FerroUI.Audio.Windows",
+      "domain": "mediaAndCamera",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds"
+    },
+    {
       "path": "src/FerroUI.Automation",
       "domain": "designerAndDevTools",
       "fileCount": 30,

@@ -1,0 +1,20 @@
+[package]
+name = "ferroui-audio"
+description = "Cross-platform UI spatial audio engine (ElementSoundPlayer, Wwise/FMOD IAudioFeedbackSink, procedural low-latency PCM bank, CoreAudio/PipeWire/WebAudio adapters) for FerroUI (Issue #1731 E6.1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
