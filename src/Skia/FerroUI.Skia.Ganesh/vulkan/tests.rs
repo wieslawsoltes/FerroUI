@@ -73,3 +73,24 @@ fn the_values_of_vulkan_map_to_the_names_of_skia() {
     assert!(matches!(sk_image_tiling(1), Some(sk::ImageTiling::LINEAR)));
     assert!(sk_image_tiling(77).is_none());
 }
+
+#[test]
+fn dma_buf_frames_do_not_advertise_snapshot_synchronization() {
+    use super::vulkan_skia_external_objects_feature::sync_capabilities_for;
+    use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+    use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities as Sync;
+
+    let dma = Handles::DMA_BUF_FILE_DESCRIPTOR;
+    let ahb = Handles::ANDROID_HARDWARE_BUFFER;
+    let opaque = Handles::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR;
+    let native = |kind: &str| {
+        assert_eq!(kind, opaque);
+        Sync::SEMAPHORES
+    };
+    assert_eq!(sync_capabilities_for(true, false, dma, native), Sync::empty());
+    assert_eq!(sync_capabilities_for(true, false, opaque, native), Sync::SEMAPHORES);
+    assert_eq!(sync_capabilities_for(false, false, opaque, native), Sync::SEMAPHORES);
+    assert_eq!(sync_capabilities_for(false, false, dma, |_| Sync::AUTOMATIC), Sync::AUTOMATIC);
+    assert_eq!(sync_capabilities_for(false, true, ahb, native), Sync::AUTOMATIC);
+    assert_eq!(sync_capabilities_for(false, false, ahb, |_| Sync::SEMAPHORES), Sync::SEMAPHORES);
+}

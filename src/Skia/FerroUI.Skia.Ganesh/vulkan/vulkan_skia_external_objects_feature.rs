@@ -516,12 +516,15 @@ impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
     }
 }
 
-fn sync_capabilities_for(
+pub(super) fn sync_capabilities_for(
     has_dma_buf: bool,
     has_ahb: bool,
     image_handle_type: &str,
     inner: impl FnOnce(&str) -> CompositionGpuImportedImageSynchronizationCapabilities,
 ) -> CompositionGpuImportedImageSynchronizationCapabilities {
+    // Ganesh adds DMA-BUF to the native handle list. DmaBufImage only supports
+    // acquire_shared_bitmap with producer readiness checked by the compositor;
+    // none of its four snapshot methods is supported, including automatic sync.
     if has_dma_buf
         && image_handle_type
             == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR

@@ -63685,6 +63685,13 @@
       "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
       "pattern": "DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_dma_buf_sync_capabilities_empty",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "pub\\(super\\) fn sync_capabilities_for\\([\\s\\S]*?DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?CompositionGpuImportedImageSynchronizationCapabilities::empty\\(\\)",
+      "dotall": true
     }
   ]
 }
