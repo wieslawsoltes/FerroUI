@@ -2,7 +2,7 @@
 
 use super::ganesh_metal_gpu::tests::LiveMetalDevice;
 use super::GaneshMetalSkiaGpu;
-use ferroui_base::platform::IPlatformGraphicsContext;
+use ferroui_base::platform::{IBitmapImpl, IPlatformGraphicsContext};
 use ferroui_skia_core::gpu::ISkiaGpu;
 use ferroui_skia_core::{ImmutableBitmap, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use std::rc::Rc;
@@ -10,7 +10,7 @@ use std::rc::Rc;
 #[path = "../../FerroUI.Skia.Core/unit_tests/moved_scenes.rs"]
 mod moved_scenes;
 
-/// The layers of OpenGL and Vulkan are moved by the same function; the surface of one on Windows is a frame buffer that Skia was given.
+/// The layers of OpenGL (`open_gl/tests.rs`) and Vulkan (`vulkan/frames_test.rs`) are moved by the same function.
 #[test]
 fn moved_pixels_of_a_layer_on_the_gpu_are_the_bytes_that_were_there() {
     let Some(device) = LiveMetalDevice::try_new() else {
@@ -23,6 +23,8 @@ fn moved_pixels_of_a_layer_on_the_gpu_are_the_bytes_that_were_there() {
         gpu: Some(gpu.clone() as Rc<dyn ISkiaGpu>),
         ..SurfaceRenderTargetCreateInfo::default()
     };
-    moved_scenes::check_moved_pixels(info);
+    let layer = SurfaceRenderTarget::new(moved_scenes::sized(info));
+    moved_scenes::check_moved_pixels(&layer);
+    layer.dispose();
     gpu.dispose();
 }

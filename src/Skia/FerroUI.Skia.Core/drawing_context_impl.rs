@@ -2,7 +2,7 @@ use crate::context_canvas::{ContextCanvas, Reach, TextPaint};
 pub use crate::context_canvas::CanvasSource;
 use crate::geometry_impl::{try_get_geometry_impl, GeometryImpl};
 use crate::glyph_run_impl::GlyphRunImpl;
-use crate::gpu::{ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext};
+use crate::gpu::{flush_standalone, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext, OpenFrame};
 use crate::held_clips::ClipShape;
 use crate::helpers::drawing_context_helper;
 use crate::i_drawable_bitmap_impl::try_get_drawable_bitmap;
@@ -629,6 +629,8 @@ pub struct DrawingContextImpl {
     disposables: Vec<Box<dyn FnOnce()>>,
     /// What the end of the frame does, run before `disposables`.
     frame_end: Option<FrameEnd>,
+    /// The frame itself, while it is drawn on a surface of a GPU context.
+    open_frame: Option<OpenFrame>,
     /// The paint of `draw_bitmap`, kept with its values (`image_state`): an image draw sets only the values that
     /// differ from the last one's.
     image_paint: sk::Paint,
@@ -724,9 +726,11 @@ impl DrawingContextImpl {
             canvas.merge_text();
         }
 
+        let open_frame = frame_end.as_ref().and(create_info.gr_context.clone()).map(OpenFrame::on);
         let mut context = Self {
             disposables,
             frame_end,
+            open_frame,
             image_paint: sk::Paint::default(),
             image_state: None,
             intermediate_surface_dpi: create_info.dpi,
@@ -3003,6 +3007,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         self.gr_context = None;
 
+        self.open_frame = None;
         if let Some(frame_end) = self.frame_end.take() {
             frame_end.run();
         }
@@ -3830,8 +3835,8 @@ impl ImagePaintState {
 /// drawing context of a frame needs no boxed closure and no vector of them.
 pub(crate) enum FrameEnd {
     /// A frame of a [`SurfaceRenderTarget`]: its version goes up, a surface the frame was drawn on directly
-    /// (not recorded) is told the frame ended, and standalone offscreen GPU targets flush their context so
-    /// retired upload textures are reclaimed immediately after each frame.
+    /// (not recorded) is told the frame ended, and the context of a standalone offscreen GPU target is flushed
+    /// ([`flush_standalone`]).
     Surface {
         version: Rc<Cell<i32>>,
         drawn: Option<Rc<dyn crate::gpu::ISkiaSurface>>,
@@ -3857,10 +3862,7 @@ impl FrameEnd {
                     drawn.end_drawn_frame();
                 }
                 if let Some(gpu) = flush_gpu {
-                    if let Some(gr) = gpu.try_get_gr_context() {
-                        gr.value().flush();
-                        gr.dispose();
-                    }
+                    flush_standalone(&*gpu);
                 }
             }
             Self::Session(session) => session.dispose(),
