@@ -13,7 +13,7 @@ folder is stripped before it is counted:
   python3 scripts/dotnet_published.py <folder> --library libferroui_avalonia.dylib --archive libferroui_avalonia.a --run
 
 prints a table in bytes and how many times as large as the official one each is. `--only ours|official` publishes one of the two; what the folder has of
-the other from before is in the table, too. `--starts 3` publishes nothing and times the first frame of what the folder has. It fails where an
+the other from before is in the table, too. `--starts 15` publishes nothing and times the first frame of what the folder has: of copies that are new to the system, and of so many repeated starts. It fails where an
 application was not published, and with `--run` where one drew no frame of its window or ended with an error, and `--check <table>` compares with a table that was kept and fails where one of ours
 grew by more than 1 %.
 """
@@ -111,22 +111,38 @@ def run(program: Path) -> tuple[str, float | None]:
     return shown, int(drawn) / 1000 - started * 1000
 
 
+FIRST_STARTS = 5
+
+
 def starts(folder: Path, programs: list, turns: int) -> tuple[list, bool]:
-    """The start of each published application that has a .NET of its own, one after the other in each turn, so that what else the machine does meets all.
-    A first turn that is not counted has the system check the files and read them from the disk. And whether each of them drew a frame every time."""
-    lines = ["| Application | Published | Middle, ms | Each turn, ms |", "|---|---|---:|---|"]
+    """The start of each published application that has a .NET of its own, and whether each of them drew a frame every time. The first start is that of a copy: the
+    system has not checked its files yet, as after an installation, though they are not read from the disk. The repeated ones are those of one folder, after a start
+    that is not counted. In each turn all have their start, and another one begins, so that what else the machine does and what the one before leaves behind meets all."""
+    lines = ["| Application | Published | First start, middle, ms | Repeated, middle, ms | Each first start, ms | Each repeated start, ms |", "|---|---|---:|---:|---|---|"]
     do_all = True
     for program in programs:
-        those = {path.name.removeprefix(f"{program}-"): [] for path in sorted(folder.glob(f"{program}-*")) if (path / program).exists() and "-portable-" not in path.name}
-        for turn in range(turns + 1):
-            for name, took in those.items():
-                shown, drawn = run(folder / f"{program}-{name}" / program)
+        names = [path.name for path in sorted(folder.glob(f"{program}-*")) if (path / program).exists() and "-portable-" not in path.name]
+        first, repeated = {name: [] for name in names}, {name: [] for name in names}
+        for turn in range(FIRST_STARTS + 1 + turns):
+            begins = turn % max(1, len(names))
+            for name in names[begins:] + names[:begins]:
+                at, is_first = folder / name, turn < FIRST_STARTS
+                if is_first:
+                    at = folder / f"new-{name}"
+                    # Written anew: a copy the file system makes by itself shares the content that was checked.
+                    shutil.copytree(folder / name, at, copy_function=lambda source, to: (Path(to).write_bytes(Path(source).read_bytes()), shutil.copymode(source, to)))
+                shown, drawn = run(at / program)
+                if is_first:
+                    shutil.rmtree(at)
                 if drawn is None:
                     do_all = False
-                    print(f"{program}-{name}: {shown}", file=sys.stderr)
-                elif turn > 0:
-                    took.append(drawn)
-        lines += [f"| {program} | {name} | {sorted(took)[len(took) // 2]:.0f} | {', '.join(f'{one:.0f}' for one in took)} |" for name, took in those.items() if took]
+                    print(f"{name}: {shown}", file=sys.stderr)
+                elif turn != FIRST_STARTS:
+                    (first if is_first else repeated)[name].append(drawn)
+        middle = lambda took: f"{sorted(took)[len(took) // 2]:.0f}" if took else ""
+        each = lambda took: ", ".join(f"{one:.0f}" for one in took)
+        lines += [f"| {program} | {name.removeprefix(f'{program}-')} | {middle(first[name])} | {middle(repeated[name])} | {each(first[name])} | {each(repeated[name])} |"
+                  for name in names if first[name] or repeated[name]]
     return lines, do_all
 
 
@@ -165,7 +181,7 @@ def main() -> int:
     parser.add_argument("--form", action="append", choices=tuple(FORMS))
     parser.add_argument("--option", action="append", default=[], help="an option for dotnet publish")
     parser.add_argument("--run", action="store_true", help="start each application that has a .NET of its own: it opens its window and closes it")
-    parser.add_argument("--starts", type=int, default=0, metavar="TURNS", help="publish nothing: time the first frame of what the folder has, so many starts of each")
+    parser.add_argument("--starts", type=int, default=0, metavar="TURNS", help="publish nothing: time the first frame of what the folder has, of new copies and in so many repeated starts")
     parser.add_argument("--check", type=Path, help="a table that was kept (JSON): fail where one of ours is more than 1 %% larger")
     args = parser.parse_args()
     args.folder = args.folder.resolve()
