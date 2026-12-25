@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+categories.workspace = true
+keywords.workspace = true
+readme.workspace = true
+homepage.workspace = true
 description = "FerroUI gaming input subsystem: analog gamepads, multi-player slots, 4-channel Impulse Trigger haptics, action maps, dynamic vector InputGlyphs, VirtualGamepadCursor, and pointer lock"
 
 [lib]
@@ -16,3 +20,6 @@ ferroui-base.workspace = true
 ferroui-controls.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[package.metadata.release]
+group = "platforms"
