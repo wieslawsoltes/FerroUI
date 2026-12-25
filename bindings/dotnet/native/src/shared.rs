@@ -122,9 +122,9 @@ pub mod ways {
         if !above.is_null() && is_host(element, above) { std::ptr::null() } else { above }
     }
 
-    /// Whether an element is the next one above another. Somebody holds both, so neither is gone.
-    pub unsafe fn is_above(element: *const u8, above: *const u8, is_visual: bool) -> bool {
-        word(element, if is_visual { PLACES.visual_parent as usize } else { PLACES.parent as usize }).wrapping_add(PLACES.object as usize) == above
+    /// .NET has a reference to what is above an element from now on, until FerroUI says that it is another one (`moved`).
+    pub unsafe fn know(element: *mut u8) {
+        element.byte_add(PLACES.is_above_known as usize).write(1);
     }
 
     /// How many steps up the visual tree or the logical one it is from an element to another one: 0 to itself, and -1 where that is not above it.

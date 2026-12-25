@@ -47,6 +47,7 @@ public static unsafe class FerroWays
     private static readonly TreePlaces s_places = Read();
     private static readonly nint s_object = (nint)s_places.Object;
     private static readonly nint s_isRoot = (nint)s_places.IsRoot;
+    private static readonly nint s_isAboveKnown = (nint)s_places.IsAboveKnown;
     private static readonly nint s_visualParent = (nint)s_places.VisualParent;
     private static readonly nint s_parent = (nint)s_places.Parent;
 
@@ -82,9 +83,9 @@ public static unsafe class FerroWays
         return above != null && IsHost(element, above) ? null : above;
     }
 
-    /// <summary>Whether an element is the next one above another. Somebody holds both, so neither is
-    /// gone.</summary>
-    public static bool IsAbove(byte* element, byte* above, bool isVisual) => Word(element, isVisual ? s_visualParent : s_parent) + s_object == above;
+    /// <summary>.NET has a reference to what is above an element from now on, until FerroUI says that it is
+    /// another one (<c>moved</c>).</summary>
+    public static void Know(byte* element) => *((byte*)element + s_isAboveKnown) = 1;
 
     /// <summary>How many steps up the visual tree or the logical one it is from an element to another one: 0
     /// to itself, and -1 where that is not above it.</summary>

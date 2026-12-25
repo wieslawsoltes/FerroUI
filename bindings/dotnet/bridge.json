@@ -4320,6 +4320,10 @@
       "doc": "The measure of the element is no longer valid."
     },
     {
+      "name": "moved",
+      "doc": "Another element is above the element than the one its object has from there."
+    },
+    {
       "name": "build_template",
       "args": [
         "template object",

@@ -14,18 +14,22 @@ internal sealed partial class ShimEmitter
         if (!_table.Walks.TryGetValue(owner.FullName ?? "", out var tree) || !m.IsStatic || m.GetParameters() is not [{ } first, .. var rest]) return null;
         var from = Esc(first.Name!);
         var said = m.Name.Replace(tree, "", StringComparison.Ordinal);
-        string Through(string ends) => $"global::Avalonia.FerroWalk.{tree}{ends}";
-        if (said is "GetAncestors" or "GetDescendants" or "GetSelfAndAncestors" or "GetSelfAndDescendants")
-            return $"=> global::Avalonia.AvaloniaObject.Walk({from} ?? throw new global::System.ArgumentNullException(nameof({from})), {Through(said.EndsWith("Ancestors", StringComparison.Ordinal) ? "Ancestors" : "Descendants")}, {(said.StartsWith("GetSelf", StringComparison.Ordinal) ? "true" : "false")});";
-        if (said is "FindAncestorOfType" or "FindDescendantOfType")
-            return $"=> global::Avalonia.AvaloniaObject.Find<{FormatType(m.ReturnType)}>({from}, {Through(said == "FindAncestorOfType" ? "Ancestors" : "Descendants")}, {string.Join(", ", rest.Select(static p => Esc(p.Name!)))});";
+        string isVisual = tree == "Visual" ? "true" : "false";
+        if (said is "GetDescendants" or "GetSelfAndDescendants")
+            return $"=> global::Avalonia.AvaloniaObject.Down({from} ?? throw new global::System.ArgumentNullException(nameof({from})), {isVisual}, {(said == "GetSelfAndDescendants" ? "true" : "false")});";
+        if (said == "FindDescendantOfType")
+            return $"=> global::Avalonia.AvaloniaObject.Find<{FormatType(m.ReturnType)}>({from}, {isVisual}, {string.Join(", ", rest.Select(static p => Esc(p.Name!)))});";
+        // A way up is a loop over the parents, as in the original.
+        string Up(string first, string does) => $"for (var __above = {first}; __above != null; __above = __above.{tree}Parent) {does}";
+        if (said is "GetAncestors" or "GetSelfAndAncestors")
+            return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); {Up(said == "GetAncestors" ? $"{from}.{tree}Parent" : from, "yield return __above;")} }}";
+        if (said == "FindAncestorOfType" && rest is [var self, ..])
+            return $"{{ {Up($"{Esc(self.Name!)} ? {from} : {from}?.{tree}Parent", $"if (__above is {FormatType(m.ReturnType)} __one{(rest is [_, var wanted] ? $" && {Esc(wanted.Name!)}?.Invoke(__one) != false" : "")}) return __one;")} return null; }}";
         // How far it is up to another element, and where two meet, is read by their addresses (`ways` in shared.rs).
         const string Ways = "global::FerroUI.Avalonia.Interop.FerroWays";
-        string isVisual = tree == "Visual" ? "true" : "false";
         string Steps(string below, string above) => $"{Ways}.Distance((byte*){below}.NativeAddress, (byte*){above}.NativeAddress, {isVisual})";
         if (said == "IsAncestorOf" && rest is [var target])
-            return $"=> {Esc(target.Name!)} is global::Avalonia.AvaloniaObject __below && {from} is global::Avalonia.AvaloniaObject __above ? {Steps("__below", "__above")} > 0 : "
-                + (tree == "Visual" ? "false;" : $"{Esc(target.Name!)} != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk({Esc(target.Name!)}, {Through("Ancestors")}, false), {from});");
+            return $"{{ {Up($"{Esc(target.Name!)}?.{tree}Parent", $"if (__above == {from}) return true;")} return false; }}";
         if (said == "CalculateDistanceFromRoot") return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Ways}.Depth((byte*){from}.NativeAddress, {isVisual}); }}";
         if (said == "CalculateDistanceFromAncestor" && rest is [var top])
             return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Esc(top.Name!)} is null ? -1 : {Steps(from, Esc(top.Name!))}; }}";

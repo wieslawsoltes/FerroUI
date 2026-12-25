@@ -3965,6 +3965,8 @@ impl Visual {
             return;
         }
         self.visual_parent.set(value.map(Ref::downgrade));
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::moved(self);
         if let Some(parent) = value.filter(|_| self.may_hear_resources()) {
             parent.hear_resources();
         }

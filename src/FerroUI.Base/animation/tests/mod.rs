@@ -19,6 +19,7 @@ use std::rc::{Rc, Weak};
 
 mod animatable_tests;
 mod animation_iteration_tests;
+mod animator_registry_tests;
 mod brush_transition_tests;
 mod effect_tests;
 mod page_transition_tests;

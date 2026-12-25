@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13058,
-  "total_public_functions": 75134,
+  "total_public_types": 13061,
+  "total_public_functions": 75155,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -945,9 +945,9 @@
         "values-on-any-thread"
       ],
       "rs_files": 1844,
-      "source_lines": 527350,
-      "public_type_count": 2551,
-      "public_fn_count": 5410,
+      "source_lines": 528412,
+      "public_type_count": 2553,
+      "public_fn_count": 5416,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -983,12 +983,12 @@
         "AnimationInstanceBase",
         "AnimationInstanceFactory",
         "AnimationIterationBehavior",
+        "AnimationSteps",
         "AnimationStopBehavior",
         "AnimationTask",
         "Animator",
         "AnimatorBase",
-        "AnimatorDrivenTransition",
-        "AnimatorFactory"
+        "AnimatorDrivenTransition"
       ],
       "sample_functions": [
         "abbreviated_day_names",
@@ -1353,7 +1353,7 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30318,
+      "source_lines": 30354,
       "public_type_count": 56,
       "public_fn_count": 961,
       "sample_types": [
@@ -2228,7 +2228,7 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 451187,
+      "source_lines": 451215,
       "public_type_count": 1154,
       "public_fn_count": 4991,
       "sample_types": [
@@ -4504,6 +4504,7 @@
         "graphite-vulkan",
         "haptics",
         "image-fetcher",
+        "media3d",
         "passkeys",
         "platform-menu",
         "platform-wheel-delta",
@@ -4728,12 +4729,13 @@
         "default",
         "gpu",
         "media-controls",
+        "media3d",
         "runtime-shaders"
       ],
-      "rs_files": 19,
-      "source_lines": 10730,
-      "public_type_count": 25,
-      "public_fn_count": 130,
+      "rs_files": 21,
+      "source_lines": 12155,
+      "public_type_count": 26,
+      "public_fn_count": 139,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -4756,6 +4758,7 @@
         "Owned",
         "PathMeasure",
         "Ptr",
+        "Scene3DDrawDesc",
         "SpriteBatchItem",
         "TextShaper",
         "Typeface",
@@ -8998,13 +9001,14 @@
         "app-builder",
         "default",
         "media-test-fixtures",
+        "media3d",
         "metal",
         "runtime-shaders"
       ],
-      "rs_files": 21,
-      "source_lines": 12445,
+      "rs_files": 23,
+      "source_lines": 13444,
       "public_type_count": 24,
-      "public_fn_count": 128,
+      "public_fn_count": 134,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -9537,13 +9541,14 @@
       "features": [
         "default",
         "glsl",
+        "hlsl",
         "msl",
         "spirv",
         "wgpu",
         "wgpu31"
       ],
       "rs_files": 21,
-      "source_lines": 7594,
+      "source_lines": 7816,
       "public_type_count": 34,
       "public_fn_count": 74,
       "sample_types": [
@@ -9914,7 +9919,7 @@
         "vulkan"
       ],
       "rs_files": 26,
-      "source_lines": 8014,
+      "source_lines": 8038,
       "public_type_count": 22,
       "public_fn_count": 18,
       "sample_types": [
@@ -12352,5 +12357,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "586023d31ec21ed2"
+  "catalog_fingerprint": "3e3d023fada21f46"
 }
