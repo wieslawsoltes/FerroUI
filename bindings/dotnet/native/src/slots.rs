@@ -1313,7 +1313,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
         let write_own = || second_half(object, property, told, || {
             // SAFETY: the caller's.
             unsafe {
-                let status = crate::values::give_counterpart(object, own, given, false);
+                let status = crate::values::give_counterpart(object, own, given);
                 crate::store::take_coerced(object, own, told);
                 status
             }
@@ -1327,8 +1327,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     }
     // SAFETY: the caller's.
     unsafe {
-        let is_current = own.property.as_ref().is_some_and(|own| crate::shown::is_current(object, own));
-        let status = crate::values::give_counterpart(object, own, given, is_current);
+        let status = crate::values::give_counterpart(object, own, given);
         crate::store::take_coerced(object, own, std::ptr::null_mut());
         status
     }

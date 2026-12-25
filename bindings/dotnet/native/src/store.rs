@@ -339,7 +339,7 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
     if (is_inherited || change.priority() == BindingPriority::Unset) && !this.value_is_overridden(change.property()) {
         // .NET has no value of the object itself, so FerroUI keeps none that .NET sent on before. Who holds an inherited one was given it, and
         // this object inherits it there too; a theme of FerroUI has its say again. For a class of its own an application may have another default.
-        clear(this, own, !change.is_inherited_value_change());
+        clear(this, own);
         return this.value_priority(own) != BindingPriority::Unset || object.is_some() || this.get_value_untyped(own).value_eq(&*this.get_value_untyped(change.property()));
     }
     let Some(object) = object else { return false };
@@ -350,9 +350,9 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
     }
 }
 
-/// Takes the value away that .NET sent on to a property of FerroUI: a local one, or a current one (`with_current`). Another one goes with its giver.
-fn clear(this: &FerroObject, own: &'static FerroProperty, with_current: bool) {
-    if this.value_priority(own) == BindingPriority::LocalValue || with_current && this.value_is_overridden(own) {
+/// Takes the value away that .NET sent on to a property of FerroUI: a local one. Another one goes with its giver.
+fn clear(this: &FerroObject, own: &'static FerroProperty) {
+    if this.value_priority(own) == BindingPriority::LocalValue {
         this.clear_value_untyped(own);
         shown::is_no_more_kept(this, own);
     }
@@ -389,7 +389,7 @@ pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) ->
 
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool) -> FerroStatus {
     if !has_own(this, property) {
-        return if had { call(|| clear(this, own, true)) } else { FERRO_OK };
+        return if had { call(|| clear(this, own)) } else { FERRO_OK };
     }
     let has = this.value_priority(property);
     // Before .NET has the handle of the object it gives nothing; it gives all it has when it gets that.

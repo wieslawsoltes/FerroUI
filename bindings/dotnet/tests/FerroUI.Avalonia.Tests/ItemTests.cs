@@ -457,18 +457,6 @@ internal static partial class Program
             Assert(!shown.Any(static one => DataValidationErrors.GetHasErrors(one.Owner!) || DataValidationErrors.GetErrors(one.Owner!)?.Any() == true), $"{name} has no errors any more");
             window.Close();
         }
-
-        // What an application gives a box in the template of a control as a current value lasts until that control has another one for it.
-        var around = new AutoCompleteBox { Foreground = Brushes.Green };
-        var host = new Window { Width = 300, Height = 300, Content = around };
-        host.Show();
-        var box = around.GetVisualDescendants().OfType<TextBox>().First();
-        List<string> colors = [$"{box.Foreground}"];
-        box.PropertyChanged += (_, e) => { if (e.Property == TextBox.ForegroundProperty) colors.Add($"{e.OldValue} to {e.NewValue}"); };
-        box.SetCurrentValue(TextBox.ForegroundProperty, Brushes.Red);
-        around.Foreground = Brushes.Blue;
-        Assert(string.Join(", ", colors) == "Green, Green to Red, Red to Blue" && Equals(box.Foreground, Brushes.Blue), $"The colors are {string.Join(", ", colors)} and {box.Foreground}");
-        host.Close();
     }
 
     /// <summary>What a tab shows has the data context of the tab, by a binding of either of them, and that of no other one for a moment.</summary>
