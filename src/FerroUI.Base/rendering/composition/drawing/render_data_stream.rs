@@ -2,6 +2,7 @@
 //! payloads in a byte buffer ([`RenderDataWriter`]), with the resources
 //! they refer to in a table.
 
+use super::render_data_resources::PenHandles;
 use super::{
     DrawBitmapPayload, DrawCustomPayload, DrawEllipsePayload, DrawGeometryPayload, DrawGlyphRunPayload,
     DrawLinePayload, DrawRectanglePayload, DrawScene3DPayload, IRenderDataVisitor, PushClipPayload, PushCompositingLayerPayload,
@@ -177,13 +178,13 @@ impl RenderDataStream {
         p1: Point,
         p2: Point,
     ) {
-        let payload = DrawLinePayload {
-            server_pen: self.resources.intern(server_pen),
-            client_pen: self.resources.intern(client_pen),
-            p1,
-            p2,
-        };
-        self.writer.write_payload(payload);
+        let pen = self.resources.intern_pen(server_pen, client_pen);
+        self.record_line(pen, p1, p2);
+    }
+
+    /// [`Self::draw_line`] with a pen that is in the table.
+    pub(super) fn record_line(&mut self, pen: PenHandles, p1: Point, p2: Point) {
+        self.writer.write_payload(DrawLinePayload { server_pen: pen.server, client_pen: pen.client, p1, p2 });
     }
 
     pub fn draw_rectangle(
@@ -194,10 +195,17 @@ impl RenderDataStream {
         rect: RoundedRect,
         box_shadows: &BoxShadows,
     ) {
+        let server_brush = self.resources.intern(server_brush);
+        let pen = self.resources.intern_pen(server_pen, client_pen);
+        self.record_rectangle(server_brush, pen, rect, box_shadows);
+    }
+
+    /// [`Self::draw_rectangle`] with a brush and a pen that are in the table.
+    pub(super) fn record_rectangle(&mut self, server_brush: i32, pen: PenHandles, rect: RoundedRect, box_shadows: &BoxShadows) {
         let payload = DrawRectanglePayload {
-            server_brush: self.resources.intern(server_brush),
-            server_pen: self.resources.intern(server_pen),
-            client_pen: self.resources.intern(client_pen),
+            server_brush,
+            server_pen: pen.server,
+            client_pen: pen.client,
             rect,
             box_shadow_count: box_shadows.count() as i32,
         };
@@ -230,13 +238,15 @@ impl RenderDataStream {
         client_pen: Option<RenderDataResource>,
         geometry: Option<RenderDataResource>,
     ) {
-        let payload = DrawGeometryPayload {
-            server_brush: self.resources.intern(server_brush),
-            server_pen: self.resources.intern(server_pen),
-            client_pen: self.resources.intern(client_pen),
-            geometry: self.resources.intern(geometry),
-        };
-        self.writer.write_payload(payload);
+        let server_brush = self.resources.intern(server_brush);
+        let pen = self.resources.intern_pen(server_pen, client_pen);
+        self.record_geometry(server_brush, pen, geometry);
+    }
+
+    /// [`Self::draw_geometry`] with a brush and a pen that are in the table.
+    pub(super) fn record_geometry(&mut self, server_brush: i32, pen: PenHandles, geometry: Option<RenderDataResource>) {
+        let geometry = self.resources.intern(geometry);
+        self.writer.write_payload(DrawGeometryPayload { server_brush, server_pen: pen.server, client_pen: pen.client, geometry });
     }
 
     /// Records a glyph run. The table entry is a new counted reference to
