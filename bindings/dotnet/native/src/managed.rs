@@ -1298,8 +1298,8 @@ pub(crate) struct ManagedTemplate {
 
 impl Drop for ManagedTemplate {
     fn drop(&mut self) {
-        // No control has it any more, and .NET has let go of it: its object is gone.
-        crate::managed_released::reuse(self.data);
+        // No control has it any more, and .NET has let go of it, but what is finalized with the object of .NET may have that still.
+        crate::managed_collected::let_go(self.data);
         let _ = TEMPLATES.try_with(|templates| templates.set(templates.get() - 1));
     }
 }

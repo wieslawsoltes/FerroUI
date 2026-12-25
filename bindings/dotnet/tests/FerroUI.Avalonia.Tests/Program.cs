@@ -181,6 +181,7 @@ internal static partial class Program
         Run("139. Who Listens to a Property Is Told After FerroUI Did What It Does", TestHeardAfterFerro);
         Run("140. The Focus, the Selection and a Press That Is Held", TestFocusAndSelection);
         Run("141. A Run of Glyphs That Is Only Described", TestDescribedGlyphs);
+        Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

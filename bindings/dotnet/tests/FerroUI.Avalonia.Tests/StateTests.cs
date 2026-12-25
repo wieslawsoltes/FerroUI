@@ -704,6 +704,57 @@ internal static partial class Program
         Assert(item.Tag is null, "a value .NET takes away is not there");
     }
 
+    /// <summary>Brings what it has back when it is finalized.</summary>
+    private sealed class BringsBack(object what)
+    {
+        public static readonly List<object> Back = new();
+        ~BringsBack() { lock (Back) Back.Add(what); }
+    }
+
+    /// <summary>The weak handle of a template stands for it as long as it is there, also when a finalizer brought it back after FerroUI let go of it: the next
+    /// elements get other ones.</summary>
+    private static void TestWhatAFinalizerBringsBack()
+    {
+        int count = Shown().Length;
+        var holder = new ContentControl();
+        Leave(holder);
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert(BringsBack.Back.Count == 200, $"The templates are back: {BringsBack.Back.Count}");
+        var shown = Shown();
+        // A cast to what the array says it has is taken out when this is compiled, so the objects are asked.
+        var others = shown.Select(static one => one?.GetType()).Where(static type => !typeof(Visual).IsAssignableFrom(type)).Distinct().ToArray();
+        Assert(shown.Length == count && others.Length == 0, $"Each element has an object of its own: {shown.Length} of {count}, and {string.Join(", ", others.Select(static type => type?.Name ?? "none"))}");
+        BringsBack.Back.Clear();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Leave(ContentControl holder)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                var template = new FuncDataTemplate<string>(static (_, _) => null);
+                holder.ContentTemplate = template;
+                _ = new BringsBack(template);
+            }
+            holder.ContentTemplate = null;
+        }
+
+        static Visual[] Shown()
+        {
+            var panel = new StackPanel();
+            for (int i = 0; i < 100; i++) panel.Children.Add(new Button { Content = "one" });
+            var window = new Window { Width = 200, Height = 400, Content = panel };
+            window.Show();
+            var inside = window.GetVisualDescendants().ToArray();
+            window.Close();
+            return inside;
+        }
+    }
+
     /// <summary>A window that is shown and what is open in it stay as they are when no code holds them and the collector runs.</summary>
     private static void TestShownStaysWithoutHolders()
     {
