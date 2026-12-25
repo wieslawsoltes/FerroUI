@@ -121,10 +121,7 @@ namespace Avalonia
         internal void* Watched => IsDirect && !IsThere && (OfNumber(Id)._isWatched = true) ? FerroImports.DirectProperty(Name, Id) : Slot.Address;
         private bool _isWatched;
 
-        internal void TellSelectors(nint target)
-        {
-            if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id));
-        }
+        internal void TellSelectors(nint target) { if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id)); }
 
         // ---- What this package declares ----------------------------------------------------------------------------------
 

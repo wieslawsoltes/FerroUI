@@ -131,10 +131,7 @@ namespace Avalonia
             RequestHooks(FerroHooks.Bounds | FerroHooks.Places);
         }
 
-        private void LetGo(EventHandler<AvaloniaPropertyChangedEventArgs>? handler)
-        {
-            if (_rare is { } rare) foreach (ref var one in rare.Hearers.All) one.Value -= handler;
-        }
+        private void LetGo(EventHandler<AvaloniaPropertyChangedEventArgs>? handler) { if (_rare is { } rare) foreach (ref var one in rare.Hearers.All) one.Value -= handler; }
 
         private protected void Hear(AvaloniaProperty property)
         {
@@ -812,9 +809,6 @@ namespace Avalonia.PropertyStore
             FerroFreed.Take();
         }
 
-        public void CoerceValue(AvaloniaProperty property)
-        {
-            if (!property.IsDirect) FerroNative.Check(FerroImports.StoreCoerce(owner.There, property.Slot.Address));
-        }
+        public void CoerceValue(AvaloniaProperty property) { if (!property.IsDirect) FerroNative.Check(FerroImports.StoreCoerce(owner.There, property.Slot.Address)); }
     }
 }

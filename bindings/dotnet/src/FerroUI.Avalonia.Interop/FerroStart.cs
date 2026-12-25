@@ -21,10 +21,7 @@ public static class FerroStart
     }
 
     /// <summary>The first window is shown: its second frame comes after the first was drawn.</summary>
-    public static void Shown(ulong window)
-    {
-        if (s_isHeld != 0) FerroNative.RequestAnimationFrame(window, _ => FerroNative.RequestAnimationFrame(window, static _ => LetGo()));
-    }
+    public static void Shown(ulong window) { if (s_isHeld != 0) FerroNative.RequestAnimationFrame(window, _ => FerroNative.RequestAnimationFrame(window, static _ => LetGo())); }
 
     private static void LetGo()
     {

@@ -5,10 +5,7 @@ using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A call of FerroUI failed, with its status (<see cref="FerroStatus"/>).</summary>
-public sealed class FerroInteropException(int status, string? message) : Exception($"{message} [status {status}]")
-{
-    public int Status { get; } = status;
-}
+public sealed class FerroInteropException(int status, string? message) : Exception($"{message} [status {status}]") { public int Status { get; } = status; }
 
 /// <summary>The library of FerroUI: where it is, the thread it has, and what its calls answer.</summary>
 public static unsafe partial class FerroNative
@@ -149,10 +146,7 @@ public static unsafe partial class FerroNative
 
     /// <summary>Gives FerroUI this thread, unless it has it, and what it calls of .NET.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void EnsureUiInitialized()
-    {
-        if (!t_isReady) MakeReady();
-    }
+    public static void EnsureUiInitialized() { if (!t_isReady) MakeReady(); }
 
     private static void MakeReady()
     {
@@ -176,16 +170,10 @@ public static unsafe partial class FerroNative
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Check(int status)
-    {
-        if (status != 0) Throw(status);
-    }
+    public static void Check(int status) { if (status != 0) Throw(status); }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Throw(int status)
-    {
-        if (Failure(status) is { } failure) throw failure;
-    }
+    private static void Throw(int status) { if (Failure(status) is { } failure) throw failure; }
 
     /// <summary>What a status other than 0 is in .NET. What a handler of .NET threw below the call is thrown here.</summary>
     public static Exception? Failure(int status)
