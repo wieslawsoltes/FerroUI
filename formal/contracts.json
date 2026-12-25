@@ -65812,7 +65812,7 @@
       "id": "src.ferro_ui_x11.x11_overlay_surface_provider_contract",
       "file": "src/FerroUI.X11/overlay_surface_provider.rs",
       "pattern": "impl INativeOverlaySurfaceProvider for X11OverlaySurfaceProvider",
-      "law": "FerroLean.Src.FerroUIX11.RootPart01.x11_pixel_density_in_sane_set_and_resets_absurd"
+      "law": "FerroLean.Src.FerroUIX11.Root.x11_pixel_density_in_sane_set_and_resets_absurd"
     },
     {
       "id": "src.ferro_ui_capi_controls.native_control_host_overlay_mode_capi_shim",

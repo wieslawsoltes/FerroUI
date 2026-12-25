@@ -20,14 +20,16 @@
 //! rectangles there are.
 
 use super::i_dirty_rect_tracker::{
-    pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_dirty_rects, simplify_dirty_rects,
-    VisualizeRandom, SEPARATE_RECTS, UNION_SHARE,
+    pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_dirty_rects, separate_pixel_region_rects,
+    simplify_dirty_rects, VisualizeRandom, SEPARATE_RECTS, UNION_SHARE,
 };
 use super::{IDirtyRectCollector, IDirtyRectTracker};
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::Color;
-use crate::platform::{IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbRect};
-use crate::{PixelRect, Thickness};
+use crate::platform::{
+    IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect,
+};
+use crate::{PixelRect, PixelRegion, Thickness};
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
@@ -508,9 +510,15 @@ impl IDirtyRectTracker for ChangedPlaces {
         out.extend_from_slice(&self.rects.borrow());
     }
 
+    /// Of more than [`SEPARATE_RECTS`] rectangles those near to each other become one, as in `MultiDirtyRectTracker` (#2496).
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
+        let drawn = self.rects.borrow();
+        if drawn.len() > SEPARATE_RECTS {
+            let pixels: SmallVec<[LtrbPixelRect; FEW]> = drawn.iter().map(|rect| pixel_rect_from_rect_unscaled(*rect)).collect();
+            return separate_pixel_region_rects(&PixelRegion::from_ltrb_rects(&pixels), SEPARATE_RECTS, rects);
+        }
         rects.clear();
-        rects.extend_from_slice(&self.rects.borrow());
+        rects.extend_from_slice(&drawn);
         separate_dirty_rects(rects);
     }
 
