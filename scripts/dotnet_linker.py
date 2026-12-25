@@ -11,9 +11,10 @@ export: the C# gets their addresses from `ferro_avalonia_bound`.
     python3 scripts/dotnet_linker.py --list      the functions the C# sources import
     FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
 
-The library is for macOS 12, the lowest version the packages have a framework for (`net11.0-macos12.0`), and not for the 11.0 of a program
-in Rust. From 12 on the linker writes chained fixups, which are smaller. (Page by page, on the first touch, the system changes only the images a
-program starts with; .NET loads this library later, and all of it is changed then.) The version is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
+The library is for macOS 13.3, and not for the 11.0 of a program in Rust: the C++ parts, built with a newer Xcode, call `std::__libcpp_verbose_abort`, which the
+system has since then. Everything else it calls is older. (The run time of .NET 11 needs 14.0.) From 12 on the linker writes chained fixups, which are smaller.
+(Page by page, on the first touch, the system changes only the images a program starts with; .NET loads this library later, and all of it is changed then.)
+The version is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
 
 On Windows rustc starts it through `scripts/dotnet_linker.bat`, as it can not start a Python file there.
 
@@ -96,7 +97,7 @@ LIBRARY = re.compile(r"(?:^|[/\\:])(?:lib)?ferroui_avalonia\.(?:dylib|so|dll)$")
 # The crate the others are built on, as a library of its own among the inputs: after link-time optimization it has nothing to link.
 CRATE = re.compile(r"(?:^|[/\\])libferroui_base-[0-9a-f]+\.rlib$")
 # The lowest version of macOS the library is for.
-MACOS = "12.0"
+MACOS = "13.3"
 VERSION = re.compile(r"^(-mmacosx?-version-min=|(?:--target=)?[a-z0-9_]+-apple-macosx?)[0-9.]+$")
 
 

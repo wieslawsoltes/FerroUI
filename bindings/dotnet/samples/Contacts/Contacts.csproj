@@ -1,0 +1,12 @@
+<Project>
+  <!-- Before the SDK: it takes the folders of its output from here. -->
+  <Import Project="../Published.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <ItemGroup>
+    <AvaloniaResource Include="../../../../samples/ControlCatalog/Assets/icon.ico" Link="Assets/icon.ico" />
+    <AvaloniaResource Include="../../../../samples/ControlCatalog/Assets/icon-32.png" Link="Assets/new.png" />
+    <AvaloniaResource Include="../../../../samples/ControlCatalog/Assets/person-picture-portrait.jpg" Link="Assets/person.jpg" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="../Published.targets" />
+</Project>
