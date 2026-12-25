@@ -560,6 +560,17 @@ internal static partial class Program
         window.Close();
     }
 
+    /// <summary>A cell as an application writes one, whose class hears its data context.</summary>
+    private sealed class HearingCell : Border
+    {
+        public static int Heard;
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == DataContextProperty) Heard++;
+        }
+    }
+
     /// <summary>Nothing about a panel may take more than its share when it has more children: four times as many take about four
     /// times as long. A search in a list for each child takes sixteen times as long; the limit is in between.</summary>
     private static void TestManyChildren()
@@ -594,6 +605,14 @@ internal static partial class Program
                 Time("taking the panel away", () => window.Content = null);
                 Time("removing half from the end", () => { for (int i = count - 1; i >= count / 2; i--) canvas.Children.RemoveAt(i); });
                 Time("clearing it", () => canvas.Children.Clear());
+                // A text is a value FerroUI has beside the one of .NET: each cell hears of both as one change.
+                var cells = new Canvas();
+                for (int i = 0; i < count; i++) cells.Children.Add(new HearingCell { [!Border.TagProperty] = new Binding() });
+                window.Content = cells;
+                HearingCell.Heard = 0;
+                Time("a text as the data context of cells that hear it", () => window.DataContext = $"text {round}");
+                Assert(HearingCell.Heard == count && cells.Children.All(cell => Equals(((Border)cell).Tag, $"text {round}")), $"Each cell hears it once: {HearingCell.Heard} of {count}");
+                window.Content = null;
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
             }
