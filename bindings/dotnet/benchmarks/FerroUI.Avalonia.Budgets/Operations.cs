@@ -113,6 +113,13 @@ internal static partial class Operations
         }, window.Close);
     }
 
+    private static Case Texts(int n, Action<TextBlock, string> set)
+    {
+        var texts = Enumerable.Range(0, n).Select(static _ => new TextBlock { Width = 10, Height = 5 }).ToArray();
+        var (window, _) = Show(texts);
+        return new(() => { s_value++; foreach (var text in texts) set(text, (s_value & 1) == 0 ? "one" : "two"); }, window.Close);
+    }
+
     private static (Action, Action) InWindow(int n, Func<Window, StackPanel, Border[], Action> run)
     {
         var borders = Borders(n);
@@ -168,6 +175,18 @@ internal static partial class Operations
         })),
         new("set an enumeration", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.HorizontalAlignment = (s_value & 1) == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right; })),
         new("set a brush", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.Background = (s_value & 1) == 0 ? Brushes.Red : Brushes.Blue; })),
+        new("set a text", static n => Texts(n, static (text, value) => text.Text = value)),
+        new("set a value, and take it away", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) { b.MinWidth = 1; b.ClearValue(Layoutable.MinWidthProperty); } })),
+        new("set a brush, and take it away", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) { b.Background = Brushes.Red; b.ClearValue(Border.BackgroundProperty); } })),
+        new("set a text, and take it away", static n => Texts(n, static (text, value) => { text.Text = value; text.ClearValue(TextBlock.TextProperty); })),
+        new("set a brush as a current value", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.SetCurrentValue(Border.BackgroundProperty, (s_value & 1) == 0 ? Brushes.Red : Brushes.Blue); })),
+        new("a state of the theme, where the application has set the value it gives", static n =>
+        {
+            var buttons = Enumerable.Range(0, n).Select(static _ => new Button { Width = 10, Height = 5, RenderTransform = new ScaleTransform(1, 1) }).ToArray();
+            var (window, _) = Show(buttons);
+            foreach (var b in buttons) b.PropertyChanged += static (_, _) => s_sink++;
+            return (() => { s_value++; foreach (var b in buttons) ((IPseudoClasses)b.Classes).Set(":pressed", (s_value & 1) == 0); }, window.Close);
+        }),
         new("read a value that is set", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Width; })),
         new("read a value that is not set", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.MinHeight; })),
         new("read a value that is inherited", static n => InWindow(n, static (window, _, borders) => { window.FontSize = 15; return () => { foreach (var b in borders) s_sink += TextElement.GetFontSize(b); }; })),
