@@ -1061,7 +1061,8 @@ internal static partial class Program
         var owner = new Hovered { Width = 50, Height = 50, Background = Brushes.Red };
         ToolTip.SetTip(owner, tip);
         ToolTip.SetShowDelay(owner, 0);
-        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { owner } } };
+        var button = new Button { Content = "A" };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { owner, button } } };
         window.Show();
         var heard = new List<string>();
         void Heard(string wanted)
@@ -1084,6 +1085,12 @@ internal static partial class Program
         }
         ToolTip.SetIsOpen(owner, true);
         Heard("object True True");
+        // And on a part of a control, which FerroUI made.
+        var part = button.GetVisualDescendants().OfType<global::Avalonia.Controls.Presenters.ContentPresenter>().Single();
+        ToolTip.SetTip(part, tip = new ToolTip { Content = "of a part" });
+        part.PropertyChanged += (_, e) => { if (e.Property == ToolTip.IsOpenProperty) Note("part", (bool)e.NewValue!); };
+        ToolTip.SetIsOpen(part, true);
+        Heard("part True True");
         window.Close();
     }
 
