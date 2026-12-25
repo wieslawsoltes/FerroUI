@@ -11166,3 +11166,43 @@ What was measured or tested before on a late thread ran without slots. That is s
 for each class.
 
 Test: `a_new_thread_has_slots_however_many_properties_the_others_have` lets one thread pass the limit and asks the store of the next one for the slot.
+
+### 9.r8-motion-6 Values of any type in a box: a comparison and a binding
+
+Markup, resources, styles from markup, bindings of boxed values and a language binding hand values of any type to a property in a box.
+
+**A binding of boxed values** (`UntypedRoutes.bind_untyped`) needed 51 to 64 instructions more between the source and the store than before the storage
+types were shared (docs/binary-size.md, section 4.40), for each of the five kinds of value. A faster store hid it for four of them; only the brush was
+slower than main, by 3.4 %. Three causes:
+
+- The local value went to the store through a closure that another function called back, also where the box was there already. The box is an
+  argument now; the closure is for a source that writes the value itself.
+- The type of the value was asked three times, each time with a call for what the box stands for and one for the type: when the value was
+  resolved, when it was validated, and when it was stored. The type of the box itself is asked once, which is that of the property for nearly every
+  value. What comes out of the resolution is of the value type, so the validation is asked only where the property has one.
+- A value that stands for another (an object of .NET, a member of an enumeration made from its number) was asked for the other one again for the
+  copy. It is asked once.
+
+The same function resolves the values of a binding with another priority and of a direct property.
+
+**A comparison** (`BoxedCompare`) looked at the tables of operations of both values in a function that every type reached through a copy of its own.
+The comparison is made where both tables are known, the caller; two values with one table are of one type, and the comparison of that type is in the
+table itself. Values with different tables are asked for their types, and a value that stands for another is asked for that one last. Before, it
+was asked first, which was one call more than main for two values of different types. A type has 16 bytes of code less and a table of 8 bytes more.
+
+| Instructions, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| Two equal numbers in boxes are compared | 75 | 48 | 27 | 2.78x |
+| Two equal values that may be null | 80 | 62 | 41 | 1.95x |
+| Values of two types | 70 | 76 | 69 | 1.01x |
+| A local binding of boxed values: a number | 716 | 688 | 524 | 1.37x |
+| an enumeration | 703 | 687 | 535 | 1.31x |
+| a handle | 2,993 | 1,581 | 1,396 | 2.14x |
+| a brush | 3,015 | 1,256 | 1,086 | 2.78x |
+| a structure | 779 | 742 | 625 | 1.25x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. "This" is a state with the four commits of sections 9.r8-motion-4 and 5, the
+two of this section, that of section 9.r8-motion-8 and six more that are not in here, counted together. Of the difference of a binding, 90 instructions are not of this section: so much less a change of a number takes by itself (467 before, 377 in that state).
+
+The number of instructions decides. `cargo test -p ferroui-base` has the tests: a value that stands
+for another is asked once, each value is validated once, and a comparison that does not know the table finds the type.
