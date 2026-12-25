@@ -152,6 +152,8 @@ enum Back {
     Waits,
     /// It goes to the property of .NET.
     Goes(&'static StyledProperty<ManagedObject>),
+    /// It goes there where that has a value, which would hide it. Without one .NET reads the property of FerroUI.
+    Over(&'static StyledProperty<ManagedObject>),
 }
 
 /// Changes what is known of the property with an ID.
@@ -177,7 +179,7 @@ pub(crate) fn pair(property: &'static FerroProperty, own: &'static FerroProperty
     know(own.id() as usize, |known| {
         waits = matches!(known.back, Back::Waits);
         known.net = Some(property);
-        known.back = property.as_styled::<ManagedObject>().filter(|_| is_told(own)).map_or(Back::Stays, Back::Goes);
+        known.back = property.as_styled::<ManagedObject>().map_or(Back::Stays, |net| if is_told(own) { Back::Goes(net) } else { Back::Over(net) });
     });
     if waits {
         know(property.id() as usize, |known| known.late = Some(own));
@@ -264,10 +266,15 @@ pub(crate) fn give_beside(this: &FerroObject, own: u32) {
 }
 
 /// The property of .NET that gets what a class of FerroUI gives one of its own on an element of .NET. One .NET has not used yet gets it then. Of an
-/// element FerroUI made .NET reads the other one as long as its own has no value.
+/// element FerroUI made .NET reads the other one as long as its own has no value. The current value a class gives over one of .NET takes the place of that, as in
+/// one property: .NET reads and hears it, and what .NET gives after it is a change, also when it is what .NET gave before.
 fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
     match KNOWN.with(|known| known.borrow().get(own.id() as usize).map_or(Back::Open, |known| known.back)) {
         Back::Goes(net) => Some(net).filter(|net| is_of_net(this) || has_own(this, net.as_property())),
+        Back::Over(net) => {
+            let is_over = this.value_is_overridden(own) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
+            is_over.then_some(net)
+        }
         Back::Open if is_of_net(this) => {
             know(own.id() as usize, |known| known.back = if is_told(own) { Back::Waits } else { Back::Stays });
             None

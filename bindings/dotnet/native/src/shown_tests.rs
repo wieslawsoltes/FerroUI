@@ -42,6 +42,15 @@ unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values:
     }
 }
 
+/// What .NET makes of a value of FerroUI: always the same object.
+const MADE: Value = 1 << 34;
+
+unsafe extern "C" fn make_one(_: *mut c_void, _: i32, value: *const c_void) -> i32 {
+    // SAFETY: the value is a form, which lives through the call.
+    unsafe { (*value.cast_mut().cast::<ValueForm>()).object = crate::managed_object::Form { number: (MADE as u64) << PLACE_BITS | 1, serial: MADE as u64 } };
+    2
+}
+
 /// .NET heard one change of an object since the last look.
 #[track_caller]
 fn heard(data: usize, before: Value, after: Value) {
@@ -51,7 +60,7 @@ fn heard(data: usize, before: Value, after: Value) {
 /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
 pub(crate) fn net_hears_what_a_property_shows() {
     assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-    let calls = ManagedCallbacks { value_changed: hear, ..ManagedCallbacks::none() };
+    let calls = ManagedCallbacks { value_changed: hear, given_back: make_one, ..ManagedCallbacks::none() };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (owner, name, none) = ("Avalonia.Controls.Documents.TextElement", "Foreground", [0u64; 4]);
@@ -240,6 +249,30 @@ pub(crate) fn net_hears_what_a_property_shows() {
         // SAFETY: as above.
         unsafe { assert_eq!(ferro_avalonia_slot_clear(last.at(), of.address, null_mut()), FERRO_OK) };
         heard(data, 0, of_ferro(green));
+    }
+
+    // What a class of FerroUI gives over that is .NET's too, and what .NET gave before is a change after it.
+    let blue = 0xff00_00ff;
+    for (number, is_current) in [(other, true), (other, false), (0, true), (0, false)] {
+        let give = || {
+            let beside = Counterpart { property: own.as_property(), id: 0, kind: if number == 0 { 2 } else { 1 }, length: 0, value: if number == 0 { 0 } else { blue.into() } };
+            // SAFETY: as above.
+            unsafe { assert_eq!(ferro_avalonia_slot_write_both(last.at(), of.address, form_of(number).as_ptr().cast(), &beside, is_current, null_mut()), FERRO_OK) };
+            let color = last.object.get_value(own).map(|brush| brush.as_solid_color_brush().unwrap().color().to_uint32());
+            assert_eq!((color, last.object.value_is_overridden(own.as_property())), ((number != 0).then_some(blue), is_current), "{number}");
+        };
+        give();
+        heard(data, of_ferro(green), number);
+        last.object.set_current_value(own, Some(crate::backend::cached_solid_brush(red)));
+        heard(data, number, MADE);
+        assert_eq!(last.object.with_value(net, |object| object.form().serial), MADE as u64, "{number}, {is_current}");
+        give();
+        heard(data, MADE, number);
+        give();
+        assert!(is_quiet());
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_clear(last.at(), of.address, null_mut()), FERRO_OK) };
+        heard(data, number, of_ferro(green));
     }
     theme.unwrap().dispose();
     heard(data, of_ferro(green), 0);

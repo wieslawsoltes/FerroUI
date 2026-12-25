@@ -187,6 +187,11 @@ internal static partial class Program
         Run("144. A Command That Is Not There, a Converter of Dates and a Text That Is None", TestWhatIsNotThere);
         Run("145. The Errors of a Control Are Shown Below It", TestErrorsShown);
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
+        Run("156. What a Class Gives over the Value of an Application", static () =>
+        {
+            Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");
+            Assert(GivenOver.ByButton() == GivenOver.ExpectedByButton, $"The button says {GivenOver.ByButton()}");
+        });
         Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
 
