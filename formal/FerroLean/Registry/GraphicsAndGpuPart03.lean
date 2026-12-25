@@ -193,7 +193,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_semantics_modes_and_opt_in_content_defaults" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Svg/semantics.rs" "L12-L86" "SvgSemanticExportMode and SvgSemanticValue discriminants are distinct; default and metadata modes keep text, accessibility, and source opt-in.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_semantic_capture_bounds_and_textbox_suppression" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Svg/semantic_capture.rs" "L21-L160" "capture_visual_semantics rejects zero or over-budget max_nodes and unconditionally suppresses auto-text inside TextBox subtrees.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_semantic_node_id_length_prefix_injective" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Svg/semantic_xml.rs" "L37-L42" "Length-prefixed semantic node IDs distinguish hyphenated boundaries and preserve strict injectivity of (layerId, key).",
-  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_xml_limits_precision_and_inert_subset_contract" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Svg/xml.rs" "L16-L130" "SVG XML optimizer enforces MAX_DEPTH = 256, MAX_NODES = 2_000_000, and distinct InspectionStyle variants."
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_xml_limits_precision_and_inert_subset_contract" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Svg/xml.rs" "L16-L130" "SVG XML optimizer enforces MAX_DEPTH = 256, MAX_NODES = 2_000_000, and distinct InspectionStyle variants.",
+  LawEntry.mk "FerroLean.Src.Vello.FerroUIVello.ActiveTileRegion.vello_active_tile_mask_covers_every_dirty_pixel" "graphicsAndGpu" "src/Vello/FerroUI.Vello/active_tile_region.rs" "L1-L160" "Vello 16x16 active-tile quantization covers every pixel inside any clipped PixelRegion rectangle."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart03

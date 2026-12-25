@@ -197,6 +197,90 @@ impl FerroVelloVelloScenePixelRect {
     }
 }
 
+/// Calls `ferroui_vello::VELLO_TILE_SIZE` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_vello_tile_size(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_vello::VELLO_TILE_SIZE;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::pixel_region_from_scene_rects` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_pixel_region_from_scene_rects(rects: *const crate::vello::FerroVelloVelloScenePixelRect, rects_count: i64, width: u16, height: u16, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let rects = unsafe { shim::slice(rects, rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_vello::pixel_region_from_scene_rects(&rects, width, height);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::debanded_clear_rects` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_debanded_clear_rects(region: FerroHandle, width: u16, height: u16, buffer: *mut crate::vello::FerroVelloVelloScenePixelRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::PixelRegion, _>(region, |region| {
+            let result = ::ferroui_vello::debanded_clear_rects(region, width, height);
+            buffer.set(result.iter().map(crate::vello::FerroVelloVelloScenePixelRect::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::debanded_clear_rects` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_debanded_clear_rects_view(region: FerroHandle, width: u16, height: u16, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::PixelRegion, _>(region, |region| {
+            let result = ::ferroui_vello::debanded_clear_rects(region, width, height);
+            ::ferroui_capi_base::memory::view(result.iter().map(crate::vello::FerroVelloVelloScenePixelRect::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::dirty_tile_clusters` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_dirty_tile_clusters(region: FerroHandle, width: u16, height: u16, max_clusters: i64, buffer: *mut crate::vello::FerroVelloVelloScenePixelRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::PixelRegion, _>(region, |region| {
+            let result = ::ferroui_vello::dirty_tile_clusters(region, width, height, shim::index(max_clusters)?);
+            buffer.set(result.iter().map(crate::vello::FerroVelloVelloScenePixelRect::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::dirty_tile_clusters` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_dirty_tile_clusters_view(region: FerroHandle, width: u16, height: u16, max_clusters: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::PixelRegion, _>(region, |region| {
+            let result = ::ferroui_vello::dirty_tile_clusters(region, width, height, shim::index(max_clusters)?);
+            ::ferroui_capi_base::memory::view(result.iter().map(crate::vello::FerroVelloVelloScenePixelRect::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::helpers::image_decoding_helper::encoded_format` (generated; see `include/ferroui_vello.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_encoded_format(bytes: *const u8, bytes_count: i64, out: *mut i32, present: *mut bool) -> FerroStatus {
@@ -710,6 +794,21 @@ pub unsafe extern "C" fn ferro_i_vello_scene_sink_retain_target(this: FerroHandl
     })
 }
 
+/// Calls `ferroui_vello::scene::IVelloSceneSink::active_tile_mask` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_vello_scene_sink_active_tile_mask(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vello::scene::IVelloSceneSink, _>(this, |receiver| {
+            let result = ::ferroui_vello::scene::IVelloSceneSink::active_tile_mask(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_vello::VelloActiveTileMask>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::scene::IVelloSceneSink::draw_retained_backdrop` (generated; see `include/ferroui_vello.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_vello_scene_sink_draw_retained_backdrop(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -845,6 +944,144 @@ pub unsafe extern "C" fn ferro_vello_bold_simulation_outline_width(em_size: f64,
         shim::ui()?;
         let result = ::ferroui_vello::bold_simulation_outline_width(em_size);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::from_pixel_region` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_from_pixel_region(region: FerroHandle, width: u16, height: u16, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::PixelRegion, _>(region, |region| {
+            let result = ::ferroui_vello::VelloActiveTileMask::from_pixel_region(region, width, height);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::VelloActiveTileMask>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::from_scene_rects` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_from_scene_rects(rects: *const crate::vello::FerroVelloVelloScenePixelRect, rects_count: i64, width: u16, height: u16, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let rects = unsafe { shim::slice(rects, rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_vello::VelloActiveTileMask::from_scene_rects(&rects, width, height);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::VelloActiveTileMask>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::tiles_x` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_tiles_x(this: FerroHandle, out: *mut u16) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::tiles_x(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::tiles_y` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_tiles_y(this: FerroHandle, out: *mut u16) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::tiles_y(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::total_tile_count` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_total_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::total_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::active_tile_count` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::active_tile_ratio` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_active_tile_ratio(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::active_tile_ratio(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::is_tile_active` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_is_tile_active(this: FerroHandle, tx: u16, ty: u16, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::is_tile_active(receiver, tx, ty);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::words` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_words(this: FerroHandle, buffer: *mut u64, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::words(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloActiveTileMask::words` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_active_tile_mask_words_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloActiveTileMask, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloActiveTileMask::words(receiver);
+            ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

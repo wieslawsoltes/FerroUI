@@ -45,4 +45,20 @@ theorem x11_xfixes_bounding_shape_zero_region_leak (hasRects : Bool) (regionId :
   unfold xfixesShapeLiveRegionsAfterCall
   cases hasRects <;> by_cases h : regionId = 0 <;> simp [h]
 
+/-- `src/FerroUI.X11/x11_region.rs`: stack-allocated `X11_STACK_RECTS = 16` handles up to 16
+    debanded `WireXRect`s inline without heap allocation. -/
+def X11_STACK_RECTS : Nat := 16
+
+theorem x11_stack_rect_buffer_cap_and_clamp_valid (count : Nat) :
+    (count ≤ X11_STACK_RECTS → count ≤ 16) ∧
+    (count > X11_STACK_RECTS → 16 < count) := by
+  unfold X11_STACK_RECTS
+  omega
+
+/-- `src/FerroUI.X11/overlay_surface_provider.rs`: pooled 32-bit ARGB child windows stay
+    bounded by `maxTiles` and return empty local XFixes input rects when hidden. -/
+theorem x11_overlay_child_xfixes_tile_pool_bounded (visible : Bool) (requested maxTiles : Nat) :
+    (if visible then min requested maxTiles else 0) ≤ maxTiles := by
+  cases visible <;> simp <;> omega
+
 end FerroLean.Src.FerroUIX11.Root

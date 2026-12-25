@@ -87,7 +87,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.a_cycle_of_four_ends" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L68-L81" "A cycle of four places is walked in four turns, and a place that stays in one.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.the_same_borrows_succeed" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A program runs on with the cell of the framework where it does with that of the standard library, with the value borrowed by the same ones.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.one_who_changes_is_alone" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "The value is borrowed to be changed only where nobody has it.",
-  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.every_place_is_36_bytes_less" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A place that borrows is smaller by its position and what loads it, and the text of the fault is there once."
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.every_place_is_36_bytes_less" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A place that borrows is smaller by its position and what loads it, and the text of the fault is there once.",
+  LawEntry.mk "FerroLean.Src.FerroUICApiBase.Root.capi_base_pixel_region_handle_non_null_contract" "CApi/Base" "src/FerroUI.CApi.Base/region.rs" "L1-L160" "Area-gated PixelRegion C ABI rejects null handles and clamps copied rect counts to min(available, capacity)."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart05
