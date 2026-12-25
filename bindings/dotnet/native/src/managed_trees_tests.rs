@@ -557,8 +557,13 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
     for step in 0..3000 {
         let root: Ref<Visual> = window.object.clone().cast().unwrap();
         let (one, other) = (&all[next(&chance, all.len())], &all[next(&chance, all.len())]);
-        match next(&chance, 10) {
+        match next(&chance, 12) {
             0..=4 => put(one, other, &chance),
+            // The logical parent is one of its own here, maybe one below it in the visual tree.
+            10 | 11 if one.parent().is_some() => one.set_parent(None),
+            10 | 11 if !std::iter::successors(Some(other.clone().upcast::<StyledElement>()), |at| at.parent()).any(|at| std::ptr::addr_eq(&*at, &**one)) => {
+                one.set_parent(other)
+            }
             5 | 6 => put(one, &root, &chance),
             7 => other.visual_children().clear(),
             8 if step % 7 == 0 => {
@@ -603,6 +608,7 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
         }
     }
     all.iter().for_each(|one| one.visual_children().clear());
+    all.iter().for_each(|one| one.set_parent(None));
     made.iter().chain([&window]).for_each(Element::release);
 }
 

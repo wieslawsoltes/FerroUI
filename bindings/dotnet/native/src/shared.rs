@@ -102,15 +102,6 @@ pub mod ways {
         element.byte_add(place).cast::<*const u8>().read()
     }
 
-    /// Whether an element is the root of what is below it. It is its own logical root then; one that was closed is none any more, and is in its host until all
-    /// heard of it, whose logical parent it is.
-    #[inline]
-    unsafe fn is_root(element: *const u8, above: *const u8) -> bool {
-        let root = word(element, PLACES.logical_root as usize);
-        let own = if root.is_null() { word(above, PLACES.parent as usize) } else { root };
-        own.wrapping_add(PLACES.object as usize) == element
-    }
-
     /// What FerroUI has above an element, null for nothing. The first count of one that is gone is 0.
     #[inline]
     unsafe fn above(element: *const u8, place: usize) -> *const u8 {
@@ -121,7 +112,7 @@ pub mod ways {
     /// Whether what is above a root is the host FerroUI has a window in: for .NET nothing is above a root but what it put it into itself.
     #[inline]
     unsafe fn is_host(element: *const u8, above: *const u8) -> bool {
-        is_root(element, above) && (*trees::record(above.cast::<FerroObject>())).class.get() == 0
+        element.byte_add(PLACES.is_root as usize).read() != 0 && (*trees::record(above.cast::<FerroObject>())).class.get() == 0
     }
 
     /// The next one on the way, null at its end.
