@@ -496,5 +496,26 @@ pub(super) fn markup_value_rust_type(value: &str, owner: &str, public_path: &str
     }
     if !matched { return None; }
     result.push_str(&value[copied..]);
-    Some(format!("::{}", result.trim_start_matches("::").replace("alloc::", "std::")))
+    let public = result
+        .trim_start_matches("::")
+        .replace("alloc::rcs::rc::", "std::rc::")
+        .replace("alloc::", "std::");
+    Some(format!("::{public}"))
+}
+
+#[cfg(all(test, any(feature = "emitter", feature = "runtime")))]
+mod markup_value_rust_type_tests {
+    use super::markup_value_rust_type;
+
+    #[test]
+    fn rewrites_legacy_and_rust_1_101_rc_paths_to_std_rc() {
+        assert_eq!(
+            markup_value_rust_type("alloc::rc::Rc<crate::private::Model>", "crate::private::Model", "pub_crate::Model"),
+            Some("::std::rc::Rc<pub_crate::Model>".to_string())
+        );
+        assert_eq!(
+            markup_value_rust_type("alloc::rcs::rc::Rc<crate::private::Model>", "crate::private::Model", "pub_crate::Model"),
+            Some("::std::rc::Rc<pub_crate::Model>".to_string())
+        );
+    }
 }
