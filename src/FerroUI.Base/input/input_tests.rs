@@ -181,6 +181,8 @@ struct TestHost {
     layout_manager: RefCell<Option<Rc<LayoutManager>>>,
     focus_manager: Rc<FocusManager>,
     hit_tester: Rc<ManagedHitTester>,
+    /// How often somebody asked for the hit tester.
+    hit_tests: Cell<usize>,
     platform_settings: RefCell<Option<Rc<dyn IPlatformSettings>>>,
     pointer_over_element: RefCell<Option<Ref<InputElement>>>,
     cursor_element: RefCell<Option<Ref<InputElement>>>,
@@ -200,6 +202,7 @@ impl TestHost {
             layout_manager: RefCell::new(None),
             focus_manager: FocusManager::new(),
             hit_tester: Rc::new(ManagedHitTester::new()),
+            hit_tests: Cell::new(0),
             platform_settings: RefCell::new(Some(Rc::new(DefaultPlatformSettings::default()))),
             pointer_over_element: RefCell::new(None),
             cursor_element: RefCell::new(None),
@@ -303,6 +306,7 @@ impl IPresentationSource for TestHost {
         self.platform_settings.borrow().clone()
     }
     fn hit_tester(&self) -> Rc<dyn IHitTester> {
+        self.hit_tests.set(self.hit_tests.get() + 1);
         self.hit_tester.clone()
     }
     fn input_root(&self) -> Rc<dyn IInputRoot> {
@@ -1268,6 +1272,33 @@ fn raw_press_is_routed_to_hit_tested_element_and_captures_it() {
 
     assert_eq!(*released.borrow(), ["decorator"]);
     assert!(device.pointer().captured().is_none());
+}
+
+/// The tree is asked once what is under the pointer, for the event. Only where that is disabled the press looks for what is
+/// enabled behind it.
+#[test]
+fn a_press_takes_the_element_its_event_was_tested_for() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let pressed = Rc::new(RefCell::new(Vec::new()));
+    let sources = pressed.clone();
+    tree.root.root.pointer_pressed(move |_, e| {
+        sources.borrow_mut().extend(e.source().and_then(|source| source.cast::<TestControl>()).map(|source| source.label));
+    });
+    let host = &tree.root.host;
+    let press = |position| {
+        host.hit_tests.set(0);
+        host.pointer(&device, RawPointerEventType::LeftButtonDown, position, 0);
+        let asked = host.hit_tests.get();
+        host.pointer(&device, RawPointerEventType::LeftButtonUp, position, 1);
+        (asked, pressed.take())
+    };
+
+    assert_eq!(press(OVER_DECORATOR), (1, vec!["decorator"]));
+    assert_eq!(press(OVER_CANVAS), (1, vec!["canvas"]));
+    tree.border.set_is_enabled(false);
+    assert_eq!(press(OVER_DECORATOR), (2, vec!["panel"]));
+    assert_eq!(host.pointer_over_element(), Some(tree.panel.clone().upcast()));
 }
 
 #[test]
