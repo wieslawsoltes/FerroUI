@@ -95,7 +95,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.build_module_exports_contract" "mediaAndCamera" "src/FerroUI.Media/build.rs" "L1-L3" "build.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.event_bounded_clamp_order_safe" "mediaAndCamera" "src/FerroUI.Media/event.rs" "L44-L59" "event.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi.",
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.lib_media_error_kind_discriminants_valid" "mediaAndCamera" "src/FerroUI.Media/lib.rs" "L17-L29" "lib.rs (`MediaErrorKind`): 7 enum discriminants are pairwise distinct and clamping raw tags into [0, 6] is bounded & idempotent.",
-  LawEntry.mk "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected" "Media" "src/FerroUI.Media/renderer.rs" "L298-L309" "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane."
+  LawEntry.mk "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected" "Media" "src/FerroUI.Media/renderer.rs" "L298-L309" "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane.",
+  LawEntry.mk "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification" "Media/Windows" "src/FerroUI.Media.Windows/lib.rs" "L60-L110" "WindowsProGpuVideoSurfaceInfo::is_hdr10 holds iff format is P010 or color space is BT.2020 ST.2084 PQ."
 ]
 
 end FerroLean.Registry.MediaAndCamera

@@ -79,6 +79,10 @@ pub enum TargetFormat {
     Rgba8,
     /// `BGRA8Unorm`: macOS/desktop window drawables.
     Bgra8,
+    /// `RGBA16Float`: linear extended-range scRGB HDR target (`1.0` = 80 nits).
+    Rgba16Float,
+    /// `RGB10A2Unorm`: 10-bit HDR10 ST.2084 PQ BT.2020 target.
+    Rgb10A2Unorm,
 }
 
 impl TargetFormat {
@@ -87,7 +91,14 @@ impl TargetFormat {
         match self {
             TargetFormat::Rgba8 => wgpu::TextureFormat::Rgba8Unorm,
             TargetFormat::Bgra8 => wgpu::TextureFormat::Bgra8Unorm,
+            TargetFormat::Rgba16Float => wgpu::TextureFormat::Rgba16Float,
+            TargetFormat::Rgb10A2Unorm => wgpu::TextureFormat::Rgb10a2Unorm,
         }
+    }
+
+    /// True if this target format encodes High Dynamic Range (HDR10 or linear scRGB) content.
+    pub const fn is_hdr(self) -> bool {
+        matches!(self, TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm)
     }
 }
 
@@ -293,6 +304,8 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
     let fmt = match format {
         TargetFormat::Bgra8 => "bgra8",
         TargetFormat::Rgba8 => "rgba8",
+        TargetFormat::Rgba16Float => "rgba16f",
+        TargetFormat::Rgb10A2Unorm => "rgb10a2",
     };
     #[cfg(target_vendor = "apple")]
     {
@@ -925,6 +938,7 @@ pub struct ProGpuEngine {
     engine: RefCell<NativeEngine>,
     format: TargetFormat,
     outlines_seen: Cell<u64>,
+    gaming: RefCell<crate::gaming::GamingPipelineState>,
     #[cfg(not(target_os = "emscripten"))]
     pipeline_record_path: Option<std::path::PathBuf>,
     #[cfg(not(target_os = "emscripten"))]
@@ -993,6 +1007,7 @@ impl ProGpuEngine {
             engine: RefCell::new(engine),
             format,
             outlines_seen: Cell::new(0),
+            gaming: RefCell::new(crate::gaming::GamingPipelineState::default()),
             #[cfg(not(target_os = "emscripten"))]
             pipeline_record_path: pipeline_record_cache_path(format),
             #[cfg(not(target_os = "emscripten"))]
@@ -1003,6 +1018,10 @@ impl ProGpuEngine {
             saved_pipeline_keys: Cell::new(0),
         };
         Ok(instance)
+    }
+
+    pub(crate) fn gaming_state(&self) -> &RefCell<crate::gaming::GamingPipelineState> {
+        &self.gaming
     }
 
     /// Loads any persisted `PGPR` pipeline record and starts background worker-thread prewarming

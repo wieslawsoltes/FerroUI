@@ -459,3 +459,25 @@ fn disposing_a_mailbox_subscription_releases_its_callback_even_if_token_is_kept(
     drop(subscription);
     assert_eq!(drops.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn p010_hdr10_frame_metadata_validation() {
+    let mut meta = metadata(1);
+    meta.width = 3840;
+    meta.height = 2160;
+    meta.visible = FrameRegion { x: 0, y: 0, width: 3840, height: 2160 };
+    meta.format = FrameFormat::P010;
+    meta.color = FrameColor::Bt2020PqLimited;
+    let y_bytes = 3840u64 * 2 * 2160;
+    let uv_bytes = 1920u64 * 4 * 1080;
+    meta.planes = vec![
+        FramePlane { offset: 0, stride: 3840 * 2, length: y_bytes },
+        FramePlane { offset: y_bytes, stride: 1920 * 4, length: uv_bytes },
+    ];
+    meta.retained_bytes = y_bytes + uv_bytes;
+    assert_eq!(meta.validate(8192), Ok(()));
+    assert!(HdrMasteringMetadata::default().is_valid());
+    // Too-narrow stride fails validation.
+    meta.planes[0].stride = 3840;
+    assert_eq!(meta.validate(8192), Err(FrameError::InvalidPlanes));
+}

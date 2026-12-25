@@ -95,4 +95,31 @@ theorem progpu_android_instance_flags_safe (extra : UInt32) :
     cases hd : wgpuFlagDiscardHalLabels.toBitVec[i] <;>
     simp_all
 
+/-- Encodes `TargetFormat` wire codes (`Rgba8=1`, `Bgra8=2`, `Rgba16Float=5`, `Rgb10A2Unorm=6`). -/
+def targetFormatIsHdr (wireCode : Nat) : Bool :=
+  wireCode == 5 || wireCode == 6
+
+/-- Exact predicate for `UpscaleOptions::should_skip_hudless_frame`. -/
+def shouldSkipHudlessFrame (isFrameGen skipClean : Bool) (gen lastGen : Nat) : Bool :=
+  isFrameGen && skipClean && (gen != 0) && (gen == lastGen)
+
+/-- **ProGPU HDR Target & Frame-Gen HUD-less Skip Law (`device.rs`, `gaming.rs`)**:
+    SDR formats (`1`, `2`) are never classified as HDR, HDR formats (`5`, `6`) are always HDR,
+    and HUD-less frame skipping never skips generation `0` or a dirty generation (`gen ≠ lastGen`). -/
+theorem progpu_hdr_target_format_and_hudless_skip_sound
+    (isFrameGen skipClean : Bool) (gen lastGen : Nat) :
+    targetFormatIsHdr 1 = false ∧
+    targetFormatIsHdr 2 = false ∧
+    targetFormatIsHdr 5 = true ∧
+    targetFormatIsHdr 6 = true ∧
+    shouldSkipHudlessFrame isFrameGen skipClean 0 lastGen = false ∧
+    (gen ≠ lastGen → shouldSkipHudlessFrame isFrameGen skipClean gen lastGen = false) := by
+  refine ⟨by decide, by decide, by decide, by decide, ?_, ?_⟩
+  · unfold shouldSkipHudlessFrame
+    cases isFrameGen <;> cases skipClean <;> simp
+  · intro hne
+    unfold shouldSkipHudlessFrame
+    have hbeq : (gen == lastGen) = false := beq_false_of_ne hne
+    cases isFrameGen <;> cases skipClean <;> simp [hbeq]
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

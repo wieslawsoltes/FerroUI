@@ -18,6 +18,7 @@ mod drawing_context;
 mod effects;
 mod font;
 mod font_manager;
+mod gaming;
 mod geometry;
 mod glyph_run;
 mod gpu;
@@ -51,6 +52,14 @@ pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, T
 pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
+pub use gaming::{
+    AcoShaderAudit, ColorVisionMode, ColorVisionOptions, CookedShaderFormat, FrameAllocStats,
+    FsrUpscaleMode, HdrColorSpace, HdrCompositeMode, HdrOptions, MemoryBudgetOptions,
+    ProfilerBackend, ProfilerMarkerEvent, RingSlice, SodbPsoEntry, UploadRingArena, UpscaleOptions,
+    VideoColorMatrix, VideoPixelFormat, VideoSurfaceDescriptor, VideoTransferFunction,
+    ASD_SODB_MAGIC, CLOSED_PSO_FAMILY_COUNT, COOKED_PACK_MAGIC, DX12_PIPELINE_LIB_MAGIC,
+    RHI_DEFAULT_RING_BYTES_PER_FRAME, RHI_MAX_FRAMES_IN_FLIGHT,
+};
 pub use geometry::{
     path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder,
     ProGpuTransformedGeometry,

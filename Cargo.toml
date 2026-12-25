@@ -6,7 +6,7 @@ resolver = "2"
 # `benchmarks/comparison` holds the framework comparison's own FerroUI application (a submodule)
 # and a manifest that builds it from this checkout (benchmarks/comparison/README.md).
 # Git submodules of other projects (ProGPU, third_party) are not members of the workspace.
-exclude = ["external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison", "benchmarks/gui-bench", "benchmarks/image-virtualization-bench", "third_party"]
+exclude = ["external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison", "benchmarks/gui-bench", "benchmarks/image-virtualization-bench", "benchmarks/gaming-hud-bench", "third_party"]
 members = [
     "src/Windows/FerroUI.Direct2D",
     "src/Skia/FerroUI.Skia.Svg",
@@ -560,7 +560,7 @@ ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProG
 ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
-progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }
+progpu-native-sys = { version = "=0.1.0-preview.73", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }
 ferroui-harfbuzz = { version = "=0.7.0-preview.1", path = "src/HarfBuzz/FerroUI.HarfBuzz" }
 ferroui-svg = { version = "=0.7.0-preview.1", path = "src/FerroUI.Svg" }
 bitflags = "2"

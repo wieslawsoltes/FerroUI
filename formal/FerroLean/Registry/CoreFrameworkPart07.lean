@@ -32,7 +32,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.text_nodes_substring_slice_in_bounds" "coreFramework" "src/FerroUI.NodeGraph/src/text_nodes.rs" "L48-L160" "Clamped text node substring range always satisfies start <= end <= len.",
   LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.physics_nodes_arena_wall_tag_and_spec_discriminants" "coreFramework" "src/FerroUI.NodeGraph/src/physics_nodes.rs" "L15-L100" "GRAPH_ARENA_WALL_TAG is non-zero, JointSpec discriminants are distinct, and substeps >= 1.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.RenderingHostFrames.full_frame_target_bypasses_layer_and_forces_full_redraw" "coreFramework" "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs" "L570-L712" "Full-frame render targets bypass the retained layer when direct/unrotated/no-overlay and always force full-viewport redraw.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.RenderingHostFrames.render_target_full_frame_and_try_blit_layer_defaults" "coreFramework" "src/FerroUI.Base/platform/i_render_target.rs" "L118-L136" "Default IRenderTarget::prefers_full_frame_rendering = false preserves incremental retained-layer behavior."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RenderingHostFrames.render_target_full_frame_and_try_blit_layer_defaults" "coreFramework" "src/FerroUI.Base/platform/i_render_target.rs" "L118-L136" "Default IRenderTarget::prefers_full_frame_rendering = false preserves incremental retained-layer behavior.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MediaPart03.scrgb_paper_white_clamp_and_p010_plane_bounds" "coreFramework" "src/FerroUI.Base/media/color.rs" "L569-L678" "ScRgbColor paper-white nit clamping stays in [80, 1000] and FrameFormat::P010 luma/chroma strides are 2B/4B aligned and valid for all widths >= 2."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07
