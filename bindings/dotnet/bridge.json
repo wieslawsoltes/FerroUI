@@ -3179,7 +3179,7 @@
         "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)",
         "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
-        "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
+        "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, int) quiet"
       }
     ],
     "Avalonia.Logging.NativeLog": [
@@ -3295,7 +3295,8 @@
         "native": "Native(FerroObjectForm*, ValueForm*)",
         "adapt": "Adapt(int, ValueForm*)",
         "told": "IResourceListener.Told(int, int)",
-        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)"
+        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)",
+        "each": "Each(FerroObjectForm*, FerroObjectForm*, int)"
       }
     ],
     "Avalonia.Styling.NativeStyles": [
@@ -4601,11 +4602,11 @@
       "args": [
         "owners objects(controls)",
         "controls i32",
-        "places ints((added + removed) * 2)",
+        "places ints((added + (removed < 0 ? -1 - removed : removed)) * 2)",
         "added i32",
         "removed i32"
       ],
-      "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."
+      "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index. With -1 - n removed, the n that follow are those that stay, and all others are not selected any more."
     },
     {
       "name": "class_changed",

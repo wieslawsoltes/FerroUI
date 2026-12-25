@@ -67,6 +67,16 @@ internal static partial class Program
         Assert(one.Width == 70, $"A style does not reach a local value: {one.Width}");
         one.ClearValue(Layoutable.WidthProperty);
 
+        // One without a selector is for the element that has it, and one that sets nothing changes nothing.
+        var around = new Border { Child = new Border(), Styles = { new Style { Setters = { new Setter(Layoutable.HeightProperty, 40d) } } } };
+        ((Canvas)window.Content).Children.Add(around);
+        window.UpdateLayout();
+        Assert((around.Height, around.Child.Height) is (40, double.NaN), $"The style is for the element that has it: {around.Height}, {around.Child.Height}");
+        window.Styles.Add(new Style(static x => x.OfType<Border>()));
+        window.UpdateLayout();
+        Assert((one.Width, around.Height) is (20, 40), $"A style without setters changes nothing: {one.Width}, {around.Height}");
+        window.Styles.RemoveAt(3);
+
         // Objects belong to the style, which lives in the list alone.
         var (colored, brush) = Colored();
         window.Styles.Add(colored);

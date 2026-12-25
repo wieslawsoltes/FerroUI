@@ -54,6 +54,8 @@
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Controls.Button.UpdateDataValidation(AvaloniaProperty,BindingValueType,Exception)": "{ if (property == CommandProperty) FerroAbi.Check(FerroAbi.ferro_avalonia_control_command_bound(FerroHandle, (int)state)); base.UpdateDataValidation(property, state, error); }",
+    "Avalonia.Controls.MenuItem.UpdateDataValidation(AvaloniaProperty,BindingValueType,Exception)": "{ if (property == CommandProperty) FerroAbi.Check(FerroAbi.ferro_avalonia_control_command_bound(FerroHandle, (int)state)); base.UpdateDataValidation(property, state, error); }",
     "Avalonia.Controls.Templates.FuncTreeDataTemplate.BindChildren(AvaloniaObject,AvaloniaProperty,Object)": "{ target.SetCurrentValue(targetProperty, _itemsSelector(item)); return global::Avalonia.Reactive.Disposable.Empty; }",
     "Avalonia.Controls.Templates.FuncDataTemplate.Build(Object,Control)": "=> _supportsRecycling && existing != null ? existing : Build(data);",
     "Avalonia.Controls.Templates.FuncControlTemplate.Build(TemplatedControl)": "{ var made = BuildWithNameScope(param); return new(made.control, made.nameScope); }",
@@ -127,7 +129,7 @@
     "Avalonia.Controls.NativeMenu.Add(NativeMenuItemBase)": "=> Items.Add(item);",
     "Avalonia.Controls.NativeMenu.GetEnumerator()": "=> Items.GetEnumerator();",
     "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
-    "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
+    "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this) is { } tree ? field = tree : field;",
     "Avalonia.Input.Pointer.new(Int32,PointerType,Boolean)": "{ ulong made; FerroNative.Check(FerroImports.PointerNew(id, (int)type, isPrimary, GetType() == typeof(Pointer) ? null : &PlatformCaptureCalled, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(this)), &made)); _ferro = new(made); }",
     "Avalonia.Input.Cursor.new(Bitmap,PixelPoint)": "{ ulong made; FerroNative.Check(FerroAbi.ferro_avalonia_cursor_new_bitmap(FerroBound.NotNull(cursor).FerroHandle, hotSpot, &made)); GC.KeepAlive(cursor); _ferro = new(made); PlatformImpl = global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.CreateCursor(cursor, hotSpot); }",
     "Avalonia.Input.Cursor.PlatformImpl()": "=> field ??= global::System.Enum.TryParse<StandardCursorType>(ToString(), out var type) ? global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.GetCursor(type) : null;",
@@ -212,6 +214,7 @@
     "Avalonia.Controls.CarouselPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
     "Avalonia.Controls.TabbedPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
     "Avalonia.Controls.DefinitionList`1.new()": "{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }",
+    "Avalonia.Controls.Templates.DataTemplates.new()": "{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; Validate = static item => { if (item is ITypedDataTemplate { DataType: null }) throw new global::System.InvalidOperationException(\"DataTemplate inside of DataTemplates must have a DataType set. Set DataType property or use ItemTemplate with single template instead.\"); }; }",
     "Avalonia.Controls.Mixins.PressedMixin.Attach()": "=> global::FerroUI.Avalonia.Interop.FerroClasses.Declare(static () => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinPressed((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)))));",
     "Avalonia.Controls.Mixins.SelectableMixin.Attach(AvaloniaProperty`1)": "{ global::System.ArgumentNullException.ThrowIfNull(isSelected); global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinSelectable((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)), isSelected.Watched, isSelected.Number))); }",
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
@@ -664,6 +667,7 @@
       "ferro_avalonia_cursor_new_bitmap"
     ],
     "Avalonia.Controls": [
+      "ferro_avalonia_control_command_bound",
       "ferro_avalonia_input_element_next_element",
       "ferro_avalonia_embeddable_control_root_dispose",
       "ferro_avalonia_popup_flyout_base_create_presenter",
