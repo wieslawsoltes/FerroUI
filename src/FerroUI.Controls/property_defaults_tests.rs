@@ -55,7 +55,9 @@ fn display(value: &BoxedValue) -> String {
     if let Some(text) = value.downcast_ref::<String>() {
         return format!("{text:?}");
     }
-    ValueTypes::to_display_string(Some(&value)).replace('\n', "\\n")
+    ValueTypes::to_display_string(Some(&value))
+        .replace("alloc::rcs::rc::", "alloc::rc::")
+        .replace('\n', "\\n")
 }
 
 fn public_types() -> Vec<&'static TypeInfo> {

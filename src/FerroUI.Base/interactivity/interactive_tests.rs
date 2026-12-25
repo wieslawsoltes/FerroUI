@@ -1226,3 +1226,37 @@ fn the_passes_of_an_event_follow_its_class_handlers() {
     assert_eq!(raise(), [("tunnel", "parent"), ("tunnel", "child")]);
     drop(parent);
 }
+
+/// The pointer enters and leaves, a capture goes, a size changes: each is told to one object, mostly for its class alone.
+#[test]
+fn a_direct_event_only_a_class_hears_makes_no_route() {
+    const DIRECT: RoutingStrategies = RoutingStrategies::DIRECT;
+    let event = RoutedEvent::<RoutedEventArgs>::new("test", DIRECT, TestInteractive::TYPE);
+    let target = TestInteractive::new("target");
+    let other = TestInteractive::new("other");
+    other.add_handler(&event, |_, _| {});
+    let heard = Rc::new(RefCell::new(Vec::new()));
+
+    let (class, late, has_late) = (heard.clone(), heard.clone(), Cell::new(false));
+    let class_handler = move |x: &TestInteractive, e: &RoutedEventArgs| {
+        assert!(e.is_source(x));
+        class.borrow_mut().push(("class", e.route()));
+        // A handler that comes during the event hears the next one, as it does on a route.
+        if !has_late.replace(true) {
+            let late = late.clone();
+            x.add_handler(&event, move |_, e| late.borrow_mut().push(("late", e.route())));
+        }
+        e.set_route(RoutingStrategies::BUBBLE);
+    };
+    event.add_class_handler::<TestInteractive>(class_handler).detach();
+    let finished = heard.clone();
+    event.route_finished().subscribe(move |e| finished.borrow_mut().push(("finished", e.route()))).detach();
+    let raise = || {
+        let before = event_route::LISTS_RENTED.get();
+        target.raise_event(&RoutedEventArgs::with_event(&event));
+        (heard.take(), event_route::LISTS_RENTED.get() - before)
+    };
+
+    assert_eq!(raise(), (vec![("class", DIRECT), ("finished", DIRECT)], 0));
+    assert_eq!(raise(), (vec![("class", DIRECT), ("late", DIRECT), ("finished", DIRECT)], 1));
+}

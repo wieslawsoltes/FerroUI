@@ -24,6 +24,7 @@ import archive_graph as graphs
 
 ESCAPES = {"$LT$": "<", "$GT$": ">", "$u20$": " ", "$RF$": "&", "$C$": ",", "$LP$": "(", "$RP$": ")", "$u7b$": "{", "$u7d$": "}", "..": "::"}
 ESCAPE = re.compile("|".join(re.escape(one) for one in ESCAPES))
+CLOSURE = re.compile(r"\{closure#\d+\}")
 
 
 def brackets(name):
@@ -41,15 +42,34 @@ def without_types(name):
     return "".join(sign for sign, depth in brackets(name) if not depth)
 
 
+def without_arguments(name):
+    """A name of the newer form of rustc (`_R…`) without what the older (`_ZN…`) does not have: the arguments of functions (`f::<T>`), but for those of
+    `drop_in_place`, and the numbers of closures. A name of the older form stays as it is."""
+    out, end = [], None
+    for at, (sign, depth) in enumerate(brackets(name)):
+        if end is None and sign == "<" and name.endswith("::", 0, at) and not name.startswith("<impl ", at):
+            del out[-2:]
+            if not name.endswith(("ptr::drop_in_place::", "ptr::drop_glue::"), 0, at):
+                end = depth
+                continue
+        if end is None:
+            out.append(sign)
+        elif sign == ">" and depth == end:
+            end = None
+    return CLOSURE.sub("{{closure}}", "".join(out))
+
+
 def function_of(shown):
     """What is the same in the names of all copies of a function."""
-    name = ESCAPE.sub(lambda found: ESCAPES[found.group()], shown).removeprefix("_")
+    name = without_arguments(ESCAPE.sub(lambda found: ESCAPES[found.group()], shown).removeprefix("_"))
     if name.startswith("<"):
         depths = [depth for _, depth in brackets(name)]
         end = depths.index(0, 1)
         trait = next((at for at in range(end) if depths[at] == 1 and name.startswith(" as ", at)), None)
         if trait:
             return f"<_ as {without_types(name[trait + 4:end])}>{without_types(name[end + 1:])}"
+        # `<a::B<T>>::f` is what the newer form writes for `a::B<T>::f`.
+        name = name[1:end] + name[end + 1:]
     return without_types(name)
 
 

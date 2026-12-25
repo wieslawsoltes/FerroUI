@@ -8,7 +8,7 @@ use ferroui_base::input::text_input::{
 use ferroui_base::input::{InputElement, TappedEventArgs};
 use ferroui_base::interactivity::RoutedEventHandlerToken;
 use ferroui_base::reactive::Subscription;
-use ferroui_base::{FerroPropertyChangedEventArgs, Rect, Ref, Visual, WeakRef};
+use ferroui_base::{Rect, Ref, Visual, WeakRef};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -28,7 +28,7 @@ pub struct TextBoxTextInputMethodClient {
     confirmed_preedit: RefCell<Option<ConfirmedPreedit>>,
     selection_changed: Cell<bool>,
     is_in_change: Cell<bool>,
-    parent_property_changed: RefCell<Option<Subscription>>,
+    parent_text_changed: RefCell<Option<Subscription>>,
     parent_tapped: RefCell<Option<RoutedEventHandlerToken>>,
     caret_bounds_changed: RefCell<Option<Subscription>>,
 }
@@ -321,7 +321,7 @@ impl TextBoxTextInputMethodClient {
             confirmed_preedit: RefCell::new(None),
             selection_changed: Cell::new(false),
             is_in_change: Cell::new(false),
-            parent_property_changed: RefCell::new(None),
+            parent_text_changed: RefCell::new(None),
             parent_tapped: RefCell::new(None),
             caret_bounds_changed: RefCell::new(None),
         })
@@ -501,13 +501,11 @@ impl TextBoxTextInputMethodClient {
             self.take_preedit_preparation(generation);
         }
         self.pending_preedit.set(false);
-        let property_changed = self.parent_property_changed.borrow_mut().take();
+        let text_changed = self.parent_text_changed.borrow_mut().take();
         let tapped = self.parent_tapped.borrow_mut().take();
 
         if let Some(old_parent) = self.parent() {
-            if let Some(property_changed) = property_changed {
-                property_changed.dispose();
-            }
+            drop(text_changed);
 
             if let Some(tapped) = tapped {
                 old_parent.remove_handler(InputElement::tapped_event(), tapped);
@@ -518,12 +516,12 @@ impl TextBoxTextInputMethodClient {
 
         if let Some(parent) = parent {
             let weak = self.this.clone();
-            let property_changed = parent.property_changed(move |e| {
+            let text_changed = parent.property_changed_for(TextBox::text_property().as_property().id(), move |_| {
                 if let Some(this) = weak.upgrade() {
-                    this.on_parent_property_changed(e);
+                    this.raise_surrounding_text_changed();
                 }
-            }).detach();
-            *self.parent_property_changed.borrow_mut() = Some(Subscription::new(property_changed));
+            });
+            *self.parent_text_changed.borrow_mut() = Some(text_changed);
 
             let weak = self.this.clone();
             let tapped = parent.add_handler(InputElement::tapped_event(), move |_, _: &TappedEventArgs| {
@@ -571,15 +569,6 @@ impl TextBoxTextInputMethodClient {
 
     fn on_parent_tapped(&self) {
         self.raise_input_pane_activation_requested();
-    }
-
-    fn on_parent_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        let property = e.property();
-
-        if property == TextBox::text_property().as_property() {
-            self.raise_surrounding_text_changed();
-        }
-
     }
 
     // Selection belongs to the owning control, not to the active platform text

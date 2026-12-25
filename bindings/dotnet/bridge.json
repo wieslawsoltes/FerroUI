@@ -5577,12 +5577,6 @@
           "plain"
         ],
         [
-          "SetTimer",
-          "jobs_timer",
-          "of jobs",
-          "plain"
-        ],
-        [
           "Fire",
           "jobs_fire",
           "of jobs"

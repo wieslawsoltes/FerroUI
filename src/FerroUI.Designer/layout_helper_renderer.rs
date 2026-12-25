@@ -561,7 +561,7 @@ fn valid_rect(rect: Rect) -> bool {
 }
 fn inverse_zoom(zoom: f64) -> Option<f64> {
     (zoom.is_finite() && zoom > 0.0)
-        .then(|| 1.0 / zoom)
+        .then_some(1.0 / zoom)
         .filter(|scale| scale.is_finite())
 }
 fn role_color(role: LayoutGuideRole) -> u32 {

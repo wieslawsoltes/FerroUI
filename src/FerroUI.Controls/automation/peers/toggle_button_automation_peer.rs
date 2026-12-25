@@ -36,9 +36,9 @@ impl FerroObjectImpl for ToggleButtonAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for ToggleButtonAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ToggleButtonAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ToggleButtonAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ToggleButtonAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Button
     }
@@ -50,7 +50,7 @@ impl AutomationPeerImpl for ToggleButtonAutomationPeer {
     fn is_control_element_core(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl IToggleProvider for ProviderAdapter<ToggleButtonAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

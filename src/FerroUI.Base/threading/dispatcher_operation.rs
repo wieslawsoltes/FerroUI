@@ -95,7 +95,7 @@ pub(crate) struct OperationCore {
     /// Whether this item of the queue stands for turns of the host of the dispatcher.
     #[cfg(feature = "language-binding")]
     is_turns: bool,
-    /// How many turns are left, unless the item is the last one of its queue, which has the number itself then.
+    /// How many turns are left, unless others join them, where the words of the queue have the number.
     #[cfg(feature = "language-binding")]
     turns: std::sync::atomic::AtomicU32,
     inner: Mutex<OperationInner>,

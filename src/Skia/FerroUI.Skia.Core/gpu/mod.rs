@@ -28,6 +28,7 @@ pub use i_skia_gr_context::{
     collect_retired_image_ids, next_frame_context_id, retire_image_id, retired_image_generation,
 };
 pub use i_skia_gr_context::{drawable_image, needs_mipmaps, ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm};
+pub(crate) use i_skia_gr_context::{flush_standalone, OpenFrame};
 pub use skia_gpu_render_target::SkiaGpuRenderTarget;
 
 /// Resolves a GPU-cached texture for `(cache_id, token)` without invoking `materialize` on a

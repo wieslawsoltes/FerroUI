@@ -5,14 +5,16 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::media::fonts::testing::{test_fonts, TestFontBuilder, TestFontManagerImpl, TestFontScope};
+use crate::media::fonts::testing::{
+    test_fonts, TestFontBuilder, TestFontManagerImpl, TestFontScope, TestPlatformTypeface,
+};
 use crate::media::fonts::{
     EmbeddedFontCollection, FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey, IFontCollection,
     IFontCollectionBase, SystemFontCollection,
 };
 use crate::media::{
     FontFallback, FontFamily, FontManager, FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface,
-    Typeface, UnicodeRange,
+    IPlatformTypeface, Typeface, UnicodeRange,
 };
 use crate::platform::{IAssetLoader, IFontManagerImpl};
 use crate::utilities::{Locale, UriRef};
@@ -1078,6 +1080,32 @@ fn should_cache_nearest_match() {
         .unwrap();
 
     assert!(Rc::ptr_eq(&glyph_typeface, &other_glyph_typeface));
+}
+
+/// A system without an italic or a bold face of a family slants or emboldens the regular one itself, and says so.
+#[test]
+fn a_face_the_system_simulates_keeps_its_simulations() {
+    for simulations in [FontSimulations::Oblique, FontSimulations::Bold] {
+        let regular = TestFontBuilder::new("Arial").codepoints(&[(0x20, 0x7E)]).build();
+        let simulated = TestPlatformTypeface::from_bytes(regular.bytes().span().to_vec(), simulations).unwrap();
+        let key = FontCollectionKey::from(&*simulated as &dyn IPlatformTypeface);
+        let font_manager = TestFontManagerImpl::new("Arial");
+        font_manager.add_font(regular);
+        font_manager.add_font(simulated);
+        let _scope = TestFontScope::with_font_manager(font_manager.clone());
+
+        let by_name = SystemFontCollection::new(font_manager.clone());
+        let found = by_name.try_get_glyph_typeface("Arial", key.style, key.weight, key.stretch).unwrap();
+        assert_eq!(found.font_simulations(), simulations);
+        assert_eq!((found.style(), found.weight()), (key.style, key.weight), "{simulations:?}");
+        assert_eq!(get_normal(&by_name, "Arial").unwrap().font_simulations(), FontSimulations::None);
+
+        let by_character = SystemFontCollection::new(font_manager);
+        assert!(by_character.try_match_character('a' as i32, key.style, key.weight, key.stretch, None, None).is_some());
+        let faces = by_character.base().glyph_typeface_cache().try_get_value("Arial").unwrap();
+        let found = faces.borrow().get(&key).cloned().flatten().expect("the match is remembered");
+        assert_eq!(found.font_simulations(), simulations);
+    }
 }
 
 #[test]

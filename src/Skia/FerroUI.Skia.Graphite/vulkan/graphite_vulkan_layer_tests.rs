@@ -48,6 +48,9 @@ use std::ffi::CString;
 use std::rc::Rc;
 use std::sync::Arc;
 
+#[path = "../../FerroUI.Skia.Core/unit_tests/moved_scenes.rs"]
+mod moved_scenes;
+
 const WIDTH: i32 = 320;
 const HEIGHT: i32 = 256;
 
@@ -412,6 +415,29 @@ fn bands_on_graphite_vulkan_draw_on_no_shared_target_and_show_the_frames() {
         layers.dispose();
         context.dispose();
     }
+}
+
+/// The pixels a scroll moves, on a layer that is drawn by the recorder of the context, and on one whose frames the threads draw: they are moved
+/// after the frame before and in front of the bands.
+#[test]
+fn moved_pixels_of_a_layer_on_vulkan_are_the_bytes_that_were_there() {
+    let Some((context, gpu)) = graphite_gpu() else { return };
+    let gr_context = gpu.gr_context();
+    let skia_gpu: Rc<dyn ISkiaGpu> = gpu.clone();
+    let info = || moved_scenes::sized(create_info(&skia_gpu, &gr_context, 0, 0));
+    let ordinary = SurfaceRenderTarget::new(info());
+    moved_scenes::check_moved_pixels(&ordinary);
+    ordinary.dispose();
+    for mode in [SkiaFramePipelining::Adaptive, SkiaFramePipelining::On] {
+        let info = info();
+        let size = PixelSize::new(info.width, info.height);
+        let surface = gpu.try_create_pipelined_layer(size, &info.text_rendering.surface_props(), mode, 2);
+        let layer = SurfaceRenderTarget::with_surface(info, Rc::new(surface.expect("a layer that can be divided")));
+        moved_scenes::check_moved_pixels(&layer);
+        layer.dispose();
+    }
+    gr_context.flush();
+    context.dispose();
 }
 
 #[test]

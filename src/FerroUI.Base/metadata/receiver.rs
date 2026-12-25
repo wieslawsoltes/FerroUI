@@ -6,11 +6,11 @@
 //! Other receiver types keep the original `Clone` operation, including a
 //! user-defined clone that runs code or changes the copied value.
 
+use super::markup_type::MarkupArgument;
 use super::{MarkupArguments, MarkupInvokeError};
 use crate::collections::{FerroDictionary, FerroList};
 use crate::media::MediaCollection;
 use crate::{ObjectType, Ref};
-use std::borrow::Cow;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -33,7 +33,7 @@ impl<This> MarkupReceiverProbe<This> {
 #[doc(hidden)]
 pub trait SharedMarkupReceiver<This: Clone + 'static> {
     #[inline]
-    fn markup_receiver<'a>(&self, arguments: &mut MarkupArguments<'a>) -> Result<Cow<'a, This>, MarkupInvokeError> {
+    fn markup_receiver<'a>(&self, arguments: &mut MarkupArguments<'a>) -> Result<MarkupArgument<'a, This>, MarkupInvokeError> {
         arguments.shared_receiver()
     }
 }

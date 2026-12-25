@@ -755,11 +755,47 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ticks == 9, $"A timer that was stopped ticks no more, got {ticks} ticks");
 
+        // Many timers start in one job. A tick stops one whose own waits already, starts one that has ticked, and one that it stops at once.
+        var heard = new List<int>();
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            var never = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromTicks(1) };
+            never.Tick += (_, _) => heard.Add(-1);
+            var all = new DispatcherTimer[40];
+            for (int i = 0; i < all.Length; i++)
+            {
+                int number = i;
+                all[i] = new() { Interval = TimeSpan.FromMilliseconds(1) };
+                all[i].Tick += (_, _) =>
+                {
+                    if (number == 0 && heard.Count > 0) frame.Continue = false;
+                    heard.Add(number);
+                    all[number].Stop();
+                    if (number == 3) all[4].Stop();
+                    if (number == 5) all[0].Start();
+                    if (number != 6) return;
+                    never.Start();
+                    never.Stop();
+                };
+            }
+            foreach (var timer in all) timer.Start();
+            ui.PushFrame(frame);
+        });
+        ui.RunJobs();
+        ui.RunJobs();
+        Assert(heard.SequenceEqual([.. Enumerable.Range(0, 40).Where(static number => number != 4), 0]), $"The ticks of many timers: {string.Join(", ", heard)}");
+
         foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
         {
             // What still waits when the application ends belongs to this round.
             var seen = new List<string>();
-            var (main, other) = (new Window { Title = "main" }, new Window { Title = "other" });
+            var list = new ListBox { ItemsSource = new[] { "one", "two" }, IsTextSearchEnabled = true };
+            var pressed = new Border { Height = 40, Background = Brushes.Red };
+            var held = new TaskCompletionSource();
+            InputElement.SetIsHoldWithMouseEnabled(pressed, true);
+            pressed.Holding += (_, e) => { if (e.HoldingState == HoldingState.Started) held.TrySetResult(); };
+            var (main, other) = (new Window { Title = "main", Content = new StackPanel { Children = { pressed, list } } }, new Window { Title = "other" });
             using var life = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = mode, MainWindow = main };
             life.Exit += (_, e) => seen.Add($"exit {e.ApplicationExitCode}");
             main.Opened += async (_, _) =>
@@ -767,6 +803,16 @@ internal static partial class Program
                 other.Show();
                 await Task.Delay(1);
                 seen.Add($"open {life.Windows.Count}");
+                // The search waits a second for another letter.
+                list.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "t" });
+                Assert(list.SelectedIndex == 1 && Timers(null).Count > 0, "The list looks for what is typed, with a timer of FerroUI");
+                // Each dispatcher has the press that is held anew. The second one still waits when the application ends.
+                var point = pressed.TranslatePoint(new Point(5, 5), main)!.Value;
+                main.MouseDown(point, MouseButton.Left);
+                await Task.WhenAny(held.Task, Task.Delay(5000));
+                Assert(held.Task.IsCompleted, "A press is held");
+                main.MouseUp(point, MouseButton.Left);
+                main.MouseDown(point, MouseButton.Left);
                 main.Close();
                 await Task.Delay(1);
                 seen.Add($"open {life.Windows.Count}");
@@ -784,6 +830,7 @@ internal static partial class Program
             // The dispatcher ends with the application. The next one has its own.
             ResetDispatcher(null);
             UseFerro(null);
+            Assert(Timers(null).Count == 0, "The timers of FerroUI end with the dispatcher too");
             SynchronizationContext.SetSynchronizationContext(null);
             AvaloniaSynchronizationContext.InstallIfNeeded();
             Dispatcher.UIThread.RunJobs();
@@ -793,6 +840,9 @@ internal static partial class Program
 
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "ResetForUnitTests")]
     private static extern void ResetDispatcher(Dispatcher? ofType);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "SnapshotTimersForUnitTests")]
+    private static extern List<DispatcherTimer> Timers(Dispatcher? ofType);
 
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "UseFerro")]
     private static extern void UseFerro(Dispatcher? ofType);

@@ -118,6 +118,34 @@ shell_window=$(await_window '^Ferro Desktop$')
 xdotool windowsize --sync "$shell_window" 1280 800 windowactivate --sync "$shell_window"
 xdotool mousemove 1420 940
 
+# `windowactivate --sync` gives up at once while no window at all is active, as after a switch
+# from an empty workspace. A key sent then reaches nobody, so ask for the window itself.
+activate_shell() {
+    xdotool windowactivate --sync "$shell_window"
+    for ((i=0; i<100; i++)); do
+        [[ "$(xdotool getactivewindow 2>/dev/null || true)" == "$shell_window" ]] && return
+        sleep .1
+    done
+    echo "The shell did not become the active window $1" >&2
+    return 1
+}
+
+# The window manager closes the active window; the process has to end by itself.
+close_shell() {
+    activate_shell "$1"
+    xdotool key --clearmodifiers alt+F4
+    for ((i=0; i<200; i++)); do
+        if ! kill -0 "$shell_pid" 2>/dev/null; then
+            wait "$shell_pid"
+            unset shell_pid
+            return
+        fi
+        sleep .1
+    done
+    echo "The shell runs on after its window was closed $1" >&2
+    return 1
+}
+
 # Inspect both the upper-right wallpaper and a patch inside the chooser's
 # footprint. The first identifies the native profile even while a sheet is
 # visible. The second checks that Escape has uncovered the desktop. The
@@ -348,14 +376,14 @@ for ((i=0; i<50; i++)); do
     sleep .1
 done
 [[ "$(xdotool get_desktop)" == 1 ]]
-xdotool set_desktop 0 windowactivate --sync "$shell_window" key --clearmodifiers alt+F4
-wait "$shell_pid"
-unset shell_pid
+xdotool set_desktop 0
+close_shell 'after the switch back to the first workspace'
 # A fresh process must restore each profile's independent color choice.
 "$binary" "$@" --theme=macos >>"$output/desktop.log" 2>&1 &
 shell_pid=$!
 shell_window=$(await_window '^Ferro Desktop$')
-xdotool windowsize --sync "$shell_window" 1280 800 windowactivate --sync "$shell_window"
+xdotool windowsize --sync "$shell_window" 1280 800
+activate_shell 'after its restart'
 capture macos-restored windows macos
 awk -v actual="$(panel_luma macos-restored)" -v light="$(panel_luma macos-light)" \
     'BEGIN {exit !((actual-light)^2 < 0.01)}'
@@ -372,7 +400,5 @@ xdotool key --clearmodifiers Escape
 capture material-restored material-restored-picker material
 awk -v actual="$(panel_luma material-restored)" -v dark="$(panel_luma material)" \
     'BEGIN {exit !((actual-dark)^2 < 0.01)}'
-xdotool key --clearmodifiers alt+F4
-wait "$shell_pid"
-unset shell_pid
+close_shell 'at the end'
 echo "Captured all appearances, activated a native X11 client and switched workspace."

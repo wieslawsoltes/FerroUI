@@ -130,6 +130,9 @@ impl MouseDevice {
                         props,
                         key_modifiers,
                         e.platform_input_event_cookie(),
+                        e.input_hit_test_result().0.filter(|hit| {
+                            hit.is_effectively_enabled() && hit.is_effectively_visible() && hit.is_attached_to_visual_tree()
+                        }),
                     )
                 };
                 e.set_handled(handled);
@@ -216,6 +219,7 @@ impl MouseDevice {
         PointerPointProperties::new(args.input_modifiers(), args.type_().to_update_kind())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn mouse_down(
         &self,
         timestamp: u64,
@@ -224,9 +228,12 @@ impl MouseDevice {
         properties: PointerPointProperties,
         input_modifiers: KeyModifiers,
         platform_input_event_cookie: Option<Rc<dyn Any>>,
+        hit_element: Option<Ref<InputElement>>,
     ) -> bool {
         let root_element = root.root_element();
-        let source = self.pointer.captured().or_else(|| root_element.input_hit_test(p));
+        // Deviation (DEVIATIONS.md, Input): the event was tested already, and upstream tests again. Where the element of the event
+        // is not enabled, the press goes to an enabled one behind it.
+        let source = self.pointer.captured().or(hit_element).or_else(|| root_element.input_hit_test(p));
 
         let Some(source) = source else { return false };
 

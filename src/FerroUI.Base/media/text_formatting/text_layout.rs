@@ -991,12 +991,19 @@ impl TextLayout {
     /// Gets the visual line at a vertical position measured from the layout
     /// box. Positions outside the layout resolve to its nearest end line.
     pub fn line_index_at_y(&self, y: f64) -> Option<usize> {
-        let last = self.text_lines().len().checked_sub(1)?;
+        let lines = self.text_lines();
+        let last = lines.len().checked_sub(1)?;
         // The lines go down the layout: the first one whose bottom is below `y`.
-        Some(count_before(last, |index| {
-            let ends_below = self.line_origin(index).y + self.text_lines()[index].height() > y;
+        let ends_before = |index: usize| {
+            let ends_below = self.line_origin(index).y + lines[index].height() > y;
             !ends_below
-        }))
+        };
+        // Where the lines before it are as high as the first one, it is at its place.
+        let place = ((y / lines[0].height()) as usize).min(last);
+        if (place == 0 || ends_before(place - 1)) && (place == last || !ends_before(place)) {
+            return Some(place);
+        }
+        Some(count_before(last, ends_before))
     }
 
     /// Gets the character hit of a point relative to the top-left of the layout box.

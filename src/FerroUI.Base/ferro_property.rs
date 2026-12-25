@@ -169,7 +169,7 @@ impl dyn AnyValue {
     /// [`is`](Self::is) and [`downcast_ref`](Self::downcast_ref) for every type. The type of the
     /// value itself is asked first, so a value of the type is found with one call through its table.
     #[inline(never)]
-    fn place_of(&self, id: TypeId) -> *const () {
+    pub(crate) fn place_of(&self, id: TypeId) -> *const () {
         let own: &dyn Any = self;
         if own.type_id() == id {
             return std::ptr::from_ref(own).cast();

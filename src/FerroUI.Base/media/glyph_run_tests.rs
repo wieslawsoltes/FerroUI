@@ -236,3 +236,60 @@ fn should_hit_test_run_without_glyphs() {
 
     glyph_run.dispose();
 }
+
+/// The binding measures the glyphs it describes, and gets the object only when something needs it: both say the same.
+#[cfg(feature = "language-binding")]
+#[test]
+fn glyphs_that_are_only_described_have_the_metrics_of_their_run() {
+    use crate::Point;
+
+    let _scope = start();
+    let typeface = Typeface::default_typeface().glyph_typeface();
+    let mut seed = 0x2545_F491_4F6C_DD1Du64;
+    let mut random = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % below as u64) as usize
+    };
+    let (mut empty, mut trailing, mut reversed) = (0, 0, 0);
+    for round in 0..600 {
+        let bidi_level = (round % 3) as i32;
+        // Words, spaces between and behind them, and the ends of lines.
+        let mut text: String = (0..random(12)).map(|_| ['a', 'W', ' ', '.', '\u{5E9}'][random(5)]).collect();
+        text.push_str(["", " ", "  ", "\n", " \r\n", "\t"][random(6)]);
+        let characters = utf16(&text);
+        let size = [0.0, 8.0, 12.5, 40.0][random(4)];
+        let origin = (random(2) == 0).then(|| Point::new(random(50) as f64, 3.0));
+
+        let count = characters.span().len();
+        let indices: Vec<u16> = (0..count).map(|_| random(80) as u16).collect();
+        let by_index = GlyphRun::from_glyph_indices(typeface.clone(), size, characters.clone(), &indices, origin, bidi_level);
+
+        // Several glyphs may be one cluster, and those of a text from right to left count down.
+        let mut cluster = 0;
+        let mut glyphs: Vec<GlyphInfo> = (0..count)
+            .map(|at| {
+                cluster = if random(3) == 0 { cluster } else { at as i32 };
+                GlyphInfo::new(random(80) as u16, cluster, random(90) as f64 / 7.0)
+            })
+            .collect();
+        if bidi_level == 1 {
+            glyphs.reverse();
+        }
+        let by_glyph = GlyphRun::from_glyphs(typeface.clone(), size, characters.clone(), &glyphs, origin, bidi_level);
+
+        for (run, indices, glyphs) in [(by_index, &indices[..], &[][..]), (by_glyph, &[][..], &glyphs[..])] {
+            let metrics = GlyphRun::metrics_of(&typeface, size, characters.span(), indices, glyphs, bidi_level);
+            assert_eq!(run.metrics(), metrics, "{text:?} of size {size}, level {bidi_level}");
+            let bounds = run.bounds();
+            assert_eq!((bounds.width, bounds.height), (metrics.width_including_trailing_whitespace, metrics.height));
+            assert_eq!(run.baseline_origin(), origin.unwrap_or(Point::new(0.0, metrics.baseline)));
+            assert_eq!(bounds.x, run.baseline_origin().x);
+            empty += usize::from(count == 0);
+            trailing += usize::from(metrics.trailing_whitespace_length > 0);
+            reversed += usize::from(metrics.first_cluster > metrics.last_cluster || bidi_level == 1 && count > 1);
+        }
+    }
+    assert!(empty > 10 && trailing > 100 && reversed > 100, "{empty}, {trailing}, {reversed}");
+}

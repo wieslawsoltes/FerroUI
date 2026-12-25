@@ -45,13 +45,11 @@ impl FullWindow {
         host.set_width(layer.bounds().width);
         host.set_height(layer.bounds().height);
         let weak_host = host.downgrade();
-        let resize = layer.property_changed(move |change| {
-            if change.property() == Visual::bounds_property().as_property() {
-                if let Some(host) = weak_host.upgrade() {
-                    let (_, bounds) = change.get_old_and_new_value::<Rect>();
-                    host.set_width(bounds.width);
-                    host.set_height(bounds.height);
-                }
+        let resize = layer.property_changed_for(Visual::bounds_property().as_property().id(), move |change| {
+            if let Some(host) = weak_host.upgrade() {
+                let (_, bounds) = change.get_old_and_new_value::<Rect>();
+                host.set_width(bounds.width);
+                host.set_height(bounds.height);
             }
         }).detach();
         layer.children().add(&host);

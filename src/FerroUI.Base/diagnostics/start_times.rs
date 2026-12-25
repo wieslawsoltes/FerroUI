@@ -129,6 +129,7 @@ pub use timing::*;
 
 #[cfg(any(feature = "language-binding", feature = "perf-counters"))]
 mod timing {
+    use ferroui_system::collections::SharedSort;
     use super::StartStep;
     use std::fmt::Write as _;
     use std::io::Write as _;
@@ -303,7 +304,7 @@ mod timing {
             .into_iter()
             .filter(|step| START[*step as usize].began.load(Ordering::Relaxed) != 0)
             .collect();
-        steps.sort_by_key(|step| START[*step as usize].began.load(Ordering::Relaxed));
+        steps.sort_shared_by_key(|step| START[*step as usize].began.load(Ordering::Relaxed));
         let mut text = String::from(
             "   began    ended    spent  times  thread  part (ms since the first call into the library)\n",
         );

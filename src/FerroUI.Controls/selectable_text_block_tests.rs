@@ -973,6 +973,36 @@ fn click_counts_select_caret_word_and_all() {
 }
 
 #[test]
+fn a_click_takes_any_selection_away() {
+    let _scope = test_scope();
+    let words = "one two \u{5D0}\u{5D1}\u{5D2} \u{5D3}  three\n".repeat(20);
+    for text in ["0123", "\u{5D0}\u{5D1}\u{5D2}  ", &words] {
+        let target = text_block(text);
+        let _root = root_with(&target, Size::new(300.0, 400.0));
+        let length = utf16_length(text);
+        let mouse = Mouse::new();
+        let click = |(start, end), at, modifiers| {
+            target.set_selection_start(start);
+            target.set_selection_end(end);
+            mouse.down_with(&target, MouseButton::Left, at, modifiers, 1);
+            mouse.up(&target, MouseButton::Left, at);
+            (target.selection_start(), target.selection_end())
+        };
+
+        for (x, y) in (0..25).flat_map(|x| (0..13).map(move |y| (f64::from(x) * 9.0, f64::from(y) * 30.0 + 1.0))) {
+            let at = Point::new(x, y);
+            let (caret, _) = click((0, 0), at, KeyModifiers::NONE);
+            for selection in [(0, length), (length, 0), (1, 3), (3, 1), (caret, length), (0, caret)] {
+                let what = format!("at {at:?}, {selection:?} was selected in {length}");
+                assert_eq!(click(selection, at, KeyModifiers::NONE), (caret, caret), "{what}");
+                let (first, last) = (selection.0.min(caret), selection.0.max(caret));
+                assert_eq!(click(selection, at, KeyModifiers::SHIFT), (first, last), "{what}, Shift");
+            }
+        }
+    }
+}
+
+#[test]
 fn shift_click_extends_the_selection() {
     let _scope = test_scope();
     let target = text_block("hello world");

@@ -100,8 +100,7 @@ public partial class DispatcherTimer
             {
                 _isEnabled = true;
                 ActiveTimersCount++;
-                _operation ??= new(_dispatcher, _priority, FireTick, false);
-                Arm();
+                Restart(true);
             }
         }
     }
@@ -118,7 +117,8 @@ public partial class DispatcherTimer
                 updateOSTimer = true;
                 if (_operation != null)
                 {
-                    _operation.Abort();
+                    if (_operation.IsQueued)
+                        _operation.Abort();
                     _operation = null;
                 }
             }
@@ -163,6 +163,30 @@ public partial class DispatcherTimer
         return Disposable.Create(() => timer.Stop());
     }
 
+    private void Restart(bool begins = false)
+    {
+        lock (_instanceLock)
+        {
+            if (_operation != null)
+            {
+                return;
+            }
+
+            _operation = new(_dispatcher, _priority, _fire ??= FireTick, false);
+            if (_interval.TotalMilliseconds == 0 && _dispatcher.CheckAccess())
+            {
+                lock (_dispatcher.InstanceLock)
+                    _dispatcher._queue.Enqueue(_priority, _operation);
+                if (IsKnown)
+                    Arm();
+            }
+            else if (begins || !IsKnown)
+            {
+                Arm(begins);
+            }
+        }
+    }
+
     private void FireTick()
     {
         _operation = null;
@@ -173,7 +197,7 @@ public partial class DispatcherTimer
 
         if (_isEnabled)
         {
-            _operation ??= new(_dispatcher, _priority, FireTick, false);
+            Restart();
         }
     }
 

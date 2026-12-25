@@ -29,6 +29,9 @@ import sys
 import tomllib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dotnet_profile  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # The flavors of the library that have Skia, with its texts and its features.
 SKIA_FLAVORS = ("full", "standard")
@@ -152,12 +155,27 @@ def dynamic_link_args(plat: dict, lib_stem: str) -> tuple[list[str], list[str]]:
     return [], []
 
 
+# Of functions that are the same but for the addresses they use, each made for a type or a class, the compiler writes a body that is given the addresses and
+# short entries that give them, and the linker keeps one of the equal bodies (`-O2`, scripts/dotnet_linker.py). Only there: without a linker that folds, the
+# library is larger. An entry has a few instructions of its own, which a function that runs often feels: only for a library built with a recording of what runs,
+# where the rest of such a function became faster (docs/binary-size.md, section 4.42).
+ONE_BODY = "-enable-global-merge-func -global-merging-min-instrs=30 -global-merging-max-params=6"
+
+
 def verify_macho_string_table_aligned(path: Path) -> bool | None:
     if shutil.which("otool") is None:
         return None
     out = subprocess.run(["otool", "-l", str(path)], capture_output=True, text=True, check=True).stdout
     offsets = [int(v) for v in re.findall(r"^\s*stroff\s+(\d+)$", out, re.M)]
     return all(off % 8 == 0 for off in offsets)
+
+
+def sign_in_large_pages(path: Path) -> None:
+    """Signs a library for arm64 in pages of 16 kB, the size in which the system maps and checks it there. The linker signs pages of 4 kB for each
+    processor: four times the hashes, 32 bytes each. The signature stays one of the linker, which the signature of an application replaces without
+    `--force`."""
+    subprocess.run(["codesign", "--force", "--sign", "-", "--pagesize", "16384", "--options", "linker-signed", str(path)],
+                   stderr=subprocess.DEVNULL, check=True)
 
 
 NDK_CLANG_TRIPLES = {
@@ -360,6 +378,7 @@ def build_one(
     include_static: bool,
     check_skia: bool,
     dry_run: bool,
+    recording: Path | None = None,
 ) -> Path:
     crate_info = matrix["crates"][crate_key]
     cargo_pkg = crate_info["cargo_package"]
@@ -433,6 +452,10 @@ def build_one(
         if profile_setting(profile, "lto"):
             env["FERROUI_WHOLE_PROGRAM"] = "1"
         cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / ('dotnet_linker.bat' if os.name == 'nt' else 'dotnet_linker.py')}"]
+        if recording:
+            env["RUSTC_WORKSPACE_WRAPPER"] = "" if dry_run else str(dotnet_profile.use(recording.resolve()))
+            if plat["os"] == "macos":
+                cmd += ["-C", f"llvm-args={ONE_BODY}"]
 
     print(f"[native_build] {crate_key} ({effective_flavor}) -> {plat['rid']} [{rust_target}] profile={profile}")
     print("  + " + " ".join(cmd), flush=True)
@@ -476,6 +499,8 @@ def build_one(
                 aligned = verify_macho_string_table_aligned(dst_shared)
                 if aligned is False:
                     raise RuntimeError(f"Mach-O string table is not 8-byte aligned: {dst_shared}")
+                if plat["arch"] == "arm64" and shutil.which("codesign"):
+                    sign_in_large_pages(dst_shared)
 
         fmt_info = inspect_binary_format(dst_shared, plat, is_static=False)
         sym_ok = verify_exported_symbol(dst_shared, crate_info["abi_symbol"], plat, is_static=False, env=env)
@@ -669,6 +694,7 @@ def main() -> None:
     b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "dotnet" / "artifacts" / "native-stage"))
     b.add_argument("--include-static", action="store_true", help="Also build & stage static archive (.a/.lib) for NativeAOT")
     b.add_argument("--check-skia-features", action="store_true", help="Assert cargo tree Skia features match prebuilt Skia archives")
+    b.add_argument("--recording", type=Path, help="Folder with a recording of what the library of FerroUI.DotNet runs (scripts/dotnet_profile.py merge): what ran is made for speed, the rest for size")
     b.add_argument("--dry-run", action="store_true", help="Print build commands without executing cargo")
 
     v = sub.add_parser("verify", help="Verify staged native binaries, checksums, and binary headers")
@@ -702,6 +728,7 @@ def main() -> None:
                 include_static=args.include_static,
                 check_skia=args.check_skia_features,
                 dry_run=args.dry_run,
+                recording=args.recording,
             )
         return
 

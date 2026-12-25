@@ -11,6 +11,8 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
+use smallvec::SmallVec;
+
 /// Represents the keyboard: turns raw key and text input into routed
 /// events on the focused element, and is the source of truth about which
 /// element has keyboard focus.
@@ -106,6 +108,26 @@ impl KeyboardDevice {
         }
     }
 
+    /// Clears the flag of `element`, which had the focus, and of what it is in up to `branch`, the innermost first: the elements
+    /// [`clear_focus_within`](Self::clear_focus_within) looks for among all the children on the way down. `false`, and nothing
+    /// cleared, where the way up does not lead there: the element was moved or taken out since.
+    fn clear_focus_within_below(branch: &Ref<InputElement>, element: &Ref<InputElement>) -> bool {
+        let mut path = SmallVec::<[Ref<InputElement>; 16]>::new();
+        let mut el = Some(element.clone());
+
+        while let Some(current) = el.filter(|current| current.is_keyboard_focus_within()) {
+            if current == *branch {
+                path.iter().for_each(|element| element.set_is_keyboard_focus_within(false));
+                // Whether something in the branch still has the flag is not known where it had the focus itself.
+                return !path.is_empty();
+            }
+            el = Self::visual_parent_element(&current);
+            path.push(current);
+        }
+
+        false
+    }
+
     fn set_is_focus_within(old_element: Option<&Ref<InputElement>>, new_element: Option<&Ref<InputElement>>) {
         if new_element.is_none() && old_element.is_some() {
             Self::clear_focus_within_ancestors(old_element.cloned());
@@ -123,8 +145,10 @@ impl KeyboardDevice {
             el = Self::visual_parent_element(&current);
         }
 
-        if let (Some(_), Some(branch)) = (old_element, &branch) {
-            Self::clear_focus_within(branch, false);
+        if let (Some(old_element), Some(branch)) = (old_element, &branch) {
+            if !Self::clear_focus_within_below(branch, old_element) {
+                Self::clear_focus_within(branch, false);
+            }
         }
 
         el = new_element.cloned();
@@ -135,23 +159,6 @@ impl KeyboardDevice {
             }
             current.set_is_keyboard_focus_within(true);
             el = Self::visual_parent_element(&current);
-        }
-    }
-
-    fn clear_children_focus_within(element: &InputElement, clear_root: bool) {
-        if let Some(children) = element.visual_children_snapshot() {
-            for visual in children.iter() {
-                if let Some(el) = visual.downcast_ref::<InputElement>() {
-                    if el.is_keyboard_focus_within() {
-                        Self::clear_children_focus_within(el, true);
-                        break;
-                    }
-                }
-            }
-        }
-
-        if clear_root {
-            element.set_is_keyboard_focus_within(false);
         }
     }
 
@@ -275,7 +282,7 @@ impl KeyboardDevice {
                 .is_some_and(|r| std::ptr::addr_eq(Rc::as_ptr(r), Rc::as_ptr(focused_root)));
 
             if !old.is_attached_to_visual_tree() || !same_root {
-                Self::clear_children_focus_within(&focused_root.root_element(), true);
+                Self::clear_focus_within(&focused_root.root_element(), true);
             }
         }
         if self.focus_generation.get() != generation {

@@ -28,17 +28,17 @@ ferroui_base::ferro_class_info!(WindowBaseAutomationPeer { interfaces: [Rc<dyn I
 
 impl FerroObjectImpl for WindowBaseAutomationPeer {}
 
-impl ControlAutomationPeerImpl for WindowBaseAutomationPeer {
+ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for WindowBaseAutomationPeer {
     fn get_visual_parent(_this: &Self) -> Option<Ref<Visual>> {
         None
     }
-}
+} }
 
-impl AutomationPeerImpl for WindowBaseAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for WindowBaseAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Window
     }
-}
+} }
 
 impl IRootProvider for ProviderAdapter<WindowBaseAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

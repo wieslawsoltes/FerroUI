@@ -412,11 +412,10 @@ impl TemplatedControlImpl for Pivot {
         if let Some(scroll_viewer) = this.parts.borrow().scroll_viewer.clone() {
             // The view changes of a manipulation go to the machine (WinUI's `ViewChanging`).
             let weak = this.to_ref().downgrade();
-            let subscription = scroll_viewer.property_changed(move |e| {
-                if e.property() == ScrollViewer::offset_property().as_property() {
-                    if let Some(pivot) = weak.upgrade() {
-                        pivot.on_view_changing();
-                    }
+            let offset = ScrollViewer::offset_property().as_property();
+            let subscription = scroll_viewer.property_changed_for(offset.id(), move |_| {
+                if let Some(pivot) = weak.upgrade() {
+                    pivot.on_view_changing();
                 }
             }).detach();
             this.template_subscriptions.borrow_mut().push(subscription);

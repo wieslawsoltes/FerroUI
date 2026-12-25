@@ -392,7 +392,7 @@ impl InputElementImpl for TextBox {
         //   2) this text box has any text to select
         if e.navigation_method == NavigationMethod::Tab
             && !this.accepts_return()
-            && this.text().is_some_and(|text| !text.is_empty())
+            && this.has_text()
         {
             this.select_all();
         }
@@ -440,6 +440,9 @@ impl InputElementImpl for TextBox {
             if let Some(presenter) = this.presenter() {
                 presenter.remove_text_selection_canvas();
             }
+        } else if let Some(presenter) = this.presenter() {
+            // The handles close the menu when the text changes.
+            presenter.make_due_handles();
         }
 
         this.update_command_states();
@@ -776,12 +779,9 @@ impl InputElementImpl for TextBox {
             }
         };
 
-        let text = this.text();
-
         let _change = this.state.im_client.begin_change();
 
-        if let Some(text) = text {
-            let text: Vec<u16> = text.encode_utf16().collect();
+        if this.with_text(|text| text.is_some()) {
             let position = e.pointer_event_args().get_position(Some(&presenter));
             let selection_start = this.selection_start();
             let selection_end = this.selection_end();
@@ -799,7 +799,7 @@ impl InputElementImpl for TextBox {
 
                     this.select_all();
                 } else {
-                    this.select_word(&text, caret_index, caret_index, caret_index);
+                    this.select_word(&this.text_utf16(), caret_index, caret_index, caret_index);
                 }
 
                 presenter.ensure_text_selection_layer();
@@ -840,7 +840,6 @@ impl InputElementImpl for TextBox {
             return;
         };
 
-        let text = this.text();
         let click_info = e.get_current_point(Some(this));
 
         let _change = this.state.im_client.begin_change();
@@ -850,9 +849,7 @@ impl InputElementImpl for TextBox {
         this.state.is_double_tapped.set(e.click_count() == 2);
         this.state.selection_at_pointer_press.set(this.get_selection_range());
 
-        if let Some(text) = text.filter(|_| !click_info.pointer.captured().is_some_and(|c| c.is::<Border>())) {
-            let text: Vec<u16> = text.encode_utf16().collect();
-
+        if this.with_text(|text| text.is_some()) && !click_info.pointer.captured().is_some_and(|c| c.is::<Border>()) {
             if e.pointer().type_() == PointerType::Mouse && click_info.properties.is_left_button_pressed {
                 if let Some(canvas) = presenter.text_selection_handle_canvas() {
                     canvas.hide();
@@ -889,7 +886,7 @@ impl InputElementImpl for TextBox {
                         }
                     }
                     2 => {
-                        this.select_word(&text, caret_index, selection_start, selection_end);
+                        this.select_word(&this.text_utf16(), caret_index, selection_start, selection_end);
                     }
                     3 => {
                         this.state.word_selection_start.set(-1);
@@ -909,7 +906,7 @@ impl InputElementImpl for TextBox {
                     let selection_start = this.selection_start();
                     let selection_end = this.selection_end();
 
-                    this.select_word(&text, caret_index, selection_start, selection_end);
+                    this.select_word(&this.text_utf16(), caret_index, selection_start, selection_end);
                     presenter.ensure_text_selection_layer();
                     if let Some(canvas) = presenter.text_selection_handle_canvas() {
                         canvas.show(false);
@@ -1133,7 +1130,7 @@ impl TextBoxImpl for TextBox {
                 TextMutationKind::Edit => {
                     this.snapshot_undo_redo(true);
 
-                    if !this.state.undo_redo_helper.can_undo() && this.text() != value {
+                    if !this.state.undo_redo_helper.can_undo() && !this.is_text(&value) {
                         this.state.needs_undo_redo_snapshot_after_text_change.set(true);
                     }
                 }
@@ -1146,7 +1143,7 @@ impl TextBoxImpl for TextBox {
                     // That is not a replacement: clearing history here would
                     // discard redo, and the unchanged value would leave the
                     // deferred snapshot flag for an unrelated later change.
-                    if this.text() != value {
+                    if !this.is_text(&value) {
                         this.clear_undo_redo();
                         this.state.needs_undo_redo_snapshot_after_text_change.set(true);
                     }
@@ -1619,7 +1616,13 @@ impl TextBox {
         }).detach();
         // Before the handler of the context flyout opens it (class handlers run first).
         InputElement::context_requested_event()
-            .add_class_handler::<TextBox>(|tb, e| tb.on_spell_check_context_requested(e))
+            .add_class_handler::<TextBox>(|tb, e| {
+                // The handles close the menu when the text changes.
+                if let Some(presenter) = tb.presenter() {
+                    presenter.make_due_handles();
+                }
+                tb.on_spell_check_context_requested(e);
+            })
             .detach();
     }
 
@@ -1746,7 +1749,7 @@ impl TextBox {
     fn on_caret_index_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         if self.is_undo_enabled() {
             if let Some(state) = self.state.undo_redo_helper.try_get_last_state() {
-                if state.text == self.text() {
+                if self.is_text(&state.text) {
                     self.state.undo_redo_helper.update_last_state();
                 }
             }
@@ -2294,13 +2297,26 @@ impl TextBox {
 
     /// The UTF-16 form of the text (empty when the text is null).
     fn text_utf16(&self) -> Vec<u16> {
-        self.text().map(|text| text.encode_utf16().collect()).unwrap_or_default()
+        self.with_text(|text| text.map(|text| text.encode_utf16().collect()).unwrap_or_default())
+    }
+
+    /// Asks the text something, without a copy of it.
+    fn with_text<R>(&self, read: impl FnOnce(Option<&str>) -> R) -> R {
+        self.with_value(Self::text_property(), |text| read(text.as_deref()))
+    }
+
+    fn has_text(&self) -> bool {
+        self.with_text(|text| text.is_some_and(|text| !text.is_empty()))
+    }
+
+    fn is_text(&self, value: &Option<String>) -> bool {
+        self.with_value(Self::text_property(), |text| text == value)
     }
 
     /// The length of the text in UTF-16 code units (0 when the text is
     /// null).
     fn text_length(&self) -> i32 {
-        self.text().map_or(0, |text| utf16_length(&text))
+        self.with_text(|text| text.map_or(0, utf16_length))
     }
 
     fn touch_radius(&self) -> i32 {
@@ -2320,31 +2336,30 @@ impl TextBox {
         }
         if let Some(presenter) = presenter {
             let weak = self.to_ref().downgrade();
-            let subscription = presenter.property_changed(move |e| {
+            let property = TextPresenter::preedit_text_property().as_property();
+            let subscription = presenter.property_changed_for(property.id(), move |e| {
                 if let Some(this) = weak.upgrade() {
-                    this.presenter_property_changed(e);
+                    this.preedit_text_changed(e);
                 }
-            }).detach();
-            *self.state.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
+            });
+            *self.state.presenter_property_changed.borrow_mut() = Some(subscription);
         }
     }
 
-    fn presenter_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.property() == TextPresenter::preedit_text_property().as_property() {
-            let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
+    fn preedit_text_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
 
-            let has_preedit = new_value.is_some_and(|new_value| !new_value.is_empty());
-            if old_value.is_none_or(|old_value| old_value.is_empty()) && has_preedit {
-                // Removing the selection only makes room for the IME's
-                // provisional visual. Cancellation restores it; neither side
-                // may create an undo checkpoint or discard an existing redo.
-                self.delete_selection_with_kind(TextMutationKind::InternalSynchronization);
-            }
-            // Composition is visible input even before it is committed. Recompute
-            // after selection changes, which may cancel the composition reentrantly,
-            // and when preedit is cleared so a canceled empty edit becomes empty again.
-            self.update_pseudoclasses();
+        let has_preedit = new_value.is_some_and(|new_value| !new_value.is_empty());
+        if old_value.is_none_or(|old_value| old_value.is_empty()) && has_preedit {
+            // Removing the selection only makes room for the IME's
+            // provisional visual. Cancellation restores it; neither side
+            // may create an undo checkpoint or discard an existing redo.
+            self.delete_selection_with_kind(TextMutationKind::InternalSynchronization);
         }
+        // Composition is visible input even before it is committed. Recompute
+        // after selection changes, which may cancel the composition reentrantly,
+        // and when preedit is cleared so a canceled empty edit becomes empty again.
+        self.update_pseudoclasses();
     }
 
     fn update_command_states(&self) {
@@ -2660,38 +2675,14 @@ impl TextBox {
             Some(text_block) if text_block.has_complex_content() => {
                 text_block.inlines().and_then(|inlines| inlines.text())
             }
-            _ => sender.get_value(Self::text_property()),
-        };
-
-        let Some(text) = text else {
-            return 0;
-        };
-
-        if value < 0 {
-            return 0;
-        }
-
-        let mut length = 0;
-        let mut previous = None;
-        let mut current = None;
-
-        for unit in text.encode_utf16() {
-            if length == value - 1 {
-                previous = Some(unit);
-            } else if length == value {
-                current = Some(unit);
+            _ => {
+                return sender.with_value(Self::text_property(), |text| {
+                    text.as_deref().map_or(0, |text| position_in_text(text, value))
+                })
             }
+        };
 
-            length += 1;
-        }
-
-        if value > length {
-            length
-        } else if previous == Some(CARRIAGE_RETURN) && current == Some(LINE_FEED) {
-            value + 1
-        } else {
-            value
-        }
+        text.map_or(0, |text| position_in_text(&text, value))
     }
 
     /// Clears the text in the text box.
@@ -2980,6 +2971,10 @@ impl TextBox {
             return false;
         }
         *self.state.system_text_menu.borrow_mut() = Some(menu);
+        // The handles keep the menu beside the selection.
+        if let Some(presenter) = self.presenter() {
+            presenter.make_due_handles();
+        }
         true
     }
 
@@ -3258,7 +3253,7 @@ impl TextBox {
         self.set_text_core(value.clone(), mutation_kind);
         // Synchronous handlers or subclass coercion may replace the result.
         // The caller must not overwrite their presenter/selection afterward.
-        self.state.text_change_generation.get().wrapping_sub(generation) <= 1 && self.text() == value
+        self.state.text_change_generation.get().wrapping_sub(generation) <= 1 && self.is_text(&value)
     }
 
     pub(crate) fn text_change_generation(&self) -> u64 { self.state.text_change_generation.get() }
@@ -3423,9 +3418,11 @@ impl TextBox {
 
     fn update_pseudoclasses(&self) {
         let has_preedit = self.presenter().is_some_and(|presenter| {
-            presenter.preedit_text().is_some_and(|preedit| !preedit.is_empty())
+            presenter.with_value(TextPresenter::preedit_text_property(), |preedit| {
+                preedit.as_ref().is_some_and(|preedit| !preedit.is_empty())
+            })
         });
-        self.pseudo_classes().set(":empty", !has_preedit && self.text().is_none_or(|text| text.is_empty()));
+        self.pseudo_classes().set(":empty", !has_preedit && !self.has_text());
         self.pseudo_classes().set(":touch-mode", self.state.is_in_touch_mode.get());
     }
 
@@ -3499,7 +3496,34 @@ fn environment_new_line() -> &'static str {
 
 /// The length of `text` in UTF-16 code units.
 fn utf16_length(text: &str) -> i32 {
-    text.encode_utf16().count() as i32
+    // The code units of ASCII are its bytes, and it is seen to be ASCII many bytes at a time.
+    if text.is_ascii() { text.len() as i32 } else { text.encode_utf16().count() as i32 }
+}
+
+/// A position in a text, in UTF-16 code units, kept within the text and out of the middle of a `\r\n` pair. The text is read up to
+/// the position and no further.
+fn position_in_text(text: &str, position: i32) -> i32 {
+    if position <= 0 {
+        return 0;
+    }
+
+    let index = position as usize;
+    let bytes = text.as_bytes();
+    let head = &bytes[..bytes.len().min(index + 1)];
+    let (previous, current) = if head.is_ascii() {
+        let Some(previous) = head.get(index - 1) else { return head.len() as i32 };
+        (u16::from(*previous), head.get(index).map(|unit| u16::from(*unit)))
+    } else {
+        let mut units = text.encode_utf16();
+        let mut previous = 0;
+        for length in 0..position {
+            let Some(unit) = units.next() else { return length };
+            previous = unit;
+        }
+        (previous, units.next())
+    };
+
+    if previous == CARRIAGE_RETURN && current == Some(LINE_FEED) { position + 1 } else { position }
 }
 
 /// Removes `length` code units at `start`, clamped to the text.

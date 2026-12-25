@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Avalonia.Interactivity
 {
     public unsafe partial class RoutedEvent

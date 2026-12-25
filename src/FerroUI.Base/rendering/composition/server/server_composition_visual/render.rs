@@ -18,6 +18,8 @@ struct KeptTrackFrame {
     clean_ancestor: bool,
     ineligible_subtree: bool,
     child_cached: bool,
+    /// What `render_scope::shown_from_behind` was when the walk came to the visual.
+    shown_from_behind: u64,
 }
 
 pub(super) struct RenderContext<'a> {
@@ -664,6 +666,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 clean_ancestor: parent_clean || self_clean_eligible,
                 ineligible_subtree: self_ineligible,
                 child_cached: false,
+                shown_from_behind: render_scope::shown_from_behind(),
             });
         }
 
@@ -762,7 +765,9 @@ impl IServerTreeVisitor for RenderContext<'_> {
             }
 
             if self.stop_at.is_none() && self.kept_target.is_some() {
-                if let Some(frame) = self.kept_stack.pop() {
+                if let Some(mut frame) = self.kept_stack.pop() {
+                    // Something of the visual, or below it, shows what is behind it: a brush, a pen, a mask or a shadow.
+                    frame.ineligible_subtree |= frame.shown_from_behind != render_scope::shown_from_behind();
                     let parent_was_clean = self.kept_stack.last().is_some_and(|p| p.clean_ancestor);
                     if let Some(parent) = self.kept_stack.last_mut() {
                         parent.ineligible_subtree |= frame.ineligible_subtree;

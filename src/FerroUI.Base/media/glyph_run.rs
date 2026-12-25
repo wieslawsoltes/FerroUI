@@ -74,6 +74,28 @@ impl From<Rc<ShapedBuffer>> for GlyphInfoList {
     }
 }
 
+/// `from` and the advances of the glyphs, added one after the other.
+#[inline]
+fn advance_of(glyph_infos: &[GlyphInfo], from: f64) -> f64 {
+    glyph_infos.iter().fold(from, |distance, glyph| distance + glyph.glyph_advance)
+}
+
+/// The first glyph in the order of the text of the cluster that the glyph at `index` is in.
+#[inline]
+fn first_glyph_of_cluster(glyph_infos: &[GlyphInfo], mut index: usize, is_left_to_right: bool) -> usize {
+    let cluster = glyph_infos[index].glyph_cluster;
+    if is_left_to_right {
+        while index > 0 && glyph_infos[index - 1].glyph_cluster == cluster {
+            index -= 1;
+        }
+    } else {
+        while glyph_infos.get(index + 1).is_some_and(|glyph| glyph.glyph_cluster == cluster) {
+            index += 1;
+        }
+    }
+    index
+}
+
 /// `list.BinarySearch(value, comparer)` for a cluster: `Ok(index)` of a glyph
 /// with that cluster or `Err(insertion index)`.
 fn binary_search_cluster(glyph_infos: &[GlyphInfo], cluster: i32, ascending: bool) -> Result<usize, usize> {
@@ -237,11 +259,17 @@ impl GlyphRun {
     }
 
     /// Gets the metrics of the glyph run.
+    #[inline]
     pub fn metrics(&self) -> GlyphRunMetrics {
-        if let Some(metrics) = self.glyph_run_metrics.get() {
-            return metrics;
+        match self.glyph_run_metrics.get() {
+            Some(metrics) => metrics,
+            None => self.measure_glyphs(),
         }
+    }
 
+    /// Apart, so that a caller of [`metrics`](Self::metrics) reads what it needs of those that are there.
+    #[inline(never)]
+    fn measure_glyphs(&self) -> GlyphRunMetrics {
         let metrics = self.create_glyph_run_metrics();
         self.glyph_run_metrics.set(Some(metrics));
         metrics
@@ -322,11 +350,6 @@ impl GlyphRun {
     pub fn set_bidi_level(&self, value: i32) {
         self.invalidate();
         self.bidi_level.set(value);
-    }
-
-    /// Gets the scale of the current glyph typeface.
-    pub(crate) fn scale(&self) -> f64 {
-        self.font_rendering_em_size() / self.glyph_typeface.metrics().design_em_height as f64
     }
 
     /// Returns `true` if the text direction is left-to-right. Otherwise, returns `false`.
@@ -415,69 +438,86 @@ impl GlyphRun {
         }
 
         let character_index = character_hit.first_character_index() + character_hit.trailing_length();
-        let mut is_trailing_hit = character_hit.trailing_length() > 0;
-
-        let mut distance = 0.0;
         let metrics = self.metrics();
 
         if self.is_left_to_right() {
-            if character_index < metrics.first_cluster {
-                return 0.0;
-            }
-
-            if character_index > metrics.last_cluster {
-                return self.bounds().width;
-            }
-
-            let mut glyph_index = self.find_glyph_index_in(&glyph_infos, character_index);
-
-            let current_cluster = glyph_infos[glyph_index].glyph_cluster;
-
-            let in_cluster_hit = current_cluster < character_index;
-
-            if in_cluster_hit {
-                // Move to the end of the cluster.
-                while glyph_index < glyph_infos.len() {
-                    if glyph_infos[glyph_index].glyph_cluster > character_index {
-                        break;
-                    }
-                    glyph_index += 1;
-                }
-
-                is_trailing_hit = false;
-            }
-
-            if is_trailing_hit {
-                while glyph_index + 1 < glyph_infos.len()
-                    && glyph_infos[glyph_index + 1].glyph_cluster == current_cluster
-                {
-                    glyph_index += 1;
-                }
-            }
-
-            for glyph_info in &glyph_infos[..glyph_index] {
-                distance += glyph_info.glyph_advance;
-            }
-
-            distance
-        } else {
-            // RightToLeft
-            let glyph_index = self.find_glyph_index_in(&glyph_infos, character_index);
-
-            if character_index > metrics.last_cluster {
-                return 0.0;
-            }
-
-            if character_index <= metrics.first_cluster {
-                return self.bounds().width;
-            }
-
-            for glyph_info in &glyph_infos[glyph_index + 1..] {
-                distance += glyph_info.glyph_advance;
-            }
-
-            self.bounds().width - distance
+            let is_trailing_hit = character_hit.trailing_length() > 0;
+            return self
+                .glyphs_before(&glyph_infos, &metrics, character_index, is_trailing_hit)
+                .map_or_else(|| self.bounds().width, |count| advance_of(&glyph_infos[..count], 0.0));
         }
+
+        // RightToLeft
+        if character_index > metrics.last_cluster {
+            return 0.0;
+        }
+
+        if character_index <= metrics.first_cluster {
+            return self.bounds().width;
+        }
+
+        let glyph_index = self.find_glyph_index_in(&glyph_infos, character_index);
+        let mut end = glyph_index + 1;
+
+        // Deviation (DEVIATIONS.md, Text formatting): a place inside a cluster is the end of the cluster, as from left to right.
+        if glyph_infos[glyph_index].glyph_cluster < character_index {
+            while end > 0 && glyph_infos[end - 1].glyph_cluster <= character_index {
+                end -= 1;
+            }
+        }
+
+        self.bounds().width - advance_of(&glyph_infos[end..], 0.0)
+    }
+
+    /// The distances ([`get_distance_from_character_hit`](Self::get_distance_from_character_hit)) of the leading edges of two
+    /// characters, the second of which is not before the first. The way to the second goes on from the first where it can.
+    pub(crate) fn get_distances(&self, start_index: i32, end_index: i32) -> (f64, f64) {
+        let list = self.glyph_infos.borrow();
+        let glyph_infos = list.borrow();
+        if self.is_left_to_right() && !glyph_infos.is_empty() {
+            let metrics = self.metrics();
+            let count = |index| self.glyphs_before(&glyph_infos, &metrics, index, false);
+            if let (Some(before_start), Some(before_end)) = (count(start_index), count(end_index)) {
+                if let Some(between) = glyph_infos.get(before_start..before_end) {
+                    let start = advance_of(&glyph_infos[..before_start], 0.0);
+                    return (start, advance_of(between, start));
+                }
+            }
+        }
+        let distance = |index| self.get_distance_from_character_hit(CharacterHit::new(index));
+        (distance(start_index), distance(end_index))
+    }
+
+    /// How many glyphs of a run from left to right are before the edge of a character. `None` behind the last cluster.
+    fn glyphs_before(
+        &self,
+        glyph_infos: &[GlyphInfo],
+        metrics: &GlyphRunMetrics,
+        character_index: i32,
+        is_trailing_hit: bool,
+    ) -> Option<usize> {
+        if character_index < metrics.first_cluster {
+            return Some(0);
+        }
+        if character_index > metrics.last_cluster {
+            return None;
+        }
+
+        let mut glyph_index = self.find_glyph_index_in(glyph_infos, character_index);
+        let current_cluster = glyph_infos[glyph_index].glyph_cluster;
+
+        if current_cluster < character_index {
+            // Move to the end of the cluster.
+            while glyph_infos.get(glyph_index).is_some_and(|glyph| glyph.glyph_cluster <= character_index) {
+                glyph_index += 1;
+            }
+        } else if is_trailing_hit {
+            while glyph_infos.get(glyph_index + 1).is_some_and(|glyph| glyph.glyph_cluster == current_cluster) {
+                glyph_index += 1;
+            }
+        }
+
+        Some(glyph_index)
     }
 
     /// Retrieves the character hit information that corresponds to the
@@ -525,47 +565,39 @@ impl GlyphRun {
             );
         }
 
-        let mut character_index = 0;
+        // Within: the walk ends at the glyph under the distance.
+        let list = self.glyph_infos.borrow();
+        let glyph_infos = list.borrow();
+        let mut glyph_index = 0;
+        let mut current_x = if is_left_to_right { 0.0 } else { bounds_width };
 
-        // Within
-        let mut current_x = 0.0;
-
-        {
-            let list = self.glyph_infos.borrow();
-            let glyph_infos = list.borrow();
-
-            if is_left_to_right {
-                for glyph_info in glyph_infos.iter() {
-                    let advance = glyph_info.glyph_advance;
-
-                    character_index = glyph_info.glyph_cluster;
-
-                    if current_x + advance > distance {
-                        break;
-                    }
-
-                    current_x += advance;
+        if is_left_to_right {
+            for (index, glyph_info) in glyph_infos.iter().enumerate() {
+                glyph_index = index;
+                let next_x = current_x + glyph_info.glyph_advance;
+                if next_x > distance {
+                    break;
                 }
-            } else {
-                current_x = bounds_width;
-
-                for glyph_info in glyph_infos.iter().rev() {
-                    let advance = glyph_info.glyph_advance;
-
-                    character_index = glyph_info.glyph_cluster;
-
-                    let offset_x = current_x - advance;
-
-                    if offset_x < distance {
-                        break;
-                    }
-
-                    current_x -= advance;
+                current_x = next_x;
+            }
+        } else {
+            for (index, glyph_info) in glyph_infos.iter().enumerate().rev() {
+                glyph_index = index;
+                let next_x = current_x - glyph_info.glyph_advance;
+                if next_x < distance {
+                    break;
                 }
+                current_x = next_x;
             }
         }
 
-        let (character_hit, width) = self.find_nearest_character_hit(character_index);
+        // No glyphs: a distance that is not a number is in none.
+        let (character_hit, width) = if glyph_infos.is_empty() {
+            self.find_nearest_character_hit(0)
+        } else {
+            let first_of_cluster = first_glyph_of_cluster(&glyph_infos, glyph_index, is_left_to_right);
+            self.character_hit_of_glyph(&glyph_infos, &metrics, first_of_cluster)
+        };
 
         let delta = width / 2.0;
 
@@ -648,40 +680,29 @@ impl GlyphRun {
             }
         }
 
-        let Ok(mut start) = start else {
-            return 0;
-        };
-
-        if is_left_to_right {
-            while start > 0 && glyph_infos[start - 1].glyph_cluster == glyph_infos[start].glyph_cluster {
-                start -= 1;
-            }
-        } else {
-            while start + 1 < glyph_infos.len()
-                && glyph_infos[start + 1].glyph_cluster == glyph_infos[start].glyph_cluster
-            {
-                start += 1;
-            }
-        }
-
-        start.min(glyph_infos.len() - 1)
+        start.map_or(0, |start| first_glyph_of_cluster(glyph_infos, start, is_left_to_right))
     }
 
     /// Finds the nearest character hit at given index. Also returns the width
     /// of the found cluster.
     pub fn find_nearest_character_hit(&self, index: i32) -> (CharacterHit, f64) {
-        let mut width = 0.0;
-
         let list = self.glyph_infos.borrow();
         let glyph_infos = list.borrow();
         let metrics = self.metrics();
-        let characters_length = self.characters.borrow().len() as i32;
 
         if glyph_infos.is_empty() {
-            return (CharacterHit::with_trailing_length(metrics.first_cluster, characters_length), width);
+            let characters_length = self.characters.borrow().len() as i32;
+            return (CharacterHit::with_trailing_length(metrics.first_cluster, characters_length), 0.0);
         }
 
         let glyph_index = self.find_glyph_index_in(&glyph_infos, index);
+        self.character_hit_of_glyph(&glyph_infos, &metrics, glyph_index)
+    }
+
+    /// The character hit of the cluster whose first glyph in the order of the text is the one at `glyph_index`, and the width of
+    /// that cluster.
+    fn character_hit_of_glyph(&self, glyph_infos: &[GlyphInfo], metrics: &GlyphRunMetrics, glyph_index: usize) -> (CharacterHit, f64) {
+        let mut width = 0.0;
 
         if self.has_one_char_per_cluster.get() {
             width = glyph_infos[glyph_index].glyph_advance;
@@ -720,45 +741,9 @@ impl GlyphRun {
         let mut cluster_length = (next_cluster - cluster).max(0);
 
         if cluster == metrics.last_cluster && cluster_length == 0 {
-            let mut character_length = 0;
-
-            let mut current_cluster = metrics.first_cluster;
-
-            if is_left_to_right {
-                for glyph_info in glyph_infos.iter().skip(1) {
-                    next_cluster = glyph_info.glyph_cluster;
-
-                    if current_cluster > cluster {
-                        break;
-                    }
-
-                    let length = next_cluster - current_cluster;
-
-                    character_length += length;
-
-                    current_cluster = next_cluster;
-                }
-            } else {
-                for glyph_info in glyph_infos.iter().rev() {
-                    next_cluster = glyph_info.glyph_cluster;
-
-                    if current_cluster > cluster {
-                        break;
-                    }
-
-                    let length = next_cluster - current_cluster;
-
-                    character_length += length;
-
-                    current_cluster = next_cluster;
-                }
-            }
-
-            if characters_length != 0 {
-                cluster_length = characters_length - character_length;
-            } else {
-                cluster_length = 1;
-            }
+            // The last cluster has the characters that are not in those before it.
+            let characters_length = self.characters.borrow().len() as i32;
+            cluster_length = if characters_length != 0 { characters_length - (cluster - metrics.first_cluster) } else { 1 };
         }
 
         (CharacterHit::with_trailing_length(cluster, cluster_length), width)
@@ -766,28 +751,6 @@ impl GlyphRun {
 
     fn create_glyph_run_metrics(&self) -> GlyphRunMetrics {
         let list = self.glyph_infos.borrow();
-        let characters = self.characters.borrow();
-
-        let (mut first_cluster, mut last_cluster) = {
-            let glyph_infos = list.borrow();
-
-            if characters.is_empty() || glyph_infos.is_empty() {
-                (0, 0)
-            } else {
-                (glyph_infos[0].glyph_cluster, glyph_infos[glyph_infos.len() - 1].glyph_cluster)
-            }
-        };
-
-        let is_reversed = first_cluster > last_cluster;
-
-        if !self.is_left_to_right() {
-            std::mem::swap(&mut first_cluster, &mut last_cluster);
-        }
-
-        let font_metrics = self.glyph_typeface.metrics();
-        let scale = self.scale();
-
-        let height = font_metrics.line_spacing() as f64 * scale;
 
         // The shaped buffer adds its advances up as the formatter did when it
         // measured the line; ask it before borrowing the glyphs.
@@ -797,12 +760,48 @@ impl GlyphRun {
         };
 
         let glyph_infos = list.borrow();
+        let characters = self.characters.borrow();
+        Self::measure(
+            &self.glyph_typeface,
+            self.font_rendering_em_size(),
+            characters.span(),
+            &glyph_infos,
+            shaped_total,
+            self.bidi_level.get(),
+        )
+    }
+
+    /// The metrics of these glyphs. The one who has the sum of their advances gives it.
+    fn measure(
+        glyph_typeface: &GlyphTypeface,
+        font_rendering_em_size: f64,
+        characters: &[u16],
+        glyph_infos: &[GlyphInfo],
+        total_advance: Option<f64>,
+        bidi_level: i32,
+    ) -> GlyphRunMetrics {
+        let (mut first_cluster, mut last_cluster) = if characters.is_empty() || glyph_infos.is_empty() {
+            (0, 0)
+        } else {
+            (glyph_infos[0].glyph_cluster, glyph_infos[glyph_infos.len() - 1].glyph_cluster)
+        };
+
+        let is_reversed = first_cluster > last_cluster;
+
+        if bidi_level & 1 != 0 {
+            std::mem::swap(&mut first_cluster, &mut last_cluster);
+        }
+
+        let font_metrics = glyph_typeface.metrics();
+        let scale = font_rendering_em_size / font_metrics.design_em_height as f64;
+
+        let height = font_metrics.line_spacing() as f64 * scale;
 
         let (trailing_whitespace_length, new_line_length, glyph_count) =
-            Self::get_trailing_whitespace_length(&glyph_infos, characters.span(), is_reversed);
+            Self::get_trailing_whitespace_length(glyph_infos, characters, is_reversed);
 
         let width_including_trailing_whitespace =
-            shaped_total.unwrap_or_else(|| glyph_infos.iter().map(|glyph_info| glyph_info.glyph_advance).sum());
+            total_advance.unwrap_or_else(|| glyph_infos.iter().map(|glyph_info| glyph_info.glyph_advance).sum());
 
         let mut width = width_including_trailing_whitespace;
 
@@ -830,6 +829,27 @@ impl GlyphRun {
             first_cluster,
             last_cluster,
         }
+    }
+
+    /// The metrics of the run that [`from_glyphs`](Self::from_glyphs) makes, or [`from_glyph_indices`](Self::from_glyph_indices)
+    /// where there are indices, without the run.
+    #[cfg(feature = "language-binding")]
+    pub fn metrics_of(
+        glyph_typeface: &GlyphTypeface,
+        font_rendering_em_size: f64,
+        characters: &[u16],
+        glyph_indices: &[u16],
+        glyph_infos: &[GlyphInfo],
+        bidi_level: i32,
+    ) -> GlyphRunMetrics {
+        let made;
+        let glyph_infos = if glyph_indices.is_empty() {
+            glyph_infos
+        } else {
+            made = Self::create_glyph_infos(glyph_indices, font_rendering_em_size, glyph_typeface);
+            &made
+        };
+        Self::measure(glyph_typeface, font_rendering_em_size, characters, glyph_infos, None, bidi_level)
     }
 
     /// Returns `(trailing whitespace length, new line length, glyph count)`.

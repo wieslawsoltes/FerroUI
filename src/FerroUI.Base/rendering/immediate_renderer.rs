@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use super::ZIndexComparer;
 use crate::media::{DrawingContext, PushedState, RenderOptions, TextOptions};
 use crate::{Matrix, Rect, Ref, RoundedRect, Visual};
@@ -123,7 +124,7 @@ impl ImmediateRenderer {
                 if visual.has_non_uniform_z_index_children() {
                     let mut sorted: Vec<Ref<Visual>> = children.iter().cloned().collect();
                     // Stable, like `OrderBy`.
-                    sorted.sort_by(ZIndexComparer::compare);
+                    sorted.sort_shared_by(ZIndexComparer::compare);
                     for child in &sorted {
                         Self::render_core(context, child, child.bounds(), total_transform, clip_rect);
                     }

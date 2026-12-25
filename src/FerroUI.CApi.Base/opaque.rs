@@ -819,12 +819,16 @@ pub fn optional_insert_box_dyn<T: ?Sized + 'static>(value: Option<Box<T>>) -> Fe
 /// a property of the interface gets it.
 #[cold]
 fn interface_of<T: ?Sized + 'static>(handle: FerroHandle) -> Outcome<Rc<T>> {
+    object_as(handle, ValueType::of::<Rc<T>>())?.downcast_ref::<Rc<T>>().cloned().ok_or_else(type_mismatch)
+}
+
+/// An object converted to the type `target`, in one body for every interface.
+#[cold]
+#[inline(never)]
+fn object_as(handle: FerroHandle, target: ValueType) -> Outcome<BoxedValue> {
     let object = ferroui_capi::object_of(handle).ok_or_else(bad_handle)?;
     let boxed: BoxedValue = Rc::new(object);
-    ValueTypes::try_convert(Some(&boxed), ValueType::of::<Rc<T>>())
-        .flatten()
-        .and_then(|value| value.downcast_ref::<Rc<T>>().cloned())
-        .ok_or_else(type_mismatch)
+    ValueTypes::try_convert(Some(&boxed), target).flatten().ok_or_else(type_mismatch)
 }
 
 /// Clones the `Rc<dyn Trait>` behind `handle`, which may be the handle of an object.
@@ -901,27 +905,41 @@ impl<T: ?Sized> std::ops::Deref for Seen<'_, T> {
     }
 }
 
-/// The views of objects as interfaces: the type of the interface, and the function given for it.
-static VIEWS: RwLock<Vec<(TypeId, Box<dyn Any + Send + Sync>)>> = RwLock::new(Vec::new());
+/// Sees an object as the interface `T`.
+type View<T> = for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>;
+
+/// The views of objects as interfaces: the type of the interface, and the function given for it, a [`View`] of that interface.
+static VIEWS: RwLock<Vec<(TypeId, fn())>> = RwLock::new(Vec::new());
+
+/// Keeps the view of an interface, unless it has one.
+#[inline(never)]
+fn add_view(of: TypeId, view: fn()) {
+    let mut views = VIEWS.write().unwrap_or_else(PoisonError::into_inner);
+    if !views.iter().any(|(known, _)| *known == of) {
+        views.push((of, view));
+    }
+}
+
+/// The view of an interface.
+#[cold]
+#[inline(never)]
+fn view_of(of: TypeId) -> Option<fn()> {
+    let views = VIEWS.read().unwrap_or_else(PoisonError::into_inner);
+    views.iter().find(|(known, _)| *known == of).map(|(_, view)| *view)
+}
 
 /// Has every function of the interface `T` take the handle of an object that implements it: `view` sees the object so, and gives `None` for one that does
 /// not. The first view of an interface stays. Any thread.
 pub fn register_view<T: ?Sized + 'static>(view: for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>) {
-    let of = TypeId::of::<T>();
-    let mut views = VIEWS.write().unwrap_or_else(PoisonError::into_inner);
-    if !views.iter().any(|(known, _)| *known == of) {
-        views.push((of, Box::new(view)));
-    }
+    // SAFETY: both are addresses of functions; `seen` takes it as what it is, by the type it is kept with.
+    add_view(TypeId::of::<T>(), unsafe { std::mem::transmute::<View<T>, fn()>(view) });
 }
 
 /// An object as the interface `T`: by its view, else as the value the framework converts it to.
 #[cold]
 fn seen<T: ?Sized + 'static>(object: &FerroObject, handle: FerroHandle) -> Outcome<Seen<'_, T>> {
-    let view = {
-        let views = VIEWS.read().unwrap_or_else(PoisonError::into_inner);
-        let found = views.iter().find(|(of, _)| *of == TypeId::of::<T>());
-        found.and_then(|(_, view)| view.downcast_ref::<for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>>().copied())
-    };
+    // SAFETY: `register_view` kept a view of `T` with the type of `T`.
+    let view = view_of(TypeId::of::<T>()).map(|view| unsafe { std::mem::transmute::<fn(), View<T>>(view) });
     match view.and_then(|view| view(object)) {
         Some(seen) => Ok(seen),
         None => interface_of(handle).map(Seen::Shared),

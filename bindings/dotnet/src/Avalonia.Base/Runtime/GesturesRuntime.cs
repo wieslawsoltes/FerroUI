@@ -1,4 +1,3 @@
-#nullable enable
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Input.GestureRecognizers

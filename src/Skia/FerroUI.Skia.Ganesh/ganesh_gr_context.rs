@@ -128,6 +128,8 @@ pub struct GaneshGrContext {
     /// on the same cached FBO can perform a narrow GL state reset instead of invalidating all of
     /// Ganesh's shadow state.
     last_gl_target_id: std::cell::Cell<u64>,
+    /// The frames that are drawn on surfaces of the context ([`ISkiaGrContext::open_frames`]).
+    open_frames: std::cell::Cell<usize>,
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
@@ -156,6 +158,7 @@ impl GaneshGrContext {
             flushes: std::cell::Cell::new(0),
             last_retired_generation: std::cell::Cell::new(retired_image_generation()),
             last_gl_target_id: std::cell::Cell::new(0),
+            open_frames: std::cell::Cell::new(0),
         }
     }
 
@@ -405,6 +408,10 @@ impl ISkiaGrContext for GaneshGrContext {
     }
     fn backend(&self) -> SkiaGpuBackend {
         SkiaGpuBackend::Ganesh
+    }
+
+    fn open_frames(&self) -> Option<&std::cell::Cell<usize>> {
+        Some(&self.open_frames)
     }
 
     fn create_surface(

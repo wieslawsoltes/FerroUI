@@ -33,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # With the binding of Skia, which finds its table in this library where the application has both.
 # The tests and the benchmarks count with two or three of their own what the packages share, so that they can check a library as it is shipped.
-SOURCES = tuple(ROOT / "bindings" / place for place in ("avalonia/src", "skia/src", "avalonia/tests", "avalonia/benchmarks"))
+SOURCES = tuple(ROOT / "bindings" / place for place in ("dotnet/src", "skia/src", "dotnet/tests", "dotnet/benchmarks"))
 # An entry point is a text; a name in a comment is none.
 NAME = re.compile(r'"(ferro_[a-z0-9_]+)"')
 
@@ -109,10 +109,14 @@ def for_macos(given):
     return [VERSION.sub(rf"\g<1>{MACOS}", one) for one in given]
 
 
-def without_idle_frameworks(plain):
-    """For the library on macOS, the option that leaves out the frameworks nothing in it calls: each one it names is loaded with it, and MetalKit alone
-    brings the model loader of the system along."""
-    return ["-Wl,-dead_strip_dylibs"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
+def without_idle_parts(plain):
+    """For the library on macOS, the options that leave out what nothing in it calls and nothing of the system reads: the frameworks (each one it names
+    is loaded with it, and MetalKit alone brings the model loader of the system along), and the table of where each function begins, for a tool that
+    looks at a library without names. The library with names that is kept beside a release says it as well. With `-O2` functions that are equal,
+    instruction by instruction and in all they refer to, stand in the library once, as they do on Windows (`/OPT:ICF`): the linker does it only when it is
+    told that this is no build for debugging, and rustc does not tell it. The address of a function says nothing in Rust, and rustc folds what is equal
+    before the last optimizations too."""
+    return ["-Wl,-dead_strip_dylibs", "-Wl,-no_function_starts", "-Wl,-O2"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
 
 
 def main():
@@ -135,7 +139,7 @@ def main():
         raise SystemExit("the crates of the library are linked one by one, without link-time optimization: give Cargo the --crate-type, before the --")
     # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
     linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
-    return subprocess.run([linker, *for_macos(given), *without_idle_frameworks(plain)]).returncode
+    return subprocess.run([linker, *for_macos(given), *without_idle_parts(plain)]).returncode
 
 
 if __name__ == "__main__":

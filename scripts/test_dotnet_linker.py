@@ -81,24 +81,31 @@ class Exports(unittest.TestCase):
         self.assertIn(f"-macos{linker.MACOS}", frameworks, "the packages have a framework for this version")
         json.loads(frameworks)
 
-    def test_a_library_of_macos_names_no_framework_it_does_not_call(self):
+    def test_a_library_of_macos_has_nothing_that_is_never_read(self):
         version, library = "-mmacosx-version-min=11.0.0", "/t/libferroui_avalonia.dylib"
-        self.assertEqual(linker.without_idle_frameworks([version, "-o", library]), ["-Wl,-dead_strip_dylibs"])
+        self.assertEqual(linker.without_idle_parts([version, "-o", library]), ["-Wl,-dead_strip_dylibs", "-Wl,-no_function_starts", "-Wl,-O2"])
         for given in ([version, "-o", "build_script_build"], ["-o", "libferroui_avalonia.so"], ["/OUT:C:\\t\\ferroui_avalonia.dll"]):
-            self.assertEqual(linker.without_idle_frameworks(given), [])
+            self.assertEqual(linker.without_idle_parts(given), [])
 
     @unittest.skipUnless(sys.platform == "darwin", "the linker of macOS")
     def test_a_library_of_macos(self):
         with tempfile.TemporaryDirectory() as folder:
             place = Path(folder)
-            (place / "l.rs").write_text(LIBRARY + "#[no_mangle] pub static OTHER_TABLE: [fn() -> String; 2] = [String::new, String::new];", encoding="utf-8")
-            subprocess.run(["rustc", "--crate-type", "cdylib", "-C", f"linker={HERE / 'dotnet_linker.py'}", "-o", "l.dylib", "l.rs"], cwd=place, check=True, capture_output=True)
+            (place / "l.rs").write_text(LIBRARY + "#[no_mangle] pub static OTHER_TABLE: [fn() -> String; 2] = [String::new, String::new];"
+                                       "fn twin_one(a: u64) -> u64 { a.wrapping_mul(3) ^ 5 } fn twin_two(a: u64) -> u64 { a.wrapping_mul(3) ^ 5 }"
+                                       "#[no_mangle] pub extern \"C\" fn ferro_avalonia_bound(a: u64) -> u64 { twin_one(twin_two(a)) }", encoding="utf-8")
+            subprocess.run(["rustc", "--crate-type", "cdylib", "-C", f"linker={HERE / 'dotnet_linker.py'}", "-o", "libferroui_avalonia.dylib", "l.rs"], cwd=place, check=True, capture_output=True)
+            (place / "libferroui_avalonia.dylib").rename(place / "l.dylib")
             commands = subprocess.run(["otool", "-l", "l.dylib"], cwd=place, check=True, capture_output=True, text=True).stdout
             exports = subprocess.run(["nm", "-gU", "l.dylib"], cwd=place, check=True, capture_output=True, text=True).stdout
+            names = subprocess.run(["nm", "l.dylib"], cwd=place, check=True, capture_output=True, text=True).stdout
         self.assertRegex(commands, rf"minos {linker.MACOS}\b")
         self.assertIn("LC_DYLD_CHAINED_FIXUPS", commands)
+        self.assertNotIn("LC_FUNCTION_STARTS", commands)
         self.assertIn("_ferro_avalonia_api_table", exports)
         self.assertNotIn("nobody", exports)
+        # Two equal functions are one.
+        self.assertEqual(len({line.split()[0] for line in names.splitlines() if "twin_" in line}), 1, names)
 
     def test_the_library_without_a_list_is_an_error(self):
         for out in (["-o", "/t/deps/libferroui_avalonia.dylib"], ["-o", "libferroui_avalonia.so"], ["/OUT:C:\\t\\ferroui_avalonia.dll"]):
