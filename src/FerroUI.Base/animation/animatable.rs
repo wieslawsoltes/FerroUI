@@ -49,9 +49,9 @@ struct KnownTransition {
 
 impl Drop for KnownTransition {
     fn drop(&mut self) {
-        // The table of the clock has the row too. What was applied ends with its subscription.
+        // The table of the clock and the store of the object have the row too. What was applied ends with its subscription.
         if let Some(TransitionState::Row(row)) = &self.state {
-            row.end();
+            row.leave();
         }
     }
 }
@@ -128,10 +128,10 @@ impl TransitionState {
         }
     }
 
-    /// Ends what runs.
+    /// Ends what runs: the object has the transition no more, or for another property.
     fn end(&self) {
         match self {
-            Self::Row(row) => row.end(),
+            Self::Row(row) => row.leave(),
             Self::Applied(applied) => {
                 let instance = applied.instance.borrow_mut().take();
                 *applied.progress.borrow_mut() = None;

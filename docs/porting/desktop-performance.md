@@ -10974,3 +10974,37 @@ state has them, too.
 **What is resident cannot be compared between two runs.** The system compresses what a program does not touch when memory is short, and compressed memory is not resident. The same program of `main` had 1,870 MB resident here and
 963 when four scenes were counted at once, with a footprint of 2,060 and 2,065. In one of the five rounds 133 MB of `main` were compressed: 126 less were resident, and the footprint was the same. The footprint counts what is
 compressed and is the number to compare; what is resident says something only where nothing is compressed.
+
+### 9.r8-motion-2 A transition keeps its entry in the property store
+
+A transition that started gave its element a frame for the priority of animations with one entry, looked at all that gives the property a value, and did the same when it ended. The store has one frame for all
+transitions of an element now, in which each has its entry from its first run on (`property_store/transitions.rs`). A run that begins puts its value over the base value, and one that ends takes it away; the
+other sources of the property are looked at only where one of them may have changed since. What runs on a clock belongs to it and goes with it: the table of a clock that never ticked again was kept until the
+thread ended.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before the table | With the table | This | Factor | Blocks before | Table | This |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A transition starts | 7,781 | 3,687 | 3,203 | 2.43x | 8 | 2 | 1 |
+| A transition is replaced | 11,335 | 2,326 | 2,370 | 4.78x | 10 | 1 | 1 |
+| A transition is replaced before a tick | 9,924 | 3,275 | 3,323 | 2.99x | 9 | 1 | 1 |
+| A tick of a transition | 1,240 | 1,179 | 1,183 | 1.05x | 0 | 0 | 0 |
+| A transition ends | 3,099 | 2,710 | 2,509 | 1.24x | 0 | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,730 | 2,528 | 1.23x | 0 | 0 | 0 |
+| A transition of a brush starts | 10,572 | 6,132 | 5,639 | 1.87x | 9 | 3 | 2 |
+| The first transition of an element | 8,633 | 5,849 | 5,766 | 1.50x | 14 | 8 | 8 |
+| An animation with key frames starts | 17,761 | 9,459 | 9,493 | 1.87x | 32 | 21 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,633 | 1,635 | 1.03x | 0 | 0 | 0 |
+| An animation with key frames ends | 10,238 | 8,257 | 8,306 | 1.23x | 0 | 0 | 0 |
+| Value: by a style with an animation | 21,538 | 13,216 | 13,228 | 1.63x | 36 | 25 | 25 |
+| A change without a transition | 427 | 437 | 437 | 0.98x | 0 | 0 | 0 |
+
+The three programs in turns on one machine, a thousand elements in each case, twice, the lesser of the two. "With the table" is section 9.r8-motion-1 with the store of the same day, which is why it is lower than there.
+The 10 instructions more of a change without a transition are in both states with that store, and are none of the entry of a transition.
+
+What is left of a start is spread: in a profile of starts and the ends between them the largest function has 5.6 % of the time. The store has 38 %, the transition and its row 33 %, telling the
+change 17 %, the handler list of the clock 7 % and the allocator 5 %. A start is three changes of the property, each of which is told: the base value, the value shown over it, and the first value of the run. The
+block that is left holds the base value while another one is shown over it. Three times fewer instructions than before, 2,594, would need one of these parts to go, and each is something that an application can
+hear or ask for.
+
+Tests: `a_clock_that_never_ticks_again_goes_with_what_ran_on_it`, `what_runs_on_a_clock_that_ends_stands_still`, `who_subscribes_to_the_clock_itself_comes_before_the_rows_when_others_began_since`; the random courses
+of section 9.r8-motion-1 compare the runs that keep their entry with bindings. The laws of the table are in `ClockRows.lean`.
