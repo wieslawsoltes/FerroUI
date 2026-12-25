@@ -10832,6 +10832,9 @@ come at the pace of a display of 60 Hz and wait for nothing, as in a window.
 | `gauntlet`, tier 16, three band threads | 2.81 | 2.89 | 2.54 | 1.89 | 2.00 | 1.64 |
 | `patchwork`, tier 17 | 2.02 | 2.17 | 2.00 | | | |
 
+`cards` has fewer on `main` since 17 of its 240 frames do not reach the screen there; those that do have 2.00 for each. Here all 240 do, and 12 of them send the bands of the frame before by themselves, as it took 4 ms or
+longer to record.
+
 | At 60 Hz, three band threads | The GPU is busy, before | Now | Factor | Refreshes missed in two rounds, main | Before | Now |
 |---|---:|---:|---:|---:|---:|---:|
 | `rows` | 3.78 ms | 1.97 ms | 1.92x | 505 | 0 | 0 |
