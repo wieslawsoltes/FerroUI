@@ -58,12 +58,13 @@ def placesOf : Area → Places
         ⟨"bindings/dotnet/tools/FerroUI.Avalonia.Generator/ElementBinder.cs", "Direct"⟩]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
-      code := [native "store" "ferro_avalonia_store_open", native "managed_styles" "KeptCalls", ⟨"src/FerroUI.Base/language_binding.rs", "GivenValues"⟩, base "AvaloniaObject" "ValueSource"]
-      tests := ["TestDataBinding", "TestPropertySystem", "TestHiddenSourcesRest"]
+      code := [native "store" "ferro_avalonia_store_open", native "store" "ferro_avalonia_store_set", native "managed_styles" "KeptCalls", ⟨"src/FerroUI.Base/language_binding.rs", "GivenValues"⟩,
+        ⟨"src/FerroUI.Base/language_binding.rs", "GivenValue"⟩, base "AvaloniaObject" "ValueSource"]
+      tests := ["TestDataBinding", "TestPropertySystem", "TestHiddenSourcesRest", "TestValuesAtAPriorityComeAndGo"]
       laws := [``FerroLean.Src.FerroUIBase.GivenValues.same_answers, ``FerroLean.Src.FerroUIBase.GivenValues.same_told, ``FerroLean.Src.FerroUIBase.GivenValues.nobody_hears_what_rests,
         ``SourceTable.an_old_number_finds_no_other_source]
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
-      contracts := ["given_at_a_priority", "an_entry_takes_its_values", "nobody_is_told_while_it_rests", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
+      contracts := ["given_at_a_priority", "one_value_is_one_call", "an_entry_takes_its_values", "nobody_is_told_while_it_rests", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
   | .bindings => {
       code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues",
         native "managed_binding" "ferro_avalonia_follow", native "managed_paths" "ferro_avalonia_path",

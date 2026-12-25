@@ -24,9 +24,9 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BindingCalls {
-    /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number, but for
-    /// the one there is at once. Nothing is written for an object .NET does not know.
-    pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, i64, *mut Followed),
+    /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number in the
+    /// answer, but for the one there is at once. Nothing is written for an object .NET does not know.
+    pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut Followed),
     /// Binds the property with a number in .NET of an element FerroUI made to a binding, which the object with this data holds: that keeps the
     /// expression, whose form is written.
     pub bind: unsafe extern "C" fn(*const Form, *mut c_void, *const FerroObject, i32, *mut Form),
@@ -37,13 +37,24 @@ pub struct BindingCalls {
     pub convert: unsafe extern "C" fn(*const Form, u8, *mut ValueForm, i32) -> u8,
 }
 
-/// What .NET has for a binding it was asked for: the form of the expression, which the object keeps, and the value the expression has already,
-/// with the state as [`crate::store::ferro_avalonia_store_next`] takes both. There is room for a value of every kind at `value`.
+/// What .NET answers when it is asked for the values of a source: the form of the expression, which the object keeps, where it was asked for a binding, and
+/// the value there is already, with the state as [`crate::store::ferro_avalonia_store_next`] takes both. There is room for a value of every kind at `value`.
 #[repr(C)]
 pub struct Followed {
     pub expression: Form,
     pub value: *mut c_void,
     pub state: i32,
+    /// The number of the source.
+    pub number: i64,
+    /// The answer .NET owes besides, which it was asked for before this one: .NET has them in a row.
+    pub above: *mut Followed,
+}
+
+impl Followed {
+    /// The answer for the source with a number, whose value goes to `room`: none until .NET writes one.
+    pub(crate) fn new(number: i64, room: &mut Room) -> Self {
+        Self { expression: Form::default(), value: room.as_mut_ptr().cast(), state: 1, number, above: std::ptr::null_mut() }
+    }
 }
 
 static CALLS: AtomicPtr<BindingCalls> = AtomicPtr::new(std::ptr::null_mut());
@@ -140,9 +151,7 @@ struct Bound<T: 'static> {
 
 impl<T: 'static> Takes for Bound<T> {
     fn take(&self, value: Option<BindingValue<*const c_void>>) {
-        // Who has the values may end them meanwhile.
-        let observer = self.observer.borrow().clone();
-        let (Some(observer), Some(value)) = (observer, value) else { return };
+        let Some(value) = value else { return };
         let is_nothing = value.value_type() == BindingValueType::DO_NOTHING;
         let value = match value.to_optional() {
             // SAFETY: .NET wrote a value of the property.
@@ -150,7 +159,9 @@ impl<T: 'static> Takes for Bound<T> {
             None if is_nothing => return,
             None => Some(FerroProperty::unset_value()),
         };
-        if let Some(value) = (self.of)(value) {
+        // Who has the values may end them meanwhile: then .NET gets its object back.
+        let observer = self.observer.borrow().clone();
+        if let Some((observer, value)) = observer.zip((self.of)(value)) {
             observer.on_next(value);
         }
     }
@@ -180,9 +191,9 @@ impl BoundValues {
         let bound = Rc::new(Bound { observer: RefCell::new(Some(observer)), of, property: self.property, number: Cell::new(0), expression: Cell::default() });
         bound.number.set(keep_open(bound.clone(), bound.clone()));
         let mut room: Room = [0; 8];
-        let mut followed = Followed { expression: Form::default(), value: room.as_mut_ptr().cast(), state: 1 };
+        let mut followed = Followed::new(bound.number.get(), &mut room);
         // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-        unsafe { (calls().follow)(&self.binding.form(), data, number, bound.number.get(), &mut followed) };
+        unsafe { (calls().follow)(&self.binding.form(), data, number, &mut followed) };
         drop(target);
         bound.expression.set(followed.expression);
         // The value comes back with the answer: no call of .NET for it.

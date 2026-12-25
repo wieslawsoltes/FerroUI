@@ -1289,6 +1289,84 @@ internal static partial class Program
         }
     }
 
+    /// <summary>A value at a priority is there until it is taken back, once and in any order, and the object of one nobody has any more is let go: also of a source that
+    /// ends while it is asked for its value.</summary>
+    private static void TestValuesAtAPriorityComeAndGo()
+    {
+        var border = new Border();
+        var changes = new List<object?>();
+        border.PropertyChanged += (_, e) => { if (e.Property == Control.TagProperty) changes.Add(e.NewValue); };
+        var values = new[] { "a", "b", "c" }.Select(one => border.SetValue(Control.TagProperty, one, BindingPriority.Style)!).ToArray();
+        foreach (int place in (int[])[1, 1, 2, 1, 0, 2]) values[place].Dispose();
+        Assert(border.Tag is null && !border.IsSet(Control.TagProperty) && changes.SequenceEqual(["a", "b", "c", "a", null]), $"Each goes once: {string.Join(", ", changes)}");
+
+        // Below a local value, which goes on being written, and below an animation.
+        border.Tag = "local";
+        var below = border.SetValue(Control.TagProperty, "below", BindingPriority.Style)!;
+        border.Tag = "another";
+        Assert(border.Tag is "another" && Equals(border.GetBaseValue(Control.TagProperty), new Optional<object?>("another")), $"A weaker one waits: {border.Tag}");
+        border.ClearValue(Control.TagProperty);
+        using (border.SetValue(Control.TagProperty, "animated", BindingPriority.Animation)) Assert(border.Tag is "animated" && Equals(border.GetBaseValue(Control.TagProperty), new Optional<object?>("below")), $"And is the base value: {border.Tag}");
+        Assert(border.Tag is "below", $"It is there when the others went: {border.Tag}");
+        below.Dispose();
+        Assert(border.Tag is null, $"And goes: {border.Tag}");
+
+        // One that comes while another one is told, and takes that back.
+        IDisposable? stronger = null;
+        border.PropertyChanged += (_, e) => { if (e.NewValue is "first") stronger = border.SetValue(Control.TagProperty, "second", BindingPriority.StyleTrigger); };
+        var first = border.SetValue(Control.TagProperty, "first", BindingPriority.Style)!;
+        Assert(border.Tag is "second", $"The stronger one: {border.Tag}");
+        first.Dispose();
+        stronger!.Dispose();
+        Assert(border.Tag is null, $"Both went: {border.Tag}");
+
+        var (holder, over, given) = (new Border(), new Over(), new List<WeakReference>());
+        Give(holder, over, given);
+        Assert(holder.Tag is null && over.Count == 2 && given.Count == 3, $"It ended when it was asked again: {holder.Tag}, {over.Count}");
+        for (int i = 0; i < 5 && given.Exists(static one => one.IsAlive); i++) { GC.Collect(); GC.WaitForPendingFinalizers(); Dispatcher.UIThread.RunJobs(); }
+        Assert(!given.Exists(static one => one.IsAlive), "Nobody has its objects, nor the one that was taken back");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Give(Border holder, Over over, List<WeakReference> given)
+        {
+            over.Gives = () => { var one = new object(); given.Add(new(one)); return one; };
+            holder.Bind(Control.TagProperty, over, BindingPriority.Style);
+            Assert(holder.Tag == given[0].Target, "The first object of a source");
+            var one = new object();
+            given.Add(new(one));
+            holder.SetValue(Control.TagProperty, one, BindingPriority.StyleTrigger)!.Dispose();
+        }
+    }
+
+    /// <summary>Gives each who comes an object, and is over for the second one.</summary>
+    private sealed class Over : IObservable<object?>, IDisposable
+    {
+        public Func<object>? Gives;
+        public int Count;
+
+        public IDisposable Subscribe(IObserver<object?> observer)
+        {
+            observer.OnNext(Gives!());
+            if (++Count == 2) observer.OnCompleted();
+            return this;
+        }
+
+        public void Dispose() { }
+    }
+
+    private sealed class Bell
+    {
+        public static readonly WeakEvent<Bell, EventArgs> Event = WeakEvent.Register<Bell>(static (bell, handler) => bell.Rung += handler, static (bell, handler) => bell.Rung -= handler);
+        private event EventHandler? Rung;
+        public bool IsHeard => Rung != null;
+        public void Ring() => Rung?.Invoke(this, EventArgs.Empty);
+    }
+
+    private sealed class Listener(Action<Listener> hears) : IWeakEventSubscriber<EventArgs>
+    {
+        public void OnEvent(object? sender, WeakEvent ev, EventArgs e) => hears(this);
+    }
+
     /// <summary>A weak event tells each who hears it as often as it came. One that leaves while the event is raised is told still, and one that comes then is not. Who comes
     /// takes the place of one that left, so coming and going makes nothing.</summary>
     private static void TestWhoHearsAWeakEvent()

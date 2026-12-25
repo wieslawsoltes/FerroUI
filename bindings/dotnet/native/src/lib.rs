@@ -316,6 +316,7 @@ mod tests {
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();
         store::tests::a_member_of_an_enumeration_is_its_number();
+        store::tests::a_source_answers_when_it_is_asked();
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         store::tests::what_a_theme_changes_is_told_once();
         store::tests::a_change_is_told_once_to_the_next_object_of_an_element();
@@ -406,6 +407,7 @@ mod tests {
             assert_eq!(unsafe { managed::ferro_avalonia_managed_callbacks(&managed_calls::ManagedCallbacks::none()) }, ferroui_capi::FERRO_OK);
             making_times::times_of_an_element();
             managed_trees::tests::times_of_a_way_down();
+            store::tests::times_of_a_value_over_a_source();
         }
     }
 

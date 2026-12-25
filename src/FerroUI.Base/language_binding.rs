@@ -12,7 +12,7 @@ use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 pub use crate::layout::own_layout::{lay_out_with, source_within};
 use crate::layout::Layoutable;
-use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
+use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry, ImmediateValueFrame, ValueFrame};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
@@ -865,6 +865,51 @@ impl GivenValues {
     pub fn there(&self) -> Option<GivenThere> {
         let entry = self.0.upgrade()?;
         Some(GivenThere { object: entry.owner()?, entry })
+    }
+}
+
+/// One value of a property at a priority other than that of local values, in a box nobody else has.
+pub struct GivenValue {
+    frame: Weak<ImmediateValueFrame>,
+    property: &'static FerroProperty,
+}
+
+impl GivenValue {
+    /// Gives an object the value, `None` for the default value of the property: the strongest one counts at once. Nothing is done, and the argument refused, as
+    /// with [`GivenValues::new`] and for a value the property does not take.
+    pub fn new(object: &FerroObject, property: &'static FerroProperty, value: Option<BoxedValue>, priority: BindingPriority) -> Option<Self> {
+        if property.is_direct() || priority == BindingPriority::LocalValue {
+            crate::refuse!(Argument, return None, "The property '{}' has no value at the priority {priority:?}.", property.name());
+        }
+        crate::unless_refused!(FerroObject::validate_priority(priority), return None);
+        if value.as_ref().is_some_and(|value| !property.is_valid_value((**value).as_any())) {
+            property.value_not_valid();
+            return None;
+        }
+        let value = value.unwrap_or_else(|| property.routes().route_get_default_value(object.get_type()));
+        Some(Self { frame: object.values().set_boxed_value(object, property, value, priority), property })
+    }
+
+    /// Whether the store has the value no more, as the object is gone.
+    pub fn is_gone(&self) -> bool {
+        self.frame.strong_count() == 0
+    }
+
+    /// The object that has the value.
+    pub fn object(&self) -> Option<Ref<FerroObject>> {
+        self.frame.upgrade()?.base().owner()
+    }
+
+    /// The property it is for.
+    pub fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    /// Takes the value back: the property is as it was without it.
+    pub fn end(self) {
+        if let Some(frame) = self.frame.upgrade() {
+            frame.on_entry_disposed(self.property);
+        }
     }
 }
 
