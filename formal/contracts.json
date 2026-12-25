@@ -63687,6 +63687,13 @@
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_dma_buf_sync_capabilities_empty",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "pub\\(super\\) fn sync_capabilities_for\\([\\s\\S]*?DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?CompositionGpuImportedImageSynchronizationCapabilities::empty\\(\\)",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_vulkan.software_driver_policy_and_telemetry",
       "file": "src/FerroUI.Vulkan/vulkan_options.rs",
       "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.vulkan_software_driver_policy_selection_and_qualification_disjoint",
