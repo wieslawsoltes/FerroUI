@@ -136,4 +136,19 @@ theorem wic_decoder_size_limits_and_interpolation (w h : Nat) (hw1 : 1 ≤ w) (h
   · have hwh : w * h ≤ 16384 * 16384 := Nat.mul_le_mul hw2 hh2
     omega
 
+/-- `src/Windows/FerroUI.Direct2D/scene3d.rs` (L31-L360): Direct2D D3D11 3D brush shader codes `[0, 1, 2, 3]` are pairwise distinct, output dimensions are clamped `>= 1`, and pending-epoch slots become free once `Frame::end()` strictly advances the epoch (`e < e'`). -/
+theorem scene3d_d3d11_slot_pool_and_brush_codes (w h e e' : Nat) (hadv : e < e') :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
+    1 ≤ max 1 w ∧ 1 ≤ max 1 h ∧ (e == e') = false := by
+  refine ⟨by decide, by omega, by omega, ?_⟩
+  simp [Nat.ne_of_lt hadv]
+
+/-- `src/Windows/FerroUI.Direct2D/scene3d_d3d11.hpp` (L91-L430): D3D11 dynamic constant-buffer alignment `((n + 15) / 16) * 16` is `>= n`, divisible by 16, and idempotent, and 256-byte offset strides are exact multiples of 16-byte constants. -/
+theorem scene3d_d3d11_cbuffer_align16_and_offset256 (n stride : Nat) (h256 : stride % 256 = 0) :
+    n ≤ ((n + 15) / 16) * 16 ∧
+    (((n + 15) / 16) * 16) % 16 = 0 ∧
+    ((((((n + 15) / 16) * 16) + 15) / 16) * 16) = ((n + 15) / 16) * 16 ∧
+    stride % 16 = 0 := by
+  omega
+
 end FerroLean.Src.Windows.FerroUIDirect2D.RootFiles

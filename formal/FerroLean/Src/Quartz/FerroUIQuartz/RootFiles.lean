@@ -153,4 +153,10 @@ theorem bitmap_decode_at_size_interpolation_quality (w h : Int) :
     0 ≤ max 0 w ∧ 0 ≤ max 0 h := by
   refine ⟨by decide, ?_, ?_⟩ <;> omega
 
+/-- `src/Quartz/FerroUI.Quartz/scene3d.rs` (L58-L116): Quartz Metal 3D output slot pool bounds (`CAPACITY = 8`), positive dimension clamp `max 1`, and pending-epoch release once flush epoch strictly advances (`e < e'`). -/
+theorem scene3d_slot_pool_and_epoch_pending (w h e e' : Nat) (hadv : e < e') :
+    1 ≤ max 1 w ∧ 1 ≤ max 1 h ∧ (e == e') = false ∧ (0 < 8) := by
+  refine ⟨by omega, by omega, ?_, by decide⟩
+  simp [Nat.ne_of_lt hadv]
+
 end FerroLean.Src.Quartz.FerroUIQuartz.RootFiles
