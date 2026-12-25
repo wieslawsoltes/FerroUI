@@ -35,6 +35,9 @@ namespace Avalonia
         /// <summary>The measure of the element is no longer valid.</summary>
         internal virtual void ElementMeasureInvalidated() { }
 
+        /// <summary>Another element is above the element than the one its object has from there.</summary>
+        internal virtual void ElementMoved() { }
+
         /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
         internal virtual ulong ElementBuildTemplate(object? template, long scope) { return default; }
 
@@ -190,6 +193,7 @@ namespace Avalonia
             calls->Render = &OnRender;
             calls->BoundsChanged = &OnBoundsChanged;
             calls->MeasureInvalidated = &OnMeasureInvalidated;
+            calls->Moved = &OnMoved;
             calls->BuildTemplate = &OnBuildTemplate;
             calls->TemplateApplied = &OnTemplateApplied;
             calls->RegisterPresenter = &OnRegisterPresenter;
@@ -273,6 +277,13 @@ namespace Avalonia
         private static void OnMeasureInvalidated(void* data)
         {
             try { Of(data)?.ElementMeasureInvalidated(); }
+            catch (Exception e) { Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnMoved(void* data)
+        {
+            try { Of(data)?.ElementMoved(); }
             catch (Exception e) { Failed(e); }
         }
 

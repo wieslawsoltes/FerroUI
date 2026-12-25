@@ -142,7 +142,7 @@ impl Animator for TransformAnimator {
         animation.retain_preview_transform(ctrl, &transform);
         if let Some(target) = component_target(&*transform, property.owner_type()) {
             return Ok(Some(apply_with_visual(
-                this,
+                this.clone(),
                 animation,
                 &target,
                 clock.or_else(|| control.clock()),

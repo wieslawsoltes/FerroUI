@@ -82,6 +82,8 @@ pub struct ManagedCallbacks {
     pub bounds_changed: unsafe extern "C" fn(*mut c_void, before: *const f64, after: *const f64),
     /// The measure of the element is no longer valid.
     pub measure_invalidated: unsafe extern "C" fn(*mut c_void),
+    /// Another element is above the element than the one its object has from there.
+    pub moved: unsafe extern "C" fn(*mut c_void),
     /// Builds the control template `template` for the object, registers its names in `scope`, and returns
     /// the element of its root (0 for none). Null for `template`: what it built last is removed. A scope of
     /// 0: a part of the object that is not of its template, as an adorner.
@@ -204,6 +206,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn render(_: *mut c_void, _: i64) {}
         unsafe extern "C" fn bounds_changed(_: *mut c_void, _: *const f64, _: *const f64) {}
         unsafe extern "C" fn measure_invalidated(_: *mut c_void) {}
+        unsafe extern "C" fn moved(_: *mut c_void) {}
         unsafe extern "C" fn build_template(_: *mut c_void, _: *mut c_void, _: i64) -> FerroHandle {
             0
         }
@@ -294,6 +297,7 @@ impl ManagedCallbacks {
             render,
             bounds_changed,
             measure_invalidated,
+            moved,
             build_template,
             template_applied,
             register_presenter,
