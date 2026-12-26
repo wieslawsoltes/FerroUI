@@ -97,7 +97,8 @@ internal sealed partial class AbiModel
     }
 
     /// <summary>A name of Rust as the names of C# read: a number belongs to the word before it.</summary>
-    private static string Named(string name) => NumberPattern().Replace(name.TrimEnd('_'), "$1");
+    /// <summary>A name of FerroUI as it is compared with one of .NET: `type_` is `type` there.</summary>
+    public static string Named(string name) => NumberPattern().Replace(name.TrimEnd('_'), "$1");
 
     private void Add(AbiItem item)
     {

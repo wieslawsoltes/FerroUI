@@ -460,6 +460,12 @@ an `Option` of one of these, and its body has nothing but
 - `for` over a fixed array or a constant range of numbers, which is written out;
 - calls of other functions of the table.
 
+A struct that keeps its fields to itself is one of these when it crosses as a C struct by value and what crosses is what it holds:
+each accessor that fills the C struct returns the field of its name and nothing else, and the constructor that makes the struct again
+puts each number into its field unchanged. When that is no longer so, its functions leave the table, so
+`generate_api_model.py --check` fails until the bindings are written again: a binding never computes with a field that means
+something else. A `refuse!` that returns a value (`return Self { .. }`) ends a body too, where the ABI reports it and gives no result.
+
 Any other body leaves the function out of the table: it is a call, as before. A function is left out too when its body has more
 than 700 parts. `src/tools/FerroUI.CApi.Generator/pure.rs` has the grammar.
 
@@ -477,6 +483,7 @@ what it is:
 | `["if", test, [...], [...]]` | the second list may be missing |
 | `["match", option, name, [...], [...]]` | the first list with the value of the option as `name`, the second without one |
 | `["return", value]`, `["fail", text]` | the result, a failure with its message (a panic in Rust) |
+| `["refuse"]` | a refusal: the binding calls the function here, which fails with its status and its message |
 
 | Expression | Meaning |
 |---|---|
