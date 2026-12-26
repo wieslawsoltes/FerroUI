@@ -91,7 +91,7 @@ namespace Avalonia.Media.TextFormatting
             FerroChanges.TakeIfPending();
             var made = FerroImports.TextCreate(text, what, of, CollectionsMarshal.AsSpan(_characters), CollectionsMarshal.AsSpan(_runs), CollectionsMarshal.AsSpan(_styles), CollectionsMarshal.AsSpan(_texts), CollectionsMarshal.AsSpan(_decorations));
             GC.KeepAlive(_looks);
-            return made != 0 || what is not (1 or 6) ? made : throw new InvalidOperationException("The text can not be formatted.");
+            return made != 0 || what is not (1 or 6) && FerroNative.IsUiThread ? made : throw new InvalidOperationException(FerroNative.IsUiThread ? "The text can not be formatted." : "A text is formatted on the UI thread, which has the fonts.");
         }
 
         private readonly record struct Place(double Number, Point At);

@@ -531,6 +531,9 @@ internal static partial class Program
         {
             try { Drops("bitmaps of a thread", static i => New(1 + i % 16)); }
             catch (Exception e) { failure = e; }
+            // The fonts are those of the UI thread (DEVIATIONS.md).
+            try { _ = new global::Avalonia.Media.TextFormatting.TextLayout("text", Typeface.Default, 12, Brushes.Black); failure ??= new("a text of this thread"); }
+            catch (InvalidOperationException e) when (e.Message.Contains("UI thread")) { }
         });
         other.Start();
         other.Join();
