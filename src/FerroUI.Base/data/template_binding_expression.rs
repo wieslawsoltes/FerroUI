@@ -36,7 +36,7 @@ pub struct TemplateBindingExpression {
     conversion: Option<Box<Conversion>>,
     mode: BindingMode,
     property: Option<&'static FerroProperty>,
-    /// Decided with the first value.
+    /// Decided with the first value that goes to a property.
     way: Cell<Option<Way>>,
     has_published_value: Cell<bool>,
     /// What an expression of a mode that writes to the source keeps for its target
@@ -157,8 +157,10 @@ impl TemplateBindingExpression {
 
     #[cold]
     fn choose_way(&self) -> Way {
+        // One of the bindings of a multi binding gives its value to no property, and nothing is kept for one that has not been given a property.
+        let Some(target) = self.base.target_property().map(FerroProperty::property_type) else { return Way::Converted };
         let source = self.property.filter(|_| self.conversion.is_none()).map(FerroProperty::property_type);
-        let way = match self.base.target_property().map(FerroProperty::property_type).filter(|type_| source == Some(*type_)) {
+        let way = match source.filter(|source| *source == target) {
             Some(type_) if type_ == TypeId::of::<Option<BoxedValue>>() => Way::AsItIsIfPlain,
             Some(type_) if !ValueTypes::is_untyped(type_) => Way::AsItIs,
             _ => Way::Converted,
