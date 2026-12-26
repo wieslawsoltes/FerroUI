@@ -10,6 +10,7 @@
 
 use super::{ControlTheme, IStyleHost, StyleHostRef};
 use crate::controls::resource_answers_version;
+use crate::language_binding::TreePlaces;
 use crate::{Ref, StyledElement, TypeInfo, WeakRef};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
@@ -82,7 +83,8 @@ impl Kind {
 pub(crate) struct Number(u32);
 
 /// What an element keeps: the count of moves it saw last, the number of its record, and whether somebody below asked through it. In the same word, as a
-/// field of its own would cost every element eight bytes: whether resources are heard at the element or below it (`StyledElement::hear_resources`).
+/// field of its own would cost every element eight bytes (`element_size_tests` of `ferroui-controls`): whether resources are heard at the element or below
+/// it (`StyledElement::hear_resources`), and the two marks a binding reads there ([`TreePlaces::tree_marks`]).
 pub(crate) struct Place(Cell<u64>);
 
 /// The last number an element keeps.
@@ -90,8 +92,13 @@ const NUMBER: u64 = 0x7fff;
 const HAS_ASKED_BELOW: u64 = 1 << 15;
 const HAS_ASKED_APART: u64 = 1 << 16;
 const HEARS_RESOURCES: u64 = 1 << 17;
-/// The count of moves is in the bits above, which are 46.
-const COUNT_AT: u32 = 18;
+const ABOVE_KNOWN: u64 = (TreePlaces::ABOVE_KNOWN as u64) << (8 * Place::MARKS);
+const ROOT: u64 = (TreePlaces::ROOT as u64) << (8 * Place::MARKS);
+/// What does not go with the record.
+const KEPT: u64 = HEARS_RESOURCES | ABOVE_KNOWN | ROOT;
+/// The count of moves is in the bits above, which are 40.
+const COUNT_AT: u32 = 24;
+const _: () = assert!((NUMBER | HAS_ASKED_BELOW | HAS_ASKED_APART) & KEPT == 0 && ABOVE_KNOWN.count_ones() + ROOT.count_ones() == 2 && KEPT < 1 << COUNT_AT);
 
 /// Who has a record through an element whose own one was forgotten.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -104,8 +111,27 @@ pub(crate) enum Asked {
 }
 
 impl Place {
+    /// The byte of the word with the marks for a binding.
+    pub const MARKS: usize = 2;
+
     pub const fn new() -> Self {
+        const { assert!(cfg!(target_endian = "little"), "a binding reads the marks in the third byte") };
         Self(Cell::new(0))
+    }
+
+    pub fn mark_root(&self) {
+        self.0.set(self.0.get() | ROOT);
+    }
+
+    /// The binding does not know what is above the element any more. Whether it did.
+    #[inline]
+    pub fn take_above_known(&self) -> bool {
+        let word = self.0.get();
+        if word & ABOVE_KNOWN == 0 {
+            return false;
+        }
+        self.0.set(word & !ABOVE_KNOWN);
+        true
     }
 
     #[inline]
@@ -132,7 +158,7 @@ impl Place {
     pub fn keep(&self, number: Number) {
         let number = u64::from(number.0);
         if number <= NUMBER {
-            self.0.set(MOVES.get() << COUNT_AT | self.0.get() & HEARS_RESOURCES | number);
+            self.0.set(MOVES.get() << COUNT_AT | self.0.get() & KEPT | number);
         }
     }
 
@@ -146,7 +172,7 @@ impl Place {
     /// Forgets the record: something else may be above the element. Says who has one through it, which has to be forgotten as well.
     #[inline]
     pub fn forget(&self) -> Asked {
-        let word = self.0.replace(self.0.get() & HEARS_RESOURCES);
+        let word = self.0.replace(self.0.get() & KEPT);
         if word & (HAS_ASKED_BELOW | HAS_ASKED_APART) == 0 || word >> COUNT_AT != MOVES.get() {
             Asked::Nobody
         } else if word & HAS_ASKED_APART == 0 {
@@ -185,7 +211,7 @@ const MOST: usize = 4096;
 const FIRST_LIMIT: usize = 64;
 
 crate::ferro_thread_local! {
-    /// Counts the moves that concern everybody ([`all_moved`]): a number is one as long as the count is the same. The word of an element has room for 2^46 of
+    /// Counts the moves that concern everybody ([`all_moved`]): a number is one as long as the count is the same. The word of an element has room for 2^40 of
     /// them. From there on the count in it is never this one, so nobody keeps a number and each question is answered anew.
     static MOVES: Cell<u64> = const { Cell::new(1) };
     /// A record is of a host that is no element and had no styles yet: it does not have the number of the list that comes.

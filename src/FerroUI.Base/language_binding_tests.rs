@@ -1291,10 +1291,10 @@ fn the_binding_hears_first_that_another_element_is_above() {
     });
     let (one, other, child) = (TestRoot::new(), TestRoot::new(), Class1::new());
     let element: &StyledElement = (*child).upcast();
-    let know = |element: &StyledElement| {
-        // SAFETY: the element has the word.
-        unsafe { std::ptr::from_ref(element).byte_add(TreePlaces::ALL.is_above_known as usize).cast::<bool>().cast_mut().write(true) };
-    };
+    // SAFETY: the element has the byte.
+    let marks = unsafe { &*std::ptr::from_ref(element).byte_add(TreePlaces::ALL.tree_marks as usize).cast::<Cell<u8>>() };
+    let know = |_: &StyledElement| marks.set(marks.get() | TreePlaces::ABOVE_KNOWN);
+    let is_known = |_: &StyledElement| marks.get() & TreePlaces::ABOVE_KNOWN != 0;
     let object: &FerroObject = element.upcast();
     let _parent = object.property_changed(|change| {
         if change.property().id() == StyledElement::parent_property().id() {
@@ -1308,15 +1308,15 @@ fn the_binding_hears_first_that_another_element_is_above() {
     assert_eq!(heard(), ["alone", "told"], "both trees changed, and the binding was told once");
     know(element);
     set_child(&other, &child);
-    assert_eq!((heard(), element.is_above_known.get()), (vec!["below", "told"], false));
+    assert_eq!((heard(), is_known(element)), (vec!["below", "told"], false));
     // The visual tree alone: its change is told too, and one that leaves what is there is none.
     let visual: Ref<Visual> = child.clone().upcast();
     let above: Ref<Visual> = other.clone().upcast();
     know(element);
     above.visual_children().move_item(0, 0);
-    assert!(heard().is_empty() && element.is_above_known.get());
+    assert!(heard().is_empty() && is_known(element));
     above.visual_children().remove(&visual);
-    assert_eq!((heard(), element.is_above_known.get()), (vec!["below"], false));
+    assert_eq!((heard(), is_known(element)), (vec!["below"], false));
     above.visual_children().add(visual);
     assert!(heard().is_empty());
 }

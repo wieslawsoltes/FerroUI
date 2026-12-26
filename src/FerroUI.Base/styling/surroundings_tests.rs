@@ -235,3 +235,28 @@ fn a_record_is_made_once_for_a_host() {
     }
     assert!(super::count() <= count + 1);
 }
+
+/// The marks a binding reads are where it looks for them, and stay whatever becomes of the record beside them.
+#[test]
+fn the_marks_for_a_binding_stay_beside_the_record() {
+    let place = Place::new();
+    // SAFETY: the word has the byte.
+    let marks = unsafe { &*std::ptr::from_ref(&place).cast::<Cell<u8>>().add(Place::MARKS) };
+    let both = TreePlaces::ABOVE_KNOWN | TreePlaces::ROOT;
+    place.mark_root();
+    marks.set(marks.get() | TreePlaces::ABOVE_KNOWN);
+    for (number, inherits) in [(0x7fff, true), (0, false), (1, true)] {
+        assert!(place.number().is_none(), "nothing was kept since everybody moved");
+        place.keep(Number(number));
+        place.asked(inherits);
+        assert_eq!((place.number().map(|kept| kept.0), marks.get() & both), (Some(number), both));
+        place.keep(Number(0x8000));
+        assert_eq!(place.number().map(|kept| kept.0), Some(number), "there is no room for that one");
+        assert!(place.forget() == if inherits { Asked::Below } else { Asked::Apart });
+        assert!(place.number().is_none() && !place.hears_resources() && marks.get() & both == both);
+        place.keep(Number(number));
+        all_moved();
+    }
+    assert!(place.take_above_known() && !place.take_above_known());
+    assert_eq!(marks.get() & both, TreePlaces::ROOT);
+}

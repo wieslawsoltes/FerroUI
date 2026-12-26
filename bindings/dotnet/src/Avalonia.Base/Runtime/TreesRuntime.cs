@@ -297,7 +297,7 @@ namespace Avalonia
         private AvaloniaObject? LookAbove(FerroTree what)
         {
             var found = Look(what);
-            if (found != null && _isAsked) { FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found; }
+            if (found != null && _isAsked && FerroNative.IsUiThread) { FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found; }
             _isAsked = true;
             return found;
         }

@@ -1459,6 +1459,19 @@ internal static partial class Program
         }
         Assert(orphan.Parent is null && orphan.GetVisualParent() is null && !orphan.GetVisualAncestors().Any(), "A parent that is gone is above nobody");
 
+        // Another thread is refused, however often it asks, and leaves nothing in the element.
+        var (asked, refused) = (new Border(), 0);
+        places[0].Children.Add(asked);
+        var asking = new System.Threading.Thread(() =>
+        {
+            for (int i = 0; i < 6; i++) try { _ = i % 2 == 0 ? asked.Parent : asked.GetVisualParent(); } catch (InvalidOperationException) { refused++; }
+        });
+        asking.Start();
+        asking.Join();
+        places[0].Children.Remove(asked);
+        places[1].Children.Add(asked);
+        Assert(refused == 6 && asked.Parent == places[1] && asked.GetVisualParent() == places[1], $"Another thread asked, and {refused} of 6 times was refused");
+
         static IEnumerable<Visual> Below(Branch branch)
         {
             foreach (var child in branch.Children)
