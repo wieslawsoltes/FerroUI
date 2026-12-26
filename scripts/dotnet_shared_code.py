@@ -497,7 +497,7 @@ class Writer:
     def say_as(self, value: tuple, kind: str) -> tuple:
         if value[0] == "field" and value[1] == ("name", [getattr(self, "layout", ("", ""))[1]]) and kind == "usize":
             return self.place(value[2], True), WHOLE
-        return f"({SIZES[kind]}){self.within(value, UNARY)}", UNARY
+        return f"({self.kind(kind)}){self.within(value, UNARY)}", UNARY
 
     def place(self, field: str, is_place: bool) -> str:
         """A part of where the objects have theirs, which is a constant to the compiler of .NET once it is known."""
