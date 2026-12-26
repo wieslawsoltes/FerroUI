@@ -431,19 +431,41 @@ public static unsafe class FerroAnswers
     public static long Of(Answers* answers, uint number) => answers != null && number < answers->Count && answers->Version == FerroChanges.Version ? *(answers->All + (nint)number) : 0;
 }
 
+/// <summary>Who has the pixels of a bitmap a program writes into
+/// (<c>ferroui_base::platform::PixelPlace</c>). Any thread.</summary>
+public static unsafe class FerroPixels
+{
+    /// <summary>Has the pixels for the thread with a number, which waits while another one has them. Not
+    /// where the place is one of another bitmap, or of none.</summary>
+    public static bool Take(PixelPlace* place, ulong bitmap, uint thread)
+    {
+        if (place == null || Volatile.Read(ref place->Bitmap) != bitmap) return false;
+        if ((place->Holder & 0x3fff_ffff) == thread) place->Depth = place->Depth + 1;
+        else if (Interlocked.CompareExchange(ref place->Holder, thread, 0) != 0) FerroImports.PixelsWait(place, thread);
+        // The bitmap may have gone before this thread had them. Who releases it writes that first and looks for a holder then, so one of the two sees the other
+        // (`PixelPlace::release`): both steps here are in the one order of all `SeqCst` ones for it.
+        if (Volatile.Read(ref place->Bitmap) == bitmap) return true;
+        Give(place, thread);
+        return false;
+    }
+
+    /// <summary>Gives the pixels back as often as they were taken, by the thread that has them. Not by
+    /// another one, except where nobody has to wait for them.</summary>
+    public static bool Give(PixelPlace* place, uint thread)
+    {
+        var seen = place->Holder;
+        if ((seen & 0x3fff_ffff) != thread && (seen & 0x7fff_ffff) != 0x4000_0000) return false;
+        Volatile.Write(ref place->Version, place->Version + 1);
+        if (place->Depth > 0) place->Depth = place->Depth - 1;
+        else if (Interlocked.CompareExchange(ref place->Holder, 0, thread) != thread) FerroImports.PixelsGive(place);
+        return true;
+    }
+}
+
 /// <summary>The turns the jobs of .NET have among those of a dispatcher of FerroUI
 /// (<c>managed_jobs.rs</c>).</summary>
 public static unsafe class FerroTurns
 {
-    /// <summary>The highest priority a job waits with. A turn FerroUI has not looked at yet is in the first
-    /// of the two words until it is in the second.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Highest(in JobPlaces places)
-    {
-        uint arrived = Volatile.Read(ref *places.Arrived);
-        return places.First + 31 - (int)BitOperations.LeadingZeroCount(Math.Max(arrived | Volatile.Read(ref *places.Waiting), 1u));
-    }
-
     /// <summary>Gives a job its turn, behind all that was queued with its priority before: it is one more in
     /// the number of them, and the platform is asked to call unless somebody has since it last did. FerroUI
     /// has a place for the turns of a priority when it has looked at the queue, and is told of those without
@@ -466,16 +488,47 @@ public static unsafe class FerroTurns
         FerroNative.Check(FerroImports.JobsPost(places.Jobs, priority));
     }
 
-    /// <summary>The turns of this priority after the one that runs, where the next of them is the next thing
-    /// FerroUI has to do, and else 0.</summary>
-    public static uint Following(in JobPlaces places, int priority)
+    /// <summary>Takes the turn after the one that runs, whose job runs at once then, a turn less for
+    /// FerroUI: where it is the next thing FerroUI has to do, nothing but the last job has happened since,
+    /// and no timer is due. The answer is its priority, which FerroUI hears where it is another one than
+    /// that of the last job, or <c>first</c> where no turn follows.</summary>
+    public static int Next(in JobPlaces places, int priority)
     {
-        var seen = Volatile.Read(ref *(places.Turns + (nint)(priority - places.First)));
-        return (seen & 0x9fff_ffff) > 0x8000_0000u && *places.GoesOn != 0 && Highest(in places) == priority ? seen : 0;
+        if (*places.GoesOn == 0) return places.First;
+        // A turn FerroUI has not looked at yet is in the first of the two words until it is in the second.
+        uint left = Volatile.Read(ref *places.Arrived) | Volatile.Read(ref *places.Waiting);
+        while (left != 0)
+        {
+            int at = 31 - (int)BitOperations.LeadingZeroCount(left);
+            ref uint turns = ref *(places.Turns + (nint)at);
+            uint seen = Volatile.Read(ref turns);
+            // What waits with this priority is a job of FerroUI, or behind one.
+            if ((seen & 0x8000_0000) == 0 && (Volatile.Read(ref *places.Waiting) & 1u << (int)at) != 0) return places.First;
+            if ((seen & 0x1fff_ffff) == 0) left = left ^ 1u << (int)at;
+            else
+            {
+                if (at < (int)*places.Lowest || IsTimerDue(in places)) return places.First;
+                else
+                {
+                    if (Interlocked.CompareExchange(ref turns, (seen & 0x2000_0000) == 0 ? seen - 1 : seen - 1 | 0x4000_0000, seen) == seen)
+                    {
+                        if (places.First + at != priority) FerroImports.JobsPriority(places.First + at);
+                        return places.First + at;
+                    }
+                }
+            }
+        }
+        return places.First;
     }
 
-    /// <summary>Takes one of the turns <c>following</c> found, where they are the same yet.</summary>
-    public static bool Take(in JobPlaces places, int priority, uint seen) => Interlocked.CompareExchange(ref *(places.Turns + (nint)(priority - places.First)), seen - 1 | 0x4000_0000, seen) == seen;
+    /// <summary>Whether a timer is due since the turn began. FerroUI says once for a row how long that
+    /// takes, by its clock.</summary>
+    private static bool IsTimerDue(in JobPlaces places)
+    {
+        if (*places.GoesOn == 2) return false;
+        if (*places.Until == 0) Volatile.Write(ref *places.Until, Environment.TickCount64 + FerroImports.JobsUntil(places.Jobs));
+        return Environment.TickCount64 >= *places.Until;
+    }
 }
 
 /// <summary>What becomes of the timers of .NET, until FerroUI takes it (<c>managed_jobs.rs</c>).</summary>

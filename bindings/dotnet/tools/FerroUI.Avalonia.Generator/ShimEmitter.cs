@@ -578,14 +578,6 @@ internal sealed partial class ShimEmitter
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         EmitCombined(sb, t, mIndent);
-        if (t.FullName == "Avalonia.Media.Colors")
-        {
-            sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
-            sb.AppendLine($"{mIndent}internal static readonly global::System.Collections.Generic.Dictionary<string, {FormatType(t).Replace("Colors", "Color")}> Named = new(global::System.StringComparer.OrdinalIgnoreCase)");
-            sb.AppendLine($"{mIndent}{{");
-            foreach (var pair in _facts.Values.Where(pair => pair.Key.StartsWith(t.FullName + ".", StringComparison.Ordinal))) sb.AppendLine($"{mIndent}    [\"{pair.Key[(t.FullName!.Length + 1)..]}\"] = {pair.Value},");
-            sb.AppendLine($"{mIndent}}};");
-        }
 
         // 3. Constructors
         var ctors = t.GetConstructors(declaredFlags)
@@ -1395,11 +1387,11 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        // A class of many objects, as the brushes of the known colors, makes the ones that are asked for.
-        if (isStatic && !sVis && known?.StartsWith("new ", StringComparison.Ordinal) == true && !p.PropertyType.IsValueType
+        // A class of many values, as the known colors and their brushes, makes the ones that are asked for: the first one waits for no other.
+        if (isStatic && !sVis && known != null && (p.PropertyType.IsValueType || known.StartsWith("new ", StringComparison.Ordinal))
             && owner.GetProperties(BindingFlags.Public | BindingFlags.Static).Count(one => _facts.Values.ContainsKey($"{owner.FullName}.{one.Name}")) > 16)
         {
-            sb.AppendLine($"{indent}{header} => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, {known}, null) ?? field;");
+            sb.AppendLine(p.PropertyType.IsValueType ? $"{indent}{header} => {known};" : $"{indent}{header} => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, {known}, null) ?? field;");
             return;
         }
 

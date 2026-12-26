@@ -1328,6 +1328,12 @@ impl ValueTypes {
         Self::normalize_nullable(value)
     }
 
+    /// Whether `id` is a type for values of any type, whose contents are what a binding passes on.
+    #[inline]
+    pub(crate) fn is_untyped(id: TypeId) -> bool {
+        is_untyped_wrapper(id)
+    }
+
     /// Whether a binding passes `value` on as it is: it is neither a nullable or an untyped wrapper, which
     /// [`normalize`](Self::normalize) opens, nor one of the marks that say something to a binding.
     pub(crate) fn is_plain(value: &BoxedValue) -> bool {

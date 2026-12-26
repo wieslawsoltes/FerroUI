@@ -28,10 +28,7 @@ public static unsafe partial class FerroElementBridge
     public static void Begin() => s_calls++;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Leave()
-    {
-        if (--s_calls >= Thrown) ThrowPending((s_calls & ~Thrown) + 1);
-    }
+    public static void Leave() { if (--s_calls >= Thrown) ThrowPending((s_calls & ~Thrown) + 1); }
 
     public static void Failed(Exception e)
     {

@@ -14,7 +14,7 @@
         "ferro_avalonia_slot_clear", "ferro_avalonia_slot_over", "ferro_avalonia_slot_read", "ferro_avalonia_slot_write",
         "ferro_avalonia_slot_write_both", "ferro_avalonia_store_base", "ferro_avalonia_store_coerce", "ferro_avalonia_store_end",
         "ferro_avalonia_store_expression", "ferro_avalonia_store_frames", "ferro_avalonia_store_inherit", "ferro_avalonia_store_layout",
-        "ferro_avalonia_store_next", "ferro_avalonia_store_open", "ferro_avalonia_store_state", "ferro_avalonia_thrown", "ferro_avalonia_told_value",
+        "ferro_avalonia_store_next", "ferro_avalonia_store_open", "ferro_avalonia_store_set", "ferro_avalonia_store_state", "ferro_avalonia_thrown", "ferro_avalonia_told_value",
         "ferro_avalonia_watch_classes"
       ]
     },
@@ -348,8 +348,9 @@
     "drawing": {
       "what": "pictures in memory, cursors, geometry and text",
       "functions": [
-        "ferro_avalonia_bitmap_alpha_format", "ferro_avalonia_bitmap_create_scaled_bitmap", "ferro_avalonia_bitmap_decode_to_height",
-        "ferro_avalonia_bitmap_decode_to_width", "ferro_avalonia_bitmap_dpi", "ferro_avalonia_bitmap_format", "ferro_avalonia_bitmap_new",
+        "ferro_avalonia_bitmap_alpha_format", "ferro_avalonia_bitmap_changed", "ferro_avalonia_bitmap_create_scaled_bitmap",
+        "ferro_avalonia_bitmap_decode_to_height", "ferro_avalonia_bitmap_decode_to_width", "ferro_avalonia_bitmap_dpi",
+        "ferro_avalonia_bitmap_format", "ferro_avalonia_bitmap_lock", "ferro_avalonia_bitmap_new",
         "ferro_avalonia_bitmap_pixel_size", "ferro_avalonia_bitmap_save", "ferro_avalonia_bitmap_shown", "ferro_avalonia_bitmap_size",
         "ferro_avalonia_brush_parse", "ferro_avalonia_bson_read", "ferro_avalonia_bson_write",
         "ferro_avalonia_character_to_glyph_map_as_read_only_dictionary", "ferro_avalonia_character_to_glyph_map_get_mapped_ranges",
@@ -370,7 +371,7 @@
         "ferro_avalonia_i_font_collection_try_get_family_typefaces", "ferro_avalonia_i_geometry_impl_try_get_point_and_tangent_at_distance",
         "ferro_avalonia_i_geometry_impl_with_transform", "ferro_avalonia_i_platform_typeface_dispose",
         "ferro_avalonia_i_platform_typeface_try_get_stream", "ferro_avalonia_i_platform_typeface_try_get_table",
-        "ferro_avalonia_key_gesture_format_info_new", "ferro_avalonia_key_spline_get_spline_progress", "ferro_avalonia_key_spline_is_valid",
+        "ferro_avalonia_jobs_priority", "ferro_avalonia_key_gesture_format_info_new", "ferro_avalonia_key_spline_get_spline_progress", "ferro_avalonia_key_spline_is_valid",
         "ferro_avalonia_key_spline_parse", "ferro_avalonia_page_slide_get_visual_parent", "ferro_avalonia_part_allowed", "ferro_avalonia_parts",
         "ferro_avalonia_path", "ferro_avalonia_path_markup_parser_parse", "ferro_avalonia_path_segment_to_string",
         "ferro_avalonia_pointer_point_properties_based_on", "ferro_avalonia_render_target_bitmap_create_drawing_context",
@@ -383,10 +384,10 @@
         "ferro_avalonia_text_bounds", "ferro_avalonia_text_breaks", "ferro_avalonia_text_create", "ferro_avalonia_text_decoration_collection_parse",
         "ferro_avalonia_text_draw", "ferro_avalonia_text_justify", "ferro_avalonia_text_layout_height", "ferro_avalonia_text_layout_width",
         "ferro_avalonia_text_line_end", "ferro_avalonia_text_look", "ferro_avalonia_text_parts", "ferro_avalonia_text_runs",
-        "ferro_avalonia_text_shaper_shape_text", "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs",
+        "ferro_avalonia_text_shaper_shape_text", "ferro_avalonia_thread_number", "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs",
         "ferro_avalonia_typeface_of", "ferro_avalonia_typeface_take", "ferro_avalonia_window_icon_new", "ferro_avalonia_window_icon_new_bitmap",
         "ferro_avalonia_window_icon_save", "ferro_avalonia_writeable_bitmap_decode", "ferro_avalonia_writeable_bitmap_decode_to_height",
-        "ferro_avalonia_writeable_bitmap_decode_to_width", "ferro_avalonia_writeable_bitmap_lock", "ferro_avalonia_writeable_bitmap_new"
+        "ferro_avalonia_writeable_bitmap_decode_to_width", "ferro_avalonia_writeable_bitmap_new"
       ]
     },
     "c abi": {
@@ -463,7 +464,7 @@
       "ferro_avalonia_canvas_render", "ferro_avalonia_gl_address", "ferro_avalonia_skia_api_table"
     ],
     "hands the functions or the memory of the other side over, once, when a program starts": [
-      "ferro_avalonia_animation_calls", "ferro_avalonia_assembly_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound",
+      "ferro_avalonia_animation_calls", "ferro_avalonia_assembly_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound", "ferro_avalonia_build",
       "ferro_avalonia_clipboard_calls", "ferro_avalonia_command_calls", "ferro_avalonia_composition_calls", "ferro_avalonia_content_calls",
       "ferro_avalonia_custom_draw_calls", "ferro_avalonia_element_calls", "ferro_avalonia_font_calls", "ferro_avalonia_heard",
       "ferro_avalonia_input_method_calls", "ferro_avalonia_kept_calls", "ferro_avalonia_layout_manager_calls", "ferro_avalonia_linked",
@@ -488,11 +489,11 @@
     ],
     "answers a call of the library, with the place that call gave": [
       "ferro_avalonia_assembly_is", "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",
-      "ferro_avalonia_immediate_lends", "ferro_avalonia_transition_start"
+      "ferro_avalonia_immediate_lends", "ferro_avalonia_pixels_give", "ferro_avalonia_pixels_wait", "ferro_avalonia_transition_start"
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [
       "ferro_avalonia_jobs_fire", "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",
-      "ferro_avalonia_jobs_timers", "ferro_avalonia_jobs_wake"
+      "ferro_avalonia_jobs_timers", "ferro_avalonia_jobs_until", "ferro_avalonia_jobs_wake"
     ],
     "takes the address of pixels as a number, in which nothing but null can be wrong": [
       "ferro_avalonia_bitmap_copy_pixels", "ferro_avalonia_bitmap_copy_pixels_to", "ferro_avalonia_bitmap_new_pixels",

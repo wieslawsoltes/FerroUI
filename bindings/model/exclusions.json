@@ -361,6 +361,11 @@
       "reason": "Draws a glyph run at a place that is not that of the run, without a run of its own for each place; a C program draws a run at its place with `ferro_i_drawing_context_core_draw_glyph_run`."
     },
     {
+      "path": "ferroui_base::platform::IReadableBitmapImpl::held_pixels",
+      "kind": "trait_method",
+      "reason": "The place in memory where a language binding locks the pixels of a bitmap itself; a C program locks them with `lock`."
+    },
+    {
       "path": "ferroui_base::media::text_formatting::ITextDrawingSink::draw_glyph_run_at",
       "kind": "trait_method",
       "reason": "The same step between a text line and what draws it, both in Rust; the default draws a run at its place, so a sink of a C program needs no answer."
@@ -5129,6 +5134,16 @@
       "kind": "method",
       "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::synchronization_capabilities",
       "reason": "Rust-only Vello GPU AHB synchronization-capabilities accessor returning CompositionGpuImportedImageSynchronizationCapabilities (unresolved-external-or-generic-alias-type, #1759, #2487)."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia_core::gpu::ISkiaGrContext::undisturbed",
+      "reason": "Internal hold of a GPU context (hidden from the documentation) that keeps its pipelines from compiling while a Rust drawing context brings effects nobody told it of; it lasts as long as the Rust value."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::ISkiaGrContext::undisturbed",
+      "reason": "Internal hold of a GPU context (hidden from the documentation) that keeps its pipelines from compiling while a Rust drawing context brings effects nobody told it of; it lasts as long as the Rust value."
     }
   ]
 }

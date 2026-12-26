@@ -39,13 +39,14 @@ namespace Avalonia.Media.TextFormatting
         }
 
         /// <summary>Reads a source from a character to the end of its line, or of all its paragraphs.</summary>
-        internal void Read(ITextSource source, int first, TextRunProperties look, bool onlyLine)
+        internal TextDescription Read(ITextSource source, int first, TextRunProperties look, bool onlyLine)
         {
             for (int index = first; source.GetTextRun(index) is { Length: > 0 } run; index += run.Length)
             {
                 Add(run, look);
                 if (run is TextEndOfParagraph || onlyLine && run is TextEndOfLine) break;
             }
+            return this;
         }
 
         internal TextDescription Add(TextRun run, TextRunProperties look)
@@ -83,10 +84,7 @@ namespace Avalonia.Media.TextFormatting
 
         /// <summary>Gives the whole of it to FerroUI: the handle of what it makes of it, which <paramref name="what"/> says, and of the line it may be about.</summary>
         internal ulong Send(FerroText text, TextParagraphProperties paragraph, int what = 0, ulong of = 0)
-        {
-            (text.Paragraph, text.Style) = (paragraph.Sent, StyleOf(paragraph.DefaultTextRunProperties));
-            return Send(text, what, of);
-        }
+            => Send(text with { Paragraph = paragraph.Sent, Style = StyleOf(paragraph.DefaultTextRunProperties) }, what, of);
 
         internal ulong Send(FerroText text, int what, ulong of = 0)
         {
@@ -128,12 +126,7 @@ namespace Avalonia.Media.TextFormatting
             var text = new FerroText { First = firstTextSourceIndex, MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity, Before = before?.FerroHandle ?? 0, BeforeEnds = previousLineBreak switch { null => 0, { TextEndOfLine: TextEndOfParagraph } => 2, _ => 1 } };
             // A line that was wrapped has the rest of its characters, shaped: the source is read only where somebody took them already.
             var line = before != null && previousLineBreak!.IsSplit ? Line(new(before._objects), 0) : null;
-            if (line == null)
-            {
-                var description = new TextDescription();
-                description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
-                line = Line(description, textRunCache?.FerroHandle ?? 0);
-            }
+            line ??= Line(new TextDescription().Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true), textRunCache?.FerroHandle ?? 0);
             GC.KeepAlive(textRunCache);
             GC.KeepAlive(before);
             return line;
@@ -212,14 +205,13 @@ namespace Avalonia.Media.TextFormatting
         {
             if (collapsingPropertiesList.FirstOrDefault() is not { } how) return this;
             var description = new TextDescription(Copies);
-            ulong made;
+            ulong made = 0;
             if (TextDescription.KindOf(how) != 0) made = Shorten(description, how, 2);
             else if (how.Collapse(this) is { } runs)
             {
                 foreach (var run in runs) description.Add(run, Look);
                 made = description.Send(default, _paragraph ?? new GenericTextParagraphProperties(Look), 4, FerroHandle);
             }
-            else return this;
             return made == 0 ? this : new NativeTextLine(made, description.Objects, _source, _paragraph);
         }
 
@@ -255,9 +247,7 @@ namespace Avalonia.Media.TextFormatting
         /// <summary>A run FerroUI made for a look, with another typeface where that of the look has no glyphs for it.</summary>
         internal ShapedTextRun(ulong run, TextRunProperties look, bool isOther) : this(run)
         {
-            Properties = look;
-            if (!isOther || ShapedBuffer.GlyphTypeface is not { } other) return;
-            Properties = new GenericTextRunProperties(new Typeface(new FontFamily(other.FamilyName), other.Style, other.Weight, other.Stretch), look.FontRenderingEmSize, look.TextDecorations, look.ForegroundBrush, look.BackgroundBrush, look.BaselineAlignment, look.CultureInfo, look.FontFeatures);
+            Properties = isOther && ShapedBuffer.GlyphTypeface is { } other ? new GenericTextRunProperties(new Typeface(new FontFamily(other.FamilyName), other.Style, other.Weight, other.Stretch), look.FontRenderingEmSize, look.TextDecorations, look.ForegroundBrush, look.BackgroundBrush, look.BaselineAlignment, look.CultureInfo, look.FontFeatures) : look;
         }
 
         public override TextRunProperties Properties { get; }

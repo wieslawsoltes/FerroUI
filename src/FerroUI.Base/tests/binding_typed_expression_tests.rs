@@ -1402,3 +1402,89 @@ fn a_typed_value_reaches_the_store_without_a_box() {
     }
     assert_eq!(target.width(), 9.0);
 }
+
+/// The binding of the text to `StringValue` with accessors that are given the handle of the source.
+fn bind_by_handle(
+    target: &TextBlock,
+    mode: BindingMode,
+    get: impl Fn(&Rc<ViewModel>) -> Option<String> + 'static,
+    set: impl Fn(&Rc<ViewModel>, Option<String>) + 'static,
+) {
+    let property = TypedClrPropertyInfo::<ViewModel, Option<String>>::from_handle_accessors(
+        "StringValue",
+        Some(Rc::new(move |source| Ok(get(source)))),
+        Some(Rc::new(set)),
+    );
+    let path = CompiledBindingPathBuilder::new().typed_property_info(property.notifying()).build();
+    bind_and_assert(target, &CompiledBinding::new(path).with_mode(mode));
+}
+
+/// A value on its way from the source or to it goes by the one handle the binding takes for that time. The accessors are
+/// given that one, not another that is counted.
+#[test]
+fn a_typed_binding_gives_the_accessors_the_handle_it_has() {
+    let data = ViewModel::with_string("one");
+    let target = TextBlock::with_data_context(Some(&data));
+    let held = Rc::strong_count(&data);
+    let (reads, writes) = (Rc::new(RefCell::new(Vec::new())), Rc::new(RefCell::new(Vec::new())));
+    let (read, written) = (reads.clone(), writes.clone());
+    bind_by_handle(
+        &target,
+        BindingMode::TwoWay,
+        move |source| {
+            read.borrow_mut().push(Rc::strong_count(source) - held);
+            source.string_value()
+        },
+        move |source, value| {
+            written.borrow_mut().push(Rc::strong_count(source) - held);
+            source.set_string_value(value);
+        },
+    );
+    assert_eq!(target.text(), Some(s("one")));
+    assert_eq!(reads.take().len(), 1);
+
+    data.set_string_value(Some(s("two")));
+    assert_eq!(target.text(), Some(s("two")));
+    assert_eq!(reads.take(), [1]);
+    assert!(writes.borrow().is_empty());
+
+    // Written with the handle of the write, and read again, as the source tells of it, with that of the read as well.
+    target.set_text(Some("three"));
+    assert_eq!(data.string_value(), Some(s("three")));
+    assert_eq!(writes.take(), [1]);
+    assert_eq!(reads.take(), [2]);
+    assert_eq!(Rc::strong_count(&data), held);
+}
+
+/// What a getter does may change the source and ask the target: the value the binding holds is not taken while it runs.
+#[test]
+fn a_getter_may_tell_of_a_change_and_ask_the_binding() {
+    let data = ViewModel::with_string("one");
+    let target = TextBlock::with_data_context(Some(&data));
+    let (seen, nested) = (Rc::new(RefCell::new(Vec::new())), Rc::new(Cell::new(false)));
+    let (see, tell, weak) = (seen.clone(), nested.clone(), target.to_weak());
+    bind_by_handle(
+        &target,
+        BindingMode::OneWay,
+        move |source| {
+            see.borrow_mut().push(weak.upgrade().and_then(|target| target.downcast_ref::<TextBlock>().and_then(|t| t.text())));
+            let value = source.string_value();
+            if tell.replace(false) {
+                source.set_string_value(Some(s("inner")));
+            }
+            value
+        },
+        |_, _| unreachable!("a binding one way writes nothing"),
+    );
+    assert_eq!(target.text(), Some(s("one")));
+    assert_eq!(seen.take(), [None]);
+
+    nested.set(true);
+    data.set_string_value(Some(s("outer")));
+    // The change inside is read first, and the value that was read before it is told last.
+    assert_eq!(seen.take(), [Some(s("one")), Some(s("one"))]);
+    assert_eq!(target.text(), Some(s("outer")));
+
+    data.raise_property_changed("StringValue");
+    assert_eq!(target.text(), Some(s("inner")));
+}

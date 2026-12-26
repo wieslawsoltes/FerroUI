@@ -245,6 +245,7 @@ mod material_extensions;
 mod media_extensions;
 mod precise_elliptic_arc_helper;
 mod tile_brush;
+pub(crate) mod used;
 mod visual_brush;
 mod xaml_composition_brush_base;
 pub(crate) mod xaml_light;

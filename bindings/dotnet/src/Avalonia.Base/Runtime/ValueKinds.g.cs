@@ -43,7 +43,7 @@ namespace Avalonia
         internal const uint Object = 13, Element = 16, Number = 12, Length = 18, Flags = 36;
 
         /// <summary>The kind of a type another assembly has, which says what it is there.</summary>
-        internal static uint Given = Object;
+        internal static uint Given;
 
         /// <summary>An object, unless both sides know a form of the values.</summary>
         internal static uint Of
@@ -79,7 +79,7 @@ namespace Avalonia
                 : typeof(TValue) == typeof(DateTimeOffset?) ? 32u
                 : typeof(TValue) == typeof(TimeSpan) ? 33u
                 : typeof(TValue) == typeof(TimeSpan?) ? 34u
-                : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given;
+                : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given == 0 ? Object : Given;
         }
 
         /// <summary>Has a program the library is linked into know what is done with the values of the type: before a property with them is registered.</summary>

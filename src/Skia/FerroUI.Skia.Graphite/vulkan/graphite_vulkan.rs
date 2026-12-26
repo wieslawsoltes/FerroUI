@@ -5,6 +5,7 @@
 //! fallback, never the CPU.
 
 use super::with_backend_context;
+use crate::graphite::pipeline_gate::{ContextGate, GatedContext, Gate};
 use ferroui_vulkan::{IVulkanPlatformGraphicsContext, VulkanImageInfo};
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::{ColorSpace, ColorType, ImageInfo, Surface, SurfaceProps};
@@ -15,6 +16,8 @@ use std::rc::Rc;
 pub struct GraphiteVulkanContext {
     recorder: graphite::Recorder,
     context: graphite::Context,
+    // After the context, which waits for the jobs that hold it.
+    gate: ContextGate,
     vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
 }
 
@@ -25,10 +28,13 @@ impl GraphiteVulkanContext {
     pub fn new(vulkan: Rc<dyn IVulkanPlatformGraphicsContext>) -> Option<Self> {
         let current = vulkan.ensure_current();
         let context = make_context(&*vulkan);
-        let made = context.and_then(|mut context| context.make_recorder(None).map(|recorder| (recorder, context)));
+        let made = context.and_then(|context| {
+            let (mut context, gate) = context.into_parts();
+            context.make_recorder(None).map(|recorder| (recorder, context, gate))
+        });
         current.dispose();
-        let (recorder, context) = made?;
-        Some(Self { recorder, context, vulkan })
+        let (recorder, context, gate) = made?;
+        Some(Self { recorder, context, gate, vulkan })
     }
 
     /// The recorder, for drawing.
@@ -60,11 +66,11 @@ impl GraphiteVulkanContext {
     /// Snaps the recorder, inserts the recording and submits it, without waiting. Returns whether
     /// the recording went in and was submitted.
     pub fn flush(&mut self) -> bool {
-        let Some(mut recording) = self.recorder.snap() else {
+        let Some(mut recording) = self.gate.get().compiling(|| self.recorder.snap()) else {
             return self.context.submit(None);
         };
-        let inserted = self.context.insert_recording(&InsertRecordingInfo::new(&mut recording))
-            == graphite::InsertStatus::Success;
+        let info = InsertRecordingInfo::new(&mut recording);
+        let inserted = self.gate.get().compiling(|| self.context.insert_recording(&info)) == graphite::InsertStatus::Success;
         inserted && self.context.submit(None)
     }
 
@@ -78,7 +84,7 @@ impl GraphiteVulkanContext {
         row_bytes: usize,
     ) -> bool {
         self.flush();
-        self.context.read_pixels(surface, info, pixels, row_bytes, (0, 0))
+        self.gate.get().compiling(|| self.context.read_pixels(surface, info, pixels, row_bytes, (0, 0)))
     }
 
     /// Whether the device was lost.
@@ -89,7 +95,7 @@ impl GraphiteVulkanContext {
 
 /// A Graphite context of the device of `vulkan`, with the recordings inserted in order; `None` when
 /// Skia makes none for the device. The caller made the context current.
-pub(crate) fn make_context(vulkan: &dyn IVulkanPlatformGraphicsContext) -> Option<graphite::Context> {
+pub(crate) fn make_context(vulkan: &dyn IVulkanPlatformGraphicsContext) -> Option<GatedContext> {
     make_context_with_budget(vulkan, crate::graphite::default_graphite_gpu_budget(None))
 }
 
@@ -97,22 +103,27 @@ pub(crate) fn make_context(vulkan: &dyn IVulkanPlatformGraphicsContext) -> Optio
 pub(crate) fn make_context_with_budget(
     vulkan: &dyn IVulkanPlatformGraphicsContext,
     gpu_budget_bytes: usize,
-) -> Option<graphite::Context> {
-    let options = ordered_recordings_options(gpu_budget_bytes);
-    #[cfg_attr(not(any(target_vendor = "apple", ferro_skia_graphite_shims)), allow(unused_mut))]
-    let mut context = with_backend_context(vulkan, |backend| graphite::vk::context_factory::make_vulkan(backend, &options))?;
-    #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
-    {
-        let records = crate::graphite::pipeline_record::records_to_make_ahead();
-        drop(crate::graphite::pipeline_record::precompile(&mut context, records));
-    }
-    Some(context)
+) -> Option<GatedContext> {
+    GatedContext::make(|gate| {
+        let options = ordered_recordings_options(gpu_budget_bytes, gate);
+        #[cfg_attr(not(any(target_vendor = "apple", ferro_skia_graphite_shims)), allow(unused_mut))]
+        let mut context =
+            with_backend_context(vulkan, |backend| graphite::vk::context_factory::make_vulkan(backend, &options))?;
+        #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
+        {
+            let records = crate::graphite::pipeline_record::records_to_make_ahead();
+            drop(crate::graphite::pipeline_record::precompile_with(&mut context, Some(gate), records));
+        }
+        Some(context)
+    })
 }
 
 /// Graphite's context options with `fRequireOrderedRecordings`, `fGpuBudgetInBytes`, `fExecutor`,
 /// and pipeline caching callback (skia-safe has no setters; the native fields are set through
 /// `skia-bindings`, as on Metal).
-fn ordered_recordings_options(gpu_budget_bytes: usize) -> graphite::ContextOptions {
+fn ordered_recordings_options(gpu_budget_bytes: usize, gate: &'static Gate) -> graphite::ContextOptions {
+    #[cfg(not(any(target_vendor = "apple", ferro_skia_graphite_shims)))]
+    let _ = gate;
     let mut options = graphite::ContextOptions::new();
     // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, itself transparent over the
     // native `skgpu::graphite::ContextOptions`.
@@ -123,7 +134,7 @@ fn ordered_recordings_options(gpu_budget_bytes: usize) -> graphite::ContextOptio
         native.fGpuBudgetInBytes = gpu_budget_bytes;
         #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
         {
-            native.fExecutor = crate::graphite::pipeline_executor().cast();
+            native.fExecutor = gate.executor().cast();
         }
     }
     #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]

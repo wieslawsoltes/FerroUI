@@ -8,6 +8,7 @@
 //! (docs/binary-size.md, section 4.27).
 
 use crate::{styled_value, ElementRef, FerroObject, ObjectType, Ref, StyledValue, WeakRef};
+use ferroui_system::CloneRunsNoProgramCode;
 
 /// Shared property-store storage type for all object handles (`Ref<T>`).
 ///
@@ -23,6 +24,8 @@ pub struct StoredRef(pub(crate) Ref<FerroObject>);
 impl StyledValue for StoredRef {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone adds one to the count of the object.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -55,6 +58,8 @@ impl PartialEq for StoredWeakRef {
 impl StyledValue for StoredWeakRef {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone adds one to the count of the weak references.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -228,6 +233,7 @@ mod tests {
         assert!(<Option<StoredRef> as StyledValue>::SHARED_STORAGE);
         assert!(<StoredWeakRef as StyledValue>::SHARED_STORAGE);
         assert!(<Option<StoredWeakRef> as StyledValue>::SHARED_STORAGE);
+        assert!(StoredRef::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() && <Option<StoredWeakRef> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE.is_stated());
         assert_eq!(std::mem::size_of::<Ref<crate::Visual>>(), std::mem::size_of::<StoredRef>());
         assert_eq!(std::mem::size_of::<ElementRef<crate::Visual>>(), std::mem::size_of::<StoredWeakRef>());
     }

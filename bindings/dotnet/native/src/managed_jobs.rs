@@ -16,7 +16,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
@@ -460,8 +460,7 @@ pub struct JobPlaces {
     /// A word for each priority from `first` on: the number of the turns of .NET another one joins, with bit 29 where they have their place in the queue, bit 31
     /// where nothing else of this priority is before it, and bit 30 after one was taken.
     pub turns: *const AtomicU32,
-    /// Not 0 while a turn runs that another one of the same item may follow without a return to FerroUI: 1 as long as the clock shows the same time, for a timer
-    /// may be due after that, and 2 where none runs.
+    /// Not 0 while a turn runs that another one may follow without a return to FerroUI: 1 as long as no timer is due, and 2 where none runs.
     pub goes_on: *const AtomicU32,
     pub first: i32,
     /// The highest priority.
@@ -472,6 +471,11 @@ pub struct JobPlaces {
     pub calls: *const AtomicU32,
     /// A bit for each priority with turns that have no place in the queue yet, the lowest for `first`: `waiting` has them when FerroUI has looked.
     pub arrived: *const AtomicU32,
+    /// What the clock of .NET shows when a timer is due, 0 for each turn FerroUI calls for: .NET asks once ([`ferro_avalonia_jobs_until`]), where another turn
+    /// follows. The thread of the dispatcher only.
+    pub until: *const AtomicI64,
+    /// The lowest priority, from `first` on, a turn may have that follows without a return.
+    pub lowest: *const AtomicU32,
 }
 
 /// Gives the jobs behind the weak handle `jobs` a dispatcher on this thread, for which `ask` is called: that of the thread with `platform` 0, where the turns
@@ -514,6 +518,8 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_new(jobs: *mut c_void, ask: AskJobs
         timers: &timers.notes,
         calls: &words.calls,
         arrived: &words.arrived,
+        until: &words.until,
+        lowest: &words.lowest,
     };
     JobPlaces { jobs: Box::into_raw(Box::new(Jobs { dispatcher, host, timers })), ..places }
 }
@@ -557,6 +563,30 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_wake(jobs: *const Jobs) -> FerroSta
     // SAFETY: by the contract of this function.
     let jobs = unsafe { &*jobs };
     status_of(|| jobs.dispatcher.wake())
+}
+
+/// The milliseconds until a timer is due in the dispatcher: 0 where one is, and many where none runs. The thread of the dispatcher only.
+///
+/// # Safety
+/// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_jobs_until(jobs: *const Jobs) -> i64 {
+    // SAFETY: by the contract of this function.
+    unsafe { &*jobs }.dispatcher.until_timer()
+}
+
+/// The turn .NET goes on with has another priority than the last one: what its job starts in FerroUI goes on with this one. When FerroUI has the thread again
+/// it goes on as before. The thread of a dispatcher, in a turn.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_jobs_priority(priority: i32) {
+    let _leaf = crate::managed::leaf();
+    Dispatcher::set_current_priority(DispatcherPriority::try_from(priority).ok());
+}
+
+/// What `Environment.TickCount64` is in .NET: a clock both sides have for nothing else.
+pub(crate) fn ticks() -> i64 {
+    static BEGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    1 + BEGIN.get_or_init(std::time::Instant::now).elapsed().as_millis() as i64
 }
 
 /// Whether the platform of the dispatcher can run a loop inside its own. Any thread.
@@ -762,10 +792,11 @@ pub(crate) mod tests {
         ASKED.with_borrow(|asked| asked.iter().filter(|(what, _)| *what == FERRO_ASK_TURN).map(|(_, priority)| *priority).collect())
     }
 
-    /// The highest priority a job waits with, as .NET reads it (`FerroJobs.Next`).
+    /// The highest priority a job waits with.
     fn next(places: &JobPlaces) -> i32 {
         // SAFETY: the words live as long as the dispatcher, which is not freed.
-        unsafe { crate::shared::turns::highest(places) }
+        let waiting = unsafe { (*places.arrived).load(Ordering::Acquire) | (*places.waiting).load(Ordering::Acquire) };
+        places.first + 31 - waiting.max(1).leading_zeros() as i32
     }
 
     /// Notes a timer as .NET does, `gone` milliseconds ago by the clock of the tests, which stands still, and has FerroUI take it.
@@ -858,6 +889,110 @@ pub(crate) mod tests {
                 ferro_avalonia_jobs_free(jobs);
             }
         }
+    }
+
+    pub(crate) fn a_row_asks_once_when_a_timer_is_due_and_a_single_job_does_not() {
+        ferroui_base::ferro_thread_local! {
+            static PLACES: Cell<Option<*const JobPlaces>> = const { Cell::new(None) };
+        }
+        /// Runs a row as .NET does (`FerroJobs.Answer`), and notes for each job what the clock is to show when a timer is due. A timer ticks once.
+        unsafe extern "C" fn ask(_: *mut c_void, what: i32, value: i64) -> i64 {
+            if let Some(places) = (what == FERRO_ASK_TURN || what == FERRO_ASK_TICK).then(|| PLACES.get()).flatten() {
+                // SAFETY: the places of the test below, which are there while its jobs run.
+                let places = unsafe { &*places };
+                loop {
+                    // SAFETY: as above.
+                    ASKED.with_borrow_mut(|asked| asked.push((what, unsafe { &*places.until }.load(Ordering::Relaxed))));
+                    // SAFETY: as above, on the thread of the dispatcher.
+                    unsafe {
+                        if what == FERRO_ASK_TICK {
+                            crate::shared::timers::note(places, value, DispatcherPriority::SEND.value(), -1, 0, false);
+                            break;
+                        }
+                        if crate::shared::turns::next(places, value as i32) != value as i32 {
+                            break;
+                        }
+                    }
+                }
+            }
+            0
+        }
+        let normal = DispatcherPriority::NORMAL;
+        Dispatcher::ui_thread().run_jobs(None);
+        ASKED.with_borrow_mut(Vec::clear);
+        // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+        unsafe {
+            let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), ask, 0, std::ptr::null());
+            PLACES.set(Some(&raw const places));
+            let ran = |jobs: usize| {
+                (0..jobs).for_each(|_| crate::shared::turns::add(&places, normal.value()));
+                run(&places, FERRO_RUN_JOBS, normal);
+                ASKED.with_borrow_mut(std::mem::take)
+            };
+            let starts = |hours: i64| {
+                crate::shared::timers::note(&places, 7, DispatcherPriority::SEND.value(), hours * 36_000_000_000, 0, true);
+                (*places.jobs).timers.settle();
+            };
+            starts(1);
+            assert_eq!((ran(1), (*places.until).load(Ordering::Relaxed)), (vec![(FERRO_ASK_TURN, 0)], 0));
+            let row = ran(3);
+            let due = row[1].1;
+            assert_eq!(row, [0, due, due].map(|due| (FERRO_ASK_TURN, due)));
+            assert!((1..=3_600_000).contains(&(due - ticks())), "a timer is due in {} ms", due - ticks());
+            // One that is due ends the row of the job that runs.
+            starts(0);
+            let done: Vec<_> = ran(3).into_iter().map(|(what, _)| what).collect();
+            assert_eq!(done, [FERRO_ASK_TURN, FERRO_ASK_TICK, FERRO_ASK_TURN, FERRO_ASK_TURN]);
+            PLACES.set(None);
+            ferro_avalonia_jobs_free(places.jobs);
+        }
+    }
+
+    /// A job that is awaited and what comes after the wait have two priorities: FerroUI calls for the first job alone, and knows the priority of each.
+    pub(crate) fn a_row_has_the_turns_of_two_priorities_that_post_each_other() {
+        ferroui_base::ferro_thread_local! {
+            static PLACES: Cell<Option<*const JobPlaces>> = const { Cell::new(None) };
+        }
+        /// Runs a row as .NET does (`FerroJobs.Answer`). Each of the first jobs posts one with the other priority.
+        unsafe extern "C" fn ask(_: *mut c_void, what: i32, value: i64) -> i64 {
+            let Some(places) = (what == FERRO_ASK_TURN).then(|| PLACES.get()).flatten() else { return 0 };
+            // SAFETY: the places of the test below, which are there while its jobs run, on the thread of the dispatcher.
+            let (places, mut priority) = (unsafe { &*places }, value as i32);
+            ASKED.with_borrow_mut(|asked| asked.push((FERRO_ASK_TURN, value)));
+            while priority != places.first {
+                assert_eq!(Dispatcher::current_priority().map(|current| current.value()), Some(priority));
+                let count = ASKED.with_borrow_mut(|asked| {
+                    // A job, which is no question.
+                    asked.push((-1, i64::from(priority)));
+                    asked.len()
+                });
+                // SAFETY: as above.
+                unsafe {
+                    if count <= 100 {
+                        crate::shared::turns::add(places, if priority == 0 { DispatcherPriority::NORMAL.value() } else { 0 });
+                    }
+                    priority = crate::shared::turns::next(places, priority);
+                }
+            }
+            0
+        }
+        Dispatcher::ui_thread().run_jobs(None);
+        ASKED.with_borrow_mut(Vec::clear);
+        let before = Dispatcher::current_priority();
+        // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+        unsafe {
+            let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), ask, 0, std::ptr::null());
+            PLACES.set(Some(&raw const places));
+            crate::shared::turns::add(&places, DispatcherPriority::DEFAULT.value());
+            run(&places, FERRO_RUN_JOBS, DispatcherPriority::BACKGROUND);
+            PLACES.set(None);
+            ferro_avalonia_jobs_free(places.jobs);
+        }
+        let asked = ASKED.with_borrow_mut(std::mem::take);
+        assert_eq!(asked.iter().filter(|(what, _)| *what == FERRO_ASK_TURN).count(), 1);
+        let (normal, default) = (i64::from(DispatcherPriority::NORMAL.value()), i64::from(DispatcherPriority::DEFAULT.value()));
+        assert_eq!(asked[1..].iter().map(|(_, priority)| *priority).collect::<Vec<_>>(), (0..100).map(|job| if job % 2 == 0 { default } else { normal }).collect::<Vec<_>>());
+        assert_eq!(Dispatcher::current_priority(), before);
     }
 
     pub(crate) fn a_test_finds_the_timers_of_both_sides_and_has_them_tick() {

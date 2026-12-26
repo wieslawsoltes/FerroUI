@@ -245,6 +245,13 @@ impl ServerLayerVisualProps {
         self.shadow.get()
     }
 
+    /// Calls `read` with `Shadow`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_shadow<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.shadow.with(read)
+    }
+
     pub fn set_shadow(&self, host: &dyn ServerLayerVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.shadow.get();
         let mut changed = false;
@@ -274,6 +281,19 @@ impl ServerLayerVisualProps {
     /// `EffectBrush`.
     pub fn effect_brush(&self) -> Option<Rc<dyn IServerObject>> {
         self.effect_brush.get()
+    }
+
+    /// Whether `EffectBrush` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_effect_brush(&self) -> bool {
+        self.effect_brush.is_some()
+    }
+
+    /// Calls `read` with `EffectBrush`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_effect_brush<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.effect_brush.with(read)
     }
 
     pub fn set_effect_brush(&self, host: &dyn ServerLayerVisualHooks, value: Option<Rc<dyn IServerObject>>) {

@@ -32,10 +32,7 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The list of the items is another one. That of the control itself is told with its first items.</summary>
-        private protected virtual void OnItemsViewSourceChanged()
-        {
-            if (_isSourceChanging) TellSource();
-        }
+        private protected virtual void OnItemsViewSourceChanged() { if (_isSourceChanging) TellSource(); }
 
         /// <summary>Gives FerroUI the items of another source.</summary>
         internal void TellSource()
@@ -274,15 +271,9 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Controls.Primitives
 {
-    public partial class DateTimePickerPanel
-    {
-        internal override bool IsOfTemplate => true;
-    }
+    public partial class DateTimePickerPanel { internal override bool IsOfTemplate => true; }
 
-    /// <summary>
-    /// The template is applied by FerroUI (<c>Layoutable::apply_template</c>): one of .NET is built here when it asks
-    /// for it, one of a theme of FerroUI is its own.
-    /// </summary>
+    /// <summary>The template is applied by FerroUI (<c>Layoutable::apply_template</c>): one of .NET is built here when it asks for it, one of a theme of FerroUI is its own.</summary>
     public partial class TemplatedControl
     {
         internal override object? TemplateOf(ulong handle, ulong place) => new Templates.FerroTemplate(handle, place);

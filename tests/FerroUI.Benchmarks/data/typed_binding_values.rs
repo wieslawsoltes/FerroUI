@@ -14,7 +14,7 @@ use ferroui_base::data::core::{
     ClrPropertyInfo, PropertyGetter, PropertySetter, TypedClrPropertyInfo, ValueType, ValueTypes,
 };
 use ferroui_base::data::model::{Event, INotifyPropertyChanged};
-use ferroui_base::data::{BindingError, BindingMode, CompiledBinding, CompiledBindingPathBuilder};
+use ferroui_base::data::{BindingBase, BindingError, BindingMode, CompiledBinding, CompiledBindingPathBuilder};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -122,6 +122,29 @@ impl TypedBindingValues {
         }
 
         d.dispose();
+    }
+
+    pub fn typed_source_comes_and_goes(&self) {
+        self.source_comes_and_goes(&*Self::create_typed_binding(BindingMode::OneWay));
+    }
+
+    pub fn compiled_binding_source_comes_and_goes(&self) {
+        self.source_comes_and_goes(&*Self::create_compiled_binding(BindingMode::OneWay));
+    }
+
+    /// The first value of a source and the end of it, which the target hears of as well, 100 times.
+    fn source_comes_and_goes(&self, binding: &dyn BindingBase) {
+        self.data.set_int_value(1);
+        self.target.set_data_context(None);
+        let d = self.target.bind_binding(TestControl::int_value_property(), binding);
+
+        for _ in 0..100 {
+            self.target.set_data_context(Some(self.data.clone() as BoxedValue));
+            self.target.set_data_context(None);
+        }
+
+        d.dispose();
+        self.target.set_data_context(Some(self.data.clone() as BoxedValue));
     }
 
     fn create_typed_binding(mode: BindingMode) -> Rc<CompiledBinding> {
@@ -271,6 +294,10 @@ pub fn register(registry: &mut Registry) {
         b.produce_compiled_binding_two_way()
     });
     class.benchmark("produce_reflection_two_way", "", TypedBindingValues::new, |b| b.produce_reflection_two_way());
+    class.benchmark("typed_source_comes_and_goes", "", TypedBindingValues::new, |b| b.typed_source_comes_and_goes());
+    class.benchmark("compiled_binding_source_comes_and_goes", "", TypedBindingValues::new, |b| {
+        b.compiled_binding_source_comes_and_goes()
+    });
 }
 
 #[cfg(test)]

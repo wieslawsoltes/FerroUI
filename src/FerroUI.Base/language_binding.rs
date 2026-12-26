@@ -6,16 +6,17 @@
 //! A binding writes the values of those into the slots ([`StoreLayout`](crate::property_store::StoreLayout)) and gives the effects
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
+use crate::animation::Animatable;
 use crate::data::BindingPriority;
 pub use crate::ferro_locator::set_stand_ins;
-use crate::ferro_property::Settled;
+use crate::ferro_property::{Question, Settled};
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 pub use crate::layout::own_layout::{lay_out_with, source_within};
 use crate::layout::Layoutable;
-use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
+use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry, ImmediateValueFrame, ValueFrame};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
-use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -617,15 +618,15 @@ pub(crate) struct KnownQuiet {
 }
 
 impl KnownQuiet {
-    /// Which of the changes nobody hears on `object`, whose class is `class`, but for the properties that are heard on the object itself: `None` for
-    /// none of them.
+    /// Which of the changes nobody hears on the element `object`, whose class is `class`, but for the properties that are heard on the element itself:
+    /// `None` for none of them.
     pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: &[Change]) -> Option<(Rc<Quiet>, Marks)> {
         let hooks = HOOKS.with(Cell::get)?;
         let (number, heard) = (hooks.hearer)(object)?;
         let of = (number, HEARING.load(Ordering::Relaxed));
         let known = self.known.borrow().as_ref().filter(|known| known.of == of).cloned();
         let quiet = known.unwrap_or_else(|| self.find(hooks, of, class, changes));
-        (quiet.marks.low != 0).then(|| (quiet, heard.and(watched_by(object))))
+        (quiet.marks.low != 0).then(|| (quiet, heard.and(watched_by_element(object))))
     }
 
     #[cold]
@@ -719,6 +720,23 @@ pub(crate) fn listener_added(object: &FerroObject) {
     }
 }
 
+/// Tells the binding that every change of a brush, a pen or a transform concerns somebody from now on ([`crate::media::used`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn use_begins(object: &FerroObject) {
+    if object.record_number() != 0 {
+        if let Some(hooks) = HOOKS.with(Cell::get) {
+            (hooks.watch)(object, Marks::ALL);
+        }
+    }
+}
+
+/// Whether nothing happens with the values of an object of a class before something is drawn with it, or listens to it: the binding may have some that
+/// nobody has asked for yet.
+pub fn is_idle_until_used(class: &TypeInfo) -> bool {
+    [crate::media::Brush::IDENTITY, crate::media::Pen::IDENTITY, crate::media::Transform::IDENTITY].iter().any(|known| class.derives_from(*known))
+}
+
 /// Has the binding give the effects of what it wrote.
 #[inline]
 pub(crate) fn look() {
@@ -728,10 +746,29 @@ pub(crate) fn look() {
 }
 
 /// The properties whose changes the object itself hears at once: those its listeners were added for (all of them with a listener for every property),
-/// and those a change of which starts a transition.
+/// those a change of which starts a transition, and all of a brush, a pen or a transform that is used ([`crate::media::used`]).
 pub fn watched_by(object: &FerroObject) -> Marks {
+    // No element is one of the three, and the class says in one look that it is one.
+    if !object.is::<StyledElement>() && crate::media::used::is_used(object) {
+        return Marks::ALL;
+    }
+    watched_by_element(object)
+}
+
+/// [`watched_by`] for an element, which is no brush, no pen and no transform.
+fn watched_by_element(object: &FerroObject) -> Marks {
+    debug_assert!(object.is::<StyledElement>() || !crate::media::used::is_used(object));
     let listened = watched_when_made(object);
-    object.downcast_ref::<crate::animation::Animatable>().map_or(listened, |animatable| listened.and(animatable.transition_marks()))
+    animatable(object).map_or(listened, |animatable| listened.and(animatable.transition_marks()))
+}
+
+/// What may have transitions: every element, which its class says in one look, and of the others those that derive from it.
+#[inline]
+fn animatable(object: &FerroObject) -> Option<&Animatable> {
+    match object.downcast_ref::<StyledElement>() {
+        Some(element) => Some(element.upcast()),
+        None => object.downcast_ref::<Animatable>(),
+    }
 }
 
 /// [`watched_by`] for an object that was made just now, which has no transitions yet.
@@ -754,7 +791,7 @@ pub fn concerns_classes(object: &FerroObject, property: &FerroProperty) -> bool 
 
 /// Whether a change of `property` on the object may start a transition.
 fn starts_transition(object: &FerroObject, property: &FerroProperty) -> bool {
-    object.downcast_ref::<crate::animation::Animatable>().is_some_and(|animatable| animatable.starts_transition(property))
+    animatable(object).is_some_and(|animatable| animatable.starts_transition(property))
 }
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of
@@ -776,16 +813,14 @@ pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledP
     !property.as_property().coerces(|| object.get_type()) && !MOVED.load(Ordering::Relaxed) && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(is_settled)
 }
 
+/// The effects by the class. That a brush, a pen or a transform reacts while it is used only is in the marks of the object ([`watched_by`]).
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_effects(object.get_type(), plain, is_own)
+    let mut settled = find_settled(object.get_type(), plain, is_own)?;
+    settled.unless = settled.unless.filter(|question| !std::ptr::fn_addr_eq(*question, crate::media::used::reacts as Question));
+    settled.plain_effects()
 }
 
-/// [`effects_on`] for the objects of a class, whatever the values are.
-pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_settled(class, plain, is_own).and_then(Settled::plain_effects)
-}
-
-/// [`find_effects`], also where a handler looks at the value, or a class at the object.
+/// [`effects_on`] for the objects of a class, whatever the values are, also where a handler looks at the value, or a class at the object.
 pub(crate) fn find_settled(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<Settled> {
     if plain.notifying().is_some() {
         return None;
@@ -865,6 +900,51 @@ impl GivenValues {
     pub fn there(&self) -> Option<GivenThere> {
         let entry = self.0.upgrade()?;
         Some(GivenThere { object: entry.owner()?, entry })
+    }
+}
+
+/// One value of a property at a priority other than that of local values, in a box nobody else has.
+pub struct GivenValue {
+    frame: Weak<ImmediateValueFrame>,
+    property: &'static FerroProperty,
+}
+
+impl GivenValue {
+    /// Gives an object the value, `None` for the default value of the property: the strongest one counts at once. Nothing is done, and the argument refused, as
+    /// with [`GivenValues::new`] and for a value the property does not take.
+    pub fn new(object: &FerroObject, property: &'static FerroProperty, value: Option<BoxedValue>, priority: BindingPriority) -> Option<Self> {
+        if property.is_direct() || priority == BindingPriority::LocalValue {
+            crate::refuse!(Argument, return None, "The property '{}' has no value at the priority {priority:?}.", property.name());
+        }
+        crate::unless_refused!(FerroObject::validate_priority(priority), return None);
+        if value.as_ref().is_some_and(|value| !property.is_valid_value((**value).as_any())) {
+            property.value_not_valid();
+            return None;
+        }
+        let value = value.unwrap_or_else(|| property.routes().route_get_default_value(object.get_type()));
+        Some(Self { frame: object.values().set_boxed_value(object, property, value, priority), property })
+    }
+
+    /// Whether the store has the value no more, as the object is gone.
+    pub fn is_gone(&self) -> bool {
+        self.frame.strong_count() == 0
+    }
+
+    /// The object that has the value.
+    pub fn object(&self) -> Option<Ref<FerroObject>> {
+        self.frame.upgrade()?.base().owner()
+    }
+
+    /// The property it is for.
+    pub fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    /// Takes the value back: the property is as it was without it.
+    pub fn end(self) {
+        if let Some(frame) = self.frame.upgrade() {
+            frame.on_entry_disposed(self.property);
+        }
     }
 }
 
@@ -1032,9 +1112,16 @@ pub fn has_inheritance_children(object: &FerroObject) -> bool {
 }
 
 /// Whether the change of state an object is told of gives `property` another value after the one that is told now. Where the values are told by looks that is not
-/// known before: then it may.
+/// known before: then it may, where something gives the property a value, or gave it the one it has.
 pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {
     object.values().is_to_come(property)
+}
+
+/// Whether an object may have a value of a property, and one that was set by `set_current_value`, of this property or of another one. For most objects and
+/// properties the answer is no, which two bits say: the question to ask before those that look for the values.
+#[inline]
+pub fn may_have_where_current(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.values().may_have_where_current(property)
 }
 
 /// How many changes of state are told now, each in a handler of the one before.

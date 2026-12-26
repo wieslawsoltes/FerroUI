@@ -100,3 +100,58 @@ pub(crate) fn a_current_value_of_every_kind_ends_with_that_of_a_theme() {
     }
     line.release();
 }
+
+/// What a class or a theme of FerroUI gives reaches .NET in a form it makes a value of the property of. What is only a text there comes from an application alone,
+/// which has the value itself: .NET makes no value of the property of it. A cursor is not here, which only a platform makes. Needs the UI thread: called by
+/// `tests::on_the_ui_thread` of the crate.
+pub(crate) fn a_value_of_ferroui_is_read_as_one_of_its_type() {
+    use crate::managed_content::write_of;
+    use crate::managed_resources::ValueForm;
+    use ferroui_capi::{ferro_set_value, FerroStr, FerroValue, FerroValueData, FERRO_VALUE_TEXT};
+    /// Only a text.
+    const TEXT: (i32, i32) = (0, 0);
+    let all = [
+        ("Button", "HotKey", "Ctrl+A", (12, 7)),
+        ("MenuItem", "InputGesture", "Ctrl+Shift+F5", (12, 7)),
+        ("KeyBinding", "Gesture", "Alt+Left", (12, 7)),
+        ("Border", "BoxShadow", "0 0 5 Red", (12, 2)),
+        ("TextBlock", "FontVariations", "wght=600", (12, 3)),
+        ("TextBlock", "FontFamily", "Courier New", (12, 5)),
+        ("Border", "Background", "Red", (6, 0)),
+        ("TextBlock", "FontFeatures", "+kern", TEXT),
+        ("MaskedTextBox", "Culture", "de-DE", TEXT),
+        ("HyperlinkButton", "NavigateUri", "https://example.org/", TEXT),
+        ("Polyline", "StrokeDashArray", "1,2", TEXT),
+        ("TickBar", "Ticks", "1,2", TEXT),
+    ];
+    let mut wrong = Vec::new();
+    for (class, name, text, expected) in all {
+        // SAFETY: the name has its length.
+        let handle = ferro_create(unsafe { ferro_type_id(class.as_ptr().cast(), class.len() as i64) });
+        let Some(object) = object_of(handle) else {
+            wrong.push(format!("no class {class}"));
+            continue;
+        };
+        let (id, property) = property_named(&object, name);
+        let value = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { text: FerroStr { data: text.as_ptr().cast(), length: text.len() as i64 } } };
+        let numbers = [1f64, 2.];
+        // SAFETY: the text has its length, and there are as many numbers.
+        let status = unsafe { if text == "1,2" { ferro_avalonia_set_numbers(handle, id, numbers.as_ptr(), 2, false) } else { ferro_set_value(handle, id, &value) } };
+        let mut form = ValueForm::none();
+        let is_written = write_of(property, object.get_value_untyped(property), &mut form).is_some_and(|(is_written, _)| is_written);
+        let is = if is_written { (form.what, form.kind) } else { TEXT };
+        if status != FERRO_OK || is != expected {
+            wrong.push(format!("{class}.{name} with {text}: {status}, {is:?} and not {expected:?}"));
+        }
+        ferro_release(handle);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("; "));
+
+    let mut form = ValueForm::none();
+    let button = make(class("Button", 0));
+    let (_, hot_key) = property_named(&button.object, "HotKey");
+    let gesture = ferroui_base::input::KeyGesture::new(ferroui_base::input::Key::A, ferroui_base::input::KeyModifiers::CONTROL);
+    assert!(write_of(hot_key, Rc::new(Some(gesture)), &mut form).is_some());
+    assert_eq!((form.value, form.second), (ferroui_base::input::Key::A as u64, 2));
+    button.release();
+}

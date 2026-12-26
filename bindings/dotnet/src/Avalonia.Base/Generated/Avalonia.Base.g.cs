@@ -5744,293 +5744,148 @@ namespace Avalonia.Media
     }
     public sealed partial class Colors
     {
-        /// <summary>The colors by their names.</summary>
-        internal static readonly global::System.Collections.Generic.Dictionary<string, global::Avalonia.Media.Color> Named = new(global::System.StringComparer.OrdinalIgnoreCase)
-        {
-            ["AliceBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFFF0F8FFu),
-            ["AntiqueWhite"] = global::Avalonia.Media.Color.FromUInt32(0xFFFAEBD7u),
-            ["Aqua"] = global::Avalonia.Media.Color.FromUInt32(0xFF00FFFFu),
-            ["Aquamarine"] = global::Avalonia.Media.Color.FromUInt32(0xFF7FFFD4u),
-            ["Azure"] = global::Avalonia.Media.Color.FromUInt32(0xFFF0FFFFu),
-            ["Beige"] = global::Avalonia.Media.Color.FromUInt32(0xFFF5F5DCu),
-            ["Bisque"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFE4C4u),
-            ["Black"] = global::Avalonia.Media.Color.FromUInt32(0xFF000000u),
-            ["BlanchedAlmond"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFEBCDu),
-            ["Blue"] = global::Avalonia.Media.Color.FromUInt32(0xFF0000FFu),
-            ["BlueViolet"] = global::Avalonia.Media.Color.FromUInt32(0xFF8A2BE2u),
-            ["Brown"] = global::Avalonia.Media.Color.FromUInt32(0xFFA52A2Au),
-            ["BurlyWood"] = global::Avalonia.Media.Color.FromUInt32(0xFFDEB887u),
-            ["CadetBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF5F9EA0u),
-            ["Chartreuse"] = global::Avalonia.Media.Color.FromUInt32(0xFF7FFF00u),
-            ["Chocolate"] = global::Avalonia.Media.Color.FromUInt32(0xFFD2691Eu),
-            ["Coral"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF7F50u),
-            ["CornflowerBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF6495EDu),
-            ["Cornsilk"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFF8DCu),
-            ["Crimson"] = global::Avalonia.Media.Color.FromUInt32(0xFFDC143Cu),
-            ["Cyan"] = global::Avalonia.Media.Color.FromUInt32(0xFF00FFFFu),
-            ["DarkBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF00008Bu),
-            ["DarkCyan"] = global::Avalonia.Media.Color.FromUInt32(0xFF008B8Bu),
-            ["DarkGoldenrod"] = global::Avalonia.Media.Color.FromUInt32(0xFFB8860Bu),
-            ["DarkGray"] = global::Avalonia.Media.Color.FromUInt32(0xFFA9A9A9u),
-            ["DarkGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF006400u),
-            ["DarkKhaki"] = global::Avalonia.Media.Color.FromUInt32(0xFFBDB76Bu),
-            ["DarkMagenta"] = global::Avalonia.Media.Color.FromUInt32(0xFF8B008Bu),
-            ["DarkOliveGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF556B2Fu),
-            ["DarkOrange"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF8C00u),
-            ["DarkOrchid"] = global::Avalonia.Media.Color.FromUInt32(0xFF9932CCu),
-            ["DarkRed"] = global::Avalonia.Media.Color.FromUInt32(0xFF8B0000u),
-            ["DarkSalmon"] = global::Avalonia.Media.Color.FromUInt32(0xFFE9967Au),
-            ["DarkSeaGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF8FBC8Fu),
-            ["DarkSlateBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF483D8Bu),
-            ["DarkSlateGray"] = global::Avalonia.Media.Color.FromUInt32(0xFF2F4F4Fu),
-            ["DarkTurquoise"] = global::Avalonia.Media.Color.FromUInt32(0xFF00CED1u),
-            ["DarkViolet"] = global::Avalonia.Media.Color.FromUInt32(0xFF9400D3u),
-            ["DeepPink"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF1493u),
-            ["DeepSkyBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF00BFFFu),
-            ["DimGray"] = global::Avalonia.Media.Color.FromUInt32(0xFF696969u),
-            ["DodgerBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF1E90FFu),
-            ["Firebrick"] = global::Avalonia.Media.Color.FromUInt32(0xFFB22222u),
-            ["FloralWhite"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFAF0u),
-            ["ForestGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF228B22u),
-            ["Fuchsia"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF00FFu),
-            ["Gainsboro"] = global::Avalonia.Media.Color.FromUInt32(0xFFDCDCDCu),
-            ["GhostWhite"] = global::Avalonia.Media.Color.FromUInt32(0xFFF8F8FFu),
-            ["Gold"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFD700u),
-            ["Goldenrod"] = global::Avalonia.Media.Color.FromUInt32(0xFFDAA520u),
-            ["Gray"] = global::Avalonia.Media.Color.FromUInt32(0xFF808080u),
-            ["Green"] = global::Avalonia.Media.Color.FromUInt32(0xFF008000u),
-            ["GreenYellow"] = global::Avalonia.Media.Color.FromUInt32(0xFFADFF2Fu),
-            ["Honeydew"] = global::Avalonia.Media.Color.FromUInt32(0xFFF0FFF0u),
-            ["HotPink"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF69B4u),
-            ["IndianRed"] = global::Avalonia.Media.Color.FromUInt32(0xFFCD5C5Cu),
-            ["Indigo"] = global::Avalonia.Media.Color.FromUInt32(0xFF4B0082u),
-            ["Ivory"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFFF0u),
-            ["Khaki"] = global::Avalonia.Media.Color.FromUInt32(0xFFF0E68Cu),
-            ["Lavender"] = global::Avalonia.Media.Color.FromUInt32(0xFFE6E6FAu),
-            ["LavenderBlush"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFF0F5u),
-            ["LawnGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF7CFC00u),
-            ["LemonChiffon"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFACDu),
-            ["LightBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFFADD8E6u),
-            ["LightCoral"] = global::Avalonia.Media.Color.FromUInt32(0xFFF08080u),
-            ["LightCyan"] = global::Avalonia.Media.Color.FromUInt32(0xFFE0FFFFu),
-            ["LightGoldenrodYellow"] = global::Avalonia.Media.Color.FromUInt32(0xFFFAFAD2u),
-            ["LightGray"] = global::Avalonia.Media.Color.FromUInt32(0xFFD3D3D3u),
-            ["LightGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF90EE90u),
-            ["LightPink"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFB6C1u),
-            ["LightSalmon"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFA07Au),
-            ["LightSeaGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF20B2AAu),
-            ["LightSkyBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF87CEFAu),
-            ["LightSlateGray"] = global::Avalonia.Media.Color.FromUInt32(0xFF778899u),
-            ["LightSteelBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFFB0C4DEu),
-            ["LightYellow"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFFE0u),
-            ["Lime"] = global::Avalonia.Media.Color.FromUInt32(0xFF00FF00u),
-            ["LimeGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF32CD32u),
-            ["Linen"] = global::Avalonia.Media.Color.FromUInt32(0xFFFAF0E6u),
-            ["Magenta"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF00FFu),
-            ["Maroon"] = global::Avalonia.Media.Color.FromUInt32(0xFF800000u),
-            ["MediumAquamarine"] = global::Avalonia.Media.Color.FromUInt32(0xFF66CDAAu),
-            ["MediumBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF0000CDu),
-            ["MediumOrchid"] = global::Avalonia.Media.Color.FromUInt32(0xFFBA55D3u),
-            ["MediumPurple"] = global::Avalonia.Media.Color.FromUInt32(0xFF9370DBu),
-            ["MediumSeaGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF3CB371u),
-            ["MediumSlateBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF7B68EEu),
-            ["MediumSpringGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF00FA9Au),
-            ["MediumTurquoise"] = global::Avalonia.Media.Color.FromUInt32(0xFF48D1CCu),
-            ["MediumVioletRed"] = global::Avalonia.Media.Color.FromUInt32(0xFFC71585u),
-            ["MidnightBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF191970u),
-            ["MintCream"] = global::Avalonia.Media.Color.FromUInt32(0xFFF5FFFAu),
-            ["MistyRose"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFE4E1u),
-            ["Moccasin"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFE4B5u),
-            ["NavajoWhite"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFDEADu),
-            ["Navy"] = global::Avalonia.Media.Color.FromUInt32(0xFF000080u),
-            ["OldLace"] = global::Avalonia.Media.Color.FromUInt32(0xFFFDF5E6u),
-            ["Olive"] = global::Avalonia.Media.Color.FromUInt32(0xFF808000u),
-            ["OliveDrab"] = global::Avalonia.Media.Color.FromUInt32(0xFF6B8E23u),
-            ["Orange"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFA500u),
-            ["OrangeRed"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF4500u),
-            ["Orchid"] = global::Avalonia.Media.Color.FromUInt32(0xFFDA70D6u),
-            ["PaleGoldenrod"] = global::Avalonia.Media.Color.FromUInt32(0xFFEEE8AAu),
-            ["PaleGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF98FB98u),
-            ["PaleTurquoise"] = global::Avalonia.Media.Color.FromUInt32(0xFFAFEEEEu),
-            ["PaleVioletRed"] = global::Avalonia.Media.Color.FromUInt32(0xFFDB7093u),
-            ["PapayaWhip"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFEFD5u),
-            ["PeachPuff"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFDAB9u),
-            ["Peru"] = global::Avalonia.Media.Color.FromUInt32(0xFFCD853Fu),
-            ["Pink"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFC0CBu),
-            ["Plum"] = global::Avalonia.Media.Color.FromUInt32(0xFFDDA0DDu),
-            ["PowderBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFFB0E0E6u),
-            ["Purple"] = global::Avalonia.Media.Color.FromUInt32(0xFF800080u),
-            ["Red"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF0000u),
-            ["RosyBrown"] = global::Avalonia.Media.Color.FromUInt32(0xFFBC8F8Fu),
-            ["RoyalBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF4169E1u),
-            ["SaddleBrown"] = global::Avalonia.Media.Color.FromUInt32(0xFF8B4513u),
-            ["Salmon"] = global::Avalonia.Media.Color.FromUInt32(0xFFFA8072u),
-            ["SandyBrown"] = global::Avalonia.Media.Color.FromUInt32(0xFFF4A460u),
-            ["SeaGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF2E8B57u),
-            ["SeaShell"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFF5EEu),
-            ["Sienna"] = global::Avalonia.Media.Color.FromUInt32(0xFFA0522Du),
-            ["Silver"] = global::Avalonia.Media.Color.FromUInt32(0xFFC0C0C0u),
-            ["SkyBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF87CEEBu),
-            ["SlateBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF6A5ACDu),
-            ["SlateGray"] = global::Avalonia.Media.Color.FromUInt32(0xFF708090u),
-            ["Snow"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFAFAu),
-            ["SpringGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF00FF7Fu),
-            ["SteelBlue"] = global::Avalonia.Media.Color.FromUInt32(0xFF4682B4u),
-            ["Tan"] = global::Avalonia.Media.Color.FromUInt32(0xFFD2B48Cu),
-            ["Teal"] = global::Avalonia.Media.Color.FromUInt32(0xFF008080u),
-            ["Thistle"] = global::Avalonia.Media.Color.FromUInt32(0xFFD8BFD8u),
-            ["Tomato"] = global::Avalonia.Media.Color.FromUInt32(0xFFFF6347u),
-            ["Transparent"] = global::Avalonia.Media.Color.FromUInt32(0x00FFFFFFu),
-            ["Turquoise"] = global::Avalonia.Media.Color.FromUInt32(0xFF40E0D0u),
-            ["Violet"] = global::Avalonia.Media.Color.FromUInt32(0xFFEE82EEu),
-            ["Wheat"] = global::Avalonia.Media.Color.FromUInt32(0xFFF5DEB3u),
-            ["White"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu),
-            ["WhiteSmoke"] = global::Avalonia.Media.Color.FromUInt32(0xFFF5F5F5u),
-            ["Yellow"] = global::Avalonia.Media.Color.FromUInt32(0xFFFFFF00u),
-            ["YellowGreen"] = global::Avalonia.Media.Color.FromUInt32(0xFF9ACD32u),
-        };
         public Colors() { }
-        public static global::Avalonia.Media.Color AliceBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF0F8FFu);
-        public static global::Avalonia.Media.Color AntiqueWhite { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFAEBD7u);
-        public static global::Avalonia.Media.Color Aqua { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00FFFFu);
-        public static global::Avalonia.Media.Color Aquamarine { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF7FFFD4u);
-        public static global::Avalonia.Media.Color Azure { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF0FFFFu);
-        public static global::Avalonia.Media.Color Beige { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF5F5DCu);
-        public static global::Avalonia.Media.Color Bisque { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFE4C4u);
-        public static global::Avalonia.Media.Color Black { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF000000u);
-        public static global::Avalonia.Media.Color BlanchedAlmond { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFEBCDu);
-        public static global::Avalonia.Media.Color Blue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF0000FFu);
-        public static global::Avalonia.Media.Color BlueViolet { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF8A2BE2u);
-        public static global::Avalonia.Media.Color Brown { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFA52A2Au);
-        public static global::Avalonia.Media.Color BurlyWood { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDEB887u);
-        public static global::Avalonia.Media.Color CadetBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF5F9EA0u);
-        public static global::Avalonia.Media.Color Chartreuse { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF7FFF00u);
-        public static global::Avalonia.Media.Color Chocolate { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFD2691Eu);
-        public static global::Avalonia.Media.Color Coral { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF7F50u);
-        public static global::Avalonia.Media.Color CornflowerBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF6495EDu);
-        public static global::Avalonia.Media.Color Cornsilk { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFF8DCu);
-        public static global::Avalonia.Media.Color Crimson { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDC143Cu);
-        public static global::Avalonia.Media.Color Cyan { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00FFFFu);
-        public static global::Avalonia.Media.Color DarkBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00008Bu);
-        public static global::Avalonia.Media.Color DarkCyan { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF008B8Bu);
-        public static global::Avalonia.Media.Color DarkGoldenrod { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFB8860Bu);
-        public static global::Avalonia.Media.Color DarkGray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFA9A9A9u);
-        public static global::Avalonia.Media.Color DarkGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF006400u);
-        public static global::Avalonia.Media.Color DarkKhaki { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFBDB76Bu);
-        public static global::Avalonia.Media.Color DarkMagenta { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF8B008Bu);
-        public static global::Avalonia.Media.Color DarkOliveGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF556B2Fu);
-        public static global::Avalonia.Media.Color DarkOrange { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF8C00u);
-        public static global::Avalonia.Media.Color DarkOrchid { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF9932CCu);
-        public static global::Avalonia.Media.Color DarkRed { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF8B0000u);
-        public static global::Avalonia.Media.Color DarkSalmon { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFE9967Au);
-        public static global::Avalonia.Media.Color DarkSeaGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF8FBC8Fu);
-        public static global::Avalonia.Media.Color DarkSlateBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF483D8Bu);
-        public static global::Avalonia.Media.Color DarkSlateGray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF2F4F4Fu);
-        public static global::Avalonia.Media.Color DarkTurquoise { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00CED1u);
-        public static global::Avalonia.Media.Color DarkViolet { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF9400D3u);
-        public static global::Avalonia.Media.Color DeepPink { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF1493u);
-        public static global::Avalonia.Media.Color DeepSkyBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00BFFFu);
-        public static global::Avalonia.Media.Color DimGray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF696969u);
-        public static global::Avalonia.Media.Color DodgerBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF1E90FFu);
-        public static global::Avalonia.Media.Color Firebrick { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFB22222u);
-        public static global::Avalonia.Media.Color FloralWhite { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFAF0u);
-        public static global::Avalonia.Media.Color ForestGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF228B22u);
-        public static global::Avalonia.Media.Color Fuchsia { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF00FFu);
-        public static global::Avalonia.Media.Color Gainsboro { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDCDCDCu);
-        public static global::Avalonia.Media.Color GhostWhite { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF8F8FFu);
-        public static global::Avalonia.Media.Color Gold { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFD700u);
-        public static global::Avalonia.Media.Color Goldenrod { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDAA520u);
-        public static global::Avalonia.Media.Color Gray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF808080u);
-        public static global::Avalonia.Media.Color Green { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF008000u);
-        public static global::Avalonia.Media.Color GreenYellow { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFADFF2Fu);
-        public static global::Avalonia.Media.Color Honeydew { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF0FFF0u);
-        public static global::Avalonia.Media.Color HotPink { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF69B4u);
-        public static global::Avalonia.Media.Color IndianRed { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFCD5C5Cu);
-        public static global::Avalonia.Media.Color Indigo { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF4B0082u);
-        public static global::Avalonia.Media.Color Ivory { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFFF0u);
-        public static global::Avalonia.Media.Color Khaki { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF0E68Cu);
-        public static global::Avalonia.Media.Color Lavender { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFE6E6FAu);
-        public static global::Avalonia.Media.Color LavenderBlush { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFF0F5u);
-        public static global::Avalonia.Media.Color LawnGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF7CFC00u);
-        public static global::Avalonia.Media.Color LemonChiffon { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFACDu);
-        public static global::Avalonia.Media.Color LightBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFADD8E6u);
-        public static global::Avalonia.Media.Color LightCoral { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF08080u);
-        public static global::Avalonia.Media.Color LightCyan { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFE0FFFFu);
-        public static global::Avalonia.Media.Color LightGoldenrodYellow { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFAFAD2u);
-        public static global::Avalonia.Media.Color LightGray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFD3D3D3u);
-        public static global::Avalonia.Media.Color LightGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF90EE90u);
-        public static global::Avalonia.Media.Color LightPink { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFB6C1u);
-        public static global::Avalonia.Media.Color LightSalmon { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFA07Au);
-        public static global::Avalonia.Media.Color LightSeaGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF20B2AAu);
-        public static global::Avalonia.Media.Color LightSkyBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF87CEFAu);
-        public static global::Avalonia.Media.Color LightSlateGray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF778899u);
-        public static global::Avalonia.Media.Color LightSteelBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFB0C4DEu);
-        public static global::Avalonia.Media.Color LightYellow { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFFE0u);
-        public static global::Avalonia.Media.Color Lime { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00FF00u);
-        public static global::Avalonia.Media.Color LimeGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF32CD32u);
-        public static global::Avalonia.Media.Color Linen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFAF0E6u);
-        public static global::Avalonia.Media.Color Magenta { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF00FFu);
-        public static global::Avalonia.Media.Color Maroon { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF800000u);
-        public static global::Avalonia.Media.Color MediumAquamarine { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF66CDAAu);
-        public static global::Avalonia.Media.Color MediumBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF0000CDu);
-        public static global::Avalonia.Media.Color MediumOrchid { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFBA55D3u);
-        public static global::Avalonia.Media.Color MediumPurple { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF9370DBu);
-        public static global::Avalonia.Media.Color MediumSeaGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF3CB371u);
-        public static global::Avalonia.Media.Color MediumSlateBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF7B68EEu);
-        public static global::Avalonia.Media.Color MediumSpringGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00FA9Au);
-        public static global::Avalonia.Media.Color MediumTurquoise { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF48D1CCu);
-        public static global::Avalonia.Media.Color MediumVioletRed { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFC71585u);
-        public static global::Avalonia.Media.Color MidnightBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF191970u);
-        public static global::Avalonia.Media.Color MintCream { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF5FFFAu);
-        public static global::Avalonia.Media.Color MistyRose { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFE4E1u);
-        public static global::Avalonia.Media.Color Moccasin { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFE4B5u);
-        public static global::Avalonia.Media.Color NavajoWhite { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFDEADu);
-        public static global::Avalonia.Media.Color Navy { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF000080u);
-        public static global::Avalonia.Media.Color OldLace { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFDF5E6u);
-        public static global::Avalonia.Media.Color Olive { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF808000u);
-        public static global::Avalonia.Media.Color OliveDrab { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF6B8E23u);
-        public static global::Avalonia.Media.Color Orange { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFA500u);
-        public static global::Avalonia.Media.Color OrangeRed { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF4500u);
-        public static global::Avalonia.Media.Color Orchid { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDA70D6u);
-        public static global::Avalonia.Media.Color PaleGoldenrod { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFEEE8AAu);
-        public static global::Avalonia.Media.Color PaleGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF98FB98u);
-        public static global::Avalonia.Media.Color PaleTurquoise { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFAFEEEEu);
-        public static global::Avalonia.Media.Color PaleVioletRed { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDB7093u);
-        public static global::Avalonia.Media.Color PapayaWhip { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFEFD5u);
-        public static global::Avalonia.Media.Color PeachPuff { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFDAB9u);
-        public static global::Avalonia.Media.Color Peru { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFCD853Fu);
-        public static global::Avalonia.Media.Color Pink { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFC0CBu);
-        public static global::Avalonia.Media.Color Plum { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFDDA0DDu);
-        public static global::Avalonia.Media.Color PowderBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFB0E0E6u);
-        public static global::Avalonia.Media.Color Purple { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF800080u);
-        public static global::Avalonia.Media.Color Red { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF0000u);
-        public static global::Avalonia.Media.Color RosyBrown { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFBC8F8Fu);
-        public static global::Avalonia.Media.Color RoyalBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF4169E1u);
-        public static global::Avalonia.Media.Color SaddleBrown { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF8B4513u);
-        public static global::Avalonia.Media.Color Salmon { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFA8072u);
-        public static global::Avalonia.Media.Color SandyBrown { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF4A460u);
-        public static global::Avalonia.Media.Color SeaGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF2E8B57u);
-        public static global::Avalonia.Media.Color SeaShell { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFF5EEu);
-        public static global::Avalonia.Media.Color Sienna { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFA0522Du);
-        public static global::Avalonia.Media.Color Silver { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFC0C0C0u);
-        public static global::Avalonia.Media.Color SkyBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF87CEEBu);
-        public static global::Avalonia.Media.Color SlateBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF6A5ACDu);
-        public static global::Avalonia.Media.Color SlateGray { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF708090u);
-        public static global::Avalonia.Media.Color Snow { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFAFAu);
-        public static global::Avalonia.Media.Color SpringGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF00FF7Fu);
-        public static global::Avalonia.Media.Color SteelBlue { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF4682B4u);
-        public static global::Avalonia.Media.Color Tan { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFD2B48Cu);
-        public static global::Avalonia.Media.Color Teal { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF008080u);
-        public static global::Avalonia.Media.Color Thistle { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFD8BFD8u);
-        public static global::Avalonia.Media.Color Tomato { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFF6347u);
-        public static global::Avalonia.Media.Color Transparent { get; } = global::Avalonia.Media.Color.FromUInt32(0x00FFFFFFu);
-        public static global::Avalonia.Media.Color Turquoise { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF40E0D0u);
-        public static global::Avalonia.Media.Color Violet { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFEE82EEu);
-        public static global::Avalonia.Media.Color Wheat { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF5DEB3u);
-        public static global::Avalonia.Media.Color White { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu);
-        public static global::Avalonia.Media.Color WhiteSmoke { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFF5F5F5u);
-        public static global::Avalonia.Media.Color Yellow { get; } = global::Avalonia.Media.Color.FromUInt32(0xFFFFFF00u);
-        public static global::Avalonia.Media.Color YellowGreen { get; } = global::Avalonia.Media.Color.FromUInt32(0xFF9ACD32u);
+        public static global::Avalonia.Media.Color AliceBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF0, 0xF8, 0xFF);
+        public static global::Avalonia.Media.Color AntiqueWhite => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFA, 0xEB, 0xD7);
+        public static global::Avalonia.Media.Color Aqua => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xFF, 0xFF);
+        public static global::Avalonia.Media.Color Aquamarine => global::Avalonia.Media.Color.FromArgb(0xFF, 0x7F, 0xFF, 0xD4);
+        public static global::Avalonia.Media.Color Azure => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF0, 0xFF, 0xFF);
+        public static global::Avalonia.Media.Color Beige => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF5, 0xF5, 0xDC);
+        public static global::Avalonia.Media.Color Bisque => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xE4, 0xC4);
+        public static global::Avalonia.Media.Color Black => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x00, 0x00);
+        public static global::Avalonia.Media.Color BlanchedAlmond => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xEB, 0xCD);
+        public static global::Avalonia.Media.Color Blue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x00, 0xFF);
+        public static global::Avalonia.Media.Color BlueViolet => global::Avalonia.Media.Color.FromArgb(0xFF, 0x8A, 0x2B, 0xE2);
+        public static global::Avalonia.Media.Color Brown => global::Avalonia.Media.Color.FromArgb(0xFF, 0xA5, 0x2A, 0x2A);
+        public static global::Avalonia.Media.Color BurlyWood => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDE, 0xB8, 0x87);
+        public static global::Avalonia.Media.Color CadetBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x5F, 0x9E, 0xA0);
+        public static global::Avalonia.Media.Color Chartreuse => global::Avalonia.Media.Color.FromArgb(0xFF, 0x7F, 0xFF, 0x00);
+        public static global::Avalonia.Media.Color Chocolate => global::Avalonia.Media.Color.FromArgb(0xFF, 0xD2, 0x69, 0x1E);
+        public static global::Avalonia.Media.Color Coral => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x7F, 0x50);
+        public static global::Avalonia.Media.Color CornflowerBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x64, 0x95, 0xED);
+        public static global::Avalonia.Media.Color Cornsilk => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xF8, 0xDC);
+        public static global::Avalonia.Media.Color Crimson => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDC, 0x14, 0x3C);
+        public static global::Avalonia.Media.Color Cyan => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xFF, 0xFF);
+        public static global::Avalonia.Media.Color DarkBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x00, 0x8B);
+        public static global::Avalonia.Media.Color DarkCyan => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x8B, 0x8B);
+        public static global::Avalonia.Media.Color DarkGoldenrod => global::Avalonia.Media.Color.FromArgb(0xFF, 0xB8, 0x86, 0x0B);
+        public static global::Avalonia.Media.Color DarkGray => global::Avalonia.Media.Color.FromArgb(0xFF, 0xA9, 0xA9, 0xA9);
+        public static global::Avalonia.Media.Color DarkGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x64, 0x00);
+        public static global::Avalonia.Media.Color DarkKhaki => global::Avalonia.Media.Color.FromArgb(0xFF, 0xBD, 0xB7, 0x6B);
+        public static global::Avalonia.Media.Color DarkMagenta => global::Avalonia.Media.Color.FromArgb(0xFF, 0x8B, 0x00, 0x8B);
+        public static global::Avalonia.Media.Color DarkOliveGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x55, 0x6B, 0x2F);
+        public static global::Avalonia.Media.Color DarkOrange => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x8C, 0x00);
+        public static global::Avalonia.Media.Color DarkOrchid => global::Avalonia.Media.Color.FromArgb(0xFF, 0x99, 0x32, 0xCC);
+        public static global::Avalonia.Media.Color DarkRed => global::Avalonia.Media.Color.FromArgb(0xFF, 0x8B, 0x00, 0x00);
+        public static global::Avalonia.Media.Color DarkSalmon => global::Avalonia.Media.Color.FromArgb(0xFF, 0xE9, 0x96, 0x7A);
+        public static global::Avalonia.Media.Color DarkSeaGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x8F, 0xBC, 0x8F);
+        public static global::Avalonia.Media.Color DarkSlateBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x48, 0x3D, 0x8B);
+        public static global::Avalonia.Media.Color DarkSlateGray => global::Avalonia.Media.Color.FromArgb(0xFF, 0x2F, 0x4F, 0x4F);
+        public static global::Avalonia.Media.Color DarkTurquoise => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xCE, 0xD1);
+        public static global::Avalonia.Media.Color DarkViolet => global::Avalonia.Media.Color.FromArgb(0xFF, 0x94, 0x00, 0xD3);
+        public static global::Avalonia.Media.Color DeepPink => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x14, 0x93);
+        public static global::Avalonia.Media.Color DeepSkyBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xBF, 0xFF);
+        public static global::Avalonia.Media.Color DimGray => global::Avalonia.Media.Color.FromArgb(0xFF, 0x69, 0x69, 0x69);
+        public static global::Avalonia.Media.Color DodgerBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x1E, 0x90, 0xFF);
+        public static global::Avalonia.Media.Color Firebrick => global::Avalonia.Media.Color.FromArgb(0xFF, 0xB2, 0x22, 0x22);
+        public static global::Avalonia.Media.Color FloralWhite => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFA, 0xF0);
+        public static global::Avalonia.Media.Color ForestGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x22, 0x8B, 0x22);
+        public static global::Avalonia.Media.Color Fuchsia => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x00, 0xFF);
+        public static global::Avalonia.Media.Color Gainsboro => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDC, 0xDC, 0xDC);
+        public static global::Avalonia.Media.Color GhostWhite => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF8, 0xF8, 0xFF);
+        public static global::Avalonia.Media.Color Gold => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xD7, 0x00);
+        public static global::Avalonia.Media.Color Goldenrod => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDA, 0xA5, 0x20);
+        public static global::Avalonia.Media.Color Gray => global::Avalonia.Media.Color.FromArgb(0xFF, 0x80, 0x80, 0x80);
+        public static global::Avalonia.Media.Color Green => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x80, 0x00);
+        public static global::Avalonia.Media.Color GreenYellow => global::Avalonia.Media.Color.FromArgb(0xFF, 0xAD, 0xFF, 0x2F);
+        public static global::Avalonia.Media.Color Honeydew => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF0, 0xFF, 0xF0);
+        public static global::Avalonia.Media.Color HotPink => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x69, 0xB4);
+        public static global::Avalonia.Media.Color IndianRed => global::Avalonia.Media.Color.FromArgb(0xFF, 0xCD, 0x5C, 0x5C);
+        public static global::Avalonia.Media.Color Indigo => global::Avalonia.Media.Color.FromArgb(0xFF, 0x4B, 0x00, 0x82);
+        public static global::Avalonia.Media.Color Ivory => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xF0);
+        public static global::Avalonia.Media.Color Khaki => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF0, 0xE6, 0x8C);
+        public static global::Avalonia.Media.Color Lavender => global::Avalonia.Media.Color.FromArgb(0xFF, 0xE6, 0xE6, 0xFA);
+        public static global::Avalonia.Media.Color LavenderBlush => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xF0, 0xF5);
+        public static global::Avalonia.Media.Color LawnGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x7C, 0xFC, 0x00);
+        public static global::Avalonia.Media.Color LemonChiffon => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFA, 0xCD);
+        public static global::Avalonia.Media.Color LightBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0xAD, 0xD8, 0xE6);
+        public static global::Avalonia.Media.Color LightCoral => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF0, 0x80, 0x80);
+        public static global::Avalonia.Media.Color LightCyan => global::Avalonia.Media.Color.FromArgb(0xFF, 0xE0, 0xFF, 0xFF);
+        public static global::Avalonia.Media.Color LightGoldenrodYellow => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFA, 0xFA, 0xD2);
+        public static global::Avalonia.Media.Color LightGray => global::Avalonia.Media.Color.FromArgb(0xFF, 0xD3, 0xD3, 0xD3);
+        public static global::Avalonia.Media.Color LightGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x90, 0xEE, 0x90);
+        public static global::Avalonia.Media.Color LightPink => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xB6, 0xC1);
+        public static global::Avalonia.Media.Color LightSalmon => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xA0, 0x7A);
+        public static global::Avalonia.Media.Color LightSeaGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x20, 0xB2, 0xAA);
+        public static global::Avalonia.Media.Color LightSkyBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x87, 0xCE, 0xFA);
+        public static global::Avalonia.Media.Color LightSlateGray => global::Avalonia.Media.Color.FromArgb(0xFF, 0x77, 0x88, 0x99);
+        public static global::Avalonia.Media.Color LightSteelBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0xB0, 0xC4, 0xDE);
+        public static global::Avalonia.Media.Color LightYellow => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xE0);
+        public static global::Avalonia.Media.Color Lime => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xFF, 0x00);
+        public static global::Avalonia.Media.Color LimeGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x32, 0xCD, 0x32);
+        public static global::Avalonia.Media.Color Linen => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFA, 0xF0, 0xE6);
+        public static global::Avalonia.Media.Color Magenta => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x00, 0xFF);
+        public static global::Avalonia.Media.Color Maroon => global::Avalonia.Media.Color.FromArgb(0xFF, 0x80, 0x00, 0x00);
+        public static global::Avalonia.Media.Color MediumAquamarine => global::Avalonia.Media.Color.FromArgb(0xFF, 0x66, 0xCD, 0xAA);
+        public static global::Avalonia.Media.Color MediumBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x00, 0xCD);
+        public static global::Avalonia.Media.Color MediumOrchid => global::Avalonia.Media.Color.FromArgb(0xFF, 0xBA, 0x55, 0xD3);
+        public static global::Avalonia.Media.Color MediumPurple => global::Avalonia.Media.Color.FromArgb(0xFF, 0x93, 0x70, 0xDB);
+        public static global::Avalonia.Media.Color MediumSeaGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x3C, 0xB3, 0x71);
+        public static global::Avalonia.Media.Color MediumSlateBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x7B, 0x68, 0xEE);
+        public static global::Avalonia.Media.Color MediumSpringGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xFA, 0x9A);
+        public static global::Avalonia.Media.Color MediumTurquoise => global::Avalonia.Media.Color.FromArgb(0xFF, 0x48, 0xD1, 0xCC);
+        public static global::Avalonia.Media.Color MediumVioletRed => global::Avalonia.Media.Color.FromArgb(0xFF, 0xC7, 0x15, 0x85);
+        public static global::Avalonia.Media.Color MidnightBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x19, 0x19, 0x70);
+        public static global::Avalonia.Media.Color MintCream => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF5, 0xFF, 0xFA);
+        public static global::Avalonia.Media.Color MistyRose => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xE4, 0xE1);
+        public static global::Avalonia.Media.Color Moccasin => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xE4, 0xB5);
+        public static global::Avalonia.Media.Color NavajoWhite => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xDE, 0xAD);
+        public static global::Avalonia.Media.Color Navy => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x00, 0x80);
+        public static global::Avalonia.Media.Color OldLace => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFD, 0xF5, 0xE6);
+        public static global::Avalonia.Media.Color Olive => global::Avalonia.Media.Color.FromArgb(0xFF, 0x80, 0x80, 0x00);
+        public static global::Avalonia.Media.Color OliveDrab => global::Avalonia.Media.Color.FromArgb(0xFF, 0x6B, 0x8E, 0x23);
+        public static global::Avalonia.Media.Color Orange => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xA5, 0x00);
+        public static global::Avalonia.Media.Color OrangeRed => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x45, 0x00);
+        public static global::Avalonia.Media.Color Orchid => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDA, 0x70, 0xD6);
+        public static global::Avalonia.Media.Color PaleGoldenrod => global::Avalonia.Media.Color.FromArgb(0xFF, 0xEE, 0xE8, 0xAA);
+        public static global::Avalonia.Media.Color PaleGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x98, 0xFB, 0x98);
+        public static global::Avalonia.Media.Color PaleTurquoise => global::Avalonia.Media.Color.FromArgb(0xFF, 0xAF, 0xEE, 0xEE);
+        public static global::Avalonia.Media.Color PaleVioletRed => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDB, 0x70, 0x93);
+        public static global::Avalonia.Media.Color PapayaWhip => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xEF, 0xD5);
+        public static global::Avalonia.Media.Color PeachPuff => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xDA, 0xB9);
+        public static global::Avalonia.Media.Color Peru => global::Avalonia.Media.Color.FromArgb(0xFF, 0xCD, 0x85, 0x3F);
+        public static global::Avalonia.Media.Color Pink => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xC0, 0xCB);
+        public static global::Avalonia.Media.Color Plum => global::Avalonia.Media.Color.FromArgb(0xFF, 0xDD, 0xA0, 0xDD);
+        public static global::Avalonia.Media.Color PowderBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0xB0, 0xE0, 0xE6);
+        public static global::Avalonia.Media.Color Purple => global::Avalonia.Media.Color.FromArgb(0xFF, 0x80, 0x00, 0x80);
+        public static global::Avalonia.Media.Color Red => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x00, 0x00);
+        public static global::Avalonia.Media.Color RosyBrown => global::Avalonia.Media.Color.FromArgb(0xFF, 0xBC, 0x8F, 0x8F);
+        public static global::Avalonia.Media.Color RoyalBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x41, 0x69, 0xE1);
+        public static global::Avalonia.Media.Color SaddleBrown => global::Avalonia.Media.Color.FromArgb(0xFF, 0x8B, 0x45, 0x13);
+        public static global::Avalonia.Media.Color Salmon => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFA, 0x80, 0x72);
+        public static global::Avalonia.Media.Color SandyBrown => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF4, 0xA4, 0x60);
+        public static global::Avalonia.Media.Color SeaGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x2E, 0x8B, 0x57);
+        public static global::Avalonia.Media.Color SeaShell => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xF5, 0xEE);
+        public static global::Avalonia.Media.Color Sienna => global::Avalonia.Media.Color.FromArgb(0xFF, 0xA0, 0x52, 0x2D);
+        public static global::Avalonia.Media.Color Silver => global::Avalonia.Media.Color.FromArgb(0xFF, 0xC0, 0xC0, 0xC0);
+        public static global::Avalonia.Media.Color SkyBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x87, 0xCE, 0xEB);
+        public static global::Avalonia.Media.Color SlateBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x6A, 0x5A, 0xCD);
+        public static global::Avalonia.Media.Color SlateGray => global::Avalonia.Media.Color.FromArgb(0xFF, 0x70, 0x80, 0x90);
+        public static global::Avalonia.Media.Color Snow => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFA, 0xFA);
+        public static global::Avalonia.Media.Color SpringGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0xFF, 0x7F);
+        public static global::Avalonia.Media.Color SteelBlue => global::Avalonia.Media.Color.FromArgb(0xFF, 0x46, 0x82, 0xB4);
+        public static global::Avalonia.Media.Color Tan => global::Avalonia.Media.Color.FromArgb(0xFF, 0xD2, 0xB4, 0x8C);
+        public static global::Avalonia.Media.Color Teal => global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x80, 0x80);
+        public static global::Avalonia.Media.Color Thistle => global::Avalonia.Media.Color.FromArgb(0xFF, 0xD8, 0xBF, 0xD8);
+        public static global::Avalonia.Media.Color Tomato => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0x63, 0x47);
+        public static global::Avalonia.Media.Color Transparent => global::Avalonia.Media.Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF);
+        public static global::Avalonia.Media.Color Turquoise => global::Avalonia.Media.Color.FromArgb(0xFF, 0x40, 0xE0, 0xD0);
+        public static global::Avalonia.Media.Color Violet => global::Avalonia.Media.Color.FromArgb(0xFF, 0xEE, 0x82, 0xEE);
+        public static global::Avalonia.Media.Color Wheat => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF5, 0xDE, 0xB3);
+        public static global::Avalonia.Media.Color White => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF);
+        public static global::Avalonia.Media.Color WhiteSmoke => global::Avalonia.Media.Color.FromArgb(0xFF, 0xF5, 0xF5, 0xF5);
+        public static global::Avalonia.Media.Color Yellow => global::Avalonia.Media.Color.FromArgb(0xFF, 0xFF, 0xFF, 0x00);
+        public static global::Avalonia.Media.Color YellowGreen => global::Avalonia.Media.Color.FromArgb(0xFF, 0x9A, 0xCD, 0x32);
     }
     public unsafe partial class CombinedGeometry : global::Avalonia.Media.Geometry
     {
@@ -6088,7 +5943,7 @@ namespace Avalonia.Media
         public global::Avalonia.Media.Drawing? Drawing { get => GetValue(DrawingProperty); set => SetValue(DrawingProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void OnUnreferencedFromCompositor(global::Avalonia.Rendering.Composition.Compositor c) { base.OnUnreferencedFromCompositor(c); }
-        global::Avalonia.Media.ISceneBrushContent? global::Avalonia.Media.ISceneBrush.CreateContent() { return default!; }
+        global::Avalonia.Media.ISceneBrushContent? global::Avalonia.Media.ISceneBrush.CreateContent() { ulong content; FerroAbi.Check(FerroAbi.ferro_drawing_brush_create_content(FerroHandle, &content)); global::System.GC.KeepAlive(this); return content == 0 ? null : new SceneBrushContent(content) { Brush = this }; }
     }
     public sealed partial class DrawingCollection : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.Drawing>
     {
@@ -6249,7 +6104,7 @@ namespace Avalonia.Media
     public abstract unsafe partial class DropShadowEffectBase : global::Avalonia.Media.Effect
     {
         public static readonly global::Avalonia.StyledProperty<double> BlurRadiusProperty = (global::Avalonia.StyledProperty<double>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<double>), typeof(global::Avalonia.Media.DropShadowEffectBase), "BlurRadius", 0x80012002u, value: (double)(5d));
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.Color>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.Color>), typeof(global::Avalonia.Media.DropShadowEffectBase), "Color", 0x8001200Bu, value: (global::Avalonia.Media.Color)(global::Avalonia.Media.Color.FromUInt32(0xFF000000u)));
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.Color>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.Color>), typeof(global::Avalonia.Media.DropShadowEffectBase), "Color", 0x8001200Bu, value: (global::Avalonia.Media.Color)(global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x00, 0x00)));
         public static readonly global::Avalonia.StyledProperty<double> OpacityProperty = (global::Avalonia.StyledProperty<double>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<double>), typeof(global::Avalonia.Media.DropShadowEffectBase), "Opacity", 0x80012002u, value: (double)(1d));
         protected DropShadowEffectBase() { }
         public double BlurRadius { get => GetValue(BlurRadiusProperty); set => SetValue(BlurRadiusProperty, value); }
@@ -7111,6 +6966,21 @@ namespace Avalonia.Media
          global::Avalonia.Rect Rect { get; }
          void Render(global::Avalonia.Platform.IDrawingContextImpl context, global::System.Nullable<global::Avalonia.Matrix> transform);
     }
+    internal sealed unsafe partial class SceneBrushContent : global::Avalonia.Media.ISceneBrushContent, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal SceneBrushContent(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public global::Avalonia.Media.ITileBrush Brush { get; init; }
+        public global::Avalonia.Rect Rect { get { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_i_scene_brush_content_rect(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public double Opacity { get => Brush.Opacity; }
+        public global::Avalonia.Media.ITransform Transform { get => Brush.Transform; }
+        public global::Avalonia.RelativePoint TransformOrigin { get => Brush.TransformOrigin; }
+        public global::Avalonia.Media.ITransform RelativeTransform { get => Brush.RelativeTransform; }
+        public void Render(global::Avalonia.Platform.IDrawingContextImpl context, global::System.Nullable<global::Avalonia.Matrix> transform) => throw new global::System.NotSupportedException("FerroUI draws the content of a brush with its own renderer.");
+        public void Dispose() => _ferro.Release();
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface ISolidColorBrush : global::Avalonia.Media.IBrush, global::FerroUI.Avalonia.Interop.IFerroTwin
     {
@@ -7768,7 +7638,7 @@ namespace Avalonia.Media
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.RelativeRect> SourceRectProperty = (global::Avalonia.StyledProperty<global::Avalonia.RelativeRect>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.RelativeRect>), typeof(global::Avalonia.Media.TileBrush), "SourceRect", 0x8001200Du, value: (global::Avalonia.RelativeRect)(new global::Avalonia.RelativeRect(0d, 0d, 1d, 1d, global::Avalonia.RelativeUnit.Relative)));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Stretch> StretchProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.Stretch>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.Stretch>), typeof(global::Avalonia.Media.TileBrush), "Stretch", 0x8001300Cu, value: (global::Avalonia.Media.Stretch)(global::Avalonia.Media.Stretch.Uniform));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.TileMode> TileModeProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.TileMode>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.TileMode>), typeof(global::Avalonia.Media.TileBrush), "TileMode", 0x8001300Cu);
-        protected internal TileBrush() { }
+        internal TileBrush() { }
         public global::Avalonia.Media.AlignmentX AlignmentX { get => GetValue(AlignmentXProperty); set => SetValue(AlignmentXProperty, value); }
         public global::Avalonia.Media.AlignmentY AlignmentY { get => GetValue(AlignmentYProperty); set => SetValue(AlignmentYProperty, value); }
         public global::Avalonia.RelativeRect DestinationRect { get => GetValue(DestinationRectProperty); set => SetValue(DestinationRectProperty, value); }
@@ -7892,7 +7762,7 @@ namespace Avalonia.Media
         public global::Avalonia.Visual? Visual { get => GetValue(VisualProperty); set => SetValue(VisualProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void OnUnreferencedFromCompositor(global::Avalonia.Rendering.Composition.Compositor c) { base.OnUnreferencedFromCompositor(c); }
-        global::Avalonia.Media.ISceneBrushContent? global::Avalonia.Media.ISceneBrush.CreateContent() { return default!; }
+        global::Avalonia.Media.ISceneBrushContent? global::Avalonia.Media.ISceneBrush.CreateContent() { ulong content; FerroAbi.Check(FerroAbi.ferro_visual_brush_create_content(FerroHandle, &content)); global::System.GC.KeepAlive(this); return content == 0 ? null : new SceneBrushContent(content) { Brush = this }; }
     }
     public sealed partial class VolatileBackdropEffectCache : global::Avalonia.Media.BackdropEffectCache
     {
@@ -8207,13 +8077,11 @@ namespace Avalonia.Media.Imaging
         internal WriteableBitmap(ulong ferro) : base(ferro) { }
         public WriteableBitmap(global::Avalonia.PixelSize size, global::Avalonia.Vector dpi, global::System.Nullable<global::Avalonia.Platform.PixelFormat> format = default, global::System.Nullable<global::Avalonia.Platform.AlphaFormat> alphaFormat = default) : base((global::FerroUI.Avalonia.Interop.FerroOwned?)null) { ulong __result; global::Avalonia.PixelSize __result2; FerroAbi.Check(FerroAbi.ferro_avalonia_writeable_bitmap_new(size, dpi, (byte)(format.HasValue ? 1 : 0), format.GetValueOrDefault(), (byte)(alphaFormat.HasValue ? 1 : 0), (int)alphaFormat.GetValueOrDefault(), &__result, &__result2)); _ferro = new(__result); _pixel_size = __result2; }
         public WriteableBitmap(global::Avalonia.Platform.PixelFormat format, global::Avalonia.Platform.AlphaFormat alphaFormat, nint data, global::Avalonia.PixelSize size, global::Avalonia.Vector dpi, int stride) : base((global::FerroUI.Avalonia.Interop.FerroOwned?)null) { ulong __result; global::Avalonia.PixelSize __result2; FerroAbi.Check(FerroAbi.ferro_avalonia_writeable_bitmap_new_pixels(format, (int)alphaFormat, data, size, dpi, stride, &__result, &__result2)); _ferro = new(__result); _pixel_size = __result2; }
-        protected internal WriteableBitmap() : base(0ul) { }
         public override global::System.Nullable<global::Avalonia.Platform.PixelFormat> Format { get { global::Avalonia.Platform.PixelFormat __result; byte __present; FerroAbi.Check(FerroAbi.ferro_avalonia_bitmap_format(FerroHandle, &__result, &__present)); global::System.GC.KeepAlive(_ferro); return __present != 0 ? __result : null; } }
         public override void CopyPixels(global::Avalonia.PixelRect sourceRect, nint buffer, int bufferSize, int stride) { FerroAbi.Check(FerroAbi.ferro_avalonia_bitmap_copy_pixels(FerroHandle, sourceRect, buffer, bufferSize, stride)); global::System.GC.KeepAlive(_ferro); }
         public static global::Avalonia.Media.Imaging.WriteableBitmap Decode(global::System.IO.Stream stream) { global::System.ReadOnlySpan<byte> global_0 = global::Avalonia.Media.Imaging.Bitmap.ReadAll(stream); ulong __result; fixed (byte* global_0_first = global_0) FerroAbi.Check(FerroAbi.ferro_avalonia_writeable_bitmap_decode(global_0_first, global_0.Length, &__result)); return (__result == 0 ? default(global::Avalonia.Media.Imaging.WriteableBitmap) : new global::Avalonia.Media.Imaging.WriteableBitmap(__result)); }
         public static global::Avalonia.Media.Imaging.WriteableBitmap DecodeToHeight(global::System.IO.Stream stream, int height, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4) { global::System.ReadOnlySpan<byte> global_0 = global::Avalonia.Media.Imaging.Bitmap.ReadAll(stream); ulong __result; fixed (byte* global_0_first = global_0) FerroAbi.Check(FerroAbi.ferro_avalonia_writeable_bitmap_decode_to_height(global_0_first, global_0.Length, height, (int)interpolationMode, &__result)); return (__result == 0 ? default(global::Avalonia.Media.Imaging.WriteableBitmap) : new global::Avalonia.Media.Imaging.WriteableBitmap(__result)); }
         public static global::Avalonia.Media.Imaging.WriteableBitmap DecodeToWidth(global::System.IO.Stream stream, int width, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4) { global::System.ReadOnlySpan<byte> global_0 = global::Avalonia.Media.Imaging.Bitmap.ReadAll(stream); ulong __result; fixed (byte* global_0_first = global_0) FerroAbi.Check(FerroAbi.ferro_avalonia_writeable_bitmap_decode_to_width(global_0_first, global_0.Length, width, (int)interpolationMode, &__result)); return (__result == 0 ? default(global::Avalonia.Media.Imaging.WriteableBitmap) : new global::Avalonia.Media.Imaging.WriteableBitmap(__result)); }
-        public global::Avalonia.Platform.ILockedFramebuffer Lock() { nint __result; global::Avalonia.PixelSize __result2; int __result3; global::Avalonia.Vector __result4; global::Avalonia.Platform.PixelFormat __result5; int __result6; ulong __result7; FerroAbi.Check(FerroAbi.ferro_avalonia_writeable_bitmap_lock(FerroHandle, &__result, &__result2, &__result3, &__result4, &__result5, &__result6, &__result7)); global::System.GC.KeepAlive(_ferro); return new global::Avalonia.Platform.LockedFramebuffer(__result, __result2, __result3, __result4, __result5, (global::Avalonia.Platform.AlphaFormat)__result6, new global::FerroUI.Avalonia.Interop.FerroOwned(__result7).Release); }
     }
 }
 
@@ -10130,7 +9998,7 @@ namespace Avalonia.Platform
         public PlatformColorValues() { AccentColor1 = new(255, 0, 120, 215); }
         public global::Avalonia.Platform.PlatformThemeVariant ThemeVariant { get; init; }
         public global::Avalonia.Platform.ColorContrastPreference ContrastPreference { get; init; }
-        public global::Avalonia.Media.Color AccentColor1 { get; init; } = global::Avalonia.Media.Color.FromUInt32(0xFF0078D7u);
+        public global::Avalonia.Media.Color AccentColor1 { get; init; } = global::Avalonia.Media.Color.FromArgb(0xFF, 0x00, 0x78, 0xD7);
         public global::Avalonia.Media.Color AccentColor2 { get => field != default ? field : AccentColor1; init; }
         public global::Avalonia.Media.Color AccentColor3 { get => field != default ? field : AccentColor1; init; }
     }

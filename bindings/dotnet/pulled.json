@@ -1,5 +1,5 @@
 {
-  "lines": 19529,
+  "lines": 19548,
   "unexplained": 0,
   "official": {
     "Avalonia.Base": 1180,
@@ -242,6 +242,8 @@
     "Avalonia.Base/taken/Interactive": "The delegates of an application on its elements. A handle by which FerroUI kept one would keep its target alive, which mostly refers to the element: neither would ever go. FerroUI has the route, and asks here at the elements that hear the event.",
     "Avalonia.Base/taken/RoutedEvent": "The class handlers of an application: delegates by the .NET types of the element and of the arguments, in the two observables the class shows in public. FerroUI has the route of the event.",
     "Avalonia.Base/taken/AvaloniaLocator": "The services of an application by their .NET types, made by functions the application gives.",
+    "Avalonia.Base/taken/DynamicPluginStreamNode": "Reads a task or an observable of the application, which only .NET knows, through the plug-ins of the application.",
+    "Avalonia.Base/taken/PropertyAccessorBase": "The base class of accessors, which plug-ins of an application derive from.",
     "Avalonia.Base/taken/InpcPropertyAccessorPlugin": "It reads and writes the properties of the objects an application binds to by reflection, and hears their PropertyChanged weakly: only .NET knows them.",
     "Avalonia.Base/taken/ReflectionBinding": "The binding an application makes with a path that is text: its members are found by reflection when it is attached.",
     "Avalonia.Base/taken/ExpressionNodeFactory": "It makes the nodes of a path that name members of the objects of an application.",
@@ -283,6 +285,10 @@
     {
       "lines": 1,
       "because": "a style without setters and animations is not told, which one line of StyleBase asks"
+    },
+    {
+      "lines": 19,
+      "because": "A binding that stops keeps what reads its source for when it starts again with the same one"
     }
   ]
 }

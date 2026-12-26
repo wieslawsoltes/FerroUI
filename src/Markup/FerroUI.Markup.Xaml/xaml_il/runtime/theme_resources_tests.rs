@@ -457,6 +457,29 @@ fn a_chain_of_aliases_that_ends_nowhere_says_what_is_missing() {
     assert!(Rc::ptr_eq(&outer, &inner) && Rc::ptr_eq(&outer, &resource(&dictionary, "Outer")));
 }
 
+/// Two resources that name each other: neither is found while the other one is built, which is the error of the row that asks.
+#[test]
+fn aliases_that_name_each_other_are_an_error() {
+    static RING: &[ResourceAliasRow] = &[
+        ResourceAliasRow { key: "One", target: "Two", namespaces: None, line: 6, position: 2, value_line: 6, value_position: 20 },
+        ResourceAliasRow { key: "Two", target: "One", namespaces: None, line: 7, position: 2, value_line: 7, value_position: 20 },
+    ];
+    let (dictionary, context) = populated();
+    add_resource_aliases(&dictionary, &context, &DOCUMENT, RING).expect("the aliases are added");
+    for (key, missing, line) in [("One", "One", 7), ("Two", "Two", 6)] {
+        let error = crate::xaml_error_scope::with_xaml_errors(|| {
+            assert!(dictionary.try_get_value(&ResourceKey::from(key)).is_none());
+            Ok(())
+        })
+        .expect_err("a ring has no value");
+        assert!(error.message().starts_with(&format!("Static resource '{missing}' not found.")), "{}", error.message());
+        assert!(at_position(&error, line, 20), "{}", error.message());
+    }
+    // One of them gets a value: the other one finds it.
+    dictionary.set("Two", Some(Rc::new(String::from("found")) as BoxedValue));
+    assert_eq!(resource(&dictionary, "One").downcast_ref::<String>().map(String::as_str), Some("found"));
+}
+
 #[test]
 fn rows_are_added_in_order_and_the_first_failure_stops_the_run() {
     static DUPLICATE: &[ResourceAliasRow] = &[

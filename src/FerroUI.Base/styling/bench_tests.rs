@@ -405,6 +405,44 @@ fn memory() -> f64 {
     held(true) - held(false)
 }
 
+/// What a selector holds: itself, and for each class it names the name, and once for all of them the list and what is known of it.
+#[test]
+fn a_selector_that_names_no_class_holds_nothing_for_one() {
+    use crate::styling::{Selector, TypeNameAndClassSelector};
+    let held = |make: &dyn Fn() -> Selector| {
+        drop(make());
+        let before = live();
+        let selector = make();
+        let held = live() - before;
+        drop(selector);
+        held
+    };
+    let counts = 2 * std::mem::size_of::<usize>();
+    let bare = (std::mem::size_of::<TypeNameAndClassSelector>() + counts) as i64;
+    assert_eq!(held(&|| Selectors::of_type::<Class1>()), bare);
+    assert_eq!(held(&|| Selectors::is::<Class1>()), bare);
+    assert_eq!(held(&|| Selectors::of_type::<Class1>().name("one")), bare + 3);
+    let of_classes = held(&|| Selectors::of_type::<Class1>().class("one")) - bare;
+    assert!(of_classes > 0, "a class is held somewhere");
+    let of_another = (std::mem::size_of::<String>() + "three".len()) as i64;
+    assert_eq!(held(&|| Selectors::of_type::<Class1>().class("one").class("three")), bare + of_classes + of_another);
+
+    let selector = Selectors::of_type::<Class1>();
+    let named = selector.clone().with_class("one").class(":over");
+    let names = |selector: &Selector| {
+        let node = selector.node::<TypeNameAndClassSelector>().expect("a selector of a type");
+        (node.class_match().is_some(), node.classes().to_vec())
+    };
+    assert_eq!(names(&selector), (false, Vec::new()), "a selector that others have stays as it is");
+    assert_eq!(names(&named), (true, vec!["one".to_string(), ":over".to_string()]));
+    let element = Class1::new();
+    assert!(selector.match_(&element, None, false).is_match());
+    assert!(!named.match_(&element, None, false).is_match());
+    element.classes().add("one");
+    element.pseudo_classes().set(":over", true);
+    assert!(named.match_(&element, None, false).is_match());
+}
+
 #[test]
 #[ignore = "a benchmark: scripts/perf/style-engine.py"]
 fn style_engine_benchmarks() {

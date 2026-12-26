@@ -296,14 +296,14 @@ A direct property has its value in a field of its class. A dictionary in .NET an
 
 ### Sources
 
-An observable or a style of .NET gives a property one value after another at a priority. The store of the object has an entry for them, which takes each value itself and goes with the object. While another value hides it nobody follows the observable or the binding: FerroUI says so, and asks for the value there is when the other one goes.
+An observable or a style of .NET gives a property one value after another at a priority. The store of the object has an entry for them, which takes each value itself and goes with the object. While another value hides it nobody follows the observable or the binding: FerroUI says so, and asks when the other one goes. The value there is then is the answer to that. One value at a priority is one call, and has a number until it is taken back.
 
 - **Who has it:** FerroUI. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** its owner in FerroUI.
 - **Form:** in the store of the object, a table has weak references under numbers.
 - **Laws:** [`same_answers`](../formal/FerroLean/Src/FerroUIBase/GivenValues.lean), [`same_told`](../formal/FerroLean/Src/FerroUIBase/GivenValues.lean), [`nobody_hears_what_rests`](../formal/FerroLean/Src/FerroUIBase/GivenValues.lean), [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/DotNet/SourceTable.lean), [`full_table_is_swept_for_each_add`](../formal/FerroLean/Bindings/DotNet/SourceTable.lean), [`table_that_grows_is_swept_rarely`](../formal/FerroLean/Bindings/DotNet/SourceTable.lean).
-- **Code:** [`ferro_avalonia_store_open`](../bindings/dotnet/native/src/store.rs), [`KeptCalls`](../bindings/dotnet/native/src/managed_styles.rs), [`GivenValues`](../src/FerroUI.Base/language_binding.rs), [`ValueSource`](../bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
-- **Tests:** [`TestDataBinding`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestPropertySystem`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestHiddenSourcesRest`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/StateTests.cs).
-- **Source contracts:** `dotnet.sources.given_at_a_priority`, `dotnet.sources.an_entry_takes_its_values`, `dotnet.sources.nobody_is_told_while_it_rests`, `dotnet.sources.number_has_uses`, `dotnet.sources.swept_when_full`, `dotnet.sources.grows_when_little_is_found`, `dotnet.sources.refused_value_is_emptied` in [contracts.json](../formal/contracts.json).
+- **Code:** [`ferro_avalonia_store_open`](../bindings/dotnet/native/src/store.rs), [`ferro_avalonia_store_set`](../bindings/dotnet/native/src/store.rs), [`KeptCalls`](../bindings/dotnet/native/src/managed_styles.rs), [`GivenValues`](../src/FerroUI.Base/language_binding.rs), [`GivenValue`](../src/FerroUI.Base/language_binding.rs), [`ValueSource`](../bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Tests:** [`TestDataBinding`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestPropertySystem`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestHiddenSourcesRest`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/StateTests.cs), [`TestValuesAtAPriorityComeAndGo`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/StateTests.cs).
+- **Source contracts:** `dotnet.sources.given_at_a_priority`, `dotnet.sources.one_value_is_one_call`, `dotnet.sources.an_entry_takes_its_values`, `dotnet.sources.nobody_is_told_while_it_rests`, `dotnet.sources.number_has_uses`, `dotnet.sources.swept_when_full`, `dotnet.sources.grows_when_little_is_found`, `dotnet.sources.refused_value_is_emptied` in [contracts.json](../formal/contracts.json).
 
 ### Bindings
 
@@ -482,14 +482,14 @@ Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted
 
 ### Pixels
 
-The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them and reads or writes them there.
+The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them in a word both sides see, reads or writes them there, and gives them back: until then the renderer and every other thread wait.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** a counted handle of .NET.
 - **Form:** rows of bytes, read as a span or copied into a buffer of .NET.
 - **Laws:** none yet.
-- **Code:** [`ferro_avalonia_bitmap_copy_pixels`](../bindings/dotnet/native/src/members_bitmaps.rs), [`ferro_avalonia_writeable_bitmap_lock`](../bindings/dotnet/native/src/members_bitmaps.rs).
+- **Code:** [`ferro_avalonia_bitmap_copy_pixels`](../bindings/dotnet/native/src/members_bitmaps.rs), [`ferro_avalonia_bitmap_lock`](../bindings/dotnet/native/src/members_bitmaps.rs), [`take`](../bindings/dotnet/native/src/shared.rs).
 - **Tests:** [`TestHeadlessCaptureAndInput`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestMediaTransformsAndBitmaps`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `dotnet.pixels.locked_in_place` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `dotnet.pixels.locked_in_place`, `dotnet.pixels.for_one_thread_at_a_time` in [contracts.json](../formal/contracts.json).
 - **Open:** proven.
 
 ### Text
@@ -505,12 +505,12 @@ FerroUI formats, measures and draws text. .NET describes the characters and the 
 
 ### Dispatcher
 
-A job of .NET stays in .NET. It has a turn in the queue of FerroUI, and runs when that comes. Each priority has a word with the number of its turns, and a job is one more there, without a call; FerroUI gives those that came since a place in its queue when it looks at it. While the next one is a turn of the same priority again, .NET runs it at once.
+A job of .NET stays in .NET. It has a turn in the queue of FerroUI, and runs when that comes. Each priority has a word with the number of its turns, and a job is one more there, without a call; FerroUI gives those that came since a place in its queue when it looks at it. While the next one is a turn again, .NET runs it at once, and says its priority where that is another one.
 
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** any thread. **Kept alive by:** the process.
 - **Form:** a turn in the queue of FerroUI for each job; the turns of a priority between two jobs of FerroUI are one item with a number, in an atomic word for each priority.
 - **Laws:** [`the_same_jobs_run`](../formal/FerroLean/Bindings/DotNet/JoinedTurns.lean), [`one_less_is_the_next_turn`](../formal/FerroLean/Bindings/DotNet/JoinedTurns.lean), [`joined_across_a_job_it_is_too_early`](../formal/FerroLean/Bindings/DotNet/JoinedTurns.lean), [`found_in_one_of_two_words`](../formal/FerroLean/Src/FerroUIBase/WaitingWords.lean), [`emptied_first_it_is_missed`](../formal/FerroLean/Src/FerroUIBase/WaitingWords.lean), [`no_job_is_forgotten`](../formal/FerroLean/Bindings/DotNet/TurnsWait.lean), [`without_another_turn_one_is_forgotten`](../formal/FerroLean/Bindings/DotNet/TurnsWait.lean), [`what_was_asked_last_is_done`](../formal/FerroLean/Bindings/DotNet/TimersAsked.lean), [`no_tick_from_before`](../formal/FerroLean/Bindings/DotNet/TimersAsked.lean), [`left_there_a_stopped_timer_runs`](../formal/FerroLean/Bindings/DotNet/TimersAsked.lean), [`the_first_of_the_highest`](../formal/FerroLean/Bindings/DotNet/JobsByPriority.lean), [`nobody_waits_unseen`](../formal/FerroLean/Bindings/DotNet/JobsByPriority.lean), [`one_call_for_a_row`](../formal/FerroLean/Bindings/DotNet/TurnsSeen.lean), [`many_are_one_job`](../formal/FerroLean/Bindings/DotNet/TimersAsked.lean).
-- **Code:** [`FerroJobs`](../bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs), [`Place`](../bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs), [`GoesOn`](../bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs), [`close_turns`](../src/FerroUI.Base/threading/dispatcher_priority_queue.rs), [`FerroJobQueue`](../bindings/dotnet/src/Avalonia.Base/Runtime/ThreadingRuntime.cs).
+- **Code:** [`FerroJobs`](../bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs), [`Place`](../bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs), [`next`](../bindings/dotnet/native/src/shared.rs), [`close_turns`](../src/FerroUI.Base/threading/dispatcher_priority_queue.rs), [`FerroJobQueue`](../bindings/dotnet/src/Avalonia.Base/Runtime/ThreadingRuntime.cs).
 - **Tests:** [`TestThreading`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/ServiceTests.cs), [`TestOneQueue`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
 - **Source contracts:** `dotnet.dispatcher.job_stays_in_net`, `dotnet.dispatcher.joined_at_the_same_priority`, `dotnet.dispatcher.one_more_is_written`, `dotnet.dispatcher.closed_by_what_comes_after`, `dotnet.dispatcher.next_one_at_once`, `dotnet.dispatcher.first_of_its_priority`, `dotnet.dispatcher.a_turn_is_given_again`, `dotnet.dispatcher.an_entry_for_nobody_is_passed`, `dotnet.dispatcher.a_row_is_in_order`, `dotnet.dispatcher.turns_wait_and_come_back`, `dotnet.dispatcher.asked_last_is_done`, `dotnet.dispatcher.asked_there_is_first`, `dotnet.dispatcher.taken_back_on_its_thread`, `dotnet.dispatcher.one_job_for_many`, `dotnet.dispatcher.in_one_of_two_words`, `dotnet.dispatcher.the_highest_first` in [contracts.json](../formal/contracts.json).
 
@@ -545,7 +545,7 @@ Every element of .NET has a .NET object, and a weak handle, but no finalizer: af
 
 ### Start-Up
 
-The library gives the addresses of its functions, the sizes and offsets of what is shared, and a fingerprint. Code generated for another library does not start.
+The library gives the addresses of its functions, the sizes and offsets of what is shared, and a fingerprint of the functions and of all that both sides know of the shared memory. Code generated for another library does not start, and says which versions both are of.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI. **Thread:** UI thread. **Kept alive by:** the process.
 - **Form:** a table of addresses, read once.

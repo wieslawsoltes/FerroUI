@@ -277,7 +277,7 @@ impl ContentControl {
     }
 
     fn update_pseudo_classes(&self) {
-        self.pseudo_classes().set(PC_EMPTY, self.content().is_none());
+        self.set_pseudo_class(PC_EMPTY, self.content().is_none());
     }
 }
 

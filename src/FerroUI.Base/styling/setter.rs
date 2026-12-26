@@ -194,6 +194,15 @@ impl Setter {
         self.make_binding()
     }
 
+    /// The value lent to `read`, where it is a source of values or a template: what an element can make its entry of without running anything.
+    #[inline]
+    pub(crate) fn with_source<R>(&self, read: impl FnOnce(&SetterValue) -> R) -> Option<R> {
+        match &*self.value.borrow() {
+            Held::Value(Some(value @ (SetterValue::Binding(_) | SetterValue::Template(_)))) => Some(read(value)),
+            _ => None,
+        }
+    }
+
     /// The binding of the resource the setter refers to, which is its value from now on.
     #[cold]
     fn make_binding(&self) -> Option<SetterValue> {

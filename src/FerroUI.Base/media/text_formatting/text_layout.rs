@@ -993,6 +993,9 @@ impl TextLayout {
     pub fn line_index_at_y(&self, y: f64) -> Option<usize> {
         let lines = self.text_lines();
         let last = lines.len().checked_sub(1)?;
+        if last == 0 {
+            return Some(0);
+        }
         // The lines go down the layout: the first one whose bottom is below `y`.
         let ends_before = |index: usize| {
             let ends_below = self.line_origin(index).y + lines[index].height() > y;
@@ -1014,8 +1017,7 @@ impl TextLayout {
         let line = &self.text_lines()[index];
         let origin = self.line_origin(index);
         let relative = Point::new(point.x - origin.x, point.y - origin.y);
-        let hit = line.get_character_hit_from_distance(relative.x);
-        self.get_hit_test_result(&**line, hit, relative, self.line_flow_direction(index), point.y > self.height())
+        line.hit_test_point(relative, self.line_flow_direction(index), point.y > self.height())
     }
 
     /// Gets the index of the line that contains a character index.
@@ -1042,69 +1044,6 @@ impl TextLayout {
         }
 
         self.text_lines().len() as i32 - 1
-    }
-
-    fn get_hit_test_result(
-        &self,
-        text_line: &dyn TextLine,
-        mut character_hit: CharacterHit,
-        point: Point,
-        flow_direction: FlowDirection,
-        below_layout: bool,
-    ) -> TextHitTestResult {
-        let (x, y) = (point.x - text_line.start(), point.y);
-
-        let is_inside = x >= 0.0 && x <= text_line.width() && y >= 0.0 && y <= text_line.height();
-
-        let mut last_trailing_index = 0;
-
-        let text_end_of_line_length = text_line.text_line_break().and_then(|text_line_break| {
-            text_line_break
-                .text_end_of_line()
-                .and_then(|text_end_of_line| text_end_of_line.as_text_end_of_line())
-                .map(|text_end_of_line| text_end_of_line.length())
-        });
-
-        if flow_direction == FlowDirection::LeftToRight {
-            last_trailing_index = text_line.first_text_source_index() + text_line.length();
-
-            if x >= text_line.width() && text_line.length() > 0 && text_line.new_line_length() > 0 {
-                last_trailing_index -= text_line.new_line_length();
-            }
-
-            if let Some(text_end_of_line_length) = text_end_of_line_length {
-                last_trailing_index -= text_end_of_line_length;
-            }
-        } else {
-            if x <= text_line.width_including_trailing_whitespace() - text_line.width()
-                && text_line.length() > 0
-                && text_line.new_line_length() > 0
-            {
-                last_trailing_index += text_line.new_line_length();
-            }
-
-            if let Some(text_end_of_line_length) = text_end_of_line_length {
-                last_trailing_index += text_end_of_line_length;
-            }
-        }
-
-        let mut text_position = character_hit.first_character_index() + character_hit.trailing_length();
-
-        let is_trailing =
-            last_trailing_index == text_position && character_hit.trailing_length() > 0 || below_layout;
-
-        if text_position == text_line.first_text_source_index() + text_line.length() {
-            text_position -= text_line.new_line_length();
-        }
-
-        if text_line.new_line_length() > 0
-            && text_position + text_line.new_line_length()
-                == character_hit.first_character_index() + character_hit.trailing_length()
-        {
-            character_hit = CharacterHit::new(character_hit.first_character_index());
-        }
-
-        TextHitTestResult::new(character_hit, text_position, is_inside, is_trailing)
     }
 
     /// Creates the default `TextParagraphProperties` that are used by the `TextFormatter`.

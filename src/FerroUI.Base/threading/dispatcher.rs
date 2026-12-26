@@ -371,7 +371,10 @@ impl Dispatcher {
                 drop(result);
             }
         } else {
-            self.lock().dead_local_operations.push(operation_id);
+            let mut st = self.lock();
+            st.dead_local_operations.push(operation_id);
+            // The thread of the dispatcher takes it at its next look at the queue.
+            self.end_row();
         }
     }
 

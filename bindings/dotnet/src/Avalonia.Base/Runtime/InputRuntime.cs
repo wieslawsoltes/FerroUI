@@ -28,7 +28,7 @@ namespace Avalonia.Interactivity
         internal bool IsFerro => Event != null && _arguments != null;
 
         /// <summary>How the arguments of the event go to FerroUI and come from it.</summary>
-        internal InputArguments Arguments => _arguments ?? InputArguments.Plain;
+        internal InputArguments Arguments => _arguments ?? InputArguments.OfApplication.Plain;
 
         /// <summary>The event FerroUI routes. It calls an override of one nobody asked for yet, too.</summary>
         internal static RoutedEvent Of(in FerroInputEvent input)

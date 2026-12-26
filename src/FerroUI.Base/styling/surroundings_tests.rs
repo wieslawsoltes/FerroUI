@@ -245,6 +245,10 @@ fn the_marks_for_a_binding_stay_beside_the_record() {
     let both = TreePlaces::ABOVE_KNOWN | TreePlaces::ROOT;
     place.mark_root();
     marks.set(marks.get() | TreePlaces::ABOVE_KNOWN);
+    for is_empty in [true, false, true] {
+        place.set_empty_unlisted(is_empty);
+        assert!(place.is_empty_unlisted() == is_empty && marks.get() & both == both);
+    }
     for (number, inherits) in [(0x7fff, true), (0, false), (1, true)] {
         assert!(place.number().is_none(), "nothing was kept since everybody moved");
         place.keep(Number(number));
@@ -258,5 +262,5 @@ fn the_marks_for_a_binding_stay_beside_the_record() {
         all_moved();
     }
     assert!(place.take_above_known() && !place.take_above_known());
-    assert_eq!(marks.get() & both, TreePlaces::ROOT);
+    assert!(marks.get() & both == TreePlaces::ROOT && place.is_empty_unlisted());
 }

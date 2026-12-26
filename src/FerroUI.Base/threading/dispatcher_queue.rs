@@ -4,7 +4,7 @@ use std::sync::Arc;
 use super::dispatcher::DispatcherState;
 use super::dispatcher_operation::OperationCore;
 #[cfg(feature = "language-binding")]
-use super::dispatcher_priority_queue::QueueWords;
+use super::dispatcher_priority_queue::{chain_index, QueueWords};
 use super::{CancellationToken, Dispatcher, DispatcherOperationStatus, DispatcherPriority, IDispatcherImpl};
 
 impl Dispatcher {
@@ -90,7 +90,7 @@ impl Dispatcher {
             // Nobody asks for input here.
             #[cfg(feature = "language-binding")]
             if job.is_turns() {
-                self.execute_turn(&job, DispatcherPriority::INVALID);
+                self.execute_turn(&job, priority);
                 continue;
             }
             self.execute_job(&job);
@@ -100,7 +100,7 @@ impl Dispatcher {
     pub(crate) fn execute_job(&self, job: &Arc<OperationCore>) {
         #[cfg(feature = "language-binding")]
         if job.is_turns() {
-            return self.execute_turn(job, DispatcherPriority::INPUT);
+            return self.execute_turn(job, DispatcherPriority::DEFAULT);
         }
         self.end_row();
         let dead_local_operations = {
@@ -123,13 +123,13 @@ impl Dispatcher {
         self.promote_timers();
     }
 
-    /// Runs one turn of an item. The host keeps what fails in it, and calls back for nothing else, so there is no panic to filter. Before a job with the
-    /// priority `asks_input` or a lower one the platform is asked for input, so that no turn follows at once.
+    /// Runs one turn of an item. The host keeps what fails in it, and calls back for nothing else, so there is no panic to filter. A turn with a priority below
+    /// `lowest` does not follow at once, and none follows such a one: the platform is asked for input before it, or it is not to run now.
     #[cfg(feature = "language-binding")]
-    fn execute_turn(&self, item: &Arc<OperationCore>, asks_input: DispatcherPriority) {
+    fn execute_turn(&self, item: &Arc<OperationCore>, lowest: DispatcherPriority) {
         // The item may have its next use, with another priority, as soon as its last turn is taken.
         let priority = item.priority();
-        let (dead_local_operations, host, due, waits_for_timers) = {
+        let (dead_local_operations, host) = {
             let mut st = self.lock();
             // One that was added after the end does not run.
             if st.has_shutdown_finished {
@@ -139,21 +139,25 @@ impl Dispatcher {
             if !st.queue.take_turn(item) {
                 return;
             }
-            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone(), st.due_time_found.then_some(st.due_time_in_ms), st.waits_for_timers)
+            let goes_on = priority >= lowest
+                && !st.waits_for_timers
+                && !self.has_shutdown_started()
+                && !st.turn_host.as_ref().is_some_and(|host| host.is_beside());
+            self.words.until.store(0, Ordering::Relaxed);
+            self.words.lowest.store(chain_index(lowest) as u32, Ordering::Relaxed);
+            self.words.goes_on.store(if !goes_on { 0 } else if st.due_time_found { 1 } else { 2 }, Ordering::Relaxed);
+            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone())
         };
-        let goes_on = priority > asks_input
-            && !waits_for_timers
-            && !self.has_shutdown_started()
-            && !host.as_ref().is_some_and(|host| host.is_beside())
-            // A timer that is due already ticks after the first job: nobody has looked since.
-            && due.is_none_or(|due| due.wrapping_sub(self.now()) > 0);
-        self.words.goes_on.store(if !goes_on { 0 } else if due.is_some() { 1 } else { 2 }, Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
         }
         if let Some(host) = host {
             let _restore = self.enter_job(priority);
             host.turn(priority);
+            // Another one of the row may have had another priority.
+            if Self::current_priority() != Some(priority) {
+                Self::set_current_priority(Some(priority));
+            }
         }
         // Where this was within another turn, that one is followed by a look at the queue.
         self.end_row();

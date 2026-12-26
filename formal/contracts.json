@@ -1626,6 +1626,12 @@
       "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {
+      "id": "src.ferro_ui_base.a_release_writes_before_it_looks_for_a_holder",
+      "file": "src/FerroUI.Base/platform/held_pixels.rs",
+      "law": "FerroLean.Src.FerroUIBase.PixelsHeld.one_of_the_two_sees_the_other",
+      "pattern": "self\\.bitmap\\.store\\(u64::MAX, Ordering::SeqCst\\);\\s*let mut seen = self\\.holder\\.load\\(Ordering::SeqCst\\);"
+    },
+    {
       "id": "src.ferro_ui_base.pixel_format_bpp_pos_and_alpha_byte_aligned",
       "file": "src/FerroUI.Base/platform/pixel_format.rs",
       "law": "FerroLean.Src.FerroUIBase.Platform.pixel_format_bpp_pos_and_alpha_byte_aligned",
@@ -54716,9 +54722,16 @@
       "description": "ReleaseAtRest release_burst! maps ZST item_bytes == 0 to usize::MAX."
     },
     {
+      "id": "src.ferro_ui_base.value_store_looks_at_the_last_one_first",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "let \\(last, value\\) = values\\.last\\(\\)\\?;\\s*if \\*last <= id \\{\\s*return \\(\\*last == id\\)\\.then_some\\(value\\);",
+      "law": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_sorted_split_lookup_equiv",
+      "description": "ValueStore::value_in answers for the last number of the sorted list and every higher one without a look at the others."
+    },
+    {
       "id": "src.ferro_ui_base.value_store_reparent_clears_inherited_lookups",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(known\\) = self\\.rare\\.get\\(\\)\\.and_then\\(\\|rare\\| rare\\.inherited_lookups\\.get\\(\\)\\) \\{\\s*drop\\(known\\.found\\.take\\(\\)\\);",
+      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(known\\) = self\\.rare\\.get\\(\\)\\.and_then\\(\\|rare\\| rare\\.seldom\\.get\\(\\)\\?\\.inherited_lookups\\.get\\(\\)\\) \\{\\s*drop\\(known\\.found\\.take\\(\\)\\);",
       "dotall": true,
       "law": "FerroLean.Performance.LayoutStyleMemoryInvariants.value_store_reparent_clears_inherited_lookups",
       "description": "ValueStore::on_inheritance_ancestor_changed clears inherited_lookups of every store that gets another ancestor, to release stale ancestor Rc refs."
@@ -61321,7 +61334,7 @@
     {
       "id": "dotnet.dispatcher.next_one_at_once",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "if seen & 0x9fff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
+      "pattern": "if seen & 0x8000_0000 == 0 && \\(\\*places\\.waiting\\)\\.load\\(Ordering::Acquire\\) & 1_u32 << at != 0 \\{\\s*return places\\.first;",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61519,7 +61532,7 @@
     {
       "id": "dotnet.release.memory_of_the_next_ones",
       "file": "bindings/dotnet/native/src/managed_released.rs",
-      "pattern": "let after = from\\.min\\(left - count\\)\\.min\\(next\\.len\\(\\)\\);\\s*next\\[\\.\\.after\\]\\.copy_from_slice\\(&rest\\[from - after\\.\\.\\]\\);",
+      "pattern": "let after = from\\.min\\(next\\.len\\(\\)\\);\\s*next\\[\\.\\.after\\]\\.copy_from_slice\\(&rest\\[from - after\\.\\.\\]\\);",
       "law": "FerroLean.Bindings.DotNet.FetchedAhead.what_is_fetched_goes_next"
     },
     {
@@ -61673,6 +61686,12 @@
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
+      "id": "dotnet.sources.one_value_is_one_call",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "pattern": "FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority, room, room \\+ 4, &number\\)",
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
+    },
+    {
       "id": "dotnet.sources.an_entry_takes_its_values",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.go_on\\(\\) \\};",
@@ -61687,7 +61706,7 @@
     {
       "id": "dotnet.bindings.asked_for_with_a_number",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/BindingRuntime.cs",
-      "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, source, answer\\);",
+      "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, answer\\);",
       "law": "FerroLean.Bindings.DotNet.SourceTable.an_old_number_finds_no_other_source"
     },
     {
@@ -61789,8 +61808,14 @@
     {
       "id": "dotnet.pixels.locked_in_place",
       "file": "bindings/dotnet/native/src/members_bitmaps.rs",
-      "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
+      "pattern": "let buffer = bitmap\\.lock\\(\\);[\\s\\S]{0,700}?describe\\(place, &\\*buffer\\);\\s*place\\.bitmap\\.store\\(this, Ordering::Release\\);",
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "dotnet.pixels.for_one_thread_at_a_time",
+      "file": "bindings/dotnet/native/src/shared.rs",
+      "pattern": "if \\(\\*place\\)\\.holder\\.load\\(Ordering::Relaxed\\) & 0x3fff_ffff == thread \\{\\s*\\(\\*place\\)\\.depth\\.set\\(\\(\\*place\\)\\.depth\\.get\\(\\) \\+ 1\\);\\s*\\} else if \\(\\*place\\)\\.holder\\.compare_exchange\\(0, thread, Ordering::SeqCst, Ordering::Relaxed\\)[\\s\\S]{0,600}?if \\(\\*place\\)\\.bitmap\\.load\\(Ordering::SeqCst\\) == bitmap",
+      "law": "FerroLean.Src.FerroUIBase.PixelsHeld.one_of_the_two_sees_the_other"
     },
     {
       "id": "dotnet.text.pinned_for_the_call",
@@ -61945,7 +61970,7 @@
     {
       "id": "dotnet.styles.current_value_yields",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
+      "pattern": "if entry_priority == priority\\s*&& is_set_over\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
     },
     {
@@ -62107,7 +62132,7 @@
     {
       "id": "dotnet.object_values.given_back_unless_it_came_from_there",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*give_to\\(this, net, own\\);",
+      "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*let is_given = give_to\\(this, net, own\\);",
       "law": "FerroLean.Bindings.DotNet.ValuesGivenBack.both_have_one_value"
     },
     {

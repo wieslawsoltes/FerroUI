@@ -105,21 +105,20 @@ impl ServerCompositionVisual {
     }
 
     pub(super) fn att_helper_parent_changing(&self) {
-        if let Some(parent) = self.parent() {
-            if !self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
+        if !self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
+            if let Some(parent) = self.parent() {
                 parent.att_helper_unsubscribe_from_act_notification(&self.parent_act_subscription_action());
             }
         }
     }
 
     pub(super) fn att_helper_parent_changed(&self) {
-        let parent = self.parent();
-        if let Some(parent) = &parent {
-            if !self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
+        if !self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
+            if let Some(parent) = self.parent() {
                 parent.att_helper_subscribe_to_act_notification(self.parent_act_subscription_action());
             }
         }
-        if parent.is_some() && self.adorned_visual().is_some() {
+        if self.has_adorned_visual() && self.has_parent() {
             self.adorner_helper_enqueue_for_adorner_update();
         }
     }

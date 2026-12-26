@@ -135,10 +135,10 @@ namespace Avalonia.Data
     /// their elements, a control may give an element it made one, and may have a converter.</summary>
     internal static unsafe partial class NativeBindings
     {
-        private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, Followed* answer)
+        private static void Follow(BindingBase binding, AvaloniaObject target, int number, Followed* answer)
         {
             var property = AvaloniaProperty.OfNumber(number);
-            property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source, answer);
+            using (new KeptValues.Answer(answer)) property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, answer);
         }
 
         /// <summary>The expression has the object of an element FerroUI made, and who has the binding keeps it.</summary>

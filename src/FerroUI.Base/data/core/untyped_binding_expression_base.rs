@@ -153,7 +153,13 @@ impl UntypedBindingExpressionBase {
     /// that it runs and without a copy of it.
     #[inline(never)]
     pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
-        self.value.with(|current| ValueTypes::identity_equals(value, current))
+        // The value stays in its place meanwhile: the comparison of a type of a program may read the binding or give it another value.
+        ValueTypes::identity_equals(value, self.value.handle().as_ref())
+    }
+
+    /// Whether the value of the expression is equal to `value`, which a property lends; without the check that it runs.
+    pub(crate) fn holds(&self, value: &dyn crate::AnyValue) -> bool {
+        self.value.handle().is_some_and(|current| current.value_eq(value))
     }
 
     /// Whether the value of the expression is the unset marker, without the check that it runs.
@@ -264,7 +270,7 @@ impl UntypedBindingExpressionBase {
             if !value_changed && !error_changed {
                 break;
             }
-            let sink = self.sink.get();
+            let sink = self.sink.with(|sink| sink.and_then(SinkRef::upgrade));
             if let (Some(sink), Some(this)) = (sink, self.this.upgrade()) {
                 sink.on_changed(&this, value_changed, error_changed);
             }
@@ -481,16 +487,11 @@ impl UntypedBindingExpressionBase {
         // marker in order to not propagate incorrect data contexts from
         // parent elements while things are being set up.
         let mut value = value;
-        if let Publish::Value(v) = &value {
-            let is_data_context = self
-                .target_property()
-                .is_some_and(|p| p.id() == StyledElement::data_context_property().id());
-            if is_data_context
-                && is_unset(v)
-                && error.as_ref().is_some_and(|e| e.error_type() == BindingErrorType::Error)
-            {
-                value = Publish::Value(Some(Rc::new(Option::<BoxedValue>::None)));
-            }
+        if error.as_ref().is_some_and(|e| e.error_type() == BindingErrorType::Error)
+            && matches!(&value, Publish::Value(v) if is_unset(v))
+            && self.target_property().is_some_and(|p| p.id() == StyledElement::data_context_property().id())
+        {
+            value = Publish::Value(Some(Rc::new(Option::<BoxedValue>::None)));
         }
 
         let has_value_changed = match &value {
@@ -517,7 +518,7 @@ impl UntypedBindingExpressionBase {
             self.reload_pending.set((value || has_value_changed, error || has_error_changed));
             return;
         }
-        let sink = self.sink.get();
+        let sink = self.sink.with(|sink| sink.and_then(SinkRef::upgrade));
         let (Some(sink), Some(this)) = (sink, self.this.upgrade()) else { return };
 
         // Expressions, their sources and their targets belong to one thread,

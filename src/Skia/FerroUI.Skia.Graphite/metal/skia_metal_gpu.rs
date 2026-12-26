@@ -1,4 +1,5 @@
 use super::{AutoReleasePool, SkiaMetalExternalObjectsFeature};
+use crate::graphite::pipeline_gate::{GatedContext, Gate};
 use crate::graphite::{default_graphite_gpu_budget, GraphiteGrContext, PipelinedLayerSurface};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
@@ -71,7 +72,7 @@ impl GraphiteMetalSkiaGpu {
     /// The GPU of a context that was made for the device ([`make_context`]).
     pub(super) fn with_context(
         device: Rc<dyn IMetalDevice>,
-        context: skia_safe::gpu::graphite::Context,
+        context: GatedContext,
         gpu_budget: usize,
     ) -> Rc<Self> {
         let context = GraphiteGrContext::new_with_budget(context, gpu_budget)
@@ -378,7 +379,7 @@ pub(super) unsafe fn make_context(
     device: *mut std::ffi::c_void,
     queue: *mut std::ffi::c_void,
     gpu_budget: usize,
-) -> Option<skia_safe::gpu::graphite::Context> {
+) -> Option<GatedContext> {
     {
         ferroui_base::start_time!(ShaderLibraries);
         // Shader libraries made ahead, before the device compiles its first text.
@@ -387,15 +388,20 @@ pub(super) unsafe fn make_context(
     ferroui_base::start_time!(Context);
     // SAFETY: the caller's.
     let backend_context = unsafe { BackendContext::new(device, queue) };
-    let mut context = context_factory::make_metal(&backend_context, &ordered_recordings_options(gpu_budget))?;
-    let records = crate::graphite::pipeline_record::records_to_make_ahead();
-    drop(crate::graphite::pipeline_record::precompile(&mut context, records));
-    Some(context)
+    GatedContext::make(|gate| {
+        let mut context = context_factory::make_metal(&backend_context, &ordered_recordings_options(gpu_budget, gate))?;
+        let records = crate::graphite::pipeline_record::records_to_make_ahead();
+        drop(crate::graphite::pipeline_record::precompile_with(&mut context, Some(gate), records));
+        Some(context)
+    })
 }
 
 /// Graphite context options with `fRequireOrderedRecordings`, `fGpuBudgetInBytes`, `fExecutor`,
 /// and pipeline caching callback.
-pub(super) fn ordered_recordings_options(gpu_budget_bytes: usize) -> skia_safe::gpu::graphite::ContextOptions {
+pub(super) fn ordered_recordings_options(
+    gpu_budget_bytes: usize,
+    gate: &'static Gate,
+) -> skia_safe::gpu::graphite::ContextOptions {
     let mut options = skia_safe::gpu::graphite::ContextOptions::new();
     // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, itself transparent over the
     // native `skgpu::graphite::ContextOptions`.
@@ -404,19 +410,15 @@ pub(super) fn ordered_recordings_options(gpu_budget_bytes: usize) -> skia_safe::
             .cast::<skia_bindings::skgpu_graphite_ContextOptions>();
         native.fRequireOrderedRecordings = true;
         native.fGpuBudgetInBytes = gpu_budget_bytes;
-        native.fExecutor = pipeline_executor().cast();
+        native.fExecutor = gate.executor().cast();
     }
     crate::graphite::pipeline_record::attach_caching_callback(&mut options);
     options
 }
 
-fn pipeline_executor() -> *mut std::ffi::c_void {
-    crate::graphite::pipeline_executor()
-}
-
 #[cfg(test)]
 pub(super) fn pipeline_executor_for_tests() -> bool {
-    std::env::var("FERROUI_PIPELINE_THREADS").is_ok_and(|value| value.trim() == "0") != !pipeline_executor().is_null()
+    std::env::var("FERROUI_PIPELINE_THREADS").is_ok_and(|value| value.trim() == "0") != !crate::graphite::pipeline_executor().is_null()
 }
 
 #[cfg_attr(not(test), allow(dead_code))]

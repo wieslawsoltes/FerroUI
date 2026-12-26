@@ -39,7 +39,9 @@ pub struct DrawingBrush {
 ferro_class!(DrawingBrush: TileBrush);
 crate::ferro_class_info!(DrawingBrush { new: DrawingBrush::new });
 
-impl FerroObjectImpl for DrawingBrush {
+crate::ferro_overrides! { impl FerroObjectImpl for DrawingBrush {
+    binding_reactions: |property| (property.name() == "Drawing").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         // Replacing the drawing, or a structural change inside it (e.g. a replaced brush, pen or geometry) changes
         // the recorded content; mark it dirty so it's re-recorded. Mutations _within_ a referenced compositor-aware
@@ -63,7 +65,7 @@ impl FerroObjectImpl for DrawingBrush {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl BrushImpl for DrawingBrush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {

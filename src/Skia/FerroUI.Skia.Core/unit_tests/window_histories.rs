@@ -8,8 +8,8 @@
 
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{
-    AcrylicBrush, BitmapCache, CacheMode, Color, DrawingContext, GlyphInfoList, GlyphRun, IBrush, MediaContext, SolidColorBrush,
-    TextOptions, TextRenderingMode, Typeface,
+    AcrylicBrush, BitmapCache, BoxShadows, CacheMode, Color, DrawingContext, GlyphInfoList, GlyphRun, IBrush, ImmutableBlurEffect,
+    MediaContext, SolidColorBrush, TextOptions, TextRenderingMode, Typeface,
 };
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{IAssetLoader, IFontManagerImpl, IPlatformGraphics, IPlatformRenderInterface, StandardAssetLoader};
@@ -856,6 +856,8 @@ pub(crate) fn check_window_histories(backend: Backend) {
     let (first, second) = (shown(start), shown(State { changed: true, ..start }));
     assert!(difference(&first, &second, tolerance, start).is_some(), "the wallpaper is seen through the sheet");
 
+    check_a_card_in_parts(&backend, start);
+
     // What had gone wrong, and the random ones.
     let known = [
         vec![Step::Under(20)],
@@ -894,6 +896,85 @@ pub(crate) fn check_window_histories(backend: Backend) {
     let mut expected = backend.lost_at_the_edge.into_iter();
     let expected = lost.each_ref().map(|(name, _)| (*name, Ok::<_, String>(expected.next().unwrap_or_default())));
     assert_eq!(expected, lost, "the pixels of the row at the edge of the clip that are lost");
+}
+
+/// A card that comes into the window is drawn into its surface part by part (docs/porting/desktop-performance.md, section 9.r8-frame-11). It
+/// shows the pixels of one that was drawn into its surface at once: at each scale, at whole pixels and between them, with a shadow, a
+/// text and a blur that lie over the borders of the parts.
+fn check_a_card_in_parts(backend: &Backend, start: State) {
+    let desk = Desk::new(backend, 0.5);
+    let without_a_sheet = State { sheet: false, ..start };
+    let exact = Tolerance { pixels: 0, steps: backend.tolerance.unseen, ..backend.tolerance };
+    let mut found = Vec::new();
+    for scale in 0..SCALES.len() {
+        let state = State { scale, ..without_a_sheet };
+        // Four pixels of the window.
+        let step = 4.0 / SCALES[scale];
+        let cases = [(0.0, 0.0), (0.3, 0.45)].into_iter().flat_map(|by| [(by, false), (by, true)]);
+        for ((by, is_blurred), side) in cases.flat_map(|case| [(case, (0.0, -step)), (case, (step, 0.0))]) {
+            let picture = |raised_at: f64, frames: u32, is_kept: bool, drawn_again_from: Option<f64>| {
+                let mut window = Window::new(&desk, state);
+                let shadows = BoxShadows::parse("2 3 9 1 #90000000").expect("a shadow");
+                let (ground, corner) = (solid(0xfff0_e0d0), f64::from(desk.corner_radius));
+                let raised = Part::new(
+                    false,
+                    Some(Box::new(move |context, size| {
+                        context.draw_rectangle(Some(&ground), None, Rect::from_size(size), corner, corner, &shadows)
+                    })),
+                );
+                raised.set_bounds(Rect::new(raised_at, 26.0, 62.0, 40.0));
+                window.card.add(&raised);
+                if is_blurred {
+                    let glow = Part::new(false, None);
+                    for at in 0..5u32 {
+                        let dot = Part::filled(solid(0xff30_60c0), 0.0);
+                        dot.set_bounds(Rect::new(f64::from(at) * 18.0, f64::from(at) * 15.0, 9.0, 9.0));
+                        glow.add(&dot);
+                    }
+                    glow.set_bounds(Rect::new(6.0, 4.0, 90.0, 74.0));
+                    glow.set_effect(Some(Rc::new(ImmutableBlurEffect::new(5.0))));
+                    window.card.add(&glow);
+                }
+                let place = places(state)[1].translate(Vector::new(by.0, by.1));
+                for at in (0..=frames).rev() {
+                    let away = Vector::new(side.0 * f64::from(at), side.1 * f64::from(at));
+                    window.card.set_bounds(place.translate(away));
+                    desk.frame();
+                }
+                if is_kept {
+                    window.go(Step::Under(20));
+                } else {
+                    window.settle();
+                }
+                if let Some(from) = drawn_again_from {
+                    let cover = Part::new(true, None);
+                    let dark = Part::filled(solid(0xff00_0000), 0.0);
+                    dark.set_bounds(Rect::new(0.0, 0.0, 20.0, 84.0));
+                    cover.add(&dark);
+                    cover.set_bounds(Rect::new(place.x + from, place.y, 20.0, 84.0));
+                    window.root.add(&cover);
+                    window.settle();
+                    window.root.remove(&cover);
+                    window.settle();
+                }
+                window.picture()
+            };
+            let raised_at = 15.0;
+            let (in_parts, at_once, itself) =
+                (picture(raised_at, 64, true, None), picture(raised_at, 0, true, None), picture(raised_at, 0, false, None));
+            let case = format!("scale {}, at {by:?}, from {side:?}, blurred {is_blurred}", SCALES[scale]);
+            found.extend(difference(&in_parts, &at_once, exact, state).map(|what| format!("{case}, against one drawn at once: {what}")));
+            found.extend(difference(&in_parts, &itself, backend.tolerance, state).map(|what| format!("{case}, against no surface: {what}")));
+            // The raised box ends where a part begins. The clip that keeps its shadow out of it takes a trace of the shadow from the pixel beside
+            // the beginning of a round corner, and does not where all that is drawn begins with that pixel. A window does the same where
+            // it is drawn again from there on, which is one pixel before what has changed.
+            if state.scale == 2 && by == (0.0, 0.0) && !is_blurred && side.0 > 0.0 {
+                let (in_parts, again) = (picture(14.0, 64, true, None), picture(14.0, 0, false, Some(14.0 + 62.0 + 0.5)));
+                found.extend(difference(&in_parts, &again, exact, state).map(|what| format!("{case}, against a window drawn again: {what}")));
+            }
+        }
+    }
+    assert!(found.is_empty(), "a card that is drawn part by part shows something else:\n{}", found.join("\n"));
 }
 
 /// How many pixels are not drawn in the row where the clip of the list begins, or what else is different.

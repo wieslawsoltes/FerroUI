@@ -5,10 +5,7 @@ using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A call of FerroUI failed, with its status (<see cref="FerroStatus"/>).</summary>
-public sealed class FerroInteropException(int status, string? message) : Exception($"{message} [status {status}]")
-{
-    public int Status { get; } = status;
-}
+public sealed class FerroInteropException(int status, string? message) : Exception($"{message} [status {status}]") { public int Status { get; } = status; }
 
 /// <summary>The library of FerroUI: where it is, the thread it has, and what its calls answer.</summary>
 public static unsafe partial class FerroNative
@@ -24,14 +21,14 @@ public static unsafe partial class FerroNative
     private static class Library
     {
         public static readonly FerroAvaloniaApiTableNative* Table = Load();
-        public static string? OtherBuild;
+        public static bool IsOther;
 
         private static FerroAvaloniaApiTableNative* Load()
         {
             // The members of the table call the functions themselves then: there is none to point at.
             if (FerroAbi.IsLinked)
             {
-                if (!FerroImports.Linked(FerroAvaloniaApiTableNative.Expected, FerroIds.Fingerprint, FerroAbi.Fingerprint)) return Other();
+                if (IsOther = !FerroImports.Linked(FerroAvaloniaApiTableNative.Expected, FerroIds.Fingerprint, FerroAbi.Fingerprint)) return null;
                 FerroClassMap.Enter();
                 return (FerroAvaloniaApiTableNative*)1;
             }
@@ -40,23 +37,26 @@ public static unsafe partial class FerroNative
             // What only reads the assembly has no library.
             catch (Exception) { return null; }
             // The numbers of the types, properties and events, and the places of the functions, are of one build: with another one, values go to other properties and calls to other functions.
-            if (table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative) || table->ApiFingerprint() != FerroIds.Fingerprint || FerroImports.Bound(FerroAbi.Fingerprint) == null) return Other();
+            if (IsOther = table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative) || table->ApiFingerprint() != FerroIds.Fingerprint || FerroImports.Bound(FerroAbi.Fingerprint) == null) return null;
             // SkiaSharp draws with the Skia of this library, and asks for it at its first call. Linked in, it calls the function itself.
             AppContext.SetData("FerroUI.SkiaApiTable", (nint)table->SkiaApiTable());
             return table;
         }
+    }
 
-        private static FerroAvaloniaApiTableNative* Other()
-        {
-            OtherBuild = $"The native library '{LibraryName}' and the managed assemblies are of different builds of FerroUI. Use packages of the same version.";
-            return null;
-        }
+    /// <summary>What to say where the library is not the one an assembly was generated for: the version and the number of each.</summary>
+    internal static string OtherThan(ulong expected)
+    {
+        ulong number;
+        string found = "an older version";
+        try { found = $"{Marshal.PtrToStringUTF8((nint)FerroImports.Build(&number))} ({number:x16})"; } catch (EntryPointNotFoundException) { }
+        return $"The native library '{LibraryName}' is of FerroUI.DotNet {found}, and the managed assemblies are of {FerroBound.Version} ({expected:x16}). Use packages of the same version.";
     }
 
     public static string? LoadedLibraryPath { get; private set; }
 
     public static bool IsAvailable { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => Library.Table != null || IsOther(); }
-    private static bool IsOther() => Library.OtherBuild is { } failure ? throw new InvalidOperationException(failure) : false;
+    private static bool IsOther() => Library.IsOther ? throw new InvalidOperationException(OtherThan(FerroAbi.Fingerprint)) : false;
 
     public static FerroAvaloniaApiTableNative* Api
     {
@@ -80,18 +80,16 @@ public static unsafe partial class FerroNative
     [ModuleInitializer]
     internal static void Resolve()
     {
-        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) =>
-        {
-            if (name != LibraryName) return 0;
-            if (s_library == 0 && s_ahead?.IsAlive == true)
-            {
-                Interlocked.Exchange(ref s_meanwhile, null)?.Invoke();
-                s_ahead.Join();
-            }
-            return s_library != 0 ? s_library : s_library = Find(assembly, search);
-        });
+        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, Resolved);
     }
 #pragma warning restore CA2255
+
+    private static nint Resolved(string name, Assembly assembly, DllImportSearchPath? search)
+    {
+        if (name != LibraryName) return 0;
+        if (s_library == 0 && s_ahead?.IsAlive == true) { Interlocked.Exchange(ref s_meanwhile, null)?.Invoke(); s_ahead.Join(); }
+        return s_library != 0 ? s_library : s_library = Find(assembly, search);
+    }
 
     private static Thread? s_ahead;
     private static Action? s_meanwhile;
@@ -149,10 +147,7 @@ public static unsafe partial class FerroNative
 
     /// <summary>Gives FerroUI this thread, unless it has it, and what it calls of .NET.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void EnsureUiInitialized()
-    {
-        if (!t_isReady) MakeReady();
-    }
+    public static void EnsureUiInitialized() { if (!t_isReady) MakeReady(); }
 
     private static void MakeReady()
     {
@@ -176,16 +171,10 @@ public static unsafe partial class FerroNative
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Check(int status)
-    {
-        if (status != 0) Throw(status);
-    }
+    public static void Check(int status) { if (status != 0) Throw(status); }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Throw(int status)
-    {
-        if (Failure(status) is { } failure) throw failure;
-    }
+    private static void Throw(int status) { if (Failure(status) is { } failure) throw failure; }
 
     /// <summary>What a status other than 0 is in .NET. What a handler of .NET threw below the call is thrown here.</summary>
     public static Exception? Failure(int status)

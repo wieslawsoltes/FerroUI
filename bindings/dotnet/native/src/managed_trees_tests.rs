@@ -204,6 +204,15 @@ pub(crate) fn those_that_go_are_found_at_another_place() {
         // SAFETY: the address is one of an object.
         assert_eq!(unsafe { ferro_avalonia_tree_move(panel.at(), which, 2, 1, 0) }, FERRO_OK);
         assert_eq!(below(panel.at(), which), places(&[b, d, a]));
+        // Of many some go from here and there, in whatever order they are named, and one is not there.
+        let more: Vec<Element> = (0..30).map(|_| make(border)).collect();
+        assert_eq!(change(panel.at(), which, 1, &[], &more.iter().map(Element::at).collect::<Vec<_>>()), FERRO_OK);
+        let is_going = |at: &usize| at % 7 < 3 || *at > 26;
+        let gone: Vec<_> = (0..30).rev().filter(is_going).map(|at| more[at].at()).chain([c.at()]).collect();
+        assert_eq!(change(panel.at(), which, -1, &gone, &[]), FERRO_OK);
+        let stay: Vec<&Element> = (0..30).filter(|at| !is_going(at)).map(|at| &more[at]).collect();
+        assert_eq!(below(panel.at(), which), places(&[&[b][..], &stay, &[d, a]].concat()));
+        assert_eq!(change(panel.at(), which, -1, &stay.iter().rev().map(|one| one.at()).collect::<Vec<_>>(), &[]), FERRO_OK);
         assert_eq!(change(panel.at(), which, 0, &[b.at(), d.at(), a.at()], &[]), FERRO_OK);
         assert!(below(panel.at(), which).is_empty() && [a, b, d].iter().all(|child| up(child.at(), PARENT) == 0 && up(child.at(), VISUAL_PARENT) == 0));
     }

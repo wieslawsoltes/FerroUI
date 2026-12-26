@@ -10,10 +10,10 @@ use crate::managed_object::ManagedObject;
 use crate::managed_resources::{managed_object, ValueForm};
 use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
-use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
+use crate::store::{back, deliver_all, goes_back, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
+use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, may_have_where_current, states_going, told_from, wait_for_state};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
@@ -176,6 +176,8 @@ struct Mark {
     property: u32,
     /// The property of .NET beside it does not change, though it has its value from the write: .NET hears of this one.
     is_alone: bool,
+    /// A change of the property of FerroUI beside it is told now, which goes on to those below it.
+    goes_on: bool,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -201,12 +203,12 @@ fn marked<T>(mark: Mark, write: impl FnOnce() -> T) -> T {
 /// Runs what changes one of two properties so that .NET hears of it with the change of the other one: what takes the value of FerroUI's away that .NET sent on to
 /// it before, or what gives .NET's the one FerroUI's has already.
 pub(crate) fn silently<T>(this: &FerroObject, property: &FerroProperty, write: impl FnOnce() -> T) -> T {
-    marked(Mark { object: this, property: property.id(), is_alone: false }, write)
+    marked(Mark { object: this, property: property.id(), is_alone: false, goes_on: false }, write)
 }
 
 /// Runs the second half of a write that gives .NET's property none, which it had by default: only what FerroUI showed there changes.
 pub(crate) fn alone<T>(this: &FerroObject, own: &FerroProperty, write: impl FnOnce() -> T) -> T {
-    marked(Mark { object: this, property: own.id(), is_alone: true }, write)
+    marked(Mark { object: this, property: own.id(), is_alone: true, goes_on: false }, write)
 }
 
 fn mark_of(at: &FerroObject, property: &FerroProperty) -> Option<Mark> {
@@ -272,11 +274,19 @@ pub(crate) fn shows(this: &FerroObject, own: &'static FerroProperty) -> bool {
     has_own(this, own) && !is_kept(this, own)
 }
 
+/// The property of .NET beside one of FerroUI that has an object of .NET.
+fn object_beside(own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
+    back(own).net()
+}
+
 /// The property of .NET beside one of FerroUI, where somebody hears what it shows on an object.
 pub(crate) fn heard_beside(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
-    let net = net_beside(own)?.as_styled::<ManagedObject>()?;
-    let (number, beside, is_unheard) = hearing(this, net.as_property());
-    (number != 0 && !is_unheard && beside.is_some_and(|beside| beside.id() == own.id())).then_some(net)
+    object_beside(own).filter(|net| is_heard(this, net.as_property(), own))
+}
+
+fn is_heard(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
+    let (number, beside, is_unheard) = hearing(this, net);
+    number != 0 && !is_unheard && beside.is_some_and(|beside| beside.id() == own.id())
 }
 
 /// Who gives what a property of .NET shows on an object: the nearest one with a value for it or for the property of FerroUI beside it, and whether it is that.
@@ -419,14 +429,26 @@ pub(crate) fn is_current(this: &FerroObject, own: &FerroProperty) -> bool {
 /// Whether .NET's property has only a current value (`SetCurrentValue`) of an object, and who gives FerroUI's its value gave it another one: the current one is over
 /// then, as in one property.
 fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
-    this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
+    may_have_where_current(this, net) && this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
+}
+
+/// Whether a change of FerroUI's property concerns the one of .NET beside it: somebody hears what that shows, a class of FerroUI gave it, or its current value is over.
+/// An application may read that also where nobody hears it. What .NET writes itself is neither of the last two.
+pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> bool {
+    let back = back(own);
+    let Some(net) = back.net().map(StyledProperty::as_property) else { return goes_back(this, own, back).is_some() };
+    is_heard(this, net, own) || !is_taking(this, own) && (goes_back(this, own, back).is_some() || is_over(this, net, own))
 }
 
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came
 /// before where a giver of .NET has given both.
 pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let own = change.property();
-    let Some(net) = heard_beside(this, own).filter(|_| change.is_effective_value_change()) else { return };
+    let Some(net) = object_beside(own).filter(|_| change.is_effective_value_change()) else { return };
+    let is_heard = is_heard(this, net.as_property(), own);
+    if !is_heard && !is_over(this, net.as_property(), own) {
+        return;
+    }
     let origin = origin(this, change);
     let at = origin.as_deref();
     let mark = at.and_then(|at| mark_of(at, own));
@@ -443,8 +465,15 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
     }
     if at.is_some_and(|at| std::ptr::eq(at, this)) && is_over(this, net.as_property(), own) && !is_given_beside(this, own) && !is_to_come(this, net.as_property()) {
         let before = take_note(this, net).unwrap_or_else(|| Shown::OfNet(this.with_value(net, ManagedObject::clone)));
-        taking(this, net.as_property(), || silently(this, net.as_property(), || this.clear_value(net)));
-        return tell_shown(this, net, own, before);
+        let mark = Mark { object: this, property: net.as_property().id(), is_alone: false, goes_on: true };
+        taking(this, net.as_property(), || marked(mark, || this.clear_value(net)));
+        if is_heard {
+            tell_shown(this, net, own, before);
+        }
+        return;
+    }
+    if !is_heard {
+        return;
     }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
     if is_hidden && !is_alone {
@@ -547,14 +576,23 @@ impl Sides {
     /// Whether another value is shown now. FerroUI's property may be about to change too: what was shown before waits for that then.
     pub fn end(&mut self, this: &FerroObject) -> bool {
         let (net, own, at) = (self.net, self.own, self.origin.as_deref());
+        let mark = at.and_then(|at| mark_of(at, net.as_property()));
         // It gets what FerroUI's property has, which told it.
-        if at.is_some_and(|at| mark_of(at, net.as_property()).is_some()) {
+        if mark.is_some_and(|mark| !mark.goes_on) {
             return false;
         }
         let giver = giver(this, net.as_property(), own);
+        // It lost its value to FerroUI's property, whose change comes to those below next.
+        if let Some(at) = at.filter(|_| mark.is_some()) {
+            if !std::ptr::eq(at, this) && giver.is_some_and(|(holder, _)| std::ptr::eq(&*holder, at)) {
+                let before = std::mem::replace(&mut self.before, Shown::OfNet(ManagedObject::default()));
+                note(this, at, net, own, || before);
+            }
+            return false;
+        }
         let is_nearer = |holder: &FerroObject| at.is_some_and(|at| !std::ptr::eq(holder, at) && !is_above(holder, at));
         let waits = match &giver {
-            // A nearer one than the object whose value changed: nothing is other here.
+            // A nearer one than the object whose value changed.
             Some((holder, _)) if is_nearer(holder) => self.is_noted,
             _ => at.is_some_and(|at| !has_own(at, net.as_property()) && is_to_come(at, own)),
         };
@@ -564,7 +602,9 @@ impl Sides {
             return false;
         }
         match giver {
-            Some((holder, _)) if is_nearer(&holder) => false,
+            // It has the value of FerroUI's property: nothing is other here. One of .NET a handler of this change gave it, and those below it hear of both, as with the
+            // original.
+            Some((holder, true)) if is_nearer(&holder) => false,
             // It came elsewhere, where FerroUI has the value: its property tells that.
             Some((_, true)) if at.is_none() => false,
             Some((_, true)) => {

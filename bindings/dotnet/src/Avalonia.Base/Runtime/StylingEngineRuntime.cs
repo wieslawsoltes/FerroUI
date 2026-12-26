@@ -3,7 +3,7 @@ using Avalonia.Animation;
 namespace Avalonia
 {
     /// <summary>The values FerroUI has of .NET that no object keeps, as those of selectors and keys: it gives them back when it drops them.</summary>
-    internal static partial class KeptValues
+    internal static unsafe partial class KeptValues
     {
         internal static readonly AvaloniaObject All = new();
 
@@ -13,12 +13,23 @@ namespace Avalonia
         /// <summary>An element FerroUI made has its object now, which keeps what a template of a style makes for it.</summary>
         private static void Known(AvaloniaObject element) { }
 
-        /// <summary>FerroUI wants the values of a source from now on, the one there is at once, or a stronger one hides them: nobody follows it until then.</summary>
-        private static void Go(object source, bool isWanted)
+        /// <summary>FerroUI waits for an answer until this ends, the innermost first: the source with the number of one writes its value there.</summary>
+        internal readonly ref struct Answer
         {
-            if (source is IObserved observed) observed.Go(isWanted);
-            else if (isWanted) ((BindingExpressionBase)source).Start(produceValue: true);
-            else ((PropertyStore.IValueEntry)source).Unsubscribe();
+            private static Followed* s_first;
+            public Answer(Followed* answer) { answer->Above = s_first; s_first = answer; }
+            public void Dispose() => s_first = s_first->Above;
+
+            public static Followed* For(long number) { for (var answer = s_first; ; answer = answer->Above) if (answer == null || answer->Number == number) return answer; }
+        }
+
+        /// <summary>FerroUI wants the values of a source from now on, the one there is as the answer. Without one a stronger value hides them: nobody follows it until then.</summary>
+        private static void Go(object source, Followed* answer)
+        {
+            var expression = source as BindingExpressionBase;
+            if (answer != null) using (new Answer(answer)) { if (expression != null) expression.Start(produceValue: true); else ((IObserved)source).Go(true); }
+            else if (expression != null) ((PropertyStore.IValueEntry)expression).Unsubscribe();
+            else ((IObserved)source).Go(false);
         }
 
         private static bool IsEqual(object? one, object? other, AvaloniaObject? element, int property) => Equals(property == 0 ? one : element?.GetValue(AvaloniaProperty.OfNumber(property)), other);
@@ -87,7 +98,7 @@ namespace Avalonia.Styling
         }
     }
 
-    public abstract partial class StyleBase
+    public abstract unsafe partial class StyleBase
     {
         private bool _isGiven;
 
@@ -104,7 +115,7 @@ namespace Avalonia.Styling
         /// <summary>Gives FerroUI the animations. It is known once somebody asks a style for them: a program without any has nothing that runs them.</summary>
         private Action<nint>? _giveAnimations;
         private AvaloniaList<IAnimation> WatchedAnimations() { _giveAnimations = GiveAnimations; return Watched<IAnimation>(); }
-        private unsafe void GiveAnimations(nint there)
+        private void GiveAnimations(nint there)
         {
             NativeAnimations.Start();
             foreach (var animation in _animations!)
@@ -114,14 +125,14 @@ namespace Avalonia.Styling
             }
         }
 
-        private unsafe void AskAgain()
+        private void AskAgain()
         {
             if (!_isGiven) return;
             _isGiven = false;
             FerroImports.StyleChanged(There);
         }
 
-        internal unsafe bool Give(void* style)
+        internal bool Give(void* style)
         {
             var forms = new SetterForm[_setters?.Count ?? 0];
             fixed (SetterForm* first = forms)
