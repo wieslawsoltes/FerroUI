@@ -1,6 +1,7 @@
 use std::mem::{ManuallyDrop, MaybeUninit};
 use std::panic::{RefUnwindSafe, UnwindSafe};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::ptr::NonNull;
+use std::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
 use std::sync::{Arc, Weak};
 
 /// Creates explicitly counted references; see [`RefCounted`].
@@ -13,14 +14,61 @@ impl RefCountable {
         Self::create_with(item, move |_| release())
     }
 
-    /// [`create`](Self::create) where `release` has the item, which needs no pointer of its own to it.
-    pub(crate) fn create_with<T: ?Sized + 'static>(item: Arc<T>, release: impl FnOnce(&T) + Send + 'static) -> RefCounted<T> {
+    /// [`create`](Self::create) where `release` has the item, which needs no pointer of its own to it. One that needs nothing else, as that of a bitmap, takes no
+    /// memory either until there is a second reference.
+    pub(crate) fn create_with<T: ?Sized + 'static, F: FnOnce(&T) + Send + 'static>(item: Arc<T>, release: F) -> RefCounted<T> {
         let there = Arc::into_raw(item);
-        // SAFETY: the pointer is the one from above, and it is given back here alone.
-        let item = unsafe { Arc::from_raw(there) };
-        // SAFETY: the item goes to another thread with one of its references alone, which are `Send` where it is.
-        let counter = unsafe { Counter::new(move || release(&item)) };
-        RefCounted { item: there, counter: Arc::into_raw(Arc::new(counter)), state: AtomicU32::new(0) }
+        let counter = if const { size_of::<F>() == 0 } {
+            std::mem::forget(release);
+            std::ptr::from_ref(const { &End::<T>(end::<T, F>) }).cast::<()>().map_addr(|at| at | ALONE).cast_mut()
+        } else {
+            // SAFETY: the pointer is the one from above, and it is given back here alone.
+            let item = unsafe { Arc::from_raw(there) };
+            // SAFETY: the item goes to another thread with one of its references alone, which are `Send` where it is.
+            Counter::keep(unsafe { Counter::new(move || release(&item)) })
+        };
+        RefCounted { item: there, counter: AtomicPtr::new(counter), state: AtomicU32::new(0) }
+    }
+}
+
+/// What runs when the last reference to an item goes, where it needs nothing but the item: a function that takes the place of a closure without a size.
+struct End<T: ?Sized + 'static>(unsafe fn(&T));
+
+/// The bit of `RefCounted::counter` that says that nothing counts yet: what is there is the [`End`] of the item. Both have an address that is even.
+const ALONE: usize = 1;
+
+const _: () = assert!(align_of::<End<()>>() > ALONE && align_of::<Counter>() > ALONE);
+
+/// # Safety
+/// An `F` was forgotten, and this takes its place once.
+unsafe fn end<T: ?Sized, F: FnOnce(&T)>(item: &T) {
+    // SAFETY: it has no size, and there was one.
+    let release = unsafe { NonNull::<F>::dangling().read() };
+    release(item);
+}
+
+/// An item nobody refers to but who has this.
+struct Last<T: ?Sized + 'static> {
+    item: *const T,
+    end: &'static End<T>,
+}
+
+impl<T: ?Sized + 'static> Last<T> {
+    /// # Safety
+    /// `alone` is what a reference to the item has for a counter while nothing counts.
+    unsafe fn new(item: *const T, alone: *mut ()) -> Self {
+        // SAFETY: the caller's.
+        Self { item, end: unsafe { &*alone.map_addr(|at| at & !ALONE).cast::<End<T>>() } }
+    }
+
+    /// # Safety
+    /// The item is there with the pointer that counts for its references, and this is called once.
+    unsafe fn release(self) {
+        // SAFETY: the caller's.
+        unsafe {
+            let item = Arc::from_raw(self.item);
+            (self.end.0)(&item);
+        }
     }
 }
 
@@ -63,6 +111,11 @@ impl Counter {
         unsafe { held.as_mut_ptr().cast::<F>().write(function) };
         Self { run: run::<F>, held }
     }
+
+    /// As a reference has it.
+    fn keep(self) -> *mut () {
+        Arc::into_raw(Arc::new(self)).cast_mut().cast()
+    }
 }
 
 impl Drop for Counter {
@@ -81,10 +134,11 @@ impl Drop for Counter {
 /// References are shared between the UI thread and the render thread: the
 /// count is atomic, as in the original.
 pub struct RefCounted<T: ?Sized + 'static> {
-    /// Of `Arc::into_raw`. The item stays as long as a reference counts, for the counter has the pointer to it that counts.
+    /// Of `Arc::into_raw`. The item stays as long as a reference counts, for the counter has the pointer to it that counts, or this reference while it is alone.
     item: *const T,
-    /// Of `Arc::into_raw`: this reference counts in it until it is disposed.
-    counter: *const Counter,
+    /// The [`Counter`], of `Arc::into_raw`: this reference counts in it until it is disposed. While there was never another one it is an [`End`] with [`ALONE`],
+    /// and the first look that needs a counter makes it: most bitmaps have one owner, and need no memory for it.
+    counter: AtomicPtr<()>,
     /// How many use this reference at this moment, and [`DISPOSED`]. A reference is made for each drawing of a bitmap: it needs no lock of its own,
     /// which is a block of memory on some platforms.
     state: AtomicU32,
@@ -134,13 +188,49 @@ impl<T: ?Sized + 'static> RefCounted<T> {
         self.look(|| of(unsafe { &*self.item })).unwrap_or_else(|| Self::disposed())
     }
 
-    /// The counter, which this reference borrows or gives back with it.
+    /// The counter, for one more that counts. It is this reference's own as long as the result is used, which may not be longer than the look.
+    #[inline]
+    fn counter(&self) -> ManuallyDrop<Arc<Counter>> {
+        let mut there = self.counter.load(Ordering::Acquire);
+        if there.addr() & ALONE != 0 {
+            there = self.count_from_now_on(there);
+        }
+        // SAFETY: the pointer is of `Counter::keep`, and this reference counts within a look.
+        ManuallyDrop::new(unsafe { Arc::from_raw(there.cast::<Counter>()) })
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn count_from_now_on(&self, alone: *mut ()) -> *mut () {
+        // SAFETY: nothing counts yet, so it is the end of the item.
+        let last = unsafe { Last::new(self.item, alone) };
+        // SAFETY: the item goes to another thread with one of its references alone, which are `Send` where it is, and the counter has it instead of this one.
+        let counter = unsafe { Counter::new(move || last.release()) }.keep();
+        match self.counter.compare_exchange(alone, counter, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => counter,
+            Err(other) => {
+                // Another thread was first, and its counter has the item: this one goes, and what it would run does not.
+                // SAFETY: nobody else knows it.
+                std::mem::forget(Arc::into_inner(unsafe { Arc::from_raw(counter.cast::<Counter>()) }));
+                other
+            }
+        }
+    }
+
+    /// This reference does not count any more.
     ///
     /// # Safety
-    /// This reference counts as long as the result is used.
-    unsafe fn counter(&self) -> ManuallyDrop<Arc<Counter>> {
-        // SAFETY: the pointer is of `Arc::into_raw`, and the caller's.
-        ManuallyDrop::new(unsafe { Arc::from_raw(self.counter) })
+    /// Nobody uses it, and this is called once.
+    unsafe fn give_back(&self) {
+        let there = self.counter.load(Ordering::Acquire);
+        // SAFETY: the caller's; `counter` says what is there.
+        unsafe {
+            if there.addr() & ALONE != 0 {
+                Last::new(self.item, there).release();
+            } else {
+                drop(Arc::from_raw(there.cast::<Counter>()));
+            }
+        }
     }
 
     /// Releases this reference.
@@ -153,7 +243,7 @@ impl<T: ?Sized + 'static> RefCounted<T> {
             std::thread::yield_now();
         }
         // SAFETY: this call set the bit, and nobody else uses the reference.
-        drop(ManuallyDrop::into_inner(unsafe { self.counter() }));
+        unsafe { self.give_back() };
     }
 
     /// The referenced resource. Panics if this reference has been disposed.
@@ -164,11 +254,8 @@ impl<T: ?Sized + 'static> RefCounted<T> {
     /// Creates another reference to the resource. Panics if this reference
     /// has been disposed.
     pub fn clone_ref(&self) -> RefCounted<T> {
-        // SAFETY: the pointer is of `Arc::into_raw`, and this reference counts within a look.
-        if self.look(|| unsafe { Arc::increment_strong_count(self.counter) }).is_none() {
-            Self::disposed();
-        }
-        RefCounted { item: self.item, counter: self.counter, state: AtomicU32::new(0) }
+        let counter = self.look(|| Arc::into_raw(Arc::clone(&self.counter()))).unwrap_or_else(|| Self::disposed());
+        RefCounted { item: self.item, counter: AtomicPtr::new(counter.cast_mut().cast()), state: AtomicU32::new(0) }
     }
 
     /// Creates another reference to the resource, viewed as another type.
@@ -181,14 +268,14 @@ impl<T: ?Sized + 'static> RefCounted<T> {
         let there = Arc::into_raw(item);
         // SAFETY: the pointer is the one from above, and it is given back here alone. The object stays for `first`.
         drop(unsafe { Arc::from_raw(there) });
-        RefCounted { item: there, counter: ManuallyDrop::new(first).counter, state: AtomicU32::new(0) }
+        // It is not alone.
+        RefCounted { item: there, counter: AtomicPtr::new(ManuallyDrop::new(first).counter.load(Ordering::Relaxed)), state: AtomicU32::new(0) }
     }
 
     /// A reference that does not keep the resource: it gives a counted reference for as long as
     /// another one is live. Panics if this reference has been disposed.
     pub fn downgrade(&self) -> WeakRefCounted<T> {
-        // SAFETY: this reference counts within a look.
-        let counter = self.look(|| Arc::downgrade(&*unsafe { self.counter() })).unwrap_or_else(|| Self::disposed());
+        let counter = self.look(|| Arc::downgrade(&self.counter())).unwrap_or_else(|| Self::disposed());
         WeakRefCounted { item: self.item, counter }
     }
 
@@ -201,14 +288,14 @@ impl<T: ?Sized + 'static> RefCounted<T> {
     /// clones of this reference.
     #[inline]
     pub fn counter_ptr(&self) -> usize {
-        self.counter as usize
+        self.item.cast::<()>().addr()
     }
 
     /// The number of live references to the resource. Panics if this
     /// reference has been disposed.
     pub fn ref_count(&self) -> i32 {
-        // SAFETY: this reference counts within a look.
-        self.look(|| Arc::strong_count(&*unsafe { self.counter() })).unwrap_or_else(|| Self::disposed()) as i32
+        let is_alone = || self.counter.load(Ordering::Acquire).addr() & ALONE != 0;
+        self.look(|| if is_alone() { 1 } else { Arc::strong_count(&self.counter()) }).unwrap_or_else(|| Self::disposed()) as i32
     }
 
     fn disposed() -> ! {
@@ -221,7 +308,7 @@ impl<T: ?Sized + 'static> Drop for RefCounted<T> {
         // Nobody else has it any more.
         if *self.state.get_mut() & DISPOSED == 0 {
             // SAFETY: it was not given back yet, and nothing uses it after this.
-            drop(ManuallyDrop::into_inner(unsafe { self.counter() }));
+            unsafe { self.give_back() };
         }
     }
 }
@@ -242,7 +329,8 @@ impl<T: ?Sized + 'static> RefUnwindSafe for WeakRefCounted<T> {}
 impl<T: ?Sized + 'static> WeakRefCounted<T> {
     /// A counted reference to the resource, unless its last one was disposed.
     pub fn upgrade(&self) -> Option<RefCounted<T>> {
-        Some(RefCounted { item: self.item, counter: Arc::into_raw(self.counter.upgrade()?), state: AtomicU32::new(0) })
+        let counter = Arc::into_raw(self.counter.upgrade()?).cast_mut().cast();
+        Some(RefCounted { item: self.item, counter: AtomicPtr::new(counter), state: AtomicU32::new(0) })
     }
 
     /// Whether a counted reference to the resource is live.
@@ -355,6 +443,68 @@ mod tests {
         assert_eq!((1, 2), (item.load(Ordering::SeqCst), Arc::strong_count(&item)));
         drop(kept);
         assert_eq!((1, false), (Arc::strong_count(&item), weak.is_alive()));
+    }
+
+    #[test]
+    fn a_reference_that_is_alone_has_no_counter() {
+        let item = Arc::new(AtomicI32::new(0));
+        let is_alone = |one: &RefCounted<AtomicI32>| one.counter.load(Ordering::SeqCst).addr() & ALONE != 0;
+        let new = || RefCountable::create_with(item.clone(), |item| _ = item.fetch_add(1, Ordering::SeqCst));
+        let seen = || (item.load(Ordering::SeqCst), Arc::strong_count(&item));
+        // It is asked, disposed and dropped without one.
+        let first = new();
+        assert_eq!((1, 0, true), (first.ref_count(), first.ask(|item| item.load(Ordering::SeqCst)), is_alone(&first)));
+        first.dispose();
+        first.dispose();
+        assert_eq!((1, 1), seen());
+        drop(first);
+        drop(new());
+        assert_eq!((2, 1), seen());
+        // The next reference and a weak one need it.
+        let first = new();
+        let identity = first.counter_ptr();
+        let second = first.clone_ref();
+        assert_eq!((2, false, false, 2), (first.ref_count(), is_alone(&first), is_alone(&second), Arc::strong_count(&item)));
+        assert_eq!([identity; 2], [first.counter_ptr(), second.counter_ptr()], "it is the same resource");
+        drop(first);
+        assert_eq!((2, 2), seen());
+        drop(second);
+        assert_eq!((3, 1), seen());
+        let first = new();
+        let weak = first.downgrade();
+        assert_eq!((false, true), (is_alone(&first), weak.is_alive()));
+        drop(first);
+        assert_eq!(((4, 1), false), (seen(), weak.is_alive()));
+        // What runs at the end has something of its own: it is in the block of the counter from the beginning.
+        let more = 3;
+        assert!(!is_alone(&RefCountable::create_with(item.clone(), move |item| _ = item.fetch_add(more, Ordering::SeqCst))));
+        assert_eq!((7, 1), seen());
+    }
+
+    #[test]
+    fn threads_that_need_the_counter_at_the_same_time_have_one() {
+        for _ in 0..500 {
+            let item = Arc::new(AtomicI32::new(0));
+            let first = RefCountable::create_with(item.clone(), |item| _ = item.fetch_add(1, Ordering::SeqCst));
+            let start = std::sync::Barrier::new(4);
+            let copies: Vec<_> = std::thread::scope(|scope| {
+                let threads = [(); 4].map(|()| {
+                    scope.spawn(|| {
+                        start.wait();
+                        (first.clone_ref(), first.downgrade())
+                    })
+                });
+                threads.into_iter().map(|thread| thread.join().unwrap()).collect()
+            });
+            assert_eq!((5, 2), (first.ref_count(), Arc::strong_count(&item)), "one counter has the item");
+            first.dispose();
+            let (copies, weak): (Vec<_>, Vec<_>) = copies.into_iter().unzip();
+            assert!(weak.iter().all(WeakRefCounted::is_alive) && item.load(Ordering::SeqCst) == 0);
+            // The last ones go at the same time too.
+            std::thread::scope(|scope| copies.into_iter().for_each(|copy| _ = scope.spawn(move || drop(copy))));
+            assert_eq!((1, 1), (item.load(Ordering::SeqCst), Arc::strong_count(&item)), "released once");
+            assert!(!weak.iter().any(WeakRefCounted::is_alive));
+        }
     }
 
     #[test]
