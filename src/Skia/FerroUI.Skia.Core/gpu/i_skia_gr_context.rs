@@ -1,5 +1,5 @@
 use super::ISkiaGpu;
-use skia_safe::{Image, ImageInfo, MipmapMode, SamplingOptions, Surface, SurfaceProps};
+use skia_safe::{Image, ImageInfo, MipmapMode, RuntimeEffect, SamplingOptions, Surface, SurfaceProps};
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -121,6 +121,24 @@ pub trait ISkiaGrContext {
         None
     }
 
+    /// Tells the context of an effect in SkSL that is drawn with it next, or recorded for it: with each draw, before
+    /// the shader, the blender or the filter of the effect gets to a canvas.
+    ///
+    /// Nothing by default. Graphite keeps the code of the effects of a context in one place, which the threads that
+    /// compile its pipelines read; an effect that is new to the context is added here, while none of them does.
+    #[doc(hidden)]
+    fn effect_comes(&self, _effect: &RuntimeEffect) {}
+
+    /// As long as the answer lives, no pipeline compiles, and whoever draws with the context may bring effects nobody
+    /// told it of ([`effect_comes`](Self::effect_comes)): the client of a lease. Where pipelines compile at the
+    /// moment, it waits for those, or answers `None` when it is not to wait.
+    ///
+    /// By default there is nothing to wait for.
+    #[doc(hidden)]
+    fn undisturbed(&self, _waits: bool) -> Option<Undisturbed> {
+        Some(Undisturbed::default())
+    }
+
     /// Whether the GPU device behind the context was lost.
     fn is_lost(&self) -> bool;
 
@@ -139,6 +157,18 @@ pub trait ISkiaGrContext {
 
     /// Trims GPU caches and purgeable resources at `level`.
     fn trim_memory(&self, _level: ferroui_base::platform::MemoryTrimLevel) {}
+}
+
+/// What [`ISkiaGrContext::undisturbed`] answers, on the thread that asked.
+#[doc(hidden)]
+#[derive(Default)]
+pub struct Undisturbed(#[allow(dead_code)] Option<Box<dyn Any>>);
+
+impl Undisturbed {
+    /// It lasts as long as `held` is kept.
+    pub fn with(held: impl Any) -> Self {
+        Self(Some(Box::new(held)))
+    }
 }
 
 /// A frame that is being drawn on a surface of a context, from the beginning of its drawing to its end.

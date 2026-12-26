@@ -24,7 +24,7 @@ use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSu
 use ferroui_base::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IDrawingContextWithAcrylicLikeSupport,
     IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
-    IReadableBitmapImpl, PixelFormat, RenderTargetSceneInfo,
+    IReadableBitmapImpl, IRenderTarget, PixelFormat, RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
@@ -1792,6 +1792,24 @@ fn animation_prewarm_compiles_off_thread_without_changing_the_live_surface() {
     target.dispose();
 }
 
+/// The prewarm of `render_target`, asked for until it draws: it is put off while the context compiles pipelines, as
+/// the compositor asks again after the next frame.
+fn prewarm_when_nothing_compiles(
+    render_target: &dyn IRenderTarget,
+    scene_info: &RenderTargetSceneInfo,
+    paint: &mut dyn FnMut(&mut dyn IDrawingContextImpl),
+) -> bool {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while !render_target.prewarm(scene_info, paint) {
+        if !render_target.is_prewarm_put_off() || std::time::Instant::now() > end {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(200));
+    }
+    assert!(!render_target.is_prewarm_put_off());
+    true
+}
+
 /// The render target of a window prewarms with the drawing context of its
 /// frames, offscreen: nothing is presented. With the option off it does not.
 #[test]
@@ -1819,7 +1837,7 @@ fn a_graphite_render_target_prewarms_off_its_frames() {
 
     let prewarm_scene = RenderTargetSceneInfo::new(PixelSize::new(256, 256), 2.0, CompositionTransparencyLevel::None);
     let mut painted = 0;
-    let prewarmed = render_target.prewarm(&prewarm_scene, &mut |context: &mut dyn IDrawingContextImpl| {
+    let prewarmed = prewarm_when_nothing_compiles(&*render_target, &prewarm_scene, &mut |context| {
         painted += 1;
         let blur = ferroui_base::media::ImmutableBlurEffect::new(30.0);
         if let Some(effects) = context.as_drawing_context_impl_with_effects() {
@@ -2329,7 +2347,7 @@ mod custom_effect_validation {
     }
 
     /// An image of `SIZE` by `SIZE` premultiplied RGBA pixels made by `pixel`.
-    fn image(pixel: impl Fn(i32, i32) -> [u8; 4]) -> EffectImage {
+    pub(super) fn image(pixel: impl Fn(i32, i32) -> [u8; 4]) -> EffectImage {
         let mut data = Vec::with_capacity((SIZE * SIZE * 4) as usize);
         for y in 0..SIZE {
             for x in 0..SIZE {
@@ -2537,6 +2555,57 @@ mod custom_effect_validation {
         }
     }
 
+    /// Every effect of the library at the value it registers for the prewarm.
+    pub(super) fn registered() -> Vec<ImmutableCustomEffect> {
+        fn of<T: CustomEffect>() -> ImmutableCustomEffect {
+            ImmutableCustomEffect::new(T::default())
+        }
+        vec![
+            of::<TintEffect>(),
+            of::<GrayscaleEffect>(),
+            of::<SepiaEffect>(),
+            of::<SaturationEffect>(),
+            of::<BrightnessContrastEffect>(),
+            of::<InvertEffect>(),
+            of::<GlowEffect>(),
+            of::<SharpenEffect>(),
+            of::<EdgeDetectEffect>(),
+            of::<PixelateEffect>(),
+            of::<ScanlineShaderEffect>(),
+            of::<SpotlightShaderEffect>(),
+            of::<GridShaderEffect>(),
+            of::<DissolveTransitionEffect>(),
+            of::<MaskTransitionEffect>(),
+            of::<PointerSpotlightShaderEffect>(),
+            of::<ReactiveGridShaderEffect>(),
+            of::<WaterRippleShaderEffect>(),
+            of::<BurningFlameShaderEffect>(),
+        ]
+    }
+
+    /// Draws the registered effects around an image, as a composition target prewarms them.
+    pub(super) fn draw_registered(
+        context: &mut dyn IDrawingContextImpl,
+        registered: &[ImmutableCustomEffect],
+        stand_in: &dyn IBitmapImpl,
+        scaling: f64,
+    ) {
+        let area = Rect::new(32.0, 32.0, 64.0, 64.0);
+        context.set_transform(Matrix::create_scale(scaling, scaling));
+        for effect in registered {
+            draw_with(context, effect, area, |context| {
+                context.push_clip(area);
+                context.draw_bitmap(
+                    stand_in,
+                    1.0,
+                    Rect::new(0.0, 0.0, f64::from(SIZE), f64::from(SIZE)),
+                    Rect::new(area.x, area.y, f64::from(SIZE), f64::from(SIZE)),
+                );
+                context.pop_clip();
+            });
+        }
+    }
+
     /// The prewarm of the custom effects by the render target of a window
     /// (`SkiaGpuRenderTarget::prewarm`, onto a recorder of its own): each
     /// type of the library drawn once at the value it registers for the
@@ -2576,48 +2645,10 @@ mod custom_effect_validation {
         let before = ferroui_skia_core::__internal::runtime_effect_compilation_count();
         let stand_in = image(|x, y| [(x * 4) as u8, 128, (y * 4) as u8, 255]);
         let stand_in_bitmap = stand_in.bitmap().expect("the image of the stand-in");
-        let registered: Vec<ImmutableCustomEffect> = {
-            fn of<T: CustomEffect>() -> ImmutableCustomEffect {
-                ImmutableCustomEffect::new(T::default())
-            }
-            vec![
-                of::<TintEffect>(),
-                of::<GrayscaleEffect>(),
-                of::<SepiaEffect>(),
-                of::<SaturationEffect>(),
-                of::<BrightnessContrastEffect>(),
-                of::<InvertEffect>(),
-                of::<GlowEffect>(),
-                of::<SharpenEffect>(),
-                of::<EdgeDetectEffect>(),
-                of::<PixelateEffect>(),
-                of::<ScanlineShaderEffect>(),
-                of::<SpotlightShaderEffect>(),
-                of::<GridShaderEffect>(),
-                of::<DissolveTransitionEffect>(),
-                of::<MaskTransitionEffect>(),
-                of::<PointerSpotlightShaderEffect>(),
-                of::<ReactiveGridShaderEffect>(),
-                of::<WaterRippleShaderEffect>(),
-                of::<BurningFlameShaderEffect>(),
-            ]
-        };
+        let registered = registered();
         let prewarm_scene = RenderTargetSceneInfo::new(PixelSize::new(256, 256), scaling, CompositionTransparencyLevel::None);
-        let area = Rect::new(32.0, 32.0, 64.0, 64.0);
-        let prewarmed = render_target.prewarm(&prewarm_scene, &mut |context: &mut dyn IDrawingContextImpl| {
-            context.set_transform(Matrix::create_scale(scaling, scaling));
-            for effect in &registered {
-                draw_with(context, effect, area, |context| {
-                    context.push_clip(area);
-                    context.draw_bitmap(
-                        &*stand_in_bitmap,
-                        1.0,
-                        Rect::new(0.0, 0.0, f64::from(SIZE), f64::from(SIZE)),
-                        Rect::new(area.x, area.y, f64::from(SIZE), f64::from(SIZE)),
-                    );
-                    context.pop_clip();
-                });
-            }
+        let prewarmed = prewarm_when_nothing_compiles(&*render_target, &prewarm_scene, &mut |context| {
+            draw_registered(context, &registered, &*stand_in_bitmap, scaling);
         });
         assert!(prewarmed, "a Graphite render target prewarms");
         assert_eq!(2, presented.load(std::sync::atomic::Ordering::SeqCst), "a prewarm presents nothing");
@@ -2649,6 +2680,7 @@ mod custom_effect_validation {
 }
 
 mod device_work;
+mod effects_while_compiling;
 mod pipelined_frames;
 #[cfg(target_os = "macos")]
 mod window_histories_tests;
@@ -2707,7 +2739,11 @@ fn the_libraries_of_ordinary_drawing_are_found_by_the_pipelines_of_the_record() 
     // SAFETY: the device and the queue are valid for the life of `device`, which outlives the
     // context.
     let backend_context = unsafe { BackendContext::new(device.device as _, device.queue as _) };
-    let options = super::skia_metal_gpu::ordered_recordings_options(crate::graphite::default_graphite_gpu_budget(None));
+    let gate = crate::graphite::pipeline_gate::ContextGate::default();
+    let options = super::skia_metal_gpu::ordered_recordings_options(
+        crate::graphite::default_graphite_gpu_budget(None),
+        gate.get(),
+    );
     let mut context = context_factory::make_metal(&backend_context, &options).expect("a context");
     let thread = precompile(&mut context, vec![std::borrow::Cow::Borrowed(record)]).expect("a thread");
     assert!(thread.join().expect("the thread ends") > 0);
@@ -2756,7 +2792,11 @@ fn the_record_of_ordinary_drawing_is_taken_whole_where_it_is_used() {
     // context.
     let backend_context = unsafe { BackendContext::new(device.device as _, device.queue as _) };
     // The options of the contexts of the windows.
-    let options = super::skia_metal_gpu::ordered_recordings_options(crate::graphite::default_graphite_gpu_budget(None));
+    let gate = crate::graphite::pipeline_gate::ContextGate::default();
+    let options = super::skia_metal_gpu::ordered_recordings_options(
+        crate::graphite::default_graphite_gpu_budget(None),
+        gate.get(),
+    );
     let mut context = context_factory::make_metal(&backend_context, &options).expect("a context");
     let refused: Vec<usize> = keys(record)
         .expect("a record")

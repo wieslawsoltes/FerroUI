@@ -24,11 +24,13 @@
 //!   runtime effects have no integer bit operations), and a blender keeps
 //!   the foreground where it falls under its alpha.
 
+use crate::gpu::ISkiaGrContext;
 use crate::runtime_effects::{make_blender, make_shader, ProgramKind, RuntimeProgram, Uniforms};
 use ferroui_base::platform::{LightingParameters, PixelOperation};
 use ferroui_base::rendering::composition::effects::BlendEffectMode;
 use ferroui_base::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
 use skia_safe as sk;
+use std::rc::Rc;
 
 /// The most point and spot lights the lighting shader evaluates.
 const MAX_LIGHTS: usize = LightingParameters::MAX_LIGHTS;
@@ -373,14 +375,22 @@ pub(crate) fn pixel_image_count() -> u64 {
     PIXEL_IMAGES.with(std::cell::Cell::get)
 }
 
+/// The programs of the compositor's GPU effects.
+static PROGRAMS: [&RuntimeProgram; 7] =
+    [&LIGHTING, &MULTIPLY, &BLEND, &MASK_INVERT, &DISSOLVE_NOISE, &DISSOLVE_SELECT, &ROUNDED_RECT_COVERAGE];
+
 /// Every program of the compositor's GPU effects, compiled (the SkSL
 /// compiler's part of the prewarm, `DrawingContextImpl::prewarm_runtime_effects`).
 /// Returns how many compiled.
 pub(crate) fn compile_all() -> usize {
-    [&LIGHTING, &MULTIPLY, &BLEND, &MASK_INVERT, &DISSOLVE_NOISE, &DISSOLVE_SELECT, &ROUNDED_RECT_COVERAGE]
-        .iter()
-        .filter(|program| program.effect().is_some())
-        .count()
+    PROGRAMS.iter().filter(|program| program.effect().is_some()).count()
+}
+
+/// Tells `gr_context` of every program of the compositor's GPU effects.
+pub(crate) fn come_all(gr_context: &Rc<dyn ISkiaGrContext>) {
+    for program in PROGRAMS {
+        let _ = program.effect_on(Some(gr_context));
+    }
 }
 
 /// What the lighting shader gives.
@@ -406,11 +416,15 @@ fn max_cutoff(value: f64) -> [f32; 2] {
 
 /// The lighting shader of `lighting`; `None` with more than
 /// [`MAX_LIGHTS`] point and spot lights or without runtime effects.
-pub(crate) fn lighting_shader(lighting: &LightingParameters, output: LightingOutput) -> Option<sk::Shader> {
+pub(crate) fn lighting_shader(
+    lighting: &LightingParameters,
+    output: LightingOutput,
+    gr_context: Option<&Rc<dyn ISkiaGrContext>>,
+) -> Option<sk::Shader> {
     if lighting.lights.len() > MAX_LIGHTS {
         return None;
     }
-    let effect = LIGHTING.effect()?;
+    let effect = LIGHTING.effect_on(gr_context)?;
     let mut kind = [0f32; 4 * MAX_LIGHTS];
     let mut color = [0f32; 4 * MAX_LIGHTS];
     let mut outer_color = [0f32; 4 * MAX_LIGHTS];
@@ -485,8 +499,8 @@ pub(crate) fn lighting_shader(lighting: &LightingParameters, output: LightingOut
 }
 
 /// The blender of a multiply layer of the lighting shader's factors.
-pub(crate) fn light_multiply_blender() -> Option<sk::Blender> {
-    let effect = MULTIPLY.effect()?;
+pub(crate) fn light_multiply_blender(gr_context: Option<&Rc<dyn ISkiaGrContext>>) -> Option<sk::Blender> {
+    let effect = MULTIPLY.effect_on(gr_context)?;
     let mut uniforms = Uniforms::new(&effect);
     uniforms.float("scale", MULTIPLY_SCALE);
     make_blender(&effect, &uniforms, &[])
@@ -506,24 +520,27 @@ pub(crate) enum PixelOperationPrograms {
 
 /// The programs of `operation`; `None` without runtime effects (or for an
 /// arithmetic composite Skia does not take).
-pub(crate) fn pixel_operation_programs(operation: &PixelOperation) -> Option<PixelOperationPrograms> {
+pub(crate) fn pixel_operation_programs(
+    operation: &PixelOperation,
+    gr_context: Option<&Rc<dyn ISkiaGrContext>>,
+) -> Option<PixelOperationPrograms> {
     match *operation {
         PixelOperation::Blend { mode: BlendEffectMode::Dissolve, noise_grid, noise_size } => {
             if noise_grid.width <= 0.0 || noise_grid.height <= 0.0 {
                 return None;
             }
-            let effect = DISSOLVE_NOISE.effect()?;
+            let effect = DISSOLVE_NOISE.effect_on(gr_context)?;
             let mut uniforms = Uniforms::new(&effect);
             uniforms
                 .float4("grid", [noise_grid.x as f32, noise_grid.y as f32, noise_grid.width as f32, noise_grid.height as f32])
                 .floats("cells", &[noise_size.width.max(1) as f32, noise_size.height.max(1) as f32]);
             let noise = make_shader(&effect, &uniforms, &[], None)?;
-            let effect = DISSOLVE_SELECT.effect()?;
+            let effect = DISSOLVE_SELECT.effect_on(gr_context)?;
             let select = make_blender(&effect, &Uniforms::new(&effect), &[])?;
             Some(PixelOperationPrograms::Dissolve { noise, select })
         }
         PixelOperation::Blend { mode, .. } => {
-            let effect = BLEND.effect()?;
+            let effect = BLEND.effect_on(gr_context)?;
             let mut uniforms = Uniforms::new(&effect);
             uniforms.float("mode", mode as i32 as f32);
             make_blender(&effect, &uniforms, &[]).map(PixelOperationPrograms::Blender)
@@ -537,7 +554,7 @@ pub(crate) fn pixel_operation_programs(operation: &PixelOperation) -> Option<Pix
             sk::Blender::arithmetic(k[0], k[2], k[1], k[3], true).map(PixelOperationPrograms::Blender)
         }
         PixelOperation::MaskInvert => {
-            let effect = MASK_INVERT.effect()?;
+            let effect = MASK_INVERT.effect_on(gr_context)?;
             make_blender(&effect, &Uniforms::new(&effect), &[]).map(PixelOperationPrograms::Blender)
         }
         #[allow(unreachable_patterns)]
@@ -551,7 +568,7 @@ mod tests {
 
     #[test]
     fn every_program_compiles() {
-        for program in [&LIGHTING, &MULTIPLY, &BLEND, &MASK_INVERT, &DISSOLVE_NOISE, &DISSOLVE_SELECT, &ROUNDED_RECT_COVERAGE] {
+        for program in PROGRAMS {
             assert!(program.effect().is_some(), "{} compiles", program.name);
         }
     }
@@ -616,14 +633,14 @@ half4 main(float2 p) {
 "#,
 };
 
-/// Whether [`rounded_rect_coverage`] makes a shader for a rounded rectangle under `matrix`: not under a
-/// perspective or a transform that cannot be inverted, or without runtime effects.
-pub(crate) fn has_rounded_rect_coverage(matrix: &sk::Matrix) -> bool {
+/// Whether [`rounded_rect_coverage`] makes a shader for a rounded rectangle under `matrix`, which `gr_context` is
+/// told of: not under a perspective or a transform that cannot be inverted, or without runtime effects.
+pub(crate) fn has_rounded_rect_coverage(matrix: &sk::Matrix, gr_context: Option<&Rc<dyn ISkiaGrContext>>) -> bool {
     let determinant = matrix.scale_x() * matrix.scale_y() - matrix.skew_y() * matrix.skew_x();
     !matrix.has_perspective()
         && determinant.is_finite()
         && determinant.abs() >= 1e-12
-        && ROUNDED_RECT_COVERAGE.effect().is_some()
+        && ROUNDED_RECT_COVERAGE.effect_on(gr_context).is_some()
 }
 
 /// The clip shader of `rrect` drawn under `matrix` (the transform of the

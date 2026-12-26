@@ -235,6 +235,13 @@ pub trait IRenderTarget {
         false
     }
 
+    /// Whether the last [`prewarm`](Self::prewarm) drew nothing because the target could not at that moment: it is
+    /// asked again after the next frame.
+    #[doc(hidden)]
+    fn is_prewarm_put_off(&self) -> bool {
+        false
+    }
+
     /// Releases the render target.
     fn dispose(&self);
 }

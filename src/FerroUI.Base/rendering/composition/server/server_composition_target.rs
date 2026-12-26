@@ -1114,7 +1114,9 @@ impl ServerCompositionTarget {
     /// at the same scaling prewarmed, by drawing each once offscreen, through
     /// the painting of the effect brushes, at the scaling of the scene. A
     /// target tries each generation of the list once: one that does not
-    /// prewarm (a raster target) is not asked again.
+    /// prewarm (a raster target) is not asked again. One that puts it off
+    /// (`IRenderTarget::is_prewarm_put_off`) is asked again after the next
+    /// frame, whenever that is.
     fn prewarm_effects(
         &self,
         compositor: &Rc<ServerCompositor>,
@@ -1186,6 +1188,9 @@ impl ServerCompositionTarget {
             }
         });
         if !drew {
+            if render_target.is_prewarm_put_off() {
+                self.prewarmed_effects.set(prewarmed);
+            }
             return;
         }
         set_compositor_prewarmed_effects(compositor, scaling, generation);

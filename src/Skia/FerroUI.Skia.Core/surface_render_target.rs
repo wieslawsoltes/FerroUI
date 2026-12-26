@@ -635,6 +635,8 @@ half4 main(float2 coord) {
 
         let diff_effect = runtime_effects::compile(ProgramKind::Shader, DIFF_TILE8_SKSL)?;
         let reduce_effect = runtime_effects::compile(ProgramKind::Shader, REDUCE_TILE8_SKSL)?;
+        gr_context.effect_comes(&diff_effect);
+        gr_context.effect_comes(&reduce_effect);
 
         let ref_gpu = drawable_image(Some(gr_context.as_ref()), ref_image, false);
         let clamp = (TileMode::Clamp, TileMode::Clamp);

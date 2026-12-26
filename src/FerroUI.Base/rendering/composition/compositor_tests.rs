@@ -2531,12 +2531,23 @@ mod effect_prewarm_tests {
     };
     use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockDrawingContextLayerImpl, MockRenderTarget};
     use std::any::{Any, TypeId};
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// A backend context whose render targets prewarm into a log of their
     /// own.
     struct PrewarmingContext {
         log: DrawingLog,
         prewarm_log: DrawingLog,
+        answers: Arc<PrewarmAnswers>,
+    }
+
+    /// What a target answers when it is asked to prewarm: it draws, unless it puts it off so many times first or
+    /// never prewarms.
+    #[derive(Default)]
+    struct PrewarmAnswers {
+        asked: AtomicUsize,
+        puts_off: usize,
+        never: bool,
     }
 
     impl IOptionalFeatureProvider for PrewarmingContext {
@@ -2547,7 +2558,12 @@ mod effect_prewarm_tests {
 
     impl IPlatformRenderInterfaceContext for PrewarmingContext {
         fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
-            Rc::new(PrewarmingTarget { inner: MockRenderTarget::new(self.log.clone()), prewarm_log: self.prewarm_log.clone() })
+            Rc::new(PrewarmingTarget {
+                inner: MockRenderTarget::new(self.log.clone()),
+                prewarm_log: self.prewarm_log.clone(),
+                answers: self.answers.clone(),
+                is_put_off: Cell::new(false),
+            })
         }
 
         fn create_offscreen_render_target(
@@ -2573,6 +2589,8 @@ mod effect_prewarm_tests {
     struct PrewarmingTarget {
         inner: Rc<MockRenderTarget>,
         prewarm_log: DrawingLog,
+        answers: Arc<PrewarmAnswers>,
+        is_put_off: Cell<bool>,
     }
 
     impl IRenderTarget for PrewarmingTarget {
@@ -2588,6 +2606,11 @@ mod effect_prewarm_tests {
         }
 
         fn prewarm(&self, scene_info: &RenderTargetSceneInfo, paint: &mut dyn FnMut(&mut dyn IDrawingContextImpl)) -> bool {
+            let asked = self.answers.asked.fetch_add(1, Ordering::Relaxed);
+            self.is_put_off.set(asked < self.answers.puts_off);
+            if self.is_put_off.get() || self.answers.never {
+                return false;
+            }
             self.prewarm_log.push(format!("Prewarm {} {}", scene_info.size.width, scene_info.size.height));
             let mut context = MockDrawingContextImpl::new(self.prewarm_log.clone());
             context.supports_effects = true;
@@ -2597,9 +2620,67 @@ mod effect_prewarm_tests {
             true
         }
 
+        fn is_prewarm_put_off(&self) -> bool {
+            self.is_put_off.get()
+        }
+
         fn dispose(&self) {
             self.inner.dispose();
         }
+    }
+
+    /// A canvas on such a target.
+    fn canvas_with(prewarm_log: &DrawingLog, answers: &Arc<PrewarmAnswers>) -> CompositorCanvas {
+        let (prewarm_log, answers) = (prewarm_log.clone(), answers.clone());
+        CompositorCanvas::with_size_and_setup(Size::new(100.0, 100.0), move |render_interface| {
+            render_interface.set_backend_context_factory(
+                move |log: &DrawingLog, _graphics: Option<Rc<dyn IPlatformGraphicsContext>>| {
+                    let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(PrewarmingContext {
+                        log: log.clone(),
+                        prewarm_log: prewarm_log.clone(),
+                        answers: answers.clone(),
+                    });
+                    context
+                },
+            );
+        })
+    }
+
+    /// A target whose GPU programs compile when it is asked puts the prewarm off, and is asked again with each
+    /// frame until it draws; one that never prewarms is asked once.
+    #[test]
+    fn a_target_that_puts_the_prewarm_off_is_asked_again_with_the_next_frame() {
+        crate::rendering::composition::effects::register_effect_prewarm(
+            "compositor_tests.a_target_that_puts_the_prewarm_off_is_asked_again_with_the_next_frame",
+            crate::rendering::composition::effects::ColorSourceEffect {
+                name: "Fill".into(),
+                color: crate::media::Color::from_rgb(1, 2, 4),
+            },
+            &[],
+        )
+        .expect("a colour fill loads");
+        let fill = "DrawRectangle #ff010204";
+        let frames = |s: &CompositorCanvas, answers: &PrewarmAnswers, log: &DrawingLog| {
+            let child = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+            s.canvas.add(&child);
+            let mut seen = vec![(answers.asked.load(Ordering::Relaxed), log.count(fill))];
+            for brush in [Brushes::blue(), Brushes::red(), Brushes::green(), Brushes::blue()] {
+                child.set_background(Some(brush));
+                s.run_jobs();
+                seen.push((answers.asked.load(Ordering::Relaxed), log.count(fill)));
+            }
+            seen
+        };
+
+        let log = DrawingLog::new();
+        let answers = Arc::new(PrewarmAnswers { puts_off: 2, ..Default::default() });
+        let s = canvas_with(&log, &answers);
+        assert_eq!(vec![(1, 0), (2, 0), (3, 1), (3, 1), (3, 1)], frames(&s, &answers, &log), "{:?}", log.entries());
+
+        let log = DrawingLog::new();
+        let answers = Arc::new(PrewarmAnswers { never: true, ..Default::default() });
+        let s = canvas_with(&log, &answers);
+        assert_eq!(vec![(1, 0); 5], frames(&s, &answers, &log), "{:?}", log.entries());
     }
 
     #[test]
@@ -2621,8 +2702,11 @@ mod effect_prewarm_tests {
         let s = CompositorCanvas::with_size_and_setup(Size::new(100.0, 100.0), move |render_interface| {
             render_interface.set_backend_context_factory(
                 move |log: &DrawingLog, _graphics: Option<Rc<dyn IPlatformGraphicsContext>>| {
-                    let context: Rc<dyn IPlatformRenderInterfaceContext> =
-                        Rc::new(PrewarmingContext { log: log.clone(), prewarm_log: shared.clone() });
+                    let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(PrewarmingContext {
+                        log: log.clone(),
+                        prewarm_log: shared.clone(),
+                        answers: Arc::default(),
+                    });
                     context
                 },
             );
@@ -2677,8 +2761,11 @@ mod effect_prewarm_tests {
         let s = CompositorCanvas::with_size_and_setup(Size::new(100.0, 100.0), move |render_interface| {
             render_interface.set_backend_context_factory(
                 move |log: &DrawingLog, _graphics: Option<Rc<dyn IPlatformGraphicsContext>>| {
-                    let context: Rc<dyn IPlatformRenderInterfaceContext> =
-                        Rc::new(PrewarmingContext { log: log.clone(), prewarm_log: shared.clone() });
+                    let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(PrewarmingContext {
+                        log: log.clone(),
+                        prewarm_log: shared.clone(),
+                        answers: Arc::default(),
+                    });
                     context
                 },
             );

@@ -93,10 +93,11 @@
 //! having them never begins to pipeline.
 
 use super::graphite_gr_context::{GraphiteGrContext, SharedContext};
+use super::pipeline_gate::Gate;
 use super::AutoReleasePool;
 use ferroui_base::platform::MovedPixels;
 use ferroui_base::PixelSize;
-use ferroui_skia_core::gpu::ISkiaSurface;
+use ferroui_skia_core::gpu::{ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
     CanvasSource, RecordedLeases, SkiaFramePipelining, MAX_FRAME_PIPELINING_BANDS,
 };
@@ -1080,9 +1081,15 @@ fn draw_band(canvas: &Canvas, picture: &Picture, clip: IRect) {
     canvas.restore();
 }
 
-fn insert(context: &mut graphite::Context, recording: &mut graphite::Recording) -> bool {
+/// Inserts a recording into the context, which compiles what no thread has begun to compile.
+fn insert(context: &SharedContext, recording: &mut graphite::Recording) -> bool {
     let info = InsertRecordingInfo::new(recording);
-    context.insert_recording(&info) == graphite::InsertStatus::Success
+    context.gate().compiling(|| context.lock().insert_recording(&info) == graphite::InsertStatus::Success)
+}
+
+/// Snaps a recorder of `context`, which compiles the pipelines itself where the context has no threads for them.
+fn snap(context: &SharedContext, recorder: &mut graphite::Recorder) -> Option<graphite::Recording> {
+    context.gate().compiling(|| recorder.snap())
 }
 
 /// Why a frame was not handed to the threads.
@@ -1327,9 +1334,9 @@ impl BandWorker {
                     // go in. The direct path draws on the shared texture of the layer.
                     let recording = catch_unwind(AssertUnwindSafe(|| {
                         if direct {
-                            play(&mut recorder, &mut surfaces, &band)
+                            play(&context, &mut recorder, &mut surfaces, &band)
                         } else {
-                            play_deferred(&mut recorder, &mut surfaces, &band)
+                            play_deferred(&context, &mut recorder, &mut surfaces, &band)
                         }
                     }))
                     .unwrap_or(None);
@@ -1348,8 +1355,8 @@ impl BandWorker {
                         let target = surfaces.iter().find(|(id, ..)| *id == layer).map(|(_, surface, _)| surface);
                         let inserted = recording.is_some_and(|mut recording| {
                             catch_unwind(AssertUnwindSafe(|| match (direct, target) {
-                                (true, _) => insert(&mut context.lock(), &mut recording),
-                                (false, Some(target)) => insert_at(&mut context.lock(), &mut recording, target, clip),
+                                (true, _) => insert(&context, &mut recording),
+                                (false, Some(target)) => insert_at(&context, &mut recording, target, clip),
                                 (false, None) => false,
                             }))
                             .unwrap_or(false)
@@ -1397,6 +1404,7 @@ type BandSurfaces = Vec<(u64, Surface, Arc<LayerTexture>)>;
 /// Plays a band on the shared texture of the layer, under the clip of the band alone, on the recorder of its
 /// thread and snaps the recorder ([`BandInsert::Direct`], the path before the bands were bounded to their rows).
 fn play(
+    context: &SharedContext,
     recorder: &mut graphite::Recorder,
     surfaces: &mut BandSurfaces,
     band: &Band,
@@ -1410,7 +1418,7 @@ fn play(
         }
     };
     draw_band(surfaces[position].1.canvas(), &band.picture, band.clip);
-    recorder.snap()
+    snap(context, recorder)
 }
 
 /// Plays a band on a deferred canvas of the layer's size under the clip of the band, as the band of an
@@ -1425,6 +1433,7 @@ fn play(
 /// has no edge, matched the ordinary layer exactly. The canvas only records: no texture of the layer's size
 /// is made for it.
 fn play_deferred(
+    context: &SharedContext,
     recorder: &mut graphite::Recorder,
     surfaces: &mut BandSurfaces,
     band: &Band,
@@ -1440,7 +1449,7 @@ fn play_deferred(
         canvas.clip_rect(Rect::from(band.clip), ClipOp::Intersect, false);
         canvas.draw_picture(&band.picture, None, None);
     }
-    recorder.snap()
+    snap(context, recorder)
 }
 
 /// Inserts a recording of a deferred canvas onto `target`, bounded to the band's rows `clip` (`fTargetSurface`,
@@ -1452,7 +1461,7 @@ fn play_deferred(
 /// band whose draws combined it with an antialiased rounded clip wrote one pixel into the first row of the band
 /// next to it, so the band inserted last won that pixel and the frame depended on the order of the insertions.
 fn insert_at(
-    context: &mut graphite::Context,
+    context: &SharedContext,
     recording: &mut graphite::Recording,
     target: &Surface,
     clip: IRect,
@@ -1474,7 +1483,7 @@ fn insert_at(
         (*native).fTargetClip =
             skia_bindings::SkIRect { fLeft: clip.left, fTop: clip.top, fRight: clip.right, fBottom: clip.bottom };
     }
-    context.insert_recording(&info) == graphite::InsertStatus::Success
+    context.gate().compiling(|| context.lock().insert_recording(&info) == graphite::InsertStatus::Success)
 }
 
 struct WorkerHandle {
@@ -1546,6 +1555,8 @@ pub(super) struct BandPool {
     /// The recorders of the threads may not draw on one target at the same time (Graphite on
     /// Vulkan): see [`BandInsert::with_shared_target`].
     no_shared_target: bool,
+    /// The gate of the context the threads insert into.
+    gate: Option<&'static Gate>,
 }
 
 impl BandPool {
@@ -1591,6 +1602,7 @@ impl BandPool {
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
         const BAND_RECORDER_BUDGET: usize = 16 * 1024 * 1024;
 
+        self.gate = Some(context.gate());
         // They draw text at the same time as each other and the render thread, and ask for its glyphs each time.
         ferroui_skia_core::__internal::keep_glyphs_by_thread();
         let (results_sender, results) = band_queue::channel();
@@ -1653,6 +1665,7 @@ impl BandPool {
         if let Some(position) = self.stash.iter().position(|output| output.layer == layer) {
             return Some(self.stash.swap_remove(position));
         }
+        let _others = self.gate.map(|gate| gate.let_others());
         loop {
             let output = self.results.as_ref()?.recv()?;
             self.released = self.released.saturating_sub(1);
@@ -1685,7 +1698,7 @@ impl BandPool {
         for mut held in self.moves.drain(..) {
             draw_moved_pixels(&mut held.surface, &held.moves);
         }
-        let inserted = recorder.snap().is_some_and(|mut moves| insert(&mut context.lock(), &mut moves));
+        let inserted = snap(context, recorder).is_some_and(|mut moves| insert(context, &mut moves));
         *recording_failed |= !inserted;
     }
 
@@ -1713,6 +1726,7 @@ impl BandPool {
     /// after this: what it draws may be what a frame in the threads sampled,
     /// drawn anew.
     pub(super) fn wait_for_released(&mut self) {
+        let _others = self.gate.map(|gate| gate.let_others());
         while self.released > 0 {
             let Some(output) = self.results.as_ref().and_then(|results| results.recv()) else {
                 self.released = 0;
@@ -1755,6 +1769,7 @@ impl BandPool {
             drop(jobs);
             thread
         }).collect();
+        let _others = self.gate.map(|gate| gate.let_others());
         for thread in threads {
             let _ = thread.join();
         }
@@ -2083,6 +2098,8 @@ impl PipelinedLayer {
                     ferroui_skia_core::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
                 }
                 self.receive_and_move();
+                // Nobody knows the effects the client of a lease drew.
+                let _alone = leases.used().then(|| self.context.undisturbed(true));
                 self.play_on_main(&picture, None);
                 if reason != Fallback::Disposed {
                     self.policy.borrow_mut().frame_needed_direct();
@@ -2199,10 +2216,10 @@ impl PipelinedLayer {
             // other layers that were told to insert (`wait_for_released`).
             pool.wait_for_released();
             let _pool = AutoReleasePool::new();
-            let Some(mut pending) = recorder.snap() else {
+            let Some(mut pending) = snap(context, recorder) else {
                 return Err(Fallback::MainRecording);
             };
-            let inserted = insert(&mut context.lock(), &mut pending);
+            let inserted = insert(context, &mut pending);
             drop(pending);
             drop(_pool);
             if !inserted {
@@ -2286,10 +2303,10 @@ impl PipelinedLayer {
 
             pool.wait_for_released();
             let _pool = AutoReleasePool::new();
-            let Some(mut pending) = recorder.snap() else {
+            let Some(mut pending) = snap(context, recorder) else {
                 return Err(Fallback::MainRecording);
             };
-            let inserted = insert(&mut context.lock(), &mut pending);
+            let inserted = insert(context, &mut pending);
             drop(pending);
             drop(_pool);
             if !inserted {
@@ -2696,6 +2713,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
             Err((reason, band_pictures)) => {
                 ferroui_base::perf_count!(SkiaPipelinedFramesPlayedDirectly);
                 layer.receive_and_move();
+                let _alone = leases.used().then(|| layer.context.undisturbed(true));
                 layer.play_band_pictures_on_main(&band_pictures);
                 if reason != Fallback::Disposed {
                     layer.policy.borrow_mut().frame_needed_direct();
