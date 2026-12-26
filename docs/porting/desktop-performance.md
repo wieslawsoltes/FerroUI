@@ -11901,7 +11901,13 @@ What was left of section 9.r8-controls-4 for the character at a point.
   where the distance is further from the edges of the glyph and from the middle of its character than two ways to add up the advances can be from each other, and the walk of before is made otherwise: on an edge or a middle to
   the last bit, among the last three glyphs of a run, and in a text with a negative advance.
 
-Not counted yet.
+| Instructions (M3, built as it ships, medians of three turns) | main | before | after |
+|---|---:|---:|---:|
+| the character at a point | 1,318 | 963 | 853 |
+| at a point of a line of 4,800 pixels | 4,331 | 3,689 | 2,855 |
+| the place of a character | 5,934 | 2,604 | 2,596 |
+
+The turns are equal to the instruction but for the last row (0.2 %). Called from .NET, in three turns with other steps beside it, the character at a point takes 44 ns; before it took 82, and 66 with the official packages.
 
 Test: `a_distance_finds_the_character_that_one_addition_after_the_other_finds` (random runs in both directions, with their edges and middles, beside the walk that defines the hit; it counts those that are found by that walk).
 
@@ -11914,7 +11920,17 @@ The handlers of an element go on the route together. The class handlers of an el
 
 Who hears an event, in which order and in which pass is as before, also where a handler handles the event, writes another pass into the args, or adds and removes handlers.
 
-Not counted yet.
+| M3, built as it ships, medians of three turns | main | before | after |
+|---|---:|---:|---:|
+| nobody listens, instructions | 214 | 212 | 188 |
+| a handler of each of 16 elements | 5,192 | 5,163 | 4,601 |
+| a class handler | 5,059 | 4,692 | 4,386 |
+| a class handler that runs for none of them | 3,907 | 4,052 | 3,762 |
+| a handler of each, ns | 208 | 215 | 170 |
+| a class handler, ns | 250 | 215 | 170 |
+| a class handler that runs for none, ns | 211 | 216 | 171 |
+
+The turns differ by 0.1 % in instructions and 4 % in time at most. In the style benchmark, on a chain of 16 elements as well, a handler of each element goes from 5,146 to 4,584 instructions, three of each from 11,354 to 9,576, and a class handler with a handler of each in two passes from 8,294 to 6,534; main takes 5,154, 11,266 and 10,911.
 
 Tests: `an_event_asks_its_args_for_their_state_whatever_the_depth_is`, `the_handlers_of_random_routes_run_in_their_order`, `a_pass_nobody_listens_to_visits_no_element`.
 
