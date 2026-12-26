@@ -17,9 +17,7 @@ mod imp {
     use crate::interop::composable::{compose, Composed, ComposedBase};
     use crate::interop::win_rt::{factory, new_string, to_abi};
     use crate::interop::*;
-    use ferroui_base::Ref;
-    use ferroui_controls::automation::peers::{AutomationPeer as FerroPeer, EmbeddableControlRootAutomationPeer};
-    use ferroui_controls::automation::provider as ferro;
+    use ferroui_accessibility_contracts::{AccessibilityNodeId, AccessibilityState, IAccessibilityNode};
     use ferroui_microcom::{ComPtr, HResult, InterfaceEntry};
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
@@ -27,18 +25,11 @@ mod imp {
     use std::rc::{Rc, Weak};
 
     ferroui_base::ferro_thread_local! {
-        /// The proxy of each peer of the framework, while XAML holds it: the
-        /// reference keys a weak table by the peer, whose entry lives as long
-        /// as the peer does; a counted proxy that holds its peer cannot be
-        /// held by a table that lets the peer go, so here the table does not
-        /// count the proxy and a proxy leaves the table when it is destroyed
+        /// The proxy of each accessibility node of the framework, while XAML holds it:
+        /// keyed by `AccessibilityNodeId`; a proxy leaves the table when it is destroyed
         /// (docs/porting/winui.md, section 5).
-        static S_CACHE: RefCell<HashMap<usize, usize>> = RefCell::new(HashMap::new());
+        static S_CACHE: RefCell<HashMap<AccessibilityNodeId, usize>> = RefCell::new(HashMap::new());
         static S_NEXT_ID: Cell<i64> = const { Cell::new(0) };
-    }
-
-    fn peer_key(peer: &Ref<FerroPeer>) -> usize {
-        std::ptr::from_ref::<FerroPeer>(peer) as usize
     }
 
     pub(crate) struct FerroToXamlPeerProxy {
@@ -46,7 +37,7 @@ mod imp {
         /// The outer object, uncounted: it holds this value.
         this: Cell<*mut IAutomationPeer>,
         pub(crate) host: Weak<FerroSwapChainPanelAutomationPeer>,
-        pub(crate) peer: Ref<FerroPeer>,
+        pub(crate) node: Rc<dyn IAccessibilityNode>,
         is_embedded_root: bool,
         #[allow(dead_code)] // As in the reference, which keeps it and does not read it.
         unique_id: String,
@@ -76,7 +67,10 @@ mod imp {
     );
 
     impl FerroToXamlPeerProxy {
-        fn new(peer: &Ref<FerroPeer>, host: &Rc<FerroSwapChainPanelAutomationPeer>) -> Result<ComPtr<IAutomationPeer>, HResult> {
+        fn new(
+            node: &Rc<dyn IAccessibilityNode>,
+            host: &Rc<FerroSwapChainPanelAutomationPeer>,
+        ) -> Result<ComPtr<IAutomationPeer>, HResult> {
             let id = S_NEXT_ID.with(|next| {
                 next.set(next.get() + 1);
                 next.get()
@@ -85,8 +79,8 @@ mod imp {
                 base: ComposedBase::default(),
                 this: Cell::new(std::ptr::null_mut()),
                 host: Rc::downgrade(host),
-                peer: peer.clone(),
-                is_embedded_root: peer.is::<EmbeddableControlRootAutomationPeer>(),
+                node: node.clone(),
+                is_embedded_root: node.as_embedded_root().is_some(),
                 unique_id: format!("FerroUI.WinUI.Peer:{id}"),
             };
             let peer_factory = factory::<IAutomationPeerFactory>("Microsoft.UI.Xaml.Automation.Peers.AutomationPeer")?;
@@ -118,29 +112,29 @@ mod imp {
             let value = unsafe { ferroui_microcom::ComObject::<FerroToXamlPeerProxy>::value(composed.as_ptr().cast()) };
             let outer = composed.cast::<IAutomationPeer>()?;
             value.this.set(outer.as_ptr());
-            super::super::trace(&format!("proxy created for a peer of class {:?}", value.peer.get_class_name()));
-            S_CACHE.with(|cache| cache.borrow_mut().insert(peer_key(peer), outer.as_ptr() as usize));
+            super::super::trace(&format!("proxy created for a node of class {:?}", value.node.class_name()));
+            S_CACHE.with(|cache| cache.borrow_mut().insert(node.node_id(), outer.as_ptr() as usize));
             Ok(outer)
         }
 
         #[allow(dead_code)] // As in the reference: the patterns read the field.
-        pub(crate) fn peer(&self) -> &Ref<FerroPeer> {
-            &self.peer
+        pub(crate) fn node(&self) -> &Rc<dyn IAccessibilityNode> {
+            &self.node
         }
 
         pub(crate) fn get_or_create(
-            peer: &Ref<FerroPeer>,
+            node: &Rc<dyn IAccessibilityNode>,
             host: &Rc<FerroSwapChainPanelAutomationPeer>,
         ) -> Result<ComPtr<IAutomationPeer>, HResult> {
-            match Self::try_get(Some(peer)) {
+            match Self::try_get(Some(node)) {
                 Some(proxy) => Ok(proxy),
-                None => Self::new(peer, host),
+                None => Self::new(node, host),
             }
         }
 
-        pub(crate) fn try_get(peer: Option<&Ref<FerroPeer>>) -> Option<ComPtr<IAutomationPeer>> {
-            let peer = peer?;
-            let pointer = S_CACHE.with(|cache| cache.borrow().get(&peer_key(peer)).copied())?;
+        pub(crate) fn try_get(node: Option<&Rc<dyn IAccessibilityNode>>) -> Option<ComPtr<IAutomationPeer>> {
+            let node = node?;
+            let pointer = S_CACHE.with(|cache| cache.borrow().get(&node.node_id()).copied())?;
             // SAFETY: a proxy of the table is alive: it leaves the table when
             // it is destroyed.
             unsafe { ComPtr::from_raw_add_ref(pointer as *mut IAutomationPeer) }
@@ -166,57 +160,57 @@ mod imp {
 
         fn get_children_core(&self) -> Result<Option<ComPtr<IVectorAutomationPeer>>, HResult> {
             let list = AutomationPeerVector::new(Vec::new());
-            let children = self.peer.get_children();
+            let children = self.node.children();
             let Some(host) = self.host.upgrade() else {
                 return Ok(Some(list));
             };
 
-            super::super::trace(&format!("proxy of {:?}: GetChildrenCore, {} children", self.peer.get_class_name(), children.len()));
+            super::super::trace(&format!("proxy of {:?}: GetChildrenCore, {} children", self.node.class_name(), children.len()));
             for child in children.iter() {
                 let child_proxy = Self::get_or_create(child, &host)?;
                 child_proxy.set_parent(Some(self.this_peer()))?;
                 list.append(Some(&child_proxy))?;
             }
 
-            super::super::trace(&format!("proxy of {:?}: GetChildrenCore returns", self.peer.get_class_name()));
+            super::super::trace(&format!("proxy of {:?}: GetChildrenCore returns", self.node.class_name()));
             Ok(Some(list))
         }
 
         fn get_class_name_core(&self) -> Result<isize, HResult> {
-            super::super::trace(&format!("proxy: GetClassNameCore {:?}", self.peer.get_class_name()));
-            new_string(&self.peer.get_class_name())
+            super::super::trace(&format!("proxy: GetClassNameCore {:?}", self.node.class_name()));
+            new_string(&self.node.class_name())
         }
 
         fn get_name_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_name())
+            new_string(&self.node.name().unwrap_or_default())
         }
 
         fn get_automation_id_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_automation_id().unwrap_or_default())
+            new_string(&self.node.automation_id().unwrap_or_default())
         }
 
         fn get_help_text_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_help_text())
+            new_string(&self.node.help_text().unwrap_or_default())
         }
 
         fn get_accelerator_key_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_accelerator_key().unwrap_or_default())
+            new_string(&self.node.accelerator_key().unwrap_or_default())
         }
 
         fn get_access_key_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_access_key().unwrap_or_default())
+            new_string(&self.node.access_key().unwrap_or_default())
         }
 
         fn get_item_status_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_item_status().unwrap_or_default())
+            new_string(&self.node.item_status().unwrap_or_default())
         }
 
         fn get_item_type_core(&self) -> Result<isize, HResult> {
-            new_string(&self.peer.get_item_type().unwrap_or_default())
+            new_string(&self.node.item_type().unwrap_or_default())
         }
 
         fn get_localized_control_type_core(&self) -> Result<isize, HResult> {
-            let localized_control_type = self.peer.get_localized_control_type();
+            let localized_control_type = self.node.localized_control_type();
             if localized_control_type.is_empty() {
                 return self.base.base::<IAutomationPeerOverrides>()?.get_localized_control_type_core();
             }
@@ -224,11 +218,11 @@ mod imp {
         }
 
         fn get_automation_control_type_core(&self) -> Result<AutomationControlType, HResult> {
-            Ok(ControlTypeMap::to_xaml(self.peer.get_automation_control_type()))
+            Ok(ControlTypeMap::to_xaml(self.node.role()))
         }
 
         fn get_bounding_rectangle_core(&self) -> Result<Rect, HResult> {
-            let rect = self.peer.get_bounding_rectangle();
+            let rect = self.node.bounding_rectangle();
             if rect.width <= 0.0 && rect.height <= 0.0 {
                 return Ok(Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 });
             }
@@ -239,48 +233,48 @@ mod imp {
         }
 
         fn has_keyboard_focus_core(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.has_keyboard_focus()))
+            Ok(to_abi(self.node.state().contains(AccessibilityState::HAS_KEYBOARD_FOCUS)))
         }
 
         fn is_keyboard_focusable_core(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.is_keyboard_focusable()))
+            Ok(to_abi(self.node.state().contains(AccessibilityState::KEYBOARD_FOCUSABLE)))
         }
 
         fn is_enabled_core(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.is_enabled()))
+            Ok(to_abi(self.node.state().contains(AccessibilityState::ENABLED)))
         }
 
         // Collapse the redundant Pane → Pane: the embedded root sits beneath
         // the panel's own peer and adds nothing to the screen reader's view.
         fn is_content_element_core(&self) -> Result<u8, HResult> {
-            Ok(to_abi(!self.is_embedded_root && self.peer.is_content_element()))
+            Ok(to_abi(!self.is_embedded_root && self.node.state().contains(AccessibilityState::CONTENT_ELEMENT)))
         }
 
         fn is_control_element_core(&self) -> Result<u8, HResult> {
-            Ok(to_abi(!self.is_embedded_root && self.peer.is_control_element()))
+            Ok(to_abi(!self.is_embedded_root && self.node.state().contains(AccessibilityState::CONTROL_ELEMENT)))
         }
 
         fn is_offscreen_core(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.is_offscreen()))
+            Ok(to_abi(self.node.state().contains(AccessibilityState::OFFSCREEN)))
         }
 
         fn set_focus_core(&self) -> Result<(), HResult> {
-            self.peer.set_focus();
+            self.node.set_focus();
             Ok(())
         }
 
         fn get_pattern_core(&self, pattern_interface: PatternInterface) -> Result<Option<ComPtr<IInspectable>>, HResult> {
             let provides = match pattern_interface {
-                PatternInterface::Invoke => self.peer.get_provider::<dyn ferro::IInvokeProvider>().is_some(),
-                PatternInterface::Toggle => self.peer.get_provider::<dyn ferro::IToggleProvider>().is_some(),
-                PatternInterface::Value => self.peer.get_provider::<dyn ferro::IValueProvider>().is_some(),
-                PatternInterface::RangeValue => self.peer.get_provider::<dyn ferro::IRangeValueProvider>().is_some(),
-                PatternInterface::Scroll => self.peer.get_provider::<dyn ferro::IScrollProvider>().is_some(),
-                // Every peer supports BringIntoView, so ScrollItem is always available.
+                PatternInterface::Invoke => self.node.as_invoke().is_some(),
+                PatternInterface::Toggle => self.node.as_toggle().is_some(),
+                PatternInterface::Value => self.node.as_value().is_some(),
+                PatternInterface::RangeValue => self.node.as_range_value().is_some(),
+                PatternInterface::Scroll => self.node.as_scroll().is_some(),
+                // Every node supports BringIntoView, so ScrollItem is always available.
                 PatternInterface::ScrollItem => true,
-                PatternInterface::Selection => self.peer.get_provider::<dyn ferro::ISelectionProvider>().is_some(),
-                PatternInterface::SelectionItem => self.peer.get_provider::<dyn ferro::ISelectionItemProvider>().is_some(),
-                PatternInterface::ExpandCollapse => self.peer.get_provider::<dyn ferro::IExpandCollapseProvider>().is_some(),
+                PatternInterface::Selection => self.node.as_selection().is_some(),
+                PatternInterface::SelectionItem => self.node.as_selection_item().is_some(),
+                PatternInterface::ExpandCollapse => self.node.as_expand_collapse().is_some(),
                 _ => false,
             };
             if provides {
@@ -294,7 +288,7 @@ mod imp {
     impl Drop for FerroToXamlPeerProxy {
         fn drop(&mut self) {
             super::super::trace("proxy destroyed");
-            let key = peer_key(&self.peer);
+            let key = self.node.node_id();
             let this = self.this.get() as usize;
             S_CACHE.with(|cache| {
                 let mut cache = cache.borrow_mut();
@@ -421,11 +415,11 @@ mod imp {
             base!(self.get_level_core())
         }
         fn get_landmark_type_core(&self) -> Result<i32, HResult> {
-            Ok(ControlTypeMap::landmark_to_xaml(self.peer.get_landmark_type()))
+            Ok(ControlTypeMap::landmark_to_xaml(self.node.landmark_type()))
         }
         fn get_localized_landmark_type_core(&self) -> Result<isize, HResult> {
-            let landmark = self.peer.get_landmark_type();
-            match self.peer.get_localized_landmark_type() {
+            let landmark = self.node.landmark_type();
+            match self.node.localized_landmark_type() {
                 Some(name) => new_string(&name),
                 None => match ControlTypeMap::landmark_name(landmark) {
                     Some(name) => new_string(name),
@@ -440,7 +434,7 @@ mod imp {
             base!(self.is_data_valid_for_form_core())
         }
         fn get_full_description_core(&self) -> Result<isize, HResult> {
-            match self.peer.get_full_description() {
+            match self.node.full_description() {
                 Some(description) => new_string(&description),
                 None => base!(self.get_full_description_core()),
             }

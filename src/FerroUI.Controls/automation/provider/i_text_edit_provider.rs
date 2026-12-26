@@ -5,31 +5,7 @@ use super::{ITextProvider, ITextRangeProvider, ProviderError};
 use ferroui_base::reactive::IDisposable;
 use std::rc::Rc;
 
-/// The causes carried by WinUI's text-edit notification. An ordinary edit has
-/// no inferred cause: the editor publishes a cause only when it performs it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum TextEditChangeType {
-    None = 0,
-    AutoCorrect = 1,
-    Composition = 2,
-    CompositionFinalized = 3,
-}
-ferroui_base::ferro_markup_enum!(TextEditChangeType {
-    None,
-    AutoCorrect,
-    Composition,
-    CompositionFinalized,
-}, { namespace: "FerroUI.Automation" });
-
-/// Text accepted by the editor for a specific programmatic editing action.
-/// Composition data contains only the replacement substring; finalized data
-/// contains the completed composition, or an empty string for cancellation.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TextEditTextChangedEventArgs {
-    pub change_type: TextEditChangeType,
-    pub changed_data: Vec<String>,
-}
+pub use ferroui_accessibility_contracts::{TextEditChangeType, TextEditTextChangedEventArgs};
 
 /// WinUI's TextEdit pattern, which inherits Text independently of Text2.
 /// Returned ranges use the same live document and UTF-16 positions as Text.

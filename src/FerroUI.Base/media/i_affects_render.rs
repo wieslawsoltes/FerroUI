@@ -1,22 +1,12 @@
 use crate::media::effects::{Effect, IEffect};
 use crate::media::imaging::CroppedBitmap;
-use crate::media::{Brush, DrawingImage, Geometry, IBrush, IImage, IPen, ITransform, Pen, Transform};
+pub use ferroui_rendering_contracts::media::IAffectsRender;
+use crate::media::{Brush, DrawingImage, Geometry, IBrush, IImage, IPen, ITransform, MediaObjectExt, Pen, Transform};
 use crate::reactive::IDisposable;
 use crate::utilities::HandlerList;
 use crate::{FerroObject, Ref, Upcast};
 use std::any::{Any, TypeId};
 use std::rc::Rc;
-
-/// Signals that a change of the object requires everything drawn with it to
-/// be redrawn.
-///
-/// Implemented by the mutable media classes: brushes, pens, geometries,
-/// transforms, effects and the images that can change.
-pub trait IAffectsRender {
-    /// Subscribes to invalidation of the object. Disposing the returned
-    /// handle unsubscribes.
-    fn invalidated(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable>;
-}
 
 impl IAffectsRender for Brush {
     fn invalidated(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {

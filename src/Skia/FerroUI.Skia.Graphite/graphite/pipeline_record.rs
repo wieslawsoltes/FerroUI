@@ -17,7 +17,7 @@
 //! - `FERROUI_PIPELINE_PRECOMPILE=<file>`: a record that is made ahead beside the others.
 //!
 //! What is made ahead when a context is made, unless the process waits
-//! (`ferroui_base::rendering::FirstFramePipelines::Wait`): the record of ordinary drawing this
+//! (`ferroui_rendering_contracts::rendering::FirstFramePipelines::Wait`): the record of ordinary drawing this
 //! crate carries for the kind of device it was recorded on, the records an application
 //! registered (`ferroui_skia::register_pipeline_record`), and the file of the environment.
 
@@ -204,7 +204,7 @@ pub(crate) fn ordinary_record() -> Option<&'static [u8]> {
 
 /// The records whose pipelines are asked for when a context is made.
 pub fn records_to_make_ahead() -> Vec<std::borrow::Cow<'static, [u8]>> {
-    use ferroui_base::rendering::FirstFramePipelines;
+    use ferroui_rendering_contracts::rendering::FirstFramePipelines;
     if FirstFramePipelines::current() == FirstFramePipelines::Wait {
         return Vec::new();
     }
@@ -246,7 +246,7 @@ pub fn precompile(
     std::thread::Builder::new()
         .name("ferroui-graphite-precompile".to_owned())
         .spawn(move || {
-            ferroui_base::start_time!(Pipelines);
+            ferroui_rendering_contracts::start_time!(Pipelines);
             let _pool = super::AutoReleasePool::new();
             let precompile = precompile;
             let mut taken = 0;

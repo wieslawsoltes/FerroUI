@@ -2,11 +2,11 @@ use crate::frn_string::to_c_string;
 use crate::helpers::{to_frn_rect, ComResultExt};
 use crate::interop::*;
 use crate::native_text_input_options::{is_secure_entry, NativeTextContentType, NativeTextInputOptions};
-use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions, TextSelection};
+use ferroui_windowing_contracts::input::text_input::{ITextInputMethodImpl, ITextInputMethodClient, TextInputOptionsData, TextSelection};
 #[cfg(feature = "autofill")]
-use ferroui_base::platform::{AutofillField, AutofillSession, AutofillSessionId, IAutofillImpl};
-use ferroui_base::reactive::Subscription;
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::platform::{AutofillField, AutofillSession, AutofillSessionId, IAutofillImpl};
+use ferroui_platform_core::Subscription;
+use ferroui_geometry::Rect;
 use ferroui_microcom::ComPtr;
 #[cfg(feature = "autofill")]
 use std::cell::Cell;
@@ -17,7 +17,7 @@ use std::rc::{Rc, Weak};
 /// The text input method (IME) of a top-level.
 pub struct FerroNativeTextInputMethod {
     weak_self: Weak<FerroNativeTextInputMethod>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     /// The subscriptions to the events of the current client.
     subscriptions: RefCell<Vec<Subscription>>,
     native_client: RefCell<Option<ComPtr<IFrnTextInputMethodClient>>>,
@@ -26,7 +26,7 @@ pub struct FerroNativeTextInputMethod {
     /// `docs/porting/winui-rich-text.md`); `None` for a library without it.
     native_options: RefCell<Option<ComPtr<IFrnTextInputMethodOptions>>>,
     /// The last options, read again with the scope of a connection client.
-    options: RefCell<TextInputOptions>,
+    options: RefCell<TextInputOptionsData>,
     content_hint: NativeTextInputOptions,
     /// The content type of the focused field of a form in the autofill of the platform (#1819);
     /// the `autofill` feature.
@@ -45,7 +45,7 @@ impl FerroNativeTextInputMethod {
             native_client: RefCell::new(None),
             input_method: RefCell::new(input_method),
             native_options: RefCell::new(native_options),
-            options: RefCell::new(TextInputOptions::default()),
+            options: RefCell::new(TextInputOptionsData::default()),
             content_hint: NativeTextInputOptions::default(),
             #[cfg(feature = "autofill")]
             autofill: Cell::new(None),
@@ -60,7 +60,7 @@ impl FerroNativeTextInputMethod {
         }
     }
 
-    fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.client.borrow().clone()
     }
 
@@ -85,15 +85,7 @@ impl FerroNativeTextInputMethod {
             return;
         };
 
-        let Some(text_view_visual) = client.text_view_visual() else {
-            return;
-        };
-
-        let Some(visual_root) = text_view_visual.visual_root() else {
-            return;
-        };
-
-        let Some(transform) = text_view_visual.transform_to_visual(&visual_root) else {
+        let Some(transform) = client.text_view_to_root_transform() else {
             return;
         };
 
@@ -239,7 +231,7 @@ impl ITextInputMethodImpl for FerroNativeTextInputMethod {
         self.input_method().reset();
     }
 
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         // Always release prior client subscriptions even when !supports_surrounding_text() or client is None.
         self.unsubscribe();
 
@@ -277,7 +269,7 @@ impl ITextInputMethodImpl for FerroNativeTextInputMethod {
         self.input_method().set_cursor_rect(to_frn_rect(rect));
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         *self.options.borrow_mut() = options.clone();
         self.apply_options();
     }
@@ -324,7 +316,7 @@ impl IAutofillImpl for FerroNativeTextInputMethod {
 
 /// The client handed to the native input method.
 struct NativeTextInputMethodClient {
-    client: Rc<dyn TextInputMethodClient>,
+    client: Rc<dyn ITextInputMethodClient>,
 }
 
 impl IFrnTextInputMethodClientImpl for NativeTextInputMethodClient {

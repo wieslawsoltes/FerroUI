@@ -8,7 +8,7 @@ use ferroui_base::{
 use ferroui_controls::{
     AppBuilder, Application, Canvas, Control, Grid, TextBlock, TextBox, UserControl, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 

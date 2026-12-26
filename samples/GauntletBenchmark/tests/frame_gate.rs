@@ -768,14 +768,15 @@ impl Gate {
         let Some(position) = self.pointer else { return };
         let input = ferroui_controls::platform::ITopLevelImpl::input(&*self.input_impl).expect("the window handles input");
         let device: Rc<dyn IInputDevice> = MouseDevice::new();
-        input(Rc::new(RawPointerEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             device,
             0,
             self.window.input_root(),
             RawPointerEventType::Move,
             position,
             RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
     }
 
     /// Runs the jobs of the UI thread until the screen's animation frames have advanced the frame

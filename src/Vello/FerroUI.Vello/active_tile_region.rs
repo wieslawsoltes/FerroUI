@@ -8,8 +8,8 @@
 //! of inflating to a fullscreen AABB.
 
 use crate::scene::VelloScenePixelRect;
-use ferroui_base::platform::LtrbPixelRect;
-use ferroui_base::{PixelRect, PixelRegion};
+use ferroui_rendering_contracts::platform::LtrbPixelRect;
+use ferroui_rendering_contracts::{PixelRect, PixelRegion};
 
 /// Tile edge length in device pixels matching Vello's 16×16 compute tile grid.
 pub const VELLO_TILE_SIZE: i32 = 16;

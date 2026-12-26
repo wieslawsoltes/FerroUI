@@ -17,7 +17,7 @@ use crate::server::wayland_platform_graphics::IWaylandGraphics;
 use crate::server::wayland_worker::{WaylandWorker, WaylandWorkerState};
 use crate::ferro_wayland_exception::FerroWaylandError;
 use crate::wayland_platform_options::WaylandRenderingMode;
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;

@@ -1385,7 +1385,7 @@ enum class CommandBarOverflowButtonVisibility : std::int64_t {
     Collapsed = 2,
 };
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+/// Identifies a button on a content/platform alert dialog.
 enum class ContentDialogButton : std::int64_t {
     None = 0,
     Primary = 1,
@@ -1989,7 +1989,7 @@ enum class MarkerType : std::int64_t {
     DevanagariNumeric = 23,
 };
 
-/// Defines how a menu item or a native menu item reacts to clicks.
+/// Defines how a menu item can be toggled.
 enum class MenuItemToggleType : std::int64_t {
     None = 0,
     CheckBox = 1,
@@ -6449,7 +6449,7 @@ public:
     static constexpr std::int64_t type_id = 174;
 };
 
-/// Span element used for grouping other `Inline` elements.
+/// An element and the number of character positions it covers.
 template <class Self>
 class SpanApi : public InlineApi<Self> {
 public:

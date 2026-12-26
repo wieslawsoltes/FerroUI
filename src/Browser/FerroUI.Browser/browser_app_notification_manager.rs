@@ -44,11 +44,11 @@
 //! page. `unregister_all` removes every notification.
 
 use crate::interop::{completion_helper, notification_helper};
-use ferroui_base::platform::notifications::{
+use ferroui_windowing_contracts::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
     AppNotificationScenario, AppNotificationSetting, IAppNotificationManagerImpl,
 };
-use ferroui_base::utilities::DateTime;
+use ferroui_platform_core::utilities::DateTime;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -311,7 +311,7 @@ impl BrowserAppNotificationManager {
 
     /// Registers the Notifications API as the notification service of the application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
     }
 
     fn remove(&self, removal: Removal) {

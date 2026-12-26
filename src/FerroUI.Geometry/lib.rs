@@ -2,6 +2,7 @@
 //! and render-target error types shared across FerroUI crates.
 
 mod corner_radius;
+mod ltrb_rect;
 mod markup_shims;
 mod matrix;
 mod pixel_point;
@@ -17,12 +18,14 @@ mod render_target_corrupted_exception;
 mod render_target_not_ready_exception;
 mod rounded_rect;
 mod size;
+mod surface_orientation;
 mod thickness;
 pub mod utilities;
 mod vector;
 mod vector3d;
 
 pub use corner_radius::CornerRadius;
+pub use ltrb_rect::{LtrbPixelRect, LtrbRect};
 pub use matrix::{Matrix, MatrixDecomposed};
 pub use pixel_point::PixelPoint;
 pub use pixel_rect::PixelRect;
@@ -37,6 +40,7 @@ pub use render_target_corrupted_exception::RenderTargetCorruptedError;
 pub use render_target_not_ready_exception::RenderTargetNotReadyError;
 pub use rounded_rect::RoundedRect;
 pub use size::Size;
+pub use surface_orientation::SurfaceOrientation;
 pub use thickness::Thickness;
 pub use utilities::{FormatError, SpanStringTokenizer};
 pub use vector::Vector;

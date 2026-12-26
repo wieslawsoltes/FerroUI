@@ -19,8 +19,8 @@ static KEPT_TEXTURE_BYTES: AtomicU64 = AtomicU64::new(0);
 
 /// The counters of the textures of images for the memory diagnostics (#1909).
 #[cfg(ferro_memory_diagnostics)]
-pub(crate) fn memory_counters() -> Vec<ferroui_base::diagnostics::MemoryCounter> {
-    use ferroui_base::diagnostics::MemoryCounter;
+pub(crate) fn memory_counters() -> Vec<ferroui_rendering_contracts::diagnostics::MemoryCounter> {
+    use ferroui_rendering_contracts::diagnostics::MemoryCounter;
     vec![
         MemoryCounter::count("Vello", "Image textures", KEPT_TEXTURES.load(Ordering::Relaxed)),
         MemoryCounter::bytes("Vello", "Image texture bytes", KEPT_TEXTURE_BYTES.load(Ordering::Relaxed)),

@@ -4465,6 +4465,9 @@ pub fn generate(
                 continue;
             }
             if matches!(item.kind, "const" | "assoc_const") {
+                if area.name == "base" {
+                    generator.plan_form.set(PlanForm::Default);
+                }
                 // A sequence that has no view has the form with the buffer of the caller.
                 let planned = generator.plan_const(item, position, area, &mut used_names).or_else(|_| {
                     generator.plan_form.set(PlanForm::Default);
@@ -4908,8 +4911,25 @@ fn collect_types(
             crate_indices.push(krate);
         }
         if area.krate == "ferroui_base" {
-            if let Some(geom) = workspace.crate_index("ferroui_geometry") {
-                crate_indices.push(geom);
+            for sub in [
+                "ferroui_geometry",
+                "ferroui_platform_core",
+                "ferroui_graphics_contracts",
+                "ferroui_rendering_contracts",
+                "ferroui_windowing_contracts",
+            ] {
+                if let Some(idx) = workspace.crate_index(sub) {
+                    crate_indices.push(idx);
+                }
+            }
+        } else if area.krate == "ferroui_controls" {
+            for sub in [
+                "ferroui_accessibility_contracts",
+                "ferroui_windowing_contracts",
+            ] {
+                if let Some(idx) = workspace.crate_index(sub) {
+                    crate_indices.push(idx);
+                }
             }
         }
         if crate_indices.is_empty() {
@@ -4919,12 +4939,15 @@ fn collect_types(
         let mut enum_names: HashMap<String, usize> = HashMap::new();
         let mut candidates_structs = Vec::new();
         let mut candidates_enums = Vec::new();
+        let expected_prefix = format!("{}::", area.krate);
         for &krate in &crate_indices {
             let api = &workspace.crates[krate];
+            let is_extracted = api.info.ident != area.krate;
             for (index, def) in api.defs.iter().enumerate() {
                 if !def.is_public()
                     || !is_always_enabled_capi_cfg(&api.code.modules[def.module].cfg)
                     || !is_always_enabled_capi_cfg(&def.path_cfg)
+                    || (is_extracted && !def.path().starts_with(&expected_prefix))
                 {
                     continue;
                 }
@@ -5026,13 +5049,29 @@ fn collect_types(
     let type_sources: Vec<(&str, &str)> = AREAS
         .iter()
         .map(|area| (area.krate, area.name))
-        .chain(std::iter::once(("ferroui_geometry", "base")))
-        .chain(std::iter::once(("ferroui_system", "system")))
+        .chain([
+            ("ferroui_geometry", "base"),
+            ("ferroui_platform_core", "base"),
+            ("ferroui_graphics_contracts", "base"),
+            ("ferroui_rendering_contracts", "base"),
+            ("ferroui_accessibility_contracts", "controls"),
+            ("ferroui_windowing_contracts", ""),
+            ("ferroui_system", "system"),
+        ])
         .collect();
-    for (krate_ident, owner) in type_sources {
+    for (krate_ident, default_owner) in type_sources {
         let Some(krate) = workspace.crate_index(krate_ident) else {
             continue;
         };
+        let is_contract_crate = matches!(
+            krate_ident,
+            "ferroui_geometry"
+                | "ferroui_platform_core"
+                | "ferroui_graphics_contracts"
+                | "ferroui_rendering_contracts"
+                | "ferroui_accessibility_contracts"
+                | "ferroui_windowing_contracts"
+        );
         let api = &workspace.crates[krate];
         for (index, def) in api.defs.iter().enumerate() {
             if !def.is_public()
@@ -5042,6 +5081,17 @@ fn collect_types(
             {
                 continue;
             }
+            let owner = if is_contract_crate {
+                if def.path().starts_with("ferroui_base::") {
+                    "base"
+                } else if def.path().starts_with("ferroui_controls::") {
+                    "controls"
+                } else {
+                    continue;
+                }
+            } else {
+                default_owner
+            };
             let item = api.code.modules[def.module].items.get(def.item);
             match (def.kind, item) {
                 (DefKind::Struct, Some(Item::Struct(declared)))
@@ -5167,6 +5217,19 @@ fn values_of_no_thread(workspace: &Workspace, items: &[Vec<(i64, ApiItem)>], typ
             }
         }
     }
+    let base_family: HashSet<usize> = [
+        "ferroui_base",
+        "ferroui_geometry",
+        "ferroui_platform_core",
+        "ferroui_graphics_contracts",
+        "ferroui_rendering_contracts",
+        "ferroui_windowing_contracts",
+        "ferroui_accessibility_contracts",
+        "ferroui_controls",
+    ]
+    .into_iter()
+    .filter_map(|ident| workspace.crate_index(ident))
+    .collect();
     let changed: HashSet<&str> = items
         .iter()
         .flatten()
@@ -5178,24 +5241,35 @@ fn values_of_no_thread(workspace: &Workspace, items: &[Vec<(i64, ApiItem)>], typ
         .filter(|(path, item)| {
             types.opaques.get(*path).is_some_and(|(_, is_clone)| *is_clone)
                 && !changed.contains(path)
-                && is_plain_data(*item, &declared, &mut Vec::new())
+                && is_plain_data(*item, &declared, &base_family, &mut Vec::new())
         })
         .map(|(path, _)| path.to_string())
         .collect()
 }
 
 /// Whether a type holds numbers, text, lists of them and other such types only.
-fn is_plain_data<'a>((krate, item): (usize, &'a Item), declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
+fn is_plain_data<'a>(
+    (krate, item): (usize, &'a Item),
+    declared: &Declared<'a>,
+    base_family: &HashSet<usize>,
+    above: &mut Vec<&'a Item>,
+) -> bool {
     // `ValueRc` is `Arc` in every build that has the C ABI (the feature `values-on-any-thread` of `ferroui-base`).
     const PLAIN: [&str; 27] = [
         "Arc", "ValueRc", "Box", "Option", "String", "Vec", "Url", "Duration", "bool", "char", "str", "f32", "f64", "i8",
         "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "std", "url",
     ];
-    fn is_plain<'a>(ty: &syn::Type, krate: usize, declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
+    fn is_plain<'a>(
+        ty: &syn::Type,
+        krate: usize,
+        declared: &Declared<'a>,
+        base_family: &HashSet<usize>,
+        above: &mut Vec<&'a Item>,
+    ) -> bool {
         match ty {
-            syn::Type::Array(array) => is_plain(&array.elem, krate, declared, above),
-            syn::Type::Slice(slice) => is_plain(&slice.elem, krate, declared, above),
-            syn::Type::Tuple(tuple) => tuple.elems.iter().all(|one| is_plain(one, krate, declared, above)),
+            syn::Type::Array(array) => is_plain(&array.elem, krate, declared, base_family, above),
+            syn::Type::Slice(slice) => is_plain(&slice.elem, krate, declared, base_family, above),
+            syn::Type::Tuple(tuple) => tuple.elems.iter().all(|one| is_plain(one, krate, declared, base_family, above)),
             syn::Type::Path(path) if path.qself.is_none() => {
                 let Some(last) = path.path.segments.last() else {
                     return false;
@@ -5204,19 +5278,34 @@ fn is_plain_data<'a>((krate, item): (usize, &'a Item), declared: &Declared<'a>, 
                 let inner = match &last.arguments {
                     syn::PathArguments::None => true,
                     syn::PathArguments::AngleBracketed(given) => given.args.iter().all(|one| {
-                        matches!(one, syn::GenericArgument::Type(ty) if is_plain(ty, krate, declared, above))
+                        matches!(one, syn::GenericArgument::Type(ty) if is_plain(ty, krate, declared, base_family, above))
                     }),
                     syn::PathArguments::Parenthesized(_) => false,
                 };
-                // Two types of one name in other crates: which one is meant is not known here.
+                // Two types of one name in other crates: which one is meant is not known here,
+                // unless resolved uniquely within the same crate or extracted contract family.
                 let known = declared.get(name.as_str()).map_or(&[][..], Vec::as_slice);
                 let mut own = known.iter().filter(|(of, _)| *of == krate);
+                let own_choice = match (own.next(), own.next()) {
+                    (Some(one), None) => Some(*one),
+                    _ => None,
+                };
+                let family_choice = if own_choice.is_none() && base_family.contains(&krate) {
+                    let mut fam = known.iter().filter(|(of, _)| base_family.contains(of));
+                    match (fam.next(), fam.next()) {
+                        (Some(one), None) => Some(*one),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                let resolved = own_choice.or(family_choice).or_else(|| match known {
+                    [one] => Some(*one),
+                    _ => None,
+                });
                 inner
                     && (PLAIN.contains(&name.as_str())
-                        || match (own.next(), own.next(), known) {
-                            (Some(one), None, _) | (None, None, [one]) => is_plain_data(*one, declared, above),
-                            _ => false,
-                        })
+                        || resolved.is_some_and(|one| is_plain_data(one, declared, base_family, above)))
             }
             _ => false,
         }
@@ -5228,11 +5317,15 @@ fn is_plain_data<'a>((krate, item): (usize, &'a Item), declared: &Declared<'a>, 
     let plain = match item {
         Item::Struct(declaration) => {
             declaration.generics.params.is_empty()
-                && declaration.fields.iter().all(|field| is_plain(&field.ty, krate, declared, above))
+                && declaration.fields.iter().all(|field| is_plain(&field.ty, krate, declared, base_family, above))
         }
         Item::Enum(declaration) => {
             declaration.generics.params.is_empty()
-                && declaration.variants.iter().flat_map(|variant| &variant.fields).all(|field| is_plain(&field.ty, krate, declared, above))
+                && declaration
+                    .variants
+                    .iter()
+                    .flat_map(|variant| &variant.fields)
+                    .all(|field| is_plain(&field.ty, krate, declared, base_family, above))
         }
         _ => false,
     };
@@ -5259,45 +5352,84 @@ fn by_value_structs(
     let mut access = HashMap::new();
     let mut candidates = Vec::new();
     for area in AREAS {
-        let Some(krate) = workspace.crate_index(area.krate) else {
-            continue;
-        };
-        let api = &workspace.crates[krate];
-        let mut names: HashMap<&str, usize> = HashMap::new();
-        for def in api.defs.iter().filter(|def| def.is_public() && def.kind == DefKind::Struct) {
-            *names.entry(def.name.as_str()).or_default() += 1;
+        let mut crate_indices = Vec::new();
+        if let Some(krate) = workspace.crate_index(area.krate) {
+            crate_indices.push(krate);
         }
-        for def in &api.defs {
-            let path = def.path();
-            if def.kind != DefKind::Struct
-                || names.get(def.name.as_str()) != Some(&1)
-                || !types.opaques.get(path).is_some_and(|(owner, _)| owner == area.name)
-            {
-                continue;
+        if area.krate == "ferroui_base" {
+            for sub in [
+                "ferroui_geometry",
+                "ferroui_platform_core",
+                "ferroui_graphics_contracts",
+                "ferroui_rendering_contracts",
+                "ferroui_windowing_contracts",
+            ] {
+                if let Some(idx) = workspace.crate_index(sub) {
+                    crate_indices.push(idx);
+                }
             }
-            let Some(Item::Struct(declared)) = api.code.modules[def.module].items.get(def.item)
-            else {
-                continue;
-            };
-            let name = format!("Ferro{}{}", pascal(area.name), def.name);
-            if !derives(&declared.attrs, "Copy")
-                || has_attribute(&declared.attrs, "non_exhaustive")
-                || hand_written.contains(&name)
-            {
-                continue;
+        } else if area.krate == "ferroui_controls" {
+            for sub in [
+                "ferroui_accessibility_contracts",
+                "ferroui_windowing_contracts",
+            ] {
+                if let Some(idx) = workspace.crate_index(sub) {
+                    crate_indices.push(idx);
+                }
             }
-            let Some(fields) = struct_fields(workspace, path)
-                .filter(|fields| (1..=LARGEST).contains(&fields.len()))
-            else {
-                continue;
-            };
-            if !has_public_fields(workspace, path) {
-                let Some(found) = members.get(path).and_then(|members| access_of(path, &fields, members)) else {
+        }
+        if crate_indices.is_empty() {
+            continue;
+        }
+        let expected_prefix = format!("{}::", area.krate);
+        let mut names: HashMap<&str, usize> = HashMap::new();
+        for &krate in &crate_indices {
+            let api = &workspace.crates[krate];
+            let is_extracted = api.info.ident != area.krate;
+            for def in api.defs.iter().filter(|def| {
+                def.is_public()
+                    && def.kind == DefKind::Struct
+                    && (!is_extracted || def.path().starts_with(&expected_prefix))
+            }) {
+                *names.entry(def.name.as_str()).or_default() += 1;
+            }
+        }
+        for &krate in &crate_indices {
+            let api = &workspace.crates[krate];
+            let is_extracted = api.info.ident != area.krate;
+            for def in &api.defs {
+                let path = def.path();
+                if def.kind != DefKind::Struct
+                    || (is_extracted && !path.starts_with(&expected_prefix))
+                    || names.get(def.name.as_str()) != Some(&1)
+                    || !types.opaques.get(path).is_some_and(|(owner, _)| owner == area.name)
+                {
+                    continue;
+                }
+                let Some(Item::Struct(declared)) = api.code.modules[def.module].items.get(def.item)
+                else {
                     continue;
                 };
-                access.insert(path.to_string(), found);
+                let name = format!("Ferro{}{}", pascal(area.name), def.name);
+                if !derives(&declared.attrs, "Copy")
+                    || has_attribute(&declared.attrs, "non_exhaustive")
+                    || hand_written.contains(&name)
+                {
+                    continue;
+                }
+                let Some(fields) = struct_fields(workspace, path)
+                    .filter(|fields| (1..=LARGEST).contains(&fields.len()))
+                else {
+                    continue;
+                };
+                if !has_public_fields(workspace, path) {
+                    let Some(found) = members.get(path).and_then(|members| access_of(path, &fields, members)) else {
+                        continue;
+                    };
+                    access.insert(path.to_string(), found);
+                }
+                candidates.push((path.to_string(), area.name.to_string(), name, fields));
             }
-            candidates.push((path.to_string(), area.name.to_string(), name, fields));
         }
     }
     let mut found = BTreeMap::new();

@@ -757,7 +757,7 @@ impl Bench {
 
     fn input(&self, args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs>) {
         let input = ferroui_controls::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
-        input(args);
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
     }
 
     fn pointer_move(&self, position: Point) {

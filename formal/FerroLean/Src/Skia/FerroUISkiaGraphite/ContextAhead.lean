@@ -1,4 +1,4 @@
-import FerroLean.Src.FerroUIBase.MadeAhead
+import FerroLean.Src.FerroUIPlatformCore.MadeAhead
 
 /-!
   # FerroLean.Src.Skia.FerroUISkiaGraphite.ContextAhead
@@ -9,7 +9,7 @@ import FerroLean.Src.FerroUIBase.MadeAhead
 -/
 
 namespace FerroLean.Src.Skia.FerroUISkiaGraphite.ContextAhead
-open FerroLean.Src.FerroUIBase.MadeAhead
+open FerroLean.Src.FerroUIPlatformCore.MadeAhead
 
 structure Made where
   device : Nat

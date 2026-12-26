@@ -2,6 +2,7 @@
 //! of the brushes of the object model that paint with a composition brush,
 //! such as [`AcrylicBrush`](super::AcrylicBrush) (winui-materials.md).
 
+use crate::media::MediaObjectExt;
 use crate::media::ref_adapter::RefAdapter;
 use crate::media::{Brush, BrushImpl, BrushImplExt, Color, IBrush, ServerBrushFactory};
 use crate::rendering::composition::brushes::ServerXamlCompositionBrush;

@@ -5,7 +5,7 @@
 //! (<=16 debanded rectangles) issue `XFixesCreateRegion` with zero heap
 //! allocations.
 
-use ferroui_base::{PixelRect, PixelRegion, PixelSize, Thickness};
+use ferroui_rendering_contracts::{PixelRect, PixelRegion, PixelSize, Thickness};
 
 /// Number of `XRectangle` entries kept inline on the stack before spilling to
 /// heap when sending regions to XFixes (#2498).

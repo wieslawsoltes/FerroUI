@@ -1,3 +1,4 @@
+use crate::media::{BrushCompositionExt, CompositionResourceExt};
 use super::{ICompositionRenderResource, IRenderDataGeometry, RenderDataResource};
 use crate::media::immutable::ImmutableTransform;
 use crate::media::{Geometry, IBrush, IPen, ITransform};

@@ -1160,7 +1160,7 @@ pub unsafe extern "C" fn ferro_wayland_convert(options: FerroHandle, out: *mut i
         let out = unsafe { shim::out(out) }?;
         let out_ = unsafe { shim::out(out_) }?;
         shim::ui()?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_wayland::text_input_options_converter::convert(options);
             let tuple_result = result;
             { let result = tuple_result.0; out.set(crate::wayland::enums::content_hint_to(result)); }
@@ -1179,7 +1179,7 @@ pub unsafe extern "C" fn ferro_wayland_convert_with_input_scope(options: FerroHa
         let out_ = unsafe { shim::out(out_) }?;
         shim::ui()?;
         let scope = if has_scope { Some(::ferroui_capi_base::enums::input_scope_name_value_from(scope)?) } else { None };
-        ::ferroui_capi_base::opaque::with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_wayland::text_input_options_converter::convert_with_input_scope(options, scope);
             let tuple_result = result;
             { let result = tuple_result.0; out.set(crate::wayland::enums::content_hint_to(result)); }
@@ -1298,36 +1298,6 @@ pub unsafe extern "C" fn ferro_i_xkb_keymap_find_keysym_in_layout(this: FerroHan
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::xkb_key_transform::IXkbKeymap, _>(this, |receiver| {
             let result = ::ferroui_wayland::xkb_key_transform::IXkbKeymap::find_keysym_in_layout(receiver, evdev_keycode, layout);
             out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_wayland::FerroWaylandPlatformExtensions::use_wayland` (generated; see `include/ferroui_wayland.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_ferro_wayland_platform_extensions_use_wayland(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::FerroWaylandPlatformExtensions, _>(this, |receiver| {
-            let result = ::ferroui_wayland::FerroWaylandPlatformExtensions::use_wayland(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_wayland::FerroWaylandPlatformExtensions::use_wayland_with_fallback` (generated; see `include/ferroui_wayland.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_ferro_wayland_platform_extensions_use_wayland_with_fallback(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::FerroWaylandPlatformExtensions, _>(this, |receiver| {
-            let result = ::ferroui_wayland::FerroWaylandPlatformExtensions::use_wayland_with_fallback(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
             Ok(())
         })?;
         Ok(())
@@ -1767,7 +1737,7 @@ pub unsafe extern "C" fn ferro_w_surface_id_new(out: *mut FerroHandle) -> FerroS
 pub extern "C" fn ferro_wayland_key_info_apply_to(this: FerroHandle, args: FerroHandle) -> FerroStatus {
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo, _>(this, |receiver| {
-            ::ferroui_capi_base::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(args, |args| {
+            ::ferroui_capi_base::opaque::with_mut::<::ferroui_base::input::PlatformRawKeyEvent, _>(args, |args| {
                 ::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to(receiver, args);
                 Ok(())
             })?;
@@ -2096,6 +2066,46 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_surface_metrics_new(out: *mut Ferr
     })
 }
 
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_native_handles` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_wayland_vulkan_surface_metrics_set_native_handles(this: FerroHandle, display_ptr: i64, surface_ptr: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics, _>(this, |receiver| {
+            ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_native_handles(receiver, shim::index(display_ptr)?, shim::index(surface_ptr)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::display_ptr` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_metrics_display_ptr(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics, _>(this, |receiver| {
+            let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::display_ptr(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::surface_ptr` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_metrics_surface_ptr(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics, _>(this, |receiver| {
+            let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::surface_ptr(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_logical_size` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_wayland_vulkan_surface_metrics_set_logical_size(this: FerroHandle, logical_size: ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
@@ -2184,6 +2194,18 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_surface_metrics_scene_info(this: F
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::RenderTargetSceneInfo>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandPlatformHandle::new` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_platform_handle_new(metrics: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let metrics = ::ferroui_capi_base::opaque::get_arc::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics>(metrics)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandPlatformHandle::new(metrics);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandPlatformHandle>(result));
         Ok(())
     })
 }

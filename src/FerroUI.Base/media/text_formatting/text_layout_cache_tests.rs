@@ -1,6 +1,7 @@
 //! The plain text layouts a font manager keeps (a FerroUI addition,
 //! docs/porting/desktop-performance.md, section 9.29).
 
+use crate::media::FontManagerCacheExt;
 use std::rc::Rc;
 
 use crate::media::immutable::ImmutableSolidColorBrush;

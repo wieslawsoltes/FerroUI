@@ -1,7 +1,7 @@
 //! The runtime shader effects of the Skia backend (#455, E4; not from
 //! upstream; docs/porting/custom-effects.md, section 3.4): the SkSL program
 //! of a custom effect whose type is a shader
-//! ([`CustomEffect::shader`](ferroui_base::media::effects::CustomEffect::shader)),
+//! ([`CustomEffect::shader`](ferroui_rendering_contracts::media::effects::CustomEffect::shader)),
 //! compiled once per thread and type by the runtime-effect cache
 //! ([`crate::runtime_effects`]), checked once against the uniform convention
 //! of its parameters, and given the uniforms of the snapshot on each draw.
@@ -53,8 +53,8 @@
 use crate::gpu::ISkiaGrContext;
 use crate::runtime_effects::{self, make_blender, make_shader, ProgramKind, RuntimeProgram, Uniforms};
 use crate::skia_sharp_extensions::to_sk_blend_mode;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::media::effects::{
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::effects::{
     shader_uniform_name, EffectImage, EffectImageWeak, ImmutableCustomEffect, ShaderEffectDescription,
     ShaderUniformType, ShaderUniformValue, CUSTOM_EFFECT_CONTENT,
 };
@@ -108,7 +108,7 @@ fn overlay_blender(blend_mode: sk::BlendMode, masked: bool) -> Option<sk::Blende
     make_blender(&effect, &Uniforms::new(&effect), &[ChildPtr::Blender(mode)])
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The programs of this thread, by the type of the effect; `None` for a
     /// type whose program failed (reported once).
     static PROGRAMS: RefCell<HashMap<TypeId, Option<Rc<ShaderEffectProgram>>>> = RefCell::new(HashMap::new());
@@ -406,7 +406,7 @@ struct SkiaEffectImage {
     image: Option<sk::Image>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The Skia images of the effect images of this thread, by the identity
     /// of the handle.
     static EFFECT_IMAGES: RefCell<HashMap<u64, SkiaEffectImage>> = RefCell::new(HashMap::new());
@@ -537,13 +537,13 @@ fn child_shader(image: &EffectImage, layer: &ShaderLayer, gr_context: Option<&dy
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::media::effects::library::{
+    use ferroui_rendering_contracts::media::effects::library::{
         BurningFlameShaderEffect, DissolveTransitionEffect, GridShaderEffect, MaskTransitionEffect, PixelateEffect,
         PointerSpotlightShaderEffect, ReactiveGridShaderEffect, ScanlineShaderEffect, SpotlightShaderEffect,
         WaterRippleShaderEffect,
     };
-    use ferroui_base::media::effects::{CustomEffect, EffectParameterValue};
-    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_rendering_contracts::media::effects::{CustomEffect, EffectParameterValue};
+    use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
 
     #[test]
     fn the_programs_of_the_library_compile_and_declare_their_parameters() {
@@ -586,7 +586,7 @@ mod tests {
     /// An effect with a colour and a flag, for the checks.
     #[derive(Clone, Debug, Default, PartialEq)]
     struct Checked {
-        color: ferroui_base::media::Color,
+        color: ferroui_rendering_contracts::media::Color,
         on: bool,
     }
 

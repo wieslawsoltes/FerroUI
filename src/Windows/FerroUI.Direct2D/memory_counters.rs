@@ -4,7 +4,7 @@
 //! The values count operations since the process started (surface allocations, draws, uploads,
 //! imports, copies, errors); read twice, around a scenario, they tell what the scenario made.
 
-use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
+use ferroui_rendering_contracts::diagnostics::{MemoryCounter, MemoryDiagnostics};
 
 /// The labels of the slots of [`statistics`](crate::statistics), in their order.
 const NAMES: [&str; 12] = [

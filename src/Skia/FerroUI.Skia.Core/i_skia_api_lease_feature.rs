@@ -1,5 +1,5 @@
 use crate::gpu::ISkiaGrContext;
-use ferroui_base::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
 use skia_safe::{Canvas, Surface};
 use std::rc::Rc;
 

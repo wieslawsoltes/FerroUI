@@ -12,9 +12,9 @@
 use crate::frn_string::to_c_string;
 use crate::helpers::to_frn_rect;
 use crate::interop::*;
-use ferroui_base::input::{DataPackage, LocalBoxFuture};
-use ferroui_base::platform::{IShareImpl, ShareError, ShareRequest, ShareResult};
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::input::{DataPackage, LocalBoxFuture};
+use ferroui_windowing_contracts::platform::{IShareImpl, ShareError, ShareRequest, ShareResult};
+use ferroui_geometry::Rect;
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_void, CStr};
@@ -217,7 +217,7 @@ impl IFrnShareEventsImpl for ShareEvents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::ShareUIOptions;
+    use ferroui_windowing_contracts::platform::ShareUIOptions;
     use std::sync::Arc;
     use std::task::Wake;
 

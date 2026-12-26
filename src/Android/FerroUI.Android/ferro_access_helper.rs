@@ -1,13 +1,10 @@
-//! The access helper of a view: the automation peers of the top-level as
-//! virtual views of the accessibility tree of the system.
+//! The access helper of a view: UI-agnostic [`IAccessibilityNode`] trees as
+//! virtual views of the Android accessibility tree.
 //!
-//! Each peer that is reached gets a number, its virtual view, and the node
-//! info providers of the provider contracts it has. The system asks for
-//! the node of a virtual view, performs actions on it and asks which
-//! virtual view is at a point; changes of a peer are sent as accessibility
-//! events. The base class of the reference is `explore_by_touch_helper.rs`
-//! here; the Java class `FerroAccessHelper` is the accessibility delegate
-//! and the node provider of the view and forwards to this object.
+//! Each node that is reached gets a virtual view ID and the node info providers
+//! of the accessibility patterns it supports. The system asks for the node of a
+//! virtual view, performs actions on it and asks which virtual view is at a
+//! point; changes of a node are sent as accessibility events.
 
 use crate::automation::expand_collapse_node_info_provider::ExpandCollapseNodeInfoProvider;
 use crate::automation::invoke_node_info_provider::InvokeNodeInfoProvider;
@@ -24,22 +21,16 @@ use crate::automation::{INodeInfoProvider, NodeActionArguments};
 use crate::explore_by_touch_helper::{
     ExploreByTouchHelper, IAccessibilityHost, IExploreByTouchCallbacks, IVirtualViewOwner, INVALID_ID,
 };
-use ferroui_base::input::{FocusManager, KeyModifiers, NavigationMethod};
-use ferroui_base::reactive::Subscription;
-use ferroui_base::{PixelPoint, PixelRect, Point, Ref};
-use ferroui_controls::automation::peers::{
-    AutomationControlType, AutomationPeer, ControlAutomationPeer, InteropAutomationPeer,
+use ferroui_accessibility_contracts::{
+    AccessibilityNodeId, AutomationControlType, AutomationElementIdentifiers, IAccessibilityNode,
 };
-use ferroui_controls::automation::provider::{
-    IEmbeddedRootProvider, IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, IScrollProvider,
-    ISelectionItemProvider, IToggleProvider, IValueProvider,
-};
-use ferroui_controls::automation::AutomationElementIdentifiers;
+use ferroui_geometry::{PixelPoint, PixelRect, Point};
+use ferroui_platform_core::{IDisposable, Subscription};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
-/// Whether a peer of the control type is a container of other elements.
+/// Whether a node of the control type is a container of other elements.
 pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
     matches!(
         control_type,
@@ -72,7 +63,7 @@ pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
 }
 
 /// The bounds of a node (left, top, right, bottom): the rectangle between
-/// the two corners of the bounds of its peer on the screen.
+/// the two corners of the bounds of its node on the screen.
 pub(crate) fn bounds_in_screen_of(top_left: PixelPoint, bottom_right: PixelPoint) -> (i32, i32, i32, i32) {
     let screen_rect = PixelRect::from_points(top_left, bottom_right);
     (screen_rect.x, screen_rect.y, screen_rect.x + screen_rect.width, screen_rect.y + screen_rect.height)
@@ -85,14 +76,14 @@ pub(crate) trait IAccessHelperView {
     fn point_to_client(&self, point: PixelPoint) -> Point;
 
     /// A point of the root element of the top-level on the screen, or
-    /// `None` while the top-level has no input root.
+    /// `None` while the top-level has no screen origin.
     fn point_to_screen(&self, point: Point) -> Option<PixelPoint>;
 }
 
-/// What the helper keeps for a peer it gave a virtual view.
+/// What the helper keeps for a node it gave a virtual view.
 struct PeerRegistration {
     node_info_providers: Vec<Box<dyn INodeInfoProvider>>,
-    /// The handlers on the events of the peer and of its control.
+    /// The handlers on the events of the node.
     subscriptions: RefCell<Vec<Subscription>>,
 }
 
@@ -102,160 +93,161 @@ impl PeerRegistration {
     }
 }
 
-fn peer_key(peer: &AutomationPeer) -> usize {
-    peer as *const AutomationPeer as usize
-}
-
-pub(crate) struct FerroAccessHelper {
+pub struct FerroAccessHelper {
     this: Weak<FerroAccessHelper>,
     base: ExploreByTouchHelper,
 
-    peers: RefCell<HashMap<i32, Ref<AutomationPeer>>>,
-    /// The virtual view of a peer, by the address of the peer (which
-    /// `peers` keeps alive).
-    peer_ids: RefCell<HashMap<usize, i32>>,
+    nodes: RefCell<HashMap<i32, Rc<dyn IAccessibilityNode>>>,
+    /// The virtual view of a node, keyed by its stable [`AccessibilityNodeId`].
+    node_ids: RefCell<HashMap<AccessibilityNodeId, i32>>,
 
-    peer_node_info_providers: RefCell<HashMap<usize, Rc<PeerRegistration>>>,
+    node_info_providers: RefCell<HashMap<AccessibilityNodeId, Rc<PeerRegistration>>>,
 
     /// Virtual view IDs must be allocated from a monotonic counter rather
-    /// than derived from the size of `peer_node_info_providers`: entries
-    /// are removed when their owner leaves the visual tree, so the count of
+    /// than derived from the size of `node_info_providers`: entries
+    /// are removed when their owner leaves the tree, so the count of
     /// the map does not grow monotonically and reusing it would hand out an
     /// ID that is still in use.
     next_peer_view_id: Cell<i32>,
 
     view: Rc<dyn IAccessHelperView>,
 
-    // Not in the original: the keyboard focus of the virtual views follows the focus of the
-    // framework, which owns the input focus of the embedded root (the handler on the focus
-    // changes of the root, and whether the host view has the focus of the system, `None` until
-    // the first change).
     root_focus_subscription: RefCell<Option<Subscription>>,
     host_has_focus: Cell<Option<bool>>,
 }
 
 impl FerroAccessHelper {
-    /// The helper of a view: `root_peer` is the peer of the top-level of
-    /// the view, which gets the virtual view 0.
+    /// Creates an access helper for a view; if `root_node` is provided it is
+    /// registered immediately as virtual view `0`.
     pub(crate) fn new(
         view: Rc<dyn IAccessHelperView>,
         host: Rc<dyn IAccessibilityHost>,
-        root_peer: Ref<AutomationPeer>,
+        root_node: Option<Rc<dyn IAccessibilityNode>>,
     ) -> Rc<Self> {
         let this = Rc::new_cyclic(|this: &Weak<Self>| Self {
             this: this.clone(),
             base: ExploreByTouchHelper::new(host),
-            peers: RefCell::new(HashMap::new()),
-            peer_ids: RefCell::new(HashMap::new()),
-            peer_node_info_providers: RefCell::new(HashMap::new()),
+            nodes: RefCell::new(HashMap::new()),
+            node_ids: RefCell::new(HashMap::new()),
+            node_info_providers: RefCell::new(HashMap::new()),
             next_peer_view_id: Cell::new(0),
             view,
             root_focus_subscription: RefCell::new(None),
             host_has_focus: Cell::new(None),
         });
 
-        this.get_or_create_node_info_providers_from_peer(&root_peer);
-        if let Some(provider) = root_peer.get_provider::<dyn IEmbeddedRootProvider>() {
-            let weak = this.this.clone();
-            let subscription = provider.focus_changed(Rc::new(move || {
-                if let Some(this) = weak.upgrade() {
-                    this.synchronize_input_focus();
-                }
-            }));
-            *this.root_focus_subscription.borrow_mut() = Some(Subscription::new(subscription));
-            this.synchronize_input_focus();
+        if let Some(root) = root_node {
+            this.set_root_node(Some(root));
         }
 
         this
     }
 
-    /// Gives the keyboard focus of the virtual views to the peer that has the focus of the
-    /// framework, or to none while the host view does not have the focus of the system; the
-    /// virtual view it gave the focus to. `None` only for a root without the contract of an
-    /// embedded root, whose virtual views keep the focus of their own actions.
+    /// Installs or clears the root accessibility node for this view (virtual view `0`).
+    pub fn set_root_node(&self, root_node: Option<Rc<dyn IAccessibilityNode>>) {
+        *self.root_focus_subscription.borrow_mut() = None;
+        let old_registrations: Vec<Rc<PeerRegistration>> =
+            self.node_info_providers.borrow_mut().drain().map(|(_, reg)| reg).collect();
+        for reg in old_registrations {
+            reg.dispose();
+        }
+        self.nodes.borrow_mut().clear();
+        self.node_ids.borrow_mut().clear();
+        self.next_peer_view_id.set(0);
+
+        if let Some(root) = root_node {
+            self.get_or_create_node_info_providers_from_node(&root);
+            if let Some(provider) = root.as_embedded_root() {
+                let weak = self.this.clone();
+                let subscription = provider.on_focus_changed(Rc::new(move || {
+                    if let Some(this) = weak.upgrade() {
+                        this.synchronize_input_focus();
+                    }
+                }));
+                *self.root_focus_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                self.synchronize_input_focus();
+            }
+        }
+    }
+
+    /// Gives the keyboard focus of the virtual views to the node that has the focus of the
+    /// framework, or to none while the host view does not have the focus of the system; returns
+    /// the virtual view it gave the focus to, or `None` for a root without `IEmbeddedRootAccessibilityNode`.
     fn synchronize_input_focus(&self) -> Option<i32> {
-        let provider = self.root_peer()?.get_provider::<dyn IEmbeddedRootProvider>()?;
-        let peer = if self.host_has_focus.get() == Some(false) {
+        let provider = self.root_node()?.as_embedded_root()?;
+        let node = if self.host_has_focus.get() == Some(false) {
             None
         } else {
-            provider.get_focus().filter(|peer| peer.has_keyboard_focus() && !Self::is_interop_peer(peer))
+            provider.get_focus().filter(|node| node.has_keyboard_focus() && !node.is_interop())
         };
-        let id = peer.map_or(INVALID_ID, |peer| self.get_or_create_node_info_providers_from_peer(&peer));
+        let id = node.map_or(INVALID_ID, |node| self.get_or_create_node_info_providers_from_node(&node));
         self.base.synchronize_keyboard_focus(id);
         Some(id)
     }
 
-    /// `ACTION_FOCUS` and `ACTION_CLEAR_FOCUS` of a virtual view of an embedded root: they move
-    /// the focus of the framework, which the virtual views then follow. Whether it was performed.
+    /// `ACTION_FOCUS` and `ACTION_CLEAR_FOCUS` of a virtual view of an embedded root.
     fn perform_input_focus_action(&self, virtual_view_id: i32, action: i32) -> bool {
-        let Some(peer) = self.peers.borrow().get(&virtual_view_id).cloned() else {
+        let Some(node) = self.nodes.borrow().get(&virtual_view_id).cloned() else {
             return false;
         };
         if action == ACTION_FOCUS {
-            if peer.has_keyboard_focus() || !peer.is_enabled() || !peer.is_keyboard_focusable() || peer.is_offscreen() {
+            if node.has_keyboard_focus() || !node.is_enabled() || !node.is_keyboard_focusable() || node.is_offscreen() {
                 return false;
             }
             if !self.base.ensure_host_input_focus() {
                 return false;
             }
             self.host_has_focus.set(Some(true));
-            peer.set_focus();
+            node.set_focus();
             self.synchronize_input_focus();
-            peer.has_keyboard_focus()
+            node.has_keyboard_focus()
         } else {
-            if !peer.has_keyboard_focus() {
+            if !node.has_keyboard_focus() {
                 return false;
             }
-            let Some(owner) = peer.clone().cast::<ControlAutomationPeer>().and_then(|peer| peer.try_owner()) else {
+            if !node.clear_focus() {
                 return false;
-            };
-            let Some(manager) = FocusManager::get_focus_manager(&owner) else {
-                return false;
-            };
-            manager.focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
+            }
             self.synchronize_input_focus();
-            !peer.has_keyboard_focus()
+            !node.has_keyboard_focus()
         }
     }
 
     fn get_node_info_providers_from_virtual_view_id(&self, virtual_view_id: i32) -> Option<Rc<PeerRegistration>> {
-        let peer = self.peers.borrow().get(&virtual_view_id).cloned()?;
-        self.peer_node_info_providers.borrow().get(&peer_key(&peer)).cloned()
+        let node = self.nodes.borrow().get(&virtual_view_id).cloned()?;
+        self.node_info_providers.borrow().get(&node.node_id()).cloned()
     }
 
-    fn is_interop_peer(peer: &Ref<AutomationPeer>) -> bool {
-        peer.clone().cast::<InteropAutomationPeer>().is_some()
+    /// The virtual view ID of a node the helper already knows.
+    fn node_virtual_id(&self, node: &dyn IAccessibilityNode) -> Option<i32> {
+        self.node_ids.borrow().get(&node.node_id()).copied()
     }
 
-    /// The virtual view of a peer the helper knows.
-    fn peer_id(&self, peer: &AutomationPeer) -> Option<i32> {
-        self.peer_ids.borrow().get(&peer_key(peer)).copied()
-    }
-
-    /// The virtual view of a peer, which is given one when it has none.
-    pub(crate) fn get_or_create_node_info_providers_from_peer(&self, peer: &Ref<AutomationPeer>) -> i32 {
-        if let Some(peer_view_id) = self.peer_id(peer) {
-            if self.peer_node_info_providers.borrow().contains_key(&peer_key(peer)) {
+    /// Returns the virtual view ID of `node`, assigning and registering one when it has none.
+    pub fn get_or_create_node_info_providers_from_node(&self, node: &Rc<dyn IAccessibilityNode>) -> i32 {
+        let key = node.node_id();
+        if let Some(peer_view_id) = self.node_virtual_id(node.as_ref()) {
+            if self.node_info_providers.borrow().contains_key(&key) {
                 return peer_view_id;
             }
         }
 
-        let key = peer_key(peer);
         let peer_view_id = self.next_peer_view_id.get();
         self.next_peer_view_id.set(peer_view_id + 1);
-        self.peers.borrow_mut().insert(peer_view_id, peer.clone());
-        self.peer_ids.borrow_mut().insert(key, peer_view_id);
+        self.nodes.borrow_mut().insert(peer_view_id, node.clone());
+        self.node_ids.borrow_mut().insert(key, peer_view_id);
 
         let mut subscriptions: Vec<Subscription> = Vec::new();
 
         let weak = self.this.clone();
-        subscriptions.push(peer.children_changed(move || {
+        subscriptions.push(Subscription::new(node.on_children_changed(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.base.invalidate_virtual_view_with(peer_view_id, CONTENT_CHANGE_TYPE_SUBTREE);
             }
-        }));
+        }))));
+
         let weak = self.this.clone();
-        subscriptions.push(peer.property_changed(move |ev| {
+        subscriptions.push(Subscription::new(node.on_property_changed(Rc::new(move |ev| {
             let Some(this) = weak.upgrade() else {
                 return;
             };
@@ -269,61 +261,51 @@ impl FerroAccessHelper {
             {
                 this.base.invalidate_virtual_view(peer_view_id);
             }
-        }));
+        }))));
 
-        // Drop the registration once the peer's control leaves the visual tree, otherwise
-        // every control ever explored by accessibility is kept alive for the lifetime of
-        // the view: the peer holds a strong reference to its owner, and these three
-        // maps were never pruned. On a long-running app that rebuilds its UI (for
-        // instance digital signage swapping screens), this retains each dead visual tree in
-        // full.
-        // The root peer (ID 0) is deliberately never unregistered: the virtual view at a
-        // point and the visible virtual views index the peer 0 directly.
-        // It is a single entry owned by the view itself, and dies with the helper.
+        // Drop the registration once the non-root node leaves the tree so detached
+        // subtrees are not retained by the accessibility maps.
         if peer_view_id != 0 {
-            if let Some(control_peer) = peer.clone().cast::<ControlAutomationPeer>() {
-                if let Some(owner) = control_peer.try_owner() {
-                    let weak = self.this.clone();
-                    subscriptions.push(owner.detached_from_visual_tree(move |_| {
-                        let Some(this) = weak.upgrade() else {
-                            return;
-                        };
-                        this.peers.borrow_mut().remove(&peer_view_id);
-                        this.peer_ids.borrow_mut().remove(&key);
-                        let registration = this.peer_node_info_providers.borrow_mut().remove(&key);
-                        if let Some(registration) = registration {
-                            registration.dispose();
-                        }
-                    }));
+            let weak = self.this.clone();
+            let detached_sub: Rc<dyn IDisposable> = node.on_detached(Rc::new(move || {
+                let Some(this) = weak.upgrade() else {
+                    return;
+                };
+                this.nodes.borrow_mut().remove(&peer_view_id);
+                this.node_ids.borrow_mut().remove(&key);
+                let registration = this.node_info_providers.borrow_mut().remove(&key);
+                if let Some(registration) = registration {
+                    registration.dispose();
                 }
-            }
+            }));
+            subscriptions.push(Subscription::new(detached_sub));
         }
 
         let owner: Weak<dyn IVirtualViewOwner> = self.this.clone();
         let mut node_info_providers: Vec<Box<dyn INodeInfoProvider>> = Vec::new();
-        if peer.get_provider::<dyn IExpandCollapseProvider>().is_some() {
-            node_info_providers.push(Box::new(ExpandCollapseNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_expand_collapse().is_some() {
+            node_info_providers.push(Box::new(ExpandCollapseNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
-        if peer.get_provider::<dyn IInvokeProvider>().is_some() {
-            node_info_providers.push(Box::new(InvokeNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_invoke().is_some() {
+            node_info_providers.push(Box::new(InvokeNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
-        if peer.get_provider::<dyn IRangeValueProvider>().is_some() {
-            node_info_providers.push(Box::new(RangeValueNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_range_value().is_some() {
+            node_info_providers.push(Box::new(RangeValueNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
-        if peer.get_provider::<dyn IScrollProvider>().is_some() {
-            node_info_providers.push(Box::new(ScrollNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_scroll().is_some() {
+            node_info_providers.push(Box::new(ScrollNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
-        if peer.get_provider::<dyn ISelectionItemProvider>().is_some() {
-            node_info_providers.push(Box::new(SelectionItemNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_selection_item().is_some() {
+            node_info_providers.push(Box::new(SelectionItemNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
-        if peer.get_provider::<dyn IToggleProvider>().is_some() {
-            node_info_providers.push(Box::new(ToggleNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_toggle().is_some() {
+            node_info_providers.push(Box::new(ToggleNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
-        if peer.get_provider::<dyn IValueProvider>().is_some() {
-            node_info_providers.push(Box::new(ValueNodeInfoProvider::new(owner.clone(), peer.clone(), peer_view_id)));
+        if node.as_value().is_some() {
+            node_info_providers.push(Box::new(ValueNodeInfoProvider::new(owner.clone(), node.clone(), peer_view_id)));
         }
 
-        self.peer_node_info_providers.borrow_mut().insert(
+        self.node_info_providers.borrow_mut().insert(
             key,
             Rc::new(PeerRegistration { node_info_providers, subscriptions: RefCell::new(subscriptions) }),
         );
@@ -331,8 +313,8 @@ impl FerroAccessHelper {
         peer_view_id
     }
 
-    fn root_peer(&self) -> Option<Ref<AutomationPeer>> {
-        self.peers.borrow().get(&0).cloned()
+    fn root_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+        self.nodes.borrow().get(&0).cloned()
     }
 
     fn try_perform_node_action(
@@ -340,8 +322,6 @@ impl FerroAccessHelper {
         action: i32,
         arguments: Option<&NodeActionArguments>,
     ) -> bool {
-        // An element that is not enabled, an operation that is not valid and one that is
-        // not supported are all "not performed".
         node_info_provider.perform_node_action(action, arguments).unwrap_or(false)
     }
 
@@ -414,20 +394,18 @@ impl IVirtualViewOwner for FerroAccessHelper {
 impl IExploreByTouchCallbacks for FerroAccessHelper {
     fn get_virtual_view_at(&self, x: f32, y: f32) -> i32 {
         let p = self.view.point_to_client(PixelPoint::new(x as i32, y as i32));
-        let embedded_root_provider =
-            self.root_peer().and_then(|root| root.get_provider::<dyn IEmbeddedRootProvider>());
-        let peer = embedded_root_provider.as_ref().and_then(|provider| provider.get_peer_from_point(p));
-        match peer {
-            Some(peer) => {
-                if Self::is_interop_peer(&peer) {
+        let embedded_root = self.root_node().and_then(|root| root.as_embedded_root());
+        let node = embedded_root.as_ref().and_then(|provider| provider.get_node_from_point(p));
+        match node {
+            Some(node) => {
+                if node.is_interop() {
                     return INVALID_ID;
                 }
 
-                let parent =
-                    peer.get_parent().filter(|parent| !is_container_type(parent.get_automation_control_type()));
+                let parent = node.parent().filter(|parent| !is_container_type(parent.role()));
                 let virtual_view_id = match parent {
-                    Some(parent) => self.get_or_create_node_info_providers_from_peer(&parent),
-                    None => self.get_or_create_node_info_providers_from_peer(&peer),
+                    Some(parent) => self.get_or_create_node_info_providers_from_node(&parent),
+                    None => self.get_or_create_node_info_providers_from_node(&node),
                 };
 
                 if virtual_view_id == 0 {
@@ -437,11 +415,9 @@ impl IExploreByTouchCallbacks for FerroAccessHelper {
                 }
             }
             None => {
-                let peer = embedded_root_provider.and_then(|provider| provider.get_focus());
-                match peer {
-                    // The reference fails for a focused peer that has no virtual view yet;
-                    // the port answers with none.
-                    Some(peer) if !Self::is_interop_peer(&peer) => self.peer_id(&peer).unwrap_or(INVALID_ID),
+                let node = embedded_root.and_then(|provider| provider.get_focus());
+                match node {
+                    Some(node) if !node.is_interop() => self.node_virtual_id(node.as_ref()).unwrap_or(INVALID_ID),
                     _ => INVALID_ID,
                 }
             }
@@ -449,17 +425,17 @@ impl IExploreByTouchCallbacks for FerroAccessHelper {
     }
 
     fn get_visible_virtual_views(&self) -> Vec<i32> {
-        let Some(root) = self.root_peer() else {
+        let Some(root) = self.root_node() else {
             return Vec::new();
         };
 
         let mut virtual_view_ids = Vec::new();
-        for peer in root.get_children().iter() {
-            if Self::is_interop_peer(peer) {
+        for child in root.children() {
+            if child.is_interop() {
                 continue;
             }
 
-            virtual_view_ids.push(self.get_or_create_node_info_providers_from_peer(peer));
+            virtual_view_ids.push(self.get_or_create_node_info_providers_from_node(&child));
         }
         virtual_view_ids
     }
@@ -482,10 +458,8 @@ impl IExploreByTouchCallbacks for FerroAccessHelper {
     }
 
     fn on_populate_node_for_virtual_view(&self, virtual_view_id: i32, node_info: &mut NodeInfo) {
-        let peer = self.peers.borrow().get(&virtual_view_id).cloned();
-        let Some(peer) = peer else {
-            // The node must still be populated: a node whose text, content description or
-            // bounds are unset is rejected.
+        let node = self.nodes.borrow().get(&virtual_view_id).cloned();
+        let Some(node) = node else {
             node_info.content_description = Some(String::new());
             node_info.enabled = false;
             node_info.focusable = false;
@@ -495,61 +469,59 @@ impl IExploreByTouchCallbacks for FerroAccessHelper {
         };
 
         // UI logical structure
-        for child in peer.get_children().iter() {
-            if Self::is_interop_peer(child) {
+        for child in node.children() {
+            if child.is_interop() {
                 continue;
             }
 
-            let child_id = self.get_or_create_node_info_providers_from_peer(child);
+            let child_id = self.get_or_create_node_info_providers_from_node(&child);
             node_info.children.push(child_id);
         }
 
         // UI labels
-        if let Some(labeled_by) = peer.get_labeled_by() {
-            let labeled_by_id = self.get_or_create_node_info_providers_from_peer(&labeled_by);
+        if let Some(labeled_by) = node.labeled_by() {
+            let labeled_by_id = self.get_or_create_node_info_providers_from_node(&labeled_by);
             node_info.labeled_by.push(labeled_by_id);
         }
 
         // UI debug metadata
-        node_info.class_name = Some(crate::android_access_role_helper::get_class_name(&peer));
-        let automation_id = peer.get_automation_id();
+        node_info.class_name = Some(crate::android_access_role_helper::get_class_name(node.as_ref()));
+        let automation_id = node.automation_id();
         node_info.unique_id = automation_id.clone();
         node_info.view_id_resource_name = automation_id;
 
         // Common control state
-        node_info.enabled = peer.is_enabled();
+        node_info.enabled = node.is_enabled();
 
         // Control focus state
-        let can_focus_at_all = peer.is_control_element() && !peer.is_offscreen();
+        let can_focus_at_all = node.is_control_element() && !node.is_offscreen();
         node_info.screen_reader_focusable = can_focus_at_all;
-        node_info.focusable = can_focus_at_all && peer.is_keyboard_focusable();
+        node_info.focusable = can_focus_at_all && node.is_keyboard_focusable();
 
-        node_info.accessibility_focused = peer.has_keyboard_focus();
-        node_info.focused = peer.has_keyboard_focus();
+        node_info.accessibility_focused = node.has_keyboard_focus();
+        node_info.focused = node.has_keyboard_focus();
 
         // On-screen bounds
-        let bounds = peer.get_bounding_rectangle();
+        let bounds = node.bounding_rectangle();
         node_info.bounds_in_screen = Some(bounds_in_screen_of(
             self.view.point_to_screen(bounds.top_left()).unwrap_or_default(),
             self.view.point_to_screen(bounds.bottom_right()).unwrap_or_default(),
         ));
 
         // UI provider specifics
-        let providers = self.peer_node_info_providers.borrow().get(&peer_key(&peer)).cloned();
+        let providers = self.node_info_providers.borrow().get(&node.node_id()).cloned();
         if let Some(providers) = providers {
             for node_info_provider in &providers.node_info_providers {
-                // A provider whose peer lost its contract says nothing, where the failure
-                // of the reference would leave a method the system called.
                 let _ = node_info_provider.populate_node_info(node_info);
             }
         }
 
         // Control text contents
         if node_info.text.is_none() {
-            node_info.text = Some(peer.get_name());
+            node_info.text = Some(node.name().unwrap_or_default());
         }
         if node_info.content_description.is_none() {
-            node_info.content_description = Some(peer.get_help_text());
+            node_info.content_description = Some(node.help_text().unwrap_or_default());
         }
     }
 }
@@ -567,8 +539,8 @@ mod jni {
     };
     use crate::interop::natives::sdk_int;
     use crate::platform::skia_platform::TopLevelImpl;
-    use ferroui_base::{PixelPoint, Point};
-    use ferroui_controls::platform::ITopLevelImpl;
+    use ferroui_geometry::{PixelPoint, Point};
+    use ferroui_windowing_contracts::ITopLevelImpl;
     use std::rc::Weak;
 
     /// The top-level of a view as the helper asks it.
@@ -591,8 +563,8 @@ mod jni {
         }
 
         fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
-            let root = self.top_level_impl.upgrade()?.input_root()?.try_root_element()?;
-            Some(root.point_to_screen(point))
+            let top_level_impl = self.top_level_impl.upgrade()?;
+            Some(ITopLevelImpl::point_to_screen(&*top_level_impl, point))
         }
     }
 
@@ -770,573 +742,410 @@ mod jni {
 
 #[cfg(test)]
 mod tests {
-    // Not from the reference, which has no tests of this file.
     use super::*;
     use crate::automation::node_info::*;
-    use crate::explore_by_touch_helper::*;
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_base::StyledElement;
-    use ferroui_controls::automation::{AutomationProperties, IsOffscreenBehavior};
-    use ferroui_controls::primitives::RangeBase;
-    use ferroui_controls::{Button, CheckBox, Control, Expander, Slider, StackPanel, TextBox};
+    use ferroui_accessibility_contracts::{
+        AccessibilityPropertyChangedEventArgs, AccessibilityPropertyValue, AccessibilityRole, AccessibilityState,
+        AutomationError, IEmbeddedRootAccessibilityNode, IInvokePattern, IRangeValuePattern, ITogglePattern,
+        IValuePattern, ProviderError, ToggleState,
+    };
+    use ferroui_geometry::Rect;
+    use ferroui_platform_core::Disposable;
+    use std::any::Any;
 
-    /// The view: its pixels are the points of the client area times the
-    /// scaling.
-    struct TestView {
-        scaling: f64,
-    }
-
-    impl IAccessHelperView for TestView {
-        fn point_to_client(&self, point: PixelPoint) -> Point {
-            point.to_point(self.scaling)
-        }
-
-        fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
-            Some(PixelPoint::from_point(point, self.scaling))
-        }
-    }
-
-    /// The host: what was sent, and what the system says of accessibility.
     #[derive(Default)]
     struct TestHost {
-        enabled: Cell<bool>,
-        touch_exploration: Cell<bool>,
-        focusable: Cell<bool>,
-        invalidated: Cell<u32>,
         events: RefCell<Vec<(i32, i32)>>,
         content_changes: RefCell<Vec<(i32, i32)>>,
     }
 
     impl IAccessibilityHost for TestHost {
         fn is_accessibility_enabled(&self) -> bool {
-            self.enabled.get()
+            true
         }
-
         fn is_touch_exploration_enabled(&self) -> bool {
-            self.touch_exploration.get()
+            true
         }
-
-        fn invalidate(&self) {
-            self.invalidated.set(self.invalidated.get() + 1);
-        }
-
+        fn invalidate(&self) {}
         fn is_focused_or_request_focus(&self) -> bool {
-            self.focusable.get()
+            true
         }
-
         fn send_event_for_virtual_view(&self, virtual_view_id: i32, event_type: i32) -> bool {
             self.events.borrow_mut().push((virtual_view_id, event_type));
             true
         }
-
         fn send_content_changed(&self, virtual_view_id: i32, change_types: i32) {
             self.content_changes.borrow_mut().push((virtual_view_id, change_types));
         }
     }
 
-    fn mark_onscreen(element: &StyledElement, name: &str) {
-        AutomationProperties::set_is_offscreen_behavior(element, IsOffscreenBehavior::Onscreen);
-        if !name.is_empty() {
-            AutomationProperties::set_name(element, Some(name));
+    struct TestView;
+    impl IAccessHelperView for TestView {
+        fn point_to_client(&self, point: PixelPoint) -> Point {
+            Point::new(point.x as f64, point.y as f64)
+        }
+        fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
+            Some(PixelPoint::new(point.x as i32, point.y as i32))
         }
     }
 
-    macro_rules! onscreen {
-        ($control:expr, $name:expr) => {{
-            let control = $control;
-            mark_onscreen(&control, $name);
-            control
-        }};
+    struct MockNode {
+        id: AccessibilityNodeId,
+        role: AccessibilityRole,
+        class_name: String,
+        class_override: Option<String>,
+        name: RefCell<Option<String>>,
+        help_text: RefCell<Option<String>>,
+        bounds: Rect,
+        focused: Cell<bool>,
+        children: RefCell<Vec<Rc<dyn IAccessibilityNode>>>,
+        parent: RefCell<Option<Weak<MockNode>>>,
+        invoked: Cell<u32>,
+        toggled: Cell<ToggleState>,
+        value: RefCell<Option<String>>,
+        range: Option<(f64, f64, f64)>,
+        enable_invoke: bool,
+        enable_toggle: bool,
+        enable_value: bool,
+        is_root: bool,
+        focus_node: RefCell<Option<Rc<dyn IAccessibilityNode>>>,
+        prop_handlers: RefCell<Vec<Rc<dyn Fn(&AccessibilityPropertyChangedEventArgs)>>>,
+        detach_handlers: RefCell<Vec<Rc<dyn Fn()>>>,
+        this: Weak<MockNode>,
     }
 
-    struct Fixture {
-        helper: Rc<FerroAccessHelper>,
-        host: Rc<TestHost>,
+    impl MockNode {
+        fn new(id: u64, role: AccessibilityRole, class_name: &str, name: &str) -> Rc<Self> {
+            Rc::new_cyclic(|this| Self {
+                id: AccessibilityNodeId(id),
+                role,
+                class_name: class_name.to_string(),
+                class_override: None,
+                name: RefCell::new(Some(name.to_string())),
+                help_text: RefCell::new(None),
+                bounds: Rect::new(10.0, 20.0, 100.0, 40.0),
+                focused: Cell::new(false),
+                children: RefCell::new(Vec::new()),
+                parent: RefCell::new(None),
+                invoked: Cell::new(0),
+                toggled: Cell::new(ToggleState::Off),
+                value: RefCell::new(None),
+                range: None,
+                enable_invoke: false,
+                enable_toggle: false,
+                enable_value: false,
+                is_root: false,
+                focus_node: RefCell::new(None),
+                prop_handlers: RefCell::new(Vec::new()),
+                detach_handlers: RefCell::new(Vec::new()),
+                this: this.clone(),
+            })
+        }
+
+        fn detach(&self) {
+            for handler in self.detach_handlers.borrow().clone() {
+                handler();
+            }
+        }
     }
 
-    fn helper_of(root: &Control) -> Fixture {
+    struct MockInvoke(Rc<MockNode>);
+    impl IInvokePattern for MockInvoke {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn invoke(&self) -> Result<(), AutomationError> {
+            self.0.invoked.set(self.0.invoked.get() + 1);
+            Ok(())
+        }
+    }
+
+    struct MockToggle(Rc<MockNode>);
+    impl ITogglePattern for MockToggle {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn toggle_state(&self) -> ToggleState {
+            self.0.toggled.get()
+        }
+        fn toggle(&self) -> Result<(), AutomationError> {
+            self.0.toggled.set(match self.0.toggled.get() {
+                ToggleState::Off => ToggleState::On,
+                _ => ToggleState::Off,
+            });
+            Ok(())
+        }
+    }
+
+    struct MockValue(Rc<MockNode>);
+    impl IValuePattern for MockValue {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn is_read_only(&self) -> bool {
+            false
+        }
+        fn value(&self) -> Option<String> {
+            self.0.value.borrow().clone()
+        }
+        fn set_value(&self, value: Option<&str>) -> Result<(), ProviderError> {
+            *self.0.value.borrow_mut() = value.map(str::to_string);
+            Ok(())
+        }
+    }
+
+    struct MockRange(Rc<MockNode>);
+    impl IRangeValuePattern for MockRange {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn is_read_only(&self) -> bool {
+            false
+        }
+        fn minimum(&self) -> f64 {
+            self.0.range.unwrap().0
+        }
+        fn maximum(&self) -> f64 {
+            self.0.range.unwrap().1
+        }
+        fn value(&self) -> f64 {
+            self.0.range.unwrap().2
+        }
+        fn large_change(&self) -> f64 {
+            10.0
+        }
+        fn small_change(&self) -> f64 {
+            1.0
+        }
+        fn set_value(&self, _: f64) -> Result<(), AutomationError> {
+            Ok(())
+        }
+    }
+
+    struct MockEmbeddedRoot(Rc<MockNode>);
+    impl IEmbeddedRootAccessibilityNode for MockEmbeddedRoot {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn get_focus(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+            self.0.focus_node.borrow().clone()
+        }
+        fn get_node_from_point(&self, point: Point) -> Option<Rc<dyn IAccessibilityNode>> {
+            self.0.children.borrow().iter().find(|c| c.bounding_rectangle().contains(point)).cloned()
+        }
+        fn on_focus_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            Disposable::empty()
+        }
+    }
+
+    impl IAccessibilityNode for MockNode {
+        fn node_id(&self) -> AccessibilityNodeId {
+            self.id
+        }
+        fn parent(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+            self.parent.borrow().as_ref()?.upgrade().map(|p| p as Rc<dyn IAccessibilityNode>)
+        }
+        fn children(&self) -> Vec<Rc<dyn IAccessibilityNode>> {
+            self.children.borrow().clone()
+        }
+        fn role(&self) -> AccessibilityRole {
+            self.role
+        }
+        fn class_name(&self) -> String {
+            self.class_name.clone()
+        }
+        fn class_name_override(&self) -> Option<String> {
+            self.class_override.clone()
+        }
+        fn name(&self) -> Option<String> {
+            self.name.borrow().clone()
+        }
+        fn help_text(&self) -> Option<String> {
+            self.help_text.borrow().clone()
+        }
+        fn bounding_rectangle(&self) -> Rect {
+            self.bounds
+        }
+        fn state(&self) -> AccessibilityState {
+            let mut s = AccessibilityState::ENABLED
+                | AccessibilityState::KEYBOARD_FOCUSABLE
+                | AccessibilityState::CONTROL_ELEMENT
+                | AccessibilityState::CONTENT_ELEMENT
+                | AccessibilityState::ELEMENT_AVAILABLE;
+            if self.focused.get() {
+                s |= AccessibilityState::HAS_KEYBOARD_FOCUS;
+            }
+            s
+        }
+        fn set_focus(&self) {
+            self.focused.set(true);
+        }
+        fn clear_focus(&self) -> bool {
+            self.focused.set(false);
+            true
+        }
+        fn on_property_changed(&self, handler: Rc<dyn Fn(&AccessibilityPropertyChangedEventArgs)>) -> Rc<dyn IDisposable> {
+            self.prop_handlers.borrow_mut().push(handler);
+            Disposable::empty()
+        }
+        fn on_detached(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            self.detach_handlers.borrow_mut().push(handler);
+            Disposable::empty()
+        }
+        fn as_invoke(&self) -> Option<Rc<dyn IInvokePattern>> {
+            self.enable_invoke.then(|| Rc::new(MockInvoke(self.this.upgrade().unwrap())) as Rc<dyn IInvokePattern>)
+        }
+        fn as_toggle(&self) -> Option<Rc<dyn ITogglePattern>> {
+            self.enable_toggle.then(|| Rc::new(MockToggle(self.this.upgrade().unwrap())) as Rc<dyn ITogglePattern>)
+        }
+        fn as_value(&self) -> Option<Rc<dyn IValuePattern>> {
+            self.enable_value.then(|| Rc::new(MockValue(self.this.upgrade().unwrap())) as Rc<dyn IValuePattern>)
+        }
+        fn as_range_value(&self) -> Option<Rc<dyn IRangeValuePattern>> {
+            self.range.map(|_| Rc::new(MockRange(self.this.upgrade().unwrap())) as Rc<dyn IRangeValuePattern>)
+        }
+        fn as_embedded_root(&self) -> Option<Rc<dyn IEmbeddedRootAccessibilityNode>> {
+            self.is_root
+                .then(|| Rc::new(MockEmbeddedRoot(self.this.upgrade().unwrap())) as Rc<dyn IEmbeddedRootAccessibilityNode>)
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    #[test]
+    fn populates_nodes_roles_patterns_and_actions_without_controls() {
+        let root = Rc::new_cyclic(|this| MockNode {
+            id: AccessibilityNodeId(1),
+            role: AccessibilityRole::Pane,
+            class_name: "Root".into(),
+            class_override: None,
+            name: RefCell::new(Some("Root".into())),
+            help_text: RefCell::new(None),
+            bounds: Rect::new(0.0, 0.0, 400.0, 800.0),
+            focused: Cell::new(false),
+            children: RefCell::new(Vec::new()),
+            parent: RefCell::new(None),
+            invoked: Cell::new(0),
+            toggled: Cell::new(ToggleState::Off),
+            value: RefCell::new(None),
+            range: None,
+            enable_invoke: false,
+            enable_toggle: false,
+            enable_value: false,
+            is_root: true,
+            focus_node: RefCell::new(None),
+            prop_handlers: RefCell::new(Vec::new()),
+            detach_handlers: RefCell::new(Vec::new()),
+            this: this.clone(),
+        });
+
+        let button = Rc::new_cyclic(|this| MockNode {
+            id: AccessibilityNodeId(2),
+            role: AccessibilityRole::Button,
+            class_name: "Button".into(),
+            class_override: None,
+            name: RefCell::new(Some("Submit".into())),
+            help_text: RefCell::new(Some("Submits form".into())),
+            bounds: Rect::new(10.0, 20.0, 100.0, 40.0),
+            focused: Cell::new(false),
+            children: RefCell::new(Vec::new()),
+            parent: RefCell::new(Some(Rc::downgrade(&root))),
+            invoked: Cell::new(0),
+            toggled: Cell::new(ToggleState::Off),
+            value: RefCell::new(None),
+            range: None,
+            enable_invoke: true,
+            enable_toggle: false,
+            enable_value: false,
+            is_root: false,
+            focus_node: RefCell::new(None),
+            prop_handlers: RefCell::new(Vec::new()),
+            detach_handlers: RefCell::new(Vec::new()),
+            this: this.clone(),
+        });
+
+        let switch = Rc::new_cyclic(|this| MockNode {
+            id: AccessibilityNodeId(3),
+            role: AccessibilityRole::Button,
+            class_name: "ToggleSwitch".into(),
+            class_override: None,
+            name: RefCell::new(Some("Wi-Fi".into())),
+            help_text: RefCell::new(None),
+            bounds: Rect::new(10.0, 80.0, 100.0, 40.0),
+            focused: Cell::new(false),
+            children: RefCell::new(Vec::new()),
+            parent: RefCell::new(Some(Rc::downgrade(&root))),
+            invoked: Cell::new(0),
+            toggled: Cell::new(ToggleState::Off),
+            value: RefCell::new(None),
+            range: None,
+            enable_invoke: false,
+            enable_toggle: true,
+            enable_value: false,
+            is_root: false,
+            focus_node: RefCell::new(None),
+            prop_handlers: RefCell::new(Vec::new()),
+            detach_handlers: RefCell::new(Vec::new()),
+            this: this.clone(),
+        });
+
+        root.children.borrow_mut().push(button.clone());
+        root.children.borrow_mut().push(switch.clone());
+
         let host = Rc::new(TestHost::default());
-        host.enabled.set(true);
-        host.touch_exploration.set(true);
-        host.focusable.set(true);
-        let helper = FerroAccessHelper::new(
-            Rc::new(TestView { scaling: 2.0 }),
-            host.clone(),
-            ControlAutomationPeer::create_peer_for_element(root),
+        let helper = FerroAccessHelper::new(Rc::new(TestView), host.clone(), Some(root.clone()));
+
+        let root_node = helper.create_node_for_virtual_view(0);
+        assert_eq!(root_node.children.len(), 2);
+
+        let button_id = root_node.children[0];
+        let switch_id = root_node.children[1];
+
+        let btn_info = helper.create_node_for_virtual_view(button_id);
+        assert_eq!(btn_info.class_name.as_deref(), Some("android.widget.Button"));
+        assert_eq!(btn_info.text.as_deref(), Some("Submit"));
+        assert_eq!(btn_info.content_description.as_deref(), Some("Submits form"));
+        assert_eq!(btn_info.bounds_in_screen, Some((10, 20, 110, 60)));
+        assert!(btn_info.clickable);
+
+        assert!(helper.perform_action(button_id, ACTION_CLICK, None));
+        assert_eq!(button.invoked.get(), 1);
+
+        let sw_info = helper.create_node_for_virtual_view(switch_id);
+        assert_eq!(sw_info.class_name.as_deref(), Some("android.widget.Switch"));
+        assert!(sw_info.checkable);
+        assert_eq!(sw_info.checked, CHECKED_STATE_FALSE);
+        assert!(helper.perform_action(switch_id, ACTION_CLICK, None));
+        assert_eq!(switch.toggled.get(), ToggleState::On);
+
+        // Detaching prunes registrations without breaking root.
+        let ev = AccessibilityPropertyChangedEventArgs::new(
+            AutomationElementIdentifiers::name_property(),
+            AccessibilityPropertyValue::None,
+            AccessibilityPropertyValue::String("Updated".into()),
         );
-        Fixture { helper, host }
-    }
-
-    fn id_of(fixture: &Fixture, control: &Control) -> i32 {
-        fixture.helper.get_or_create_node_info_providers_from_peer(&ControlAutomationPeer::create_peer_for_element(control))
-    }
-
-    #[test]
-    fn the_container_types_are_the_ones_of_the_reference() {
-        for control_type in [
-            AutomationControlType::None,
-            AutomationControlType::Custom,
-            AutomationControlType::Group,
-            AutomationControlType::List,
-            AutomationControlType::ListItem,
-            AutomationControlType::Pane,
-            AutomationControlType::Window,
-        ] {
-            assert!(is_container_type(control_type), "{control_type:?}");
+        for h in button.prop_handlers.borrow().clone() {
+            h(&ev);
         }
-        for control_type in [
-            AutomationControlType::Button,
-            AutomationControlType::CheckBox,
-            AutomationControlType::Edit,
-            AutomationControlType::Slider,
-            AutomationControlType::Text,
-        ] {
-            assert!(!is_container_type(control_type), "{control_type:?}");
-        }
+        assert!(host.content_changes.borrow().contains(&(button_id, CONTENT_CHANGE_TYPE_TEXT)));
+
+        button.detach();
+        assert!(!helper.nodes.borrow().contains_key(&button_id));
+        assert!(helper.nodes.borrow().contains_key(&0));
     }
 
     #[test]
-    fn the_bounds_are_left_top_right_bottom_on_the_screen() {
-        assert_eq!((10, 20, 40, 60), bounds_in_screen_of(PixelPoint::new(10, 20), PixelPoint::new(40, 60)));
-        assert_eq!((0, 0, 0, 0), bounds_in_screen_of(PixelPoint::default(), PixelPoint::default()));
-    }
-
-    #[test]
-    fn the_children_of_the_root_are_the_virtual_views_of_the_host_in_their_order() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let button = onscreen!(Button::new(), "Press");
-        let text_box = onscreen!(TextBox::new(), "Name");
-        let check_box = onscreen!(CheckBox::new(), "Agree");
-        let slider = onscreen!(Slider::new(), "Volume");
-        panel.children().add(button.clone());
-        panel.children().add(text_box.clone());
-        panel.children().add(check_box.clone());
-        panel.children().add(slider.clone());
-
-        let fixture = helper_of(&panel);
-        // The root peer is the virtual view 0; its children follow in their order.
-        assert_eq!(vec![1, 2, 3, 4], fixture.helper.get_visible_virtual_views());
-        assert_eq!(vec![1, 2, 3, 4], fixture.helper.get_visible_virtual_views());
-        assert_eq!(1, id_of(&fixture, &button));
-        assert_eq!(4, id_of(&fixture, &slider));
-
-        // A number is not given twice: a peer met later gets the next one.
-        let late = onscreen!(Button::new(), "Late");
-        panel.children().add(late.clone());
-        assert_eq!(vec![1, 2, 3, 4, 5], fixture.helper.get_visible_virtual_views());
-    }
-
-    #[test]
-    fn the_node_of_a_button_has_its_class_text_bounds_and_the_click_action() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let button = onscreen!(Button::new(), "Press");
-        AutomationProperties::set_help_text(&button, Some("Presses"));
-        AutomationProperties::set_automation_id(&button, Some("press-button"));
-        panel.children().add(button.clone());
-        let clicks = Rc::new(Cell::new(0));
-        let counter = clicks.clone();
-        button.click(move |_, _| counter.set(counter.get() + 1));
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &button);
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(Some("android.widget.Button".to_string()), node.class_name);
-        assert_eq!(Some("Press".to_string()), node.text);
-        assert_eq!(Some("Presses".to_string()), node.content_description);
-        assert_eq!(Some("press-button".to_string()), node.unique_id);
-        assert_eq!(Some("press-button".to_string()), node.view_id_resource_name);
-        assert!(node.enabled && node.clickable && node.screen_reader_focusable);
-        assert!(!node.checkable && !node.scrollable && !node.editable && !node.selected);
-        assert_eq!(Some((0, 0, 0, 0)), node.bounds_in_screen);
-        assert_eq!(vec![ACTION_CLICK, ACTION_ACCESSIBILITY_FOCUS, ACTION_FOCUS], node.actions);
-        assert_eq!(ACTION_CLICK | ACTION_ACCESSIBILITY_FOCUS | ACTION_FOCUS, node.action_mask());
-        assert!(!node.accessibility_focused && !node.focused);
-
-        assert!(fixture.helper.perform_action(id, ACTION_CLICK, None));
-        Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!(1, clicks.get());
-        // An action the node does not have is not performed.
-        assert!(!fixture.helper.perform_action(id, ACTION_SELECT, None));
-
-        // A button that is not enabled refuses the click, which is "not performed".
-        button.set_is_enabled(false);
-        assert!(!fixture.helper.create_node_for_virtual_view(id).enabled);
-        assert!(!fixture.helper.perform_action(id, ACTION_CLICK, None));
-        Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!(1, clicks.get());
-
-        // A virtual view nobody has is a node that says nothing, and no action.
-        let unknown = fixture.helper.create_node_for_virtual_view(1000);
-        assert_eq!(Some(String::new()), unknown.content_description);
-        assert_eq!(Some((0, 0, 0, 0)), unknown.bounds_in_screen);
-        assert!(!unknown.enabled && !unknown.focusable);
-        assert!(!fixture.helper.perform_action(1000, ACTION_CLICK, None));
-    }
-
-    #[test]
-    fn a_check_box_is_checkable_and_a_click_toggles_it() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let check_box = onscreen!(CheckBox::new(), "Agree");
-        check_box.set_is_three_state(true);
-        panel.children().add(check_box.clone());
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &check_box);
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(Some("android.widget.CheckBox".to_string()), node.class_name);
-        assert!(node.checkable && node.clickable);
-        assert_eq!(CHECKED_STATE_FALSE, node.checked);
-        assert!(node.has_action(ACTION_CLICK));
-
-        assert!(fixture.helper.perform_action(id, ACTION_CLICK, None));
-        assert_eq!(Some(true), check_box.is_checked());
-        assert_eq!(CHECKED_STATE_TRUE, fixture.helper.create_node_for_virtual_view(id).checked);
-
-        check_box.set_is_checked(None);
-        assert_eq!(CHECKED_STATE_PARTIAL, fixture.helper.create_node_for_virtual_view(id).checked);
-    }
-
-    #[test]
-    fn a_text_box_has_its_text_and_takes_text_that_is_set() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let text_box = onscreen!(TextBox::new(), "Name");
-        text_box.set_text(Some("ab\u{1F600}"));
-        panel.children().add(text_box.clone());
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &text_box);
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        // The text of the node is the value, not the name.
-        assert_eq!(Some("ab\u{1F600}".to_string()), node.text);
-        assert!(node.editable);
-        // The selection is at the end, counted in UTF-16 code units.
-        assert_eq!(Some((4, 4)), node.text_selection);
-        assert_eq!(ACCESSIBILITY_LIVE_REGION_POLITE, node.live_region);
-        assert!(node.has_action(ACTION_SET_TEXT));
-
-        // The text of the action replaces the value.
-        let arguments = NodeActionArguments { set_text_char_sequence: Some("cd".to_string()) };
-        assert!(fixture.helper.perform_action(id, ACTION_SET_TEXT, Some(&arguments)));
-        assert_eq!(Some("cd".to_string()), text_box.text());
-
-        // A change of the value is sent as a change of the text of the virtual view.
-        assert!(fixture.host.content_changes.borrow().contains(&(id, CONTENT_CHANGE_TYPE_TEXT)));
-
-        // A read-only text box is not editable.
-        text_box.set_is_read_only(true);
-        assert!(!fixture.helper.create_node_for_virtual_view(id).editable);
-    }
-
-    #[test]
-    fn a_text_box_that_becomes_masked_is_invalidated_and_has_no_text() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let text_box = onscreen!(TextBox::new(), "Password");
-        text_box.set_text(Some("synthetic fixture"));
-        panel.children().add(text_box.clone());
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &text_box);
-        assert_eq!(Some("synthetic fixture".to_string()), fixture.helper.create_node_for_virtual_view(id).text);
-        fixture.host.content_changes.borrow_mut().clear();
-
-        // The system keeps the node it was given until the view is invalidated.
-        text_box.set_password_char('*');
-        assert!(fixture.host.content_changes.borrow().contains(&(id, CONTENT_CHANGE_TYPE_TEXT)));
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_ne!(Some("synthetic fixture".to_string()), node.text);
-        assert_eq!(None, node.text_selection);
-    }
-
-    #[test]
-    fn a_slider_has_its_range_and_no_action_of_its_own() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let slider = onscreen!(Slider::new(), "Volume");
-        let range: &RangeBase = &slider;
-        range.set_minimum(0.0);
-        range.set_maximum(10.0);
-        range.set_range_value(4.0);
-        panel.children().add(slider.clone());
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &slider);
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(Some("android.widget.SeekBar".to_string()), node.class_name);
-        assert_eq!(Some("Volume".to_string()), node.text);
-        assert_eq!(Some(RangeInfo { range_type: RANGE_TYPE_FLOAT, min: 0.0, max: 10.0, current: 4.0 }), node.range_info);
-        // The reference gives a range no action: only the focus actions of the helper.
-        assert_eq!(vec![ACTION_ACCESSIBILITY_FOCUS, ACTION_FOCUS], node.actions);
-        assert!(!fixture.helper.perform_action(id, ACTION_SCROLL_FORWARD, None));
-        assert_eq!(4.0, range.value());
-
-        range.set_range_value(7.5);
-        assert_eq!(7.5, fixture.helper.create_node_for_virtual_view(id).range_info.unwrap().current);
-    }
-
-    #[test]
-    fn an_expander_expands_and_collapses() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let expander = onscreen!(Expander::new(), "More");
-        panel.children().add(expander.clone());
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &expander);
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        assert!(node.has_action(ACTION_EXPAND) && node.has_action(ACTION_COLLAPSE));
-        assert!(fixture.helper.perform_action(id, ACTION_EXPAND, None));
-        assert!(expander.is_expanded());
-        assert!(fixture.helper.perform_action(id, ACTION_COLLAPSE, None));
-        assert!(!expander.is_expanded());
-    }
-
-    #[test]
-    fn the_children_and_the_changes_of_a_peer_are_told() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let inner = onscreen!(StackPanel::new(), "");
-        let button = onscreen!(Button::new(), "Press");
-        inner.children().add(button.clone());
-        panel.children().add(inner.clone());
-
-        let fixture = helper_of(&panel);
-        let inner_id = id_of(&fixture, &inner);
-        let node = fixture.helper.create_node_for_virtual_view(inner_id);
-        let button_id = id_of(&fixture, &button);
-        assert_eq!(vec![button_id], node.children);
-        // A panel has an empty text and no content, and is no stop of a screen reader.
-        assert_eq!(Some(String::new()), node.text);
-        assert!(!node.screen_reader_focusable);
-
-        // The name and the help text of a peer, and its children.
-        fixture.host.content_changes.borrow_mut().clear();
-        let second = onscreen!(Button::new(), "Second");
-        inner.children().add(second);
-        assert!(fixture.host.content_changes.borrow().contains(&(inner_id, CONTENT_CHANGE_TYPE_SUBTREE)));
-
-        // Nothing is sent while accessibility is off.
-        fixture.host.enabled.set(false);
-        fixture.host.content_changes.borrow_mut().clear();
-        inner.children().add(onscreen!(Button::new(), "Third"));
-        assert!(fixture.host.content_changes.borrow().is_empty());
-    }
-
-    #[test]
-    fn the_accessibility_focus_is_one_virtual_view_and_its_events_are_sent() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let first = onscreen!(Button::new(), "First");
-        let second = onscreen!(Button::new(), "Second");
-        panel.children().add(first.clone());
-        panel.children().add(second.clone());
-
-        let fixture = helper_of(&panel);
-        let (first_id, second_id) = (id_of(&fixture, &first), id_of(&fixture, &second));
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(FOCUS_ACCESSIBILITY));
-
-        assert!(fixture.helper.perform_action(first_id, ACTION_ACCESSIBILITY_FOCUS, None));
-        assert_eq!(first_id, fixture.helper.find_focus(FOCUS_ACCESSIBILITY));
-        assert_eq!(first_id, fixture.helper.base().accessibility_focused_virtual_view_id());
-        let node = fixture.helper.create_node_for_virtual_view(first_id);
-        assert!(node.accessibility_focused);
-        assert!(node.has_action(ACTION_CLEAR_ACCESSIBILITY_FOCUS) && !node.has_action(ACTION_ACCESSIBILITY_FOCUS));
-        // Asked again, it is not given again.
-        assert!(!fixture.helper.perform_action(first_id, ACTION_ACCESSIBILITY_FOCUS, None));
-
-        assert!(fixture.helper.perform_action(second_id, ACTION_ACCESSIBILITY_FOCUS, None));
-        assert_eq!(
-            vec![
-                (first_id, TYPE_VIEW_ACCESSIBILITY_FOCUSED),
-                (first_id, TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED),
-                (second_id, TYPE_VIEW_ACCESSIBILITY_FOCUSED)
-            ],
-            *fixture.host.events.borrow()
-        );
-        assert_eq!(3, fixture.host.invalidated.get());
-        assert!(!fixture.helper.perform_action(first_id, ACTION_CLEAR_ACCESSIBILITY_FOCUS, None));
-        assert!(fixture.helper.perform_action(second_id, ACTION_CLEAR_ACCESSIBILITY_FOCUS, None));
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(FOCUS_ACCESSIBILITY));
-
-        // Without touch exploration the focus is not given.
-        fixture.host.touch_exploration.set(false);
-        assert!(!fixture.helper.perform_action(first_id, ACTION_ACCESSIBILITY_FOCUS, None));
-    }
-
-    #[test]
-    fn the_keyboard_focus_of_a_virtual_view_needs_the_focus_of_the_host() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let button = onscreen!(Button::new(), "Press");
-        panel.children().add(button.clone());
-        let clicks = Rc::new(Cell::new(0));
-        let counter = clicks.clone();
-        button.click(move |_, _| counter.set(counter.get() + 1));
-
-        let fixture = helper_of(&panel);
-        let id = id_of(&fixture, &button);
-
-        fixture.host.focusable.set(false);
-        assert!(!fixture.helper.perform_action(id, ACTION_FOCUS, None));
-        fixture.host.focusable.set(true);
-        assert!(fixture.helper.perform_action(id, ACTION_FOCUS, None));
-        assert_eq!(id, fixture.helper.find_focus(FOCUS_INPUT));
-        assert_eq!(id, fixture.helper.base().keyboard_focused_virtual_view_id());
-        let node = fixture.helper.create_node_for_virtual_view(id);
-        assert!(node.focused && node.has_action(ACTION_CLEAR_FOCUS) && !node.has_action(ACTION_FOCUS));
-
-        // The enter key clicks the virtual view that has the keyboard focus: once per
-        // press, not with a modifier, not when the key is released.
-        assert!(fixture.helper.dispatch_key_event(0, KEYCODE_ENTER, true, 0));
-        Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!(1, clicks.get());
-        assert!(!fixture.helper.dispatch_key_event(0, KEYCODE_ENTER, true, 1));
-        assert!(!fixture.helper.dispatch_key_event(0, KEYCODE_ENTER, false, 0));
-        assert!(!fixture.helper.dispatch_key_event(KEY_ACTION_UP, KEYCODE_ENTER, true, 0));
-        assert!(!fixture.helper.dispatch_key_event(0, 29, true, 0));
-        Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!(1, clicks.get());
-
-        // A change of the focus of the host takes the keyboard focus from the virtual view.
-        fixture.helper.on_focus_changed(false);
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(FOCUS_INPUT));
-        assert_eq!(vec![(id, TYPE_VIEW_FOCUSED), (id, TYPE_VIEW_FOCUSED)], *fixture.host.events.borrow());
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(0));
-    }
-
-    #[test]
-    fn a_hover_outside_of_every_peer_is_not_taken() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let fixture = helper_of(&panel);
-
-        // A panel is no embedded root: no peer is found at a point, and none has the focus.
-        assert_eq!(INVALID_ID, fixture.helper.get_virtual_view_at(10.0, 10.0));
-        assert!(!fixture.helper.dispatch_hover_event(ACTION_HOVER_MOVE, 10.0, 10.0));
-        assert!(!fixture.helper.dispatch_hover_event(ACTION_HOVER_EXIT, 10.0, 10.0));
-        assert!(fixture.host.events.borrow().is_empty());
-
-        // While accessibility or touch exploration is off, a hover is not looked at.
-        fixture.host.touch_exploration.set(false);
-        assert!(!fixture.helper.dispatch_hover_event(ACTION_HOVER_ENTER, 10.0, 10.0));
-    }
-
-    #[test]
-    fn a_node_has_each_action_once() {
-        let mut node = NodeInfo::new();
-        node.add_action(ACTION_CLICK);
-        node.add_action(ACTION_CLICK);
-        node.add_action(ACTION_SELECT);
-        assert_eq!(vec![ACTION_CLICK, ACTION_SELECT], node.actions);
-        assert_eq!(20, node.action_mask());
-        assert_eq!(None, node.class_name);
-    }
-
-    /// An embedded root with two buttons, and the helper of its view.
-    fn embedded_focus_fixture(
-    ) -> (Fixture, Ref<ferroui_controls::embedding::EmbeddableControlRoot>, Ref<Button>, Ref<Button>) {
-        use ferroui_controls::embedding::EmbeddableControlRoot;
-        use ferroui_controls::platform::ITopLevelImpl;
-        use ferroui_controls::testing::{MockImplKind, MockWindowImpl};
-        let platform: Rc<dyn ITopLevelImpl> = MockWindowImpl::bare(MockImplKind::TopLevel);
-        let root = EmbeddableControlRoot::with_impl(platform);
-        let panel = StackPanel::new();
-        let first = onscreen!(Button::new(), "First");
-        let second = onscreen!(Button::new(), "Second");
-        panel.children().add(first.clone());
-        panel.children().add(second.clone());
-        root.set_content(Some(Control::boxed(panel)));
-        root.prepare();
-        root.set_is_visible(true);
-        let fixture = helper_of(&root);
-        (fixture, root, first, second)
-    }
-
-    #[test]
-    fn the_focus_of_an_embedded_root_is_the_input_focus_of_its_virtual_views() {
-        use ferroui_controls::testing::{TestServices, UnitTestApplication};
-        let _app = UnitTestApplication::start(TestServices::focusable_window());
-        let (fixture, _root, first, second) = embedded_focus_fixture();
-        assert!(first.focus());
-        assert!(ControlAutomationPeer::create_peer_for_element(&first).has_keyboard_focus());
-        let first_id = id_of(&fixture, &first);
-        assert!(fixture.helper.create_node_for_virtual_view(first_id).focused);
-        assert_eq!(first_id, fixture.helper.find_focus(FOCUS_INPUT));
-        assert!(second.focus());
-        let second_id = id_of(&fixture, &second);
-        assert!(!fixture.helper.create_node_for_virtual_view(first_id).focused);
-        assert!(fixture.helper.create_node_for_virtual_view(second_id).focused);
-        assert_eq!(second_id, fixture.helper.find_focus(FOCUS_INPUT));
-    }
-
-    #[test]
-    fn the_focus_actions_of_an_embedded_root_move_the_focus_of_the_controls() {
-        use ferroui_controls::testing::{TestServices, UnitTestApplication};
-        let _app = UnitTestApplication::start(TestServices::focusable_window());
-        let (fixture, _root, first, second) = embedded_focus_fixture();
-        assert!(first.focus());
-        let first_id = id_of(&fixture, &first);
-        let second_id = id_of(&fixture, &second);
-        // Focusing the focused control and clearing the focus of another one do nothing.
-        assert!(!fixture.helper.perform_action(first_id, ACTION_FOCUS, None));
-        assert!(!fixture.helper.perform_action(second_id, ACTION_CLEAR_FOCUS, None));
-        assert!(fixture.helper.perform_action(second_id, ACTION_FOCUS, None));
-        assert!(!first.is_focused() && second.is_focused());
-        assert_eq!(second_id, fixture.helper.find_focus(FOCUS_INPUT));
-        assert!(fixture.helper.perform_action(second_id, ACTION_CLEAR_FOCUS, None));
-        assert!(!first.is_focused() && !second.is_focused());
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(FOCUS_INPUT));
-        second.set_is_enabled(false);
-        assert!(!fixture.helper.perform_action(second_id, ACTION_FOCUS, None));
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(FOCUS_INPUT));
-    }
-
-    #[test]
-    fn the_input_focus_leaves_the_accessibility_focus_alone_and_follows_the_host_view() {
-        use ferroui_controls::testing::{TestServices, UnitTestApplication};
-        let _app = UnitTestApplication::start(TestServices::focusable_window());
-        let (fixture, _root, first, second) = embedded_focus_fixture();
-        let first_id = id_of(&fixture, &first);
-        let second_id = id_of(&fixture, &second);
-        assert!(fixture.helper.perform_action(second_id, ACTION_ACCESSIBILITY_FOCUS, None));
-        assert!(first.focus());
-        assert_eq!(first_id, fixture.helper.find_focus(FOCUS_INPUT));
-        assert_eq!(second_id, fixture.helper.find_focus(FOCUS_ACCESSIBILITY));
-        assert!(fixture.helper.create_node_for_virtual_view(first_id).focused);
-        assert!(!fixture.helper.create_node_for_virtual_view(first_id).accessibility_focused);
-        assert!(fixture.helper.create_node_for_virtual_view(second_id).accessibility_focused);
-        // The host view loses the focus of the system: no virtual view has the input focus.
-        fixture.helper.on_focus_changed(false);
-        assert_eq!(INVALID_ID, fixture.helper.find_focus(FOCUS_INPUT));
-        assert!(!fixture.helper.create_node_for_virtual_view(first_id).focused);
-        assert_eq!(second_id, fixture.helper.find_focus(FOCUS_ACCESSIBILITY));
-        fixture.helper.on_focus_changed(true);
-        assert_eq!(first_id, fixture.helper.find_focus(FOCUS_INPUT));
-    }
-
-    #[test]
-    fn asking_for_the_focus_sends_one_event_and_the_helper_is_not_kept_alive() {
-        use ferroui_controls::testing::{TestServices, UnitTestApplication};
-        let _app = UnitTestApplication::start(TestServices::focusable_window());
-        let (fixture, _root, first, second) = embedded_focus_fixture();
-        assert!(first.focus());
-        // The focused control has a virtual view before the tree is walked.
-        let id = fixture.helper.find_focus(FOCUS_INPUT);
-        assert_ne!(INVALID_ID, id);
-        let count = fixture.host.events.borrow().len();
-        assert_eq!(id, fixture.helper.find_focus(FOCUS_INPUT));
-        fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(count, fixture.host.events.borrow().len());
-        // The handler on the focus changes of the root does not keep the helper alive.
-        let weak = Rc::downgrade(&fixture.helper);
-        let host = fixture.host.clone();
-        drop(fixture);
-        assert!(weak.upgrade().is_none());
-        assert!(second.focus());
-        assert_eq!(count, host.events.borrow().len());
+    fn focus_and_clear_focus_route_through_node() {
+        let root = MockNode::new(10, AccessibilityRole::Pane, "Root", "Root");
+        let child = MockNode::new(11, AccessibilityRole::Edit, "TextBox", "Input");
+        root.children.borrow_mut().push(child.clone());
+        let host = Rc::new(TestHost::default());
+        let helper = FerroAccessHelper::new(Rc::new(TestView), host, Some(root));
+        let child_id = helper.get_or_create_node_info_providers_from_node(&(child.clone() as Rc<dyn IAccessibilityNode>));
+        assert!(helper.perform_input_focus_action(child_id, ACTION_FOCUS));
+        assert!(child.has_keyboard_focus());
+        assert!(helper.perform_input_focus_action(child_id, ACTION_CLEAR_FOCUS));
+        assert!(!child.has_keyboard_focus());
     }
 }

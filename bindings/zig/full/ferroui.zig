@@ -3730,7 +3730,7 @@ pub const CommandBarOverflowButtonVisibility = enum(i64) {
     _,
 };
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+/// Identifies a button on a content/platform alert dialog.
 pub const ContentDialogButton = enum(i64) {
     none = 0,
     primary = 1,
@@ -4376,7 +4376,7 @@ pub const MarkerType = enum(i64) {
     _,
 };
 
-/// Defines how a menu item or a native menu item reacts to clicks.
+/// Defines how a menu item can be toggled.
 pub const MenuItemToggleType = enum(i64) {
     none = 0,
     check_box = 1,
@@ -8013,7 +8013,7 @@ pub const Effect = Class(.{ .name = "Effect", .id = 119, .creatable = false, .ch
 pub const BlurEffect = Class(.{ .name = "BlurEffect", .id = 24, .creatable = true, .chain = &.{"BlurEffect", "Effect", "Animatable"} });
 /// `Inline` is the base class for inline text elements. This class is abstract.
 pub const Inline = Class(.{ .name = "Inline", .id = 174, .creatable = false, .chain = &.{"Inline", "TextElement", "StyledElement", "Animatable"} });
-/// Span element used for grouping other `Inline` elements.
+/// An element and the number of character positions it covers.
 pub const Span = Class(.{ .name = "Span", .id = 399, .creatable = true, .chain = &.{"Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
 /// `Bold` element - markup helper for indicating bolded content. Equivalent to a `Span` with the
 /// `FontWeight` property set to bold. Can contain other inline elements.

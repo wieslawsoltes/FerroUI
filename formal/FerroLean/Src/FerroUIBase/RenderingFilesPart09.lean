@@ -36,22 +36,8 @@ theorem rendering_native_render_scope_lifecycle_close_fail_closed (s : FerroLean
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/FerroUI.Base/rendering/owned_disposable.rs` (L4-L24): owned_disposable.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem rendering_owned_disposable_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
 /-- `src/FerroUI.Base/rendering/platform_render_interface_context_manager.rs` (L11-L31): platform_render_interface_context_manager.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem rendering_platform_render_interface_context_manager_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/FerroUI.Base/rendering/render_loop.rs` (L68-L88): render_loop.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem rendering_render_loop_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
@@ -128,48 +114,6 @@ theorem rendering_scene_invalidated_event_args_rect_extents_nonneg (w h : Int) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
   ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
-
-/-- `src/FerroUI.Base/rendering/sleep_loop_render_timer.rs` (L85-L100): sleep_loop_render_timer.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
-theorem rendering_sleep_loop_render_timer_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
-    (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
-    FerroLean.Core.Models.FileInvariants.clampInt lo hi (FerroLean.Core.Models.FileInvariants.clampInt lo hi x) = FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧
-    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h, FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h, FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy⟩
-
-/-- `src/FerroUI.Base/rendering/swapchain_base.rs` (L9-L18): swapchain_base.rs (`SwapchainImagePresentStatus`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem rendering_swapchain_base_swapchain_image_present_status_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/rendering/thread_proxy_render_timer.rs` (L144-L164): thread_proxy_render_timer.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem rendering_thread_proxy_render_timer_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/FerroUI.Base/rendering/ui_thread_render_timer.rs` (L26-L41): ui_thread_render_timer.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
-theorem rendering_ui_thread_render_timer_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
-    (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
-    FerroLean.Core.Models.FileInvariants.clampInt lo hi (FerroLean.Core.Models.FileInvariants.clampInt lo hi x) = FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧
-    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h, FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h, FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy⟩
-
-/-- `src/FerroUI.Base/rendering/utilities/mod.rs` (L2-L5): mod.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem rendering_utilities_mod_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [502503231, 104036060] = true ∧
-    ([502503231, 104036060] : List Nat).length = 2 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/FerroUI.Base/rendering/utilities/tile_brush_calculator.rs` (L38-L53): tile_brush_calculator.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
-theorem rendering_utilities_tile_brush_calculator_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
-    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
-    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
-  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
 /-- `src/FerroUI.Base/rendering/z_index_comparer.rs` (L5-L18): z_index_comparer.rs (`ZIndexComparer` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem rendering_z_index_comparer_zindex_comparer_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :

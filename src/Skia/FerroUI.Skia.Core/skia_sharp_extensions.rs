@@ -3,10 +3,10 @@
 //! The methods of the same names in the package `FerroUI.DotNet.Skia` are written from these functions by its generator (`turned` in
 //! `bindings/dotnet/bind.json`), as far as a function is one expression.
 
-use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{Color, GradientSpreadMethod, PenLineCap, PenLineJoin};
-use ferroui_base::platform::{AlphaFormat, LtrbPixelRect, LtrbRect, PixelFormat};
-use ferroui_base::{Matrix, PixelRect, Point, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::{Color, GradientSpreadMethod, PenLineCap, PenLineJoin};
+use ferroui_rendering_contracts::platform::{AlphaFormat, LtrbPixelRect, LtrbRect, PixelFormat};
+use ferroui_rendering_contracts::{Matrix, PixelRect, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
 
 /// Sampling options for an interpolation mode, assuming upscaling.
@@ -298,8 +298,8 @@ pub fn to_sk_stroke_join(join: PenLineJoin) -> sk::PaintJoin {
     }
 }
 
-pub fn to_sk_text_align(a: ferroui_base::media::TextAlignment) -> sk::utils::text_utils::Align {
-    use ferroui_base::media::TextAlignment;
+pub fn to_sk_text_align(a: ferroui_rendering_contracts::media::TextAlignment) -> sk::utils::text_utils::Align {
+    use ferroui_rendering_contracts::media::TextAlignment;
     match a {
         TextAlignment::Center => sk::utils::text_utils::Align::Center,
         TextAlignment::Right => sk::utils::text_utils::Align::Right,
@@ -307,8 +307,8 @@ pub fn to_sk_text_align(a: ferroui_base::media::TextAlignment) -> sk::utils::tex
     }
 }
 
-pub fn to_text_alignment(a: sk::utils::text_utils::Align) -> ferroui_base::media::TextAlignment {
-    use ferroui_base::media::TextAlignment;
+pub fn to_text_alignment(a: sk::utils::text_utils::Align) -> ferroui_rendering_contracts::media::TextAlignment {
+    use ferroui_rendering_contracts::media::TextAlignment;
     match a {
         sk::utils::text_utils::Align::Center => TextAlignment::Center,
         sk::utils::text_utils::Align::Right => TextAlignment::Right,
@@ -316,8 +316,8 @@ pub fn to_text_alignment(a: sk::utils::text_utils::Align) -> ferroui_base::media
     }
 }
 
-pub fn slant_to_font_style(slant: sk::font_style::Slant) -> ferroui_base::media::FontStyle {
-    use ferroui_base::media::FontStyle;
+pub fn slant_to_font_style(slant: sk::font_style::Slant) -> ferroui_rendering_contracts::media::FontStyle {
+    use ferroui_rendering_contracts::media::FontStyle;
     match slant {
         sk::font_style::Slant::Upright => FontStyle::Normal,
         sk::font_style::Slant::Italic => FontStyle::Italic,
@@ -325,8 +325,8 @@ pub fn slant_to_font_style(slant: sk::font_style::Slant) -> ferroui_base::media:
     }
 }
 
-pub fn font_style_to_slant(style: ferroui_base::media::FontStyle) -> sk::font_style::Slant {
-    use ferroui_base::media::FontStyle;
+pub fn font_style_to_slant(style: ferroui_rendering_contracts::media::FontStyle) -> sk::font_style::Slant {
+    use ferroui_rendering_contracts::media::FontStyle;
     match style {
         FontStyle::Normal => sk::font_style::Slant::Upright,
         FontStyle::Italic => sk::font_style::Slant::Italic,

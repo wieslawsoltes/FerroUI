@@ -16,13 +16,13 @@ use ferroui_skia_core::gpu::{
     ScopedGrContext, SkiaSurfaceOrigin,
 };
 use ferroui_skia_core::{SkiaFramePipelining, SkiaGpuBackendPreference};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
     PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_vulkan::ash::vk;
 use ferroui_vulkan::{
     IVulkanContextExternalObjectsFeature, IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget,
@@ -226,7 +226,7 @@ impl ISkiaGpu for GraphiteVulkanSkiaGpu {
     fn draw_scene_3d(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
-        scene: &Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: PixelSize,
         scale: f64,
         antialiased: bool,
@@ -327,7 +327,7 @@ impl ISkiaGpuRenderTarget for GraphiteVulkanRenderTarget {
         let size = session.size();
         let scaling = session.scaling();
         if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
         // Graphite draws with the first row at the top only.
         if !session.is_y_flipped() {

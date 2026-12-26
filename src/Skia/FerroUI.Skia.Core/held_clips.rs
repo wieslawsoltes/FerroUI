@@ -15,7 +15,7 @@ use crate::composition_effects::rounded_rect_coverage;
 use crate::glyph_ink::LARGEST_MASK;
 use crate::glyph_run_impl::Place;
 use crate::skia_sharp_extensions::{matrix44_to_matrix, to_sk_matrix44, to_sk_rect};
-use ferroui_base::{Matrix, Point, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::{Matrix, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
 
 /// The canvases a drawing context can draw to at once: one bit each in a mask of bands.
@@ -598,7 +598,7 @@ impl HeldClips {
         let mut has = has_it.then_some(now);
         for level in &self.levels[applied..needed] {
             if let Level::Clip(clip) = level {
-                ferroui_base::perf_count!(SkiaClipsApplied);
+                ferroui_rendering_contracts::perf_count!(SkiaClipsApplied);
                 // Before the state is saved: it is the transform of the context again when the clip is popped.
                 if !has.is_some_and(|has| has.is_same(&clip.device)) {
                     canvas.set_matrix(&clip.device.matrix());

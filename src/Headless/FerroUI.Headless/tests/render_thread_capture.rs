@@ -9,8 +9,8 @@
 use ferroui_base::media::Brushes;
 use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, PixelRect, Ref};
 use ferroui_controls::{AppBuilder, Application, ApplicationImpl, Border, Control, NewApplication, Window};
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessWindowExtensions};
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessWindowExtensions};
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
 
 #[repr(C)]

@@ -22,7 +22,7 @@ mod imp {
         get_device_caps, get_last_error, wgl_get_current_context, wgl_get_current_dc, wgl_make_current,
     };
     use crate::interop::unmanaged_methods::DEVICECAP;
-    use ferroui_base::reactive::IDisposable;
+    use ferroui_platform_core::IDisposable;
     use ferroui_opengl::OpenGlError;
     use std::cell::Cell;
 

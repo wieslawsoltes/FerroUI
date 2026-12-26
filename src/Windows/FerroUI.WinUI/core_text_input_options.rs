@@ -8,17 +8,17 @@
 //! A client without the connection keeps the mapping of the reference
 //! ([`legacy_scope`]), applied by the adapter as the reference applies it.
 use crate::interop::CoreTextInputScope;
-use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
+use ferroui_base::input::text_input::{TextInputContentType, TextInputOptionsData};
 use ferroui_base::input::InputScopeNameValue;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// The options of the owner and its input scopes, which a connection client's
-/// owner gives through the connection (`TextInputOptions.InputScopeNames`,
-/// decision D8: not a field of `TextInputOptions` within 0.4).
+/// owner gives through the connection (`TextInputOptionsData.InputScopeNames`,
+/// decision D8: not a field of `TextInputOptionsData` within 0.4).
 #[derive(Clone, Default, PartialEq)]
 struct PendingOptions {
-    options: TextInputOptions,
+    options: TextInputOptionsData,
     input_scope_names: Option<Rc<[InputScopeNameValue]>>,
 }
 
@@ -40,7 +40,7 @@ impl Drop for ApplyingGuard<'_> {
 impl CoreTextInputOptions {
     pub(crate) fn update(
         &self,
-        options: &TextInputOptions,
+        options: &TextInputOptionsData,
         input_scope_names: Option<Rc<[InputScopeNameValue]>>,
     ) {
         let pending = PendingOptions {
@@ -110,7 +110,7 @@ pub(crate) fn legacy_scope(content_type: TextInputContentType) -> CoreTextInputS
 /// without one, the content type maps as [`legacy_scope`] does, with `Pin` and
 /// `Name` given their own native scopes (an addition for connection clients).
 fn native_scope(
-    options: &TextInputOptions,
+    options: &TextInputOptionsData,
     input_scope_names: Option<&[InputScopeNameValue]>,
 ) -> CoreTextInputScope {
     use CoreTextInputScope as Native;
@@ -175,10 +175,10 @@ fn native_scope(
 mod tests {
     use super::*;
 
-    fn options(content_type: TextInputContentType) -> TextInputOptions {
-        TextInputOptions {
+    fn options(content_type: TextInputContentType) -> TextInputOptionsData {
+        TextInputOptionsData {
             content_type,
-            ..TextInputOptions::default()
+            ..TextInputOptionsData::default()
         }
     }
 

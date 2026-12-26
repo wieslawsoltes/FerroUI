@@ -10,15 +10,15 @@ use crate::{
     DawnTextureUsage, IDawnDevice, IDawnDeviceFactory, IDawnPlatformGraphicsContext,
     IDawnRenderSession, IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
 };
-use ferroui_base::platform::surfaces::{
+use ferroui_rendering_contracts::platform::surfaces::{
     IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext,
     PlatformRenderTargetState,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
+use ferroui_rendering_contracts::PixelSize;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;

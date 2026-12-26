@@ -7,12 +7,13 @@ use super::wayland_framebuffer::target_state;
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::wayland_platform_graphics::WaylandPlatformGraphics;
 use crate::server::wayland_worker::with_worker_thread;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{
     PlatformRenderTargetState, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::PixelSize;
+use ferroui_geometry::RenderTargetNotReadyError;
 use ferroui_opengl::egl::{
     EglContext, EglGlPlatformSurfaceBase, EglPlatformSurfaceRenderTarget, EglPlatformSurfaceRenderTargetBase, EglSurface,
 };

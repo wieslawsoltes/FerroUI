@@ -4,8 +4,8 @@
 use super::lib_input_backend::{LibInputEvent, LibInputState};
 use super::lib_input_native_unsafe_methods::lib_input_event_type::*;
 use crate::input::ev_dev::EvDevRawEvent;
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::{Point, Size};
+use ferroui_geometry::{Point, Size};
+use ferroui_windowing_contracts::input::RawPointerEventType;
 
 impl LibInputState {
     pub(crate) fn handle_touch(

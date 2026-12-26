@@ -2,13 +2,13 @@
 //! `ferroui-render3d`. A machine without a Metal device checks nothing.
 
 use super::*;
-use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
-use ferroui_base::media::{Color, GradientSpreadMethod, IBrush, SharedBrush};
-use ferroui_base::numerics::{Matrix4x4, Vector2, Vector3};
-use ferroui_base::rendering::scene3d::{
+use ferroui_rendering_contracts::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
+use ferroui_rendering_contracts::media::{Color, GradientSpreadMethod, IBrush, SharedBrush};
+use ferroui_rendering_contracts::numerics::{Matrix4x4, Vector2, Vector3};
+use ferroui_rendering_contracts::rendering::scene3d::{
     Scene3DBounds, Scene3DCamera, Scene3DCameraKind, Scene3DLight, Scene3DMaterialKind,
 };
-use ferroui_base::{PixelSize, RelativePoint, RelativeUnit};
+use ferroui_rendering_contracts::{PixelSize, RelativePoint, RelativeUnit};
 use ferroui_render3d::cpu::render as cpu_render;
 use ferroui_render3d::CpuRenderOptions;
 use objc2_metal::MTLCreateSystemDefaultDevice;
@@ -374,9 +374,9 @@ fn the_texture_of_a_brush_is_uploaded_once() {
 /// A bitmap without pixels to read: a frame that is a texture of the device.
 struct FrameBitmap;
 
-impl ferroui_base::platform::IBitmapImpl for FrameBitmap {
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96.0, 96.0)
+impl ferroui_rendering_contracts::platform::IBitmapImpl for FrameBitmap {
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96.0, 96.0)
     }
     fn pixel_size(&self) -> PixelSize {
         PixelSize::new(4, 4)
@@ -387,7 +387,7 @@ impl ferroui_base::platform::IBitmapImpl for FrameBitmap {
     fn save(
         &self,
         _: &mut dyn std::io::Write,
-        _: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
     }
@@ -448,14 +448,14 @@ fn stored_frame(executor: &Scene3DMetalExecutor, bgra: [u8; 4]) -> Retained<Text
 
 /// A quad over the viewport that samples the frame with `color` in a slot.
 fn stored_frame_scene(
-    color: ferroui_base::rendering::composition::frames::FrameColor,
-) -> (Arc<Scene3DSnapshot>, Arc<ferroui_base::rendering::scene3d::Scene3DFrameSlot>) {
-    use ferroui_base::media::immutable::ImmutableImageBrush;
-    use ferroui_base::media::{AlignmentX, AlignmentY, Stretch, TileMode};
-    use ferroui_base::rendering::composition::frames::*;
-    use ferroui_base::rendering::scene3d::Scene3DFrameSlot;
-    use ferroui_base::utilities::RefCountable;
-    use ferroui_base::RelativeRect;
+    color: ferroui_rendering_contracts::rendering::composition::frames::FrameColor,
+) -> (Arc<Scene3DSnapshot>, Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DFrameSlot>) {
+    use ferroui_rendering_contracts::media::immutable::ImmutableImageBrush;
+    use ferroui_rendering_contracts::media::{AlignmentX, AlignmentY, Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::composition::frames::*;
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrameSlot;
+    use ferroui_rendering_contracts::utilities::RefCountable;
+    use ferroui_rendering_contracts::RelativeRect;
     let tile = ImmutableImageBrush::new(
         None,
         AlignmentX::Center,
@@ -501,7 +501,7 @@ fn stored_frame_scene(
 
 #[test]
 fn a_stored_frame_is_sampled_with_its_colour_transfer_and_nothing_written() {
-    use ferroui_base::rendering::composition::frames::FrameColor;
+    use ferroui_rendering_contracts::rendering::composition::frames::FrameColor;
     let Some(mut executor) = executor() else { return };
     let output = executor.create_output_texture(SIDE, SIDE).expect("an output texture");
     let target = Scene3DMetalTarget { texture: &output, size: (SIDE, SIDE), antialiased: false };
@@ -544,7 +544,7 @@ fn a_stored_frame_is_sampled_with_its_colour_transfer_and_nothing_written() {
 
 #[test]
 fn a_frame_without_a_texture_of_the_device_is_drawn_with_its_colour() {
-    use ferroui_base::rendering::composition::frames::FrameColor;
+    use ferroui_rendering_contracts::rendering::composition::frames::FrameColor;
     let Some(mut executor) = executor() else { return };
     let output = executor.create_output_texture(SIDE, SIDE).expect("an output texture");
     let target = Scene3DMetalTarget { texture: &output, size: (SIDE, SIDE), antialiased: false };

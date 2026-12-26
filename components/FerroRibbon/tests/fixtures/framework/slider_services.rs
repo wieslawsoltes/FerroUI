@@ -9,7 +9,7 @@ use ferroui_controls::{
     AppBuilder, Application, Button, Control, Slider, Window,
     primitives::{Thumb, Track},
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 fn build() -> AppBuilder {

@@ -2,7 +2,7 @@ use crate::{
     drawing::{DrawBatch, DrawResource, DrawingContext},
     ffi::{self, Owned},
 };
-use ferroui_base::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
 use std::{
     any::Any,
     cell::{Cell, RefCell},
@@ -28,7 +28,7 @@ enum Recovery {
         bytes: Vec<u8>,
         width: i32,
         height: i32,
-        interpolation_mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        interpolation_mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     },
     EncodedScaled {
         bytes: Vec<u8>,
@@ -348,7 +348,7 @@ impl Bitmap {
         bytes: &[u8],
         width: i32,
         height: i32,
-        interpolation_mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        interpolation_mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         let decoded = crate::wic_decoder::decode_pixels(bytes, width, height, interpolation_mode)?;
         let bitmap = Self::try_new(decoded.size, Vector::new(96., 96.))?;
@@ -365,7 +365,7 @@ impl Bitmap {
         stream: &mut dyn Read,
         dimension: i32,
         is_width: bool,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         if dimension <= 0 {
             return Err(io::Error::new(
@@ -408,7 +408,7 @@ impl Bitmap {
     pub fn resized(
         source: &dyn IBitmapImpl,
         size: PixelSize,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> Self {
         let src = Self::from_impl(source).expect("Direct2D bitmap");
         let out = Self::new(size, source.dpi());
@@ -667,7 +667,7 @@ const READS: usize = 0;
 const UPLOADS: usize = 1;
 
 #[cfg(test)]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The pixel transfers made on this thread ([`READS`], [`UPLOADS`]). The native counters of
     /// them are process-wide, and the tests of the crate run side by side: a test that checks
     /// that it reads or uploads no pixels compares these, which count its own work only. Every

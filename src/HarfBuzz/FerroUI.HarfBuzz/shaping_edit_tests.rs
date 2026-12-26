@@ -16,8 +16,8 @@ use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use std::rc::Rc;
 
-const INTER: &[u8] = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
-const INTER_VARIABLE: &[u8] = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+const INTER: &[u8] = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
+const INTER_VARIABLE: &[u8] = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
 /// A font whose lookups leave the glyphs of a Latin text clear of the flags, so that edits keep
 /// glyphs; Inter's contextual alternates look at the text around nearly every glyph, so HarfBuzz
 /// marks nearly every glyph of it and its edits are shaped whole.

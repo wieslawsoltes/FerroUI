@@ -2,18 +2,16 @@ use super::i_node_info_provider::{INodeInfoProvider, NodeActionArguments, NodeAc
 use super::node_info::{NodeInfo, ACTION_CLICK};
 use super::node_info_provider::NodeInfoProvider;
 use crate::explore_by_touch_helper::IVirtualViewOwner;
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::AutomationPeer;
-use ferroui_controls::automation::provider::IInvokeProvider;
-use std::rc::Weak;
+use ferroui_accessibility_contracts::{IAccessibilityNode, IInvokePattern};
+use std::rc::{Rc, Weak};
 
 pub(crate) struct InvokeNodeInfoProvider {
-    base: NodeInfoProvider<dyn IInvokeProvider>,
+    base: NodeInfoProvider<dyn IInvokePattern>,
 }
 
 impl InvokeNodeInfoProvider {
-    pub(crate) fn new(owner: Weak<dyn IVirtualViewOwner>, peer: Ref<AutomationPeer>, virtual_view_id: i32) -> Self {
-        Self { base: NodeInfoProvider::new(owner, peer, virtual_view_id, None) }
+    pub(crate) fn new(owner: Weak<dyn IVirtualViewOwner>, node: Rc<dyn IAccessibilityNode>, virtual_view_id: i32) -> Self {
+        Self { base: NodeInfoProvider::new(owner, node, virtual_view_id, IAccessibilityNode::as_invoke, None) }
     }
 }
 

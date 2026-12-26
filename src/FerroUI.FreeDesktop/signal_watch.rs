@@ -7,8 +7,9 @@
 //! the UI dispatcher that takes the items of the stream and calls a
 //! handler with each, on the UI thread, until it is disposed.
 
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority, WaitForCancellation};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::IDisposable;
+use ferroui_system::threading::{CancellationToken, WaitForCancellation};
 use futures_util::future::{select, Either};
 use futures_util::{Stream, StreamExt};
 use std::future::Future;

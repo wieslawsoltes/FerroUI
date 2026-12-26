@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use super::at_spi_state::AtSpiState;
-use ferroui_base::utilities::{current_ui_locale, CultureInfo};
+use ferroui_platform_core::utilities::{current_ui_locale, CultureInfo};
 
 // D-Bus paths
 pub(crate) const ROOT_PATH: &str = "/org/a11y/atspi/accessible/root";

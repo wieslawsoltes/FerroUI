@@ -4,6 +4,7 @@
 use crate::ferro_wayland_exception::FerroWaylandError;
 use ferroui_opengl::{GlProfileType, GlVersion};
 use ferroui_vulkan::VulkanOptions;
+use ferroui_windowing_contracts::storage::IStorageProviderFactory;
 use std::any::Any;
 use std::fmt;
 use std::rc::Rc;
@@ -124,6 +125,11 @@ pub struct WaylandPlatformOptions {
     /// This property allows to inspect such exceptions before they will be ignored.
     /// Only used when [`use_g_lib_main_loop`](Self::use_g_lib_main_loop) is enabled.
     pub external_g_lib_main_loop_exception_logger: Option<Rc<dyn Fn(&(dyn Any + Send))>>,
+
+    /// Optional fallback storage provider factory used after the desktop portal
+    /// file chooser is unavailable (e.g. FerroUI's managed file picker injected
+    /// by `ferroui-platform-integration`).
+    pub fallback_storage_provider_factory: Option<Rc<dyn IStorageProviderFactory>>,
 }
 
 impl WaylandPlatformOptions {
@@ -148,6 +154,7 @@ impl WaylandPlatformOptions {
             use_partial_presentation: None,
             use_g_lib_main_loop: false,
             external_g_lib_main_loop_exception_logger: None,
+            fallback_storage_provider_factory: None,
         }
     }
 

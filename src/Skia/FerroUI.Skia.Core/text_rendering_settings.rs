@@ -10,9 +10,9 @@
 //! deviation (docs/porting/DEVIATIONS.md, area `Text rendering`).
 
 use crate::text_rendering_override::text_rendering_override;
-use ferroui_base::media::{BaselinePixelAlignment, TextHintingMode, TextRenderingMode};
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters, SubpixelGeometry};
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+use ferroui_rendering_contracts::media::{BaselinePixelAlignment, TextHintingMode, TextRenderingMode};
+use ferroui_rendering_contracts::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters, SubpixelGeometry};
+use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
 use skia_safe::{PixelGeometry, SurfaceProps, SurfacePropsFlags};
 use std::sync::Arc;
 

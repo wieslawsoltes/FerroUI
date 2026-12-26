@@ -5830,7 +5830,8 @@ struct TestDragSource {
 impl super::platform::IPlatformDragSource for TestDragSource {
     fn do_drag_drop_async(
         &self,
-        _trigger_event: &PointerPressedEventArgs,
+        _top_level: Option<&dyn ferroui_windowing_contracts::platform::ITopLevelImpl>,
+        _trigger: &WindowDragTrigger,
         data_transfer: Rc<dyn IDataTransfer>,
         allowed_effects: DragDropEffects,
     ) -> LocalBoxFuture<DragDropEffects> {
@@ -5889,16 +5890,16 @@ mod text_input_method_revision_tests;
 mod text_input_method_options_tests;
 
 use text_input::{
-    ContextMenuAction, ITextInputMethodImpl, TextInputContentType, TextInputMethodClient, TextInputMethodClientEvents,
-    TextInputMethodClientRequeryRequestedEventArgs, TextInputOptions, TextInputReturnKeyType, TextSelection,
-    TransformTrackingHelper,
+    ContextMenuAction, ITextInputMethodClient, ITextInputMethodImpl, TextInputContentType, TextInputMethodClient,
+    TextInputMethodClientEvents, TextInputMethodClientRequeryRequestedEventArgs, TextInputOptions,
+    TextInputOptionsData, TextInputReturnKeyType, TextSelection, TransformTrackingHelper,
 };
 
 struct TestInputMethod {
     name: &'static str,
     log: Rc<RefCell<Vec<String>>>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
-    options: RefCell<Option<TextInputOptions>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
+    options: RefCell<Option<TextInputOptionsData>>,
 }
 
 impl TestInputMethod {
@@ -5912,7 +5913,7 @@ impl TestInputMethod {
 }
 
 impl ITextInputMethodImpl for TestInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         self.record(match &client {
             Some(client) => format!("client {}", client.surrounding_text()),
             None => "client none".to_string(),
@@ -5924,7 +5925,7 @@ impl ITextInputMethodImpl for TestInputMethod {
         self.record(format!("cursor {},{} {}x{}", rect.x, rect.y, rect.width, rect.height));
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         self.record(format!("options {:?}", options.content_type));
         *self.options.borrow_mut() = Some(options.clone());
     }
@@ -6106,7 +6107,8 @@ fn focusing_an_element_with_a_client_connects_it_to_the_input_method() {
     // and again once the client is set.
     assert_eq!(tree.take_log(), ["im options Normal", "im cursor 21,32 3x4", "im client editor", "im cursor 21,32 3x4"]);
     let current = tree.im.client.borrow().clone().expect("the client of the editor");
-    assert!(std::ptr::addr_eq(Rc::as_ptr(&current), Rc::as_ptr(&tree.client)));
+    let current_ui = text_input::unwrap_text_input_method_client(&*current).expect("adapted UI client");
+    assert!(std::ptr::addr_eq(Rc::as_ptr(&current_ui), Rc::as_ptr(&tree.client)));
 
     // Focusing it again changes nothing.
     tree.focus(Some(&tree.editor));
@@ -6215,7 +6217,7 @@ fn the_input_method_gets_the_text_input_options_of_the_focused_element() {
     let options = tree.im.options.borrow().clone().expect("the options of the editor");
     assert_eq!(
         options,
-        TextInputOptions {
+        TextInputOptionsData {
             content_type: TextInputContentType::Email,
             return_key_type: TextInputReturnKeyType::Search,
             multiline: true,
@@ -6225,6 +6227,7 @@ fn the_input_method_gets_the_text_input_options_of_the_focused_element() {
             is_sensitive: true,
             show_suggestions: Some(false),
             locale_hints: Some(Rc::from(vec!["pl-PL".to_string()])),
+            input_scope_names: None,
         }
     );
     assert_eq!(TextInputOptions::from_styled_element(&tree.button).content_type, TextInputContentType::Email);

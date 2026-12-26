@@ -2,8 +2,8 @@
 //! application delegate reports.
 
 use crate::ferro_app_delegate::IFerroAppDelegate;
-use ferroui_base::reactive::IDisposable;
-use ferroui_controls::application_lifetimes::{ActivatableLifetimeBase, ActivatedEventArgs, IActivatableLifetime};
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::platform::{ActivatableLifetimeBase, ActivatedEventArgs, IActivatableLifetime};
 use std::rc::Rc;
 
 /// Raises the activation events of the application delegate.
@@ -53,8 +53,8 @@ mod tests {
     // Not from the reference, which has no tests of this file.
     use super::*;
     use crate::ferro_app_delegate::AppDelegateEvents;
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_controls::application_lifetimes::ActivationKind;
+    use ferroui_platform_core::threading::Dispatcher;
+    use ferroui_windowing_contracts::platform::ActivationKind;
     use std::cell::RefCell;
 
     #[test]

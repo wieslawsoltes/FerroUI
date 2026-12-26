@@ -1,7 +1,7 @@
 //! The data formats of the framework and the uniform type identifiers of
 //! the pasteboard.
 
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 use std::rc::Rc;
 
 const UT_TYPE_UTF8_PLAIN_TEXT: &str = "public.utf8-plain-text";
@@ -61,7 +61,7 @@ pub(crate) fn is_text_uti(type_: &str) -> bool {
 mod tests {
     // Not from the reference, which has no tests of this file.
     use super::*;
-    use ferroui_base::input::DataFormatKind;
+    use ferroui_windowing_contracts::input::DataFormatKind;
 
     fn text_types(type_: &str) -> bool {
         type_.contains("text") || type_.contains("html")

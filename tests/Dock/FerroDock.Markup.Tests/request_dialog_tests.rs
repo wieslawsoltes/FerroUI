@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use crate::service_overlay_tests::{descendants, Environment, ASSEMBLY};
 use ferrodock::controls::recycling::to_recycling_value;
 use ferrodock::controls::overlays::{
@@ -10,7 +11,7 @@ use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{Border, Button, Control, Grid, TextBlock, Window};
-use ferroui_headless::{HeadlessUnitTestSession, HeadlessWindowExtensions};
+use ferroui_platform_integration::headless::{HeadlessUnitTestSession, HeadlessWindowExtensions};
 use std::rc::Rc;
 fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))

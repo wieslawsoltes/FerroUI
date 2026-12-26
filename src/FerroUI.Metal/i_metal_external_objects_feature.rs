@@ -1,5 +1,5 @@
-use ferroui_base::platform::{IPlatformHandle, PlatformGraphicsExternalImageProperties};
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::platform::{IPlatformHandle, PlatformGraphicsExternalImageProperties};
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 use std::any::Any;
 use std::ffi::c_void;
 use std::rc::Rc;

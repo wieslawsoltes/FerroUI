@@ -3,9 +3,9 @@
 //! The activity of the system is a class of the Java layer
 //! (`FerroActivity`), which forwards its lifecycle; this is the object
 //! behind it, from `onCreate` to `onDestroy`.
-//!
 
 use crate::back_pressed_callback::BackPressedCallback;
+use crate::ferro_android_application::FerroAndroidApplication;
 use crate::ferro_main_activity::FerroMainActivity;
 use crate::ferro_view::FerroView;
 use crate::i_activity_result_handler::{ActivityResultHandler, IActivityResultHandler, RequestPermissionsResultHandler};
@@ -16,20 +16,47 @@ use crate::i_android_navigation_service::{
 use crate::i_ferro_activity::IFerroActivity;
 use crate::interop::java::{call_boolean, call_object, call_void, string_of, JavaObject, JavaRef, JavaValue};
 use crate::interop::natives::{next_handle, sdk_int};
+use crate::platform::android_platform_menu::KeyboardShortcut;
 use crate::platform::AndroidActivatableLifetime;
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
-use ferroui_controls::application_lifetimes::{
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_platform_core::{BoxedValue, Disposable, FerroLocator, IDisposable, LocatorExtensions};
+use ferroui_rendering_contracts::MemoryTrimLevel;
+use ferroui_windowing_contracts::platform::{
     ActivatedEventArgs, ActivationKind, FileActivatedEventArgs, ProtocolActivatedEventArgs,
 };
-use ferroui_controls::{Application, Control};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-ferroui_base::ferro_thread_local! {
+/// Callback invoked when Android requests memory trimming (e.g. `onStop`, `onTrimMemory`, `onLowMemory`).
+pub type AndroidMemoryTrimHook = Rc<dyn Fn(MemoryTrimLevel)>;
+
+/// Callback invoked when Android requests the activity's keyboard shortcuts helper list.
+pub type AndroidKeyboardShortcutsHook = Rc<dyn Fn(&FerroView) -> Vec<KeyboardShortcut>>;
+
+/// Optional equality predicate for comparing two [`BoxedValue`] content objects.
+pub type AndroidContentEqHook = Rc<dyn Fn(&BoxedValue, &BoxedValue) -> bool>;
+
+ferroui_platform_core::ferro_thread_local! {
     static ACTIVITIES: RefCell<HashMap<i64, Rc<FerroActivity>>> = RefCell::new(HashMap::new());
+    static MEMORY_TRIM_HOOK: RefCell<Option<AndroidMemoryTrimHook>> = const { RefCell::new(None) };
+    static KEYBOARD_SHORTCUTS_HOOK: RefCell<Option<AndroidKeyboardShortcutsHook>> = const { RefCell::new(None) };
+    static CONTENT_EQ_HOOK: RefCell<Option<AndroidContentEqHook>> = const { RefCell::new(None) };
+}
+
+/// Registers (or clears) the hook called when Android requests memory trimming.
+pub fn register_android_memory_trim_hook(hook: Option<AndroidMemoryTrimHook>) {
+    MEMORY_TRIM_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Registers (or clears) the hook called when Android asks an activity for keyboard shortcuts.
+pub fn register_android_keyboard_shortcuts_hook(hook: Option<AndroidKeyboardShortcutsHook>) {
+    KEYBOARD_SHORTCUTS_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Registers (or clears) the hook used to compare two boxed content values for identity equality.
+pub fn register_android_content_eq_hook(hook: Option<AndroidContentEqHook>) {
+    CONTENT_EQ_HOOK.with(|slot| *slot.borrow_mut() = hook);
 }
 
 type ActivatedHandlers = Rc<HandlerList<dyn Fn(&ActivatedEventArgs)>>;
@@ -68,11 +95,9 @@ pub struct FerroActivity {
 fn same_content(a: &Option<BoxedValue>, b: &Option<BoxedValue>) -> bool {
     match (a, b) {
         (None, None) => true,
-        (Some(a), Some(b)) => match (Control::from_boxed(a), Control::from_boxed(b)) {
-            (Some(a), Some(b)) => a == b,
-            (None, None) => Rc::ptr_eq(a, b),
-            _ => false,
-        },
+        (Some(a), Some(b)) => CONTENT_EQ_HOOK
+            .with(|slot| slot.borrow().clone())
+            .map_or_else(|| Rc::ptr_eq(a, b), |hook| hook(a, b)),
         _ => false,
     }
 }
@@ -88,6 +113,12 @@ fn subscribe(handlers: &ActivatedHandlers, handler: Rc<dyn Fn(&ActivatedEventArg
 fn raise(handlers: &ActivatedHandlers, event_args: ActivatedEventArgs) {
     for (_, handler) in handlers.snapshot().iter() {
         handler(&event_args);
+    }
+}
+
+fn notify_memory_trim(level: MemoryTrimLevel) {
+    if let Some(hook) = MEMORY_TRIM_HOOK.with(|slot| slot.borrow().clone()) {
+        hook(level);
     }
 }
 
@@ -224,13 +255,10 @@ impl FerroActivity {
     /// The keyboard shortcuts of the top level of the activity, as `onProvideKeyboardShortcuts`
     /// of the Java activity reads them (#1860).
     pub(crate) fn keyboard_shortcuts(&self) -> Vec<String> {
-        let Some(top_level) = self.view().and_then(|view| view.top_level()) else {
+        let (Some(view), Some(hook)) = (self.view(), KEYBOARD_SHORTCUTS_HOOK.with(|slot| slot.borrow().clone())) else {
             return Vec::new();
         };
-        crate::platform::android_platform_menu::keyboard_shortcuts(&top_level)
-            .iter()
-            .map(|shortcut| shortcut.encode())
-            .collect()
+        hook(&view).iter().map(|shortcut| shortcut.encode()).collect()
     }
 
     /// Shows the keyboard shortcuts helper of the system (`requestShowKeyboardShortcuts`), as
@@ -256,6 +284,25 @@ impl FerroActivity {
 
     pub(crate) fn set_view(&self, view: Option<Rc<FerroView>>) {
         *self.view.borrow_mut() = view;
+    }
+
+    /// Attaches the activity's [`FerroView`] as its Android content view if not already attached.
+    pub(crate) fn attach_content_view(&self) {
+        if let Some(view) = self.view() {
+            if !self.content_view_set.replace(true) {
+                call_void(
+                    &self.java,
+                    "setContentView",
+                    "(Landroid/view/View;)V",
+                    &[JavaValue::Object(Some(view.java_object()))],
+                );
+
+                // By default, the view isn't focused if the activity is created anew, so we force focus.
+                call_boolean(view.java_object(), "requestFocus", "()Z", &[]);
+
+                call_void(view.java_object(), "addGlobalLayoutListener", "()V", &[]);
+            }
+        }
     }
 
     /// `onCreate` of the Java activity `java`, before the activity of the
@@ -303,9 +350,7 @@ impl FerroActivity {
 
     pub(crate) fn on_stop(&self) {
         raise(&self.on_deactivated, ActivatedEventArgs::new(ActivationKind::Background));
-        ferroui_base::rendering::composition::Compositor::request_memory_trim(
-            ferroui_base::platform::MemoryTrimLevel::Background,
-        );
+        notify_memory_trim(MemoryTrimLevel::Background);
 
         self.started.set(false);
         if sdk_int() >= 33 {
@@ -322,20 +367,18 @@ impl FerroActivity {
         // TRIM_MEMORY_RUNNING_MODERATE = 5, TRIM_MEMORY_RUNNING_LOW = 10,
         // TRIM_MEMORY_RUNNING_CRITICAL = 15.
         let trim = if level >= 60 || level == 15 {
-            ferroui_base::platform::MemoryTrimLevel::Critical
+            MemoryTrimLevel::Critical
         } else if level >= 10 {
-            ferroui_base::platform::MemoryTrimLevel::Background
+            MemoryTrimLevel::Background
         } else {
-            ferroui_base::platform::MemoryTrimLevel::Idle
+            MemoryTrimLevel::Idle
         };
-        ferroui_base::rendering::composition::Compositor::request_memory_trim(trim);
+        notify_memory_trim(trim);
     }
 
     /// Handles Android `ComponentCallbacks.onLowMemory()` callbacks.
     pub fn on_low_memory(&self) {
-        ferroui_base::rendering::composition::Compositor::request_memory_trim(
-            ferroui_base::platform::MemoryTrimLevel::Critical,
-        );
+        notify_memory_trim(MemoryTrimLevel::Critical);
     }
 
     pub(crate) fn on_start(self: &Rc<Self>) {
@@ -399,7 +442,7 @@ impl FerroActivity {
             return;
         }
 
-        if Application::current().is_none() {
+        if !FerroAndroidApplication::is_initialized() {
             panic!("The application was not initialized. Make sure you have created a FerroMainActivity.");
         }
 
@@ -497,20 +540,7 @@ impl IFerroActivity for FerroActivity {
 
         let view = self.view();
         if let Some(view) = view {
-            if !self.content_view_set.replace(true) {
-                call_void(
-                    &self.java,
-                    "setContentView",
-                    "(Landroid/view/View;)V",
-                    &[JavaValue::Object(Some(view.java_object()))],
-                );
-
-                // By default, the view isn't focused if the activity is created anew, so we force focus.
-                call_boolean(view.java_object(), "requestFocus", "()Z", &[]);
-
-                call_void(view.java_object(), "addGlobalLayoutListener", "()V", &[]);
-            }
-
+            self.attach_content_view();
             view.set_content(value);
         }
     }

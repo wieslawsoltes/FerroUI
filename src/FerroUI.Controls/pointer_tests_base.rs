@@ -164,12 +164,17 @@ pub(crate) fn raw_pointer_moved(
     position: Point,
 ) {
     let input = crate::platform::ITopLevelImpl::input(window_impl).expect("the window handles input");
-    input(Rc::new(RawPointerEventArgs::new(
+    let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         device.clone(),
         0,
         root.input_root(),
         RawPointerEventType::Move,
         position,
         RawInputModifiers::NONE,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(
+        &*input,
+        crate::platform::ITopLevelImpl::window_id(window_impl),
+        &args,
+    );
 }

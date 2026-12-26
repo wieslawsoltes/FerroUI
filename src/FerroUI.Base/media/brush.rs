@@ -1,3 +1,4 @@
+use crate::media::CompositionResourceExt;
 use crate::animation::Animatable;
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::ref_adapter::RefAdapter;
@@ -404,6 +405,7 @@ mod tests {
         assert!(a.as_gradient_brush().is_none());
         assert!(a.as_mutable_brush().is_some());
         assert!(i1.as_mutable_brush().is_none());
+        use crate::media::MediaObjectExt;
         assert!(a.as_object().unwrap().is::<SolidColorBrush>());
 
         // Conversion to immutable.

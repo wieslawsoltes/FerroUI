@@ -10,8 +10,8 @@ use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::scene::VelloScenePixelRect;
 use crate::surface_render_target::{SurfaceChange, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::{IBitmapImpl, IDrawingContextLayerImpl};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::{IBitmapImpl, IDrawingContextLayerImpl};
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -35,7 +35,7 @@ impl WindowFrame {
         }
     }
 
-    pub(crate) fn dpi(&self) -> ferroui_base::Vector {
+    pub(crate) fn dpi(&self) -> ferroui_rendering_contracts::Vector {
         match self {
             WindowFrame::Device(surface) => surface.dpi(),
             WindowFrame::Memory(surface, _) => surface.dpi(),
@@ -144,7 +144,7 @@ impl WindowFrames {
     /// The frame of the window for a texture of `pixel_size` at `dpi`: the
     /// one of the frame before when it still fits, a new one otherwise (the
     /// window was resized, its scaling changed, the device was lost).
-    pub(crate) fn frame_for(&self, pixel_size: PixelSize, dpi: ferroui_base::Vector) -> Rc<WindowFrame> {
+    pub(crate) fn frame_for(&self, pixel_size: PixelSize, dpi: ferroui_rendering_contracts::Vector) -> Rc<WindowFrame> {
         let mut frame = self.frame.borrow_mut();
 
         let fits = frame

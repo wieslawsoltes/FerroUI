@@ -1,7 +1,7 @@
 //! The parent window of a portal dialog, as the portal wants it named
 //! (the port of `IPortalParentLease.cs`).
 
-use ferroui_base::input::LocalBoxFuture;
+use ferroui_windowing_contracts::input::LocalBoxFuture;
 use std::rc::Rc;
 
 /// Backend-provided lease on a `parent_window` handle string suitable for passing

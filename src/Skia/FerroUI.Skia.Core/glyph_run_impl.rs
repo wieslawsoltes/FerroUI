@@ -2,12 +2,12 @@ use crate::glyph_ink::Ink;
 use crate::sk_text_blob_builder_cache::SkTextBlobBuilderCache;
 use crate::two_level_cache::TwoLevelCache;
 use crate::skia_typeface::SkiaTypeface;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{
     BaselinePixelAlignment, EdgeMode, GlyphTypeface, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode,
 };
-use ferroui_base::platform::IGlyphRunImpl;
-use ferroui_base::{Point, Rect, Vector};
+use ferroui_rendering_contracts::platform::IGlyphRunImpl;
+use ferroui_rendering_contracts::{Point, Rect, Vector};
 use skia_safe::font::Edging;
 use skia_safe::{Font, FontHinting, TextBlob};
 use smallvec::SmallVec;
@@ -188,7 +188,7 @@ impl DrawnTexts {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static DRAWN_TEXTS: std::cell::RefCell<DrawnTexts> = const { std::cell::RefCell::new(DrawnTexts { sets: Vec::new() }) };
 }
 
@@ -500,8 +500,8 @@ impl GlyphRunImpl {
         if self.glyph_indices.is_empty() {
             return;
         }
-        ferroui_base::diagnostics::perf_counters::add(
-            ferroui_base::diagnostics::perf_counters::PerfCounter::RenderGlyphsDrawn,
+        ferroui_rendering_contracts::diagnostics::perf_counters::add(
+            ferroui_rendering_contracts::diagnostics::perf_counters::PerfCounter::RenderGlyphsDrawn,
             self.glyph_indices.len() as u64,
         );
         let text_options = Self::resolve_text_options(text_options, render_options);
@@ -519,8 +519,8 @@ impl GlyphRunImpl {
             self.text_blob_cache.get().is_none() && !self.drawn.swap(true, std::sync::atomic::Ordering::Relaxed);
         let was_here = place.is_none_or(|place| DRAWN_TEXTS.with(|drawn| drawn.borrow_mut().note(self, place)));
         if is_first {
-            ferroui_base::diagnostics::perf_counters::add(
-                ferroui_base::diagnostics::perf_counters::PerfCounter::RenderGlyphRunsFirstDrawn,
+            ferroui_rendering_contracts::diagnostics::perf_counters::add(
+                ferroui_rendering_contracts::diagnostics::perf_counters::PerfCounter::RenderGlyphRunsFirstDrawn,
                 1,
             );
         }
@@ -686,7 +686,7 @@ pub(crate) mod blob_draws {
     /// The blob, the scale and the rotation, and the fraction of a pixel of its origin.
     type Entry = (u32, [f32; 6]);
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static DRAWN: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
     }
 

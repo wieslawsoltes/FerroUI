@@ -15,13 +15,13 @@ use ferroui_skia_graphite::{
     default_graphite_gpu_budget, GraphiteGrContext, IPipelinedLayerTexture, LayerTexture,
     PipelinedLayerSurface, SharedContext,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider,
     IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use ferroui_dawn::{
     try_get_dawn_platform_surface, try_get_dawn_render_target_surface, DawnTextureUsage,
     IDawnContextExternalObjectsFeature, IDawnPlatformGraphicsContext, IDawnRenderSession,
@@ -441,7 +441,7 @@ impl ISkiaGpu for GraphiteDawnSkiaGpu {
     fn draw_scene_3d(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
-        scene: &Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: PixelSize,
         _scale: f64,
         antialiased: bool,

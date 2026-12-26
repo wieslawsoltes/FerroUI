@@ -2,22 +2,33 @@ use super::i_node_info_provider::{INodeInfoProvider, NodeActionArguments, NodeAc
 use super::node_info::{NodeInfo, ACCESSIBILITY_LIVE_REGION_POLITE, ACTION_SET_TEXT, CONTENT_CHANGE_TYPE_TEXT};
 use super::node_info_provider::NodeInfoProvider;
 use crate::explore_by_touch_helper::IVirtualViewOwner;
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::AutomationPeer;
-use ferroui_controls::automation::provider::IValueProvider;
-use ferroui_controls::automation::{AutomationPropertyChangedEventArgs, ValuePatternIdentifiers};
-use std::rc::Weak;
+use ferroui_accessibility_contracts::{
+    AccessibilityPropertyChangedEventArgs, IAccessibilityNode, IValuePattern, ValuePatternIdentifiers,
+};
+use std::rc::{Rc, Weak};
 
 pub(crate) struct ValueNodeInfoProvider {
-    base: NodeInfoProvider<dyn IValueProvider>,
+    base: NodeInfoProvider<dyn IValuePattern>,
 }
 
 impl ValueNodeInfoProvider {
-    pub(crate) fn new(owner: Weak<dyn IVirtualViewOwner>, peer: Ref<AutomationPeer>, virtual_view_id: i32) -> Self {
-        Self { base: NodeInfoProvider::new(owner, peer, virtual_view_id, Some(Self::peer_property_changed)) }
+    pub(crate) fn new(owner: Weak<dyn IVirtualViewOwner>, node: Rc<dyn IAccessibilityNode>, virtual_view_id: i32) -> Self {
+        Self {
+            base: NodeInfoProvider::new(
+                owner,
+                node,
+                virtual_view_id,
+                IAccessibilityNode::as_value,
+                Some(Self::peer_property_changed),
+            ),
+        }
     }
 
-    fn peer_property_changed(owner: &dyn IVirtualViewOwner, virtual_view_id: i32, e: &AutomationPropertyChangedEventArgs) {
+    fn peer_property_changed(
+        owner: &dyn IVirtualViewOwner,
+        virtual_view_id: i32,
+        e: &AccessibilityPropertyChangedEventArgs,
+    ) {
         if e.property() == ValuePatternIdentifiers::value_property() {
             owner.invalidate_virtual_view_with(virtual_view_id, CONTENT_CHANGE_TYPE_TEXT);
         }

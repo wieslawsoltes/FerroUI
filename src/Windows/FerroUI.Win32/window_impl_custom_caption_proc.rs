@@ -8,9 +8,9 @@
 //! second part.
 
 use crate::interop::unmanaged_methods::{HitTestValues, SysCommands, RECT};
-use ferroui_base::input::WindowDecorationsElementRole;
-use ferroui_base::PixelPoint;
-use ferroui_controls::WindowState;
+use ferroui_geometry::PixelPoint;
+use ferroui_windowing_contracts::input::WindowDecorationsElementRole;
+use ferroui_windowing_contracts::platform::WindowState;
 
 /// The hit test of the frame of a window with an extended client area.
 ///
@@ -155,10 +155,12 @@ mod imp {
     use crate::interop::unmanaged_methods::*;
     use crate::window_impl::WindowImpl;
     use crate::window_impl_app_wnd_proc::{point_from_l_param, to_int32};
-    use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
-    use ferroui_base::input::{InputElement, RawInputModifiers};
-    use ferroui_base::{Point, Visual};
-    use ferroui_controls::platform::Win32Properties;
+    use ferroui_geometry::Point;
+    use ferroui_windowing_contracts::input::{
+        InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawPointerEvent,
+        RawInputModifiers, RawPointerEventType, RawPointerPoint,
+    };
+    use ferroui_windowing_contracts::platform::ITopLevelImpl;
     use std::rc::Rc;
 
     impl WindowImpl {
@@ -208,7 +210,7 @@ mod imp {
             l_param: isize,
             call_dwp: &mut bool,
         ) -> isize {
-            let mut e: Option<Rc<dyn IRawInputEventArgs>> = None;
+            let mut e: Option<Rc<PlatformRawInputEvent>> = None;
             let dwm_result = dwm_def_window_proc(hwnd, msg, w_param, l_param);
             let mut l_ret = dwm_result.unwrap_or(0);
 
@@ -270,13 +272,16 @@ mod imp {
                                 WindowsMessage::WM_NCLBUTTONDOWN => RawPointerEventType::LeftButtonDown,
                                 _ => RawPointerEventType::LeftButtonUp,
                             };
-                            e = Some(Rc::new(RawPointerEventArgs::new(
-                                self.mouse_device().device().clone(),
+                            e = Some(Rc::new(PlatformRawInputEvent::new(
+                                self.window_id(),
+                                InputDeviceId::PRIMARY,
+                                InputDeviceKind::Mouse,
                                 timestamp,
-                                self.owner(),
-                                type_,
-                                self.point_to_client_impl(point_from_l_param(l_param)),
-                                RawInputModifiers::NONE,
+                                PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                                    type_,
+                                    RawPointerPoint::at(self.point_to_client_impl(point_from_l_param(l_param))),
+                                    RawInputModifiers::NONE,
+                                )),
                             )));
                         } else if self.tracking_non_client_mouse() && msg == WindowsMessage::WM_NCMOUSEMOVE {
                             // Mouse moved in NC area but not over caption buttons - send leave event
@@ -309,56 +314,40 @@ mod imp {
             }
 
             if let Some(e) = e {
-                if let Some(input) = self.input_callback() {
-                    input(e.clone());
-                    if e.handled() {
-                        *call_dwp = false;
-                        return 0;
-                    }
+                if self.invoke_input(e.clone()) && e.handled() {
+                    *call_dwp = false;
+                    return 0;
                 }
             }
 
             l_ret
         }
 
-        fn non_client_leave_event(&self, timestamp: u64) -> Rc<dyn IRawInputEventArgs> {
-            Rc::new(RawPointerEventArgs::new(
-                self.mouse_device().device().clone(),
+        fn non_client_leave_event(&self, timestamp: u64) -> Rc<PlatformRawInputEvent> {
+            Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
                 timestamp,
-                self.owner(),
-                RawPointerEventType::LeaveWindow,
-                Point::new(-1.0, -1.0),
-                RawInputModifiers::NONE,
+                PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                    RawPointerEventType::LeaveWindow,
+                    RawPointerPoint::at(Point::new(-1.0, -1.0)),
+                    RawInputModifiers::NONE,
+                )),
             ))
         }
 
         fn hit_test_visual(&self, l_param: isize) -> i32 {
             let position = self.point_to_client_impl(point_from_l_param(l_param));
 
-            let Some(owner) = self.try_owner() else {
-                return HitTestValues::HTNOWHERE;
-            };
-
-            // First, check new cross-platform ElementRole via chrome hit-test
-            if let Some(chrome_role) = owner.hit_test_chrome_element(position) {
+            // First, check cross-platform ElementRole via chrome hit-test
+            if let Some(chrome_role) = self.invoke_chrome_hit_test(position) {
                 return hit_test_from_chrome_role(chrome_role);
             }
 
-            // Fall back to Win32-specific NonClientHitTestResult attached property
-            if let Some(window) = owner.try_root_element() {
-                let visual = window.get_visual_at_filtered(position, &|x: &Visual| {
-                    if let Some(ie) = x.downcast_ref::<InputElement>() {
-                        if !ie.is_hit_test_visible() || !ie.is_effectively_visible() {
-                            return false;
-                        }
-                    }
-
-                    true
-                });
-
-                if let Some(visual) = visual {
-                    return Win32Properties::get_non_client_hit_test_result(&visual) as i32;
-                }
+            // Fall back to Win32-specific NonClientHitTestResult callback
+            if let Some(hit_test) = self.invoke_non_client_hit_test(position) {
+                return hit_test;
             }
 
             HitTestValues::HTNOWHERE

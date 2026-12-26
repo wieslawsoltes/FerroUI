@@ -21,9 +21,9 @@ use super::text_pattern_marshalling::{
     attribute, attribute_from_variant, attribute_to_variant, endpoint, identity_of, provider_error,
     unit,
 };
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_controls::automation::provider as portable;
+use ferroui_accessibility_contracts as portable;
 use ferroui_microcom::{ComPtr, E_ABORT, E_FAIL, E_INVALIDARG, HResult, make_com};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 struct RangeEntry {
     identity: usize,
-    range: Rc<dyn portable::ITextRangeProvider>,
+    range: Rc<dyn portable::ITextRangePattern>,
 }
 
 #[derive(Default)]
@@ -42,7 +42,7 @@ struct RangeTable {
     by_identity: HashMap<usize, u64>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static RANGES: RefCell<RangeTable> = RefCell::new(RangeTable::default());
 }
 
@@ -77,6 +77,7 @@ impl SendTextRange {
 mod tests {
     use super::*;
     use ferroui_controls::RichTextBlock;
+    use ferroui_controls::automation::accessibility_node_for_peer;
     use ferroui_controls::automation::peers::ControlAutomationPeer;
     use ferroui_controls::documents::Paragraph;
 
@@ -86,7 +87,8 @@ mod tests {
         let view = RichTextBlock::new();
         view.blocks().add(Paragraph::with_text("range"));
         let peer = ControlAutomationPeer::create_peer_for_element(&view);
-        let provider = peer.get_provider::<dyn portable::ITextProvider>().unwrap();
+        let node = accessibility_node_for_peer(&peer);
+        let provider = node.as_text().unwrap();
         let first = TextRangeNode::new(0, provider.document_range().unwrap());
         let second = TextRangeNode::new(0, provider.document_range().unwrap());
         let old_identity = first.0.as_ptr() as usize;
@@ -119,7 +121,7 @@ mod tests {
 impl TextRangeNode {
     /// Called on the UI thread. The registry holds the portable range and an
     /// integer COM identity, but does not hold a reference to its native wrapper.
-    pub(crate) fn new(owner: i32, range: Rc<dyn portable::ITextRangeProvider>) -> SendTextRange {
+    pub(crate) fn new(owner: i32, range: Rc<dyn portable::ITextRangePattern>) -> SendTextRange {
         let dispatcher = Dispatcher::ui_thread();
         dispatcher.verify_access();
         let id = NEXT_RANGE_ID.fetch_add(1, Ordering::Relaxed);
@@ -138,7 +140,7 @@ impl TextRangeNode {
         SendTextRange(node)
     }
 
-    fn range(id: u64) -> Result<Rc<dyn portable::ITextRangeProvider>, HResult> {
+    fn range(id: u64) -> Result<Rc<dyn portable::ITextRangePattern>, HResult> {
         RANGES
             .with(|ranges| {
                 ranges
@@ -150,7 +152,7 @@ impl TextRangeNode {
             .ok_or(ELEMENT_NOT_AVAILABLE)
     }
 
-    fn target(identity: usize) -> Result<Rc<dyn portable::ITextRangeProvider>, HResult> {
+    fn target(identity: usize) -> Result<Rc<dyn portable::ITextRangePattern>, HResult> {
         RANGES
             .with(|ranges| {
                 let ranges = ranges.borrow();
@@ -187,7 +189,7 @@ impl TextRangeNode {
 
     fn invoke<R: Send + 'static>(
         &self,
-        call: impl FnOnce(&Rc<dyn portable::ITextRangeProvider>) -> Result<R, HResult> + Send + 'static,
+        call: impl FnOnce(&Rc<dyn portable::ITextRangePattern>) -> Result<R, HResult> + Send + 'static,
     ) -> Result<R, HResult> {
         let id = self.id;
         let owner = self.owner;
@@ -199,7 +201,7 @@ impl TextRangeNode {
                 let range = Self::range(id)?;
                 // Validate availability even for a custom provider whose methods
                 // only inspect their endpoint values.
-                range.peer().map_err(provider_error)?;
+                range.node().map_err(provider_error)?;
                 call(&range)
             }))
             .map_err(|_| HResult(E_FAIL))?
@@ -349,7 +351,7 @@ impl ITextRangeProviderImpl for TextRangeNode {
     fn get_bounding_rectangles(&self) -> Result<SafeArrayRef, HResult> {
         traced(Range(self.id, self.owner), "GetBoundingRectangles", || {
             let values = self.invoke(|range| {
-                let peer = range.peer().map_err(provider_error)?;
+                let peer = range.node().map_err(provider_error)?;
                 let rectangles = range.get_bounding_rectangles().map_err(provider_error)?;
                 let mut result = Vec::with_capacity(rectangles.len().saturating_mul(4));
                 for rectangle in rectangles {

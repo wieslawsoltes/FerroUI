@@ -17,6 +17,7 @@ ferrodock-model-reactiveui.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless", "headless-harfbuzz"] }
 ferroui-themes-fluent.workspace = true
 
 [lints.rust]

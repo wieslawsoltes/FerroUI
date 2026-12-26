@@ -3,7 +3,7 @@ use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, FrameEnd};
 use crate::skia_options::SkiaOptions;
 use crate::skia_platform::SkiaPlatform;
 use crate::text_rendering_settings::{TextRenderingSettings, TextRenderingSource};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties,
     RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
@@ -122,7 +122,7 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         self.render_target.supports_partial_presentation()
     }
 
-    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+    fn required_rotation_for_orientation(&self) -> ferroui_rendering_contracts::platform::SurfaceOrientation {
         self.render_target.required_rotation_for_orientation()
     }
 
@@ -142,10 +142,10 @@ impl IRenderTarget for SkiaGpuRenderTarget {
     ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
         let state = self.render_target.state();
         if state.is_corrupted {
-            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new().into());
         }
         if !state.is_ready {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
         let text_rendering = self.text_rendering.settings(scene_info.scaling, scene_info.transparency_level);
         self.frame_text_rendering.set(text_rendering);
@@ -182,7 +182,7 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         {
             if gr_context.backend() == SkiaGpuBackend::Graphite {
                 let prewarm_scene = RenderTargetSceneInfo {
-                    size: ferroui_base::PixelSize::new(512, 512),
+                    size: ferroui_rendering_contracts::PixelSize::new(512, 512),
                     ..scene_info.clone()
                 };
                 self.prewarm_with(&gr_context, &prewarm_scene, &mut |prewarm_ctx| {
@@ -257,15 +257,15 @@ impl IRenderTarget for SkiaGpuRenderTarget {
 /// instead, whose kernel-size buckets select different GPU programs.
 #[doc(hidden)]
 pub fn prewarm_animation_pipelines(context: &mut dyn IDrawingContextImpl) {
-    use ferroui_base::media::imaging::BitmapInterpolationMode;
-    use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
-    use ferroui_base::media::RenderOptions;
-    use ferroui_base::media::{BoxShadow, BoxShadows, Color};
-    use ferroui_base::platform::{
+    use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+    use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+    use ferroui_rendering_contracts::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+    use ferroui_rendering_contracts::media::RenderOptions;
+    use ferroui_rendering_contracts::media::{BoxShadow, BoxShadows, Color};
+    use ferroui_rendering_contracts::platform::{
         AlphaFormat, IGeometryContext, IStreamGeometryBuilder, PixelFormat,
     };
-    use ferroui_base::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
+    use ferroui_rendering_contracts::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 
     // A window containing paths uses Graphite's internal MSAA. The same
     // shaders on a single-sample target don't warm its Metal pipeline states.
@@ -370,7 +370,7 @@ fn prewarm_effect_pipelines() -> bool {
     SkiaOptions::current().prewarm_effect_pipelines
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The GPU contexts of this thread and how many frames each drew.
     static FRAMES: std::cell::RefCell<Vec<(std::rc::Weak<dyn super::ISkiaGrContext>, usize)>> =
         std::cell::RefCell::new(Vec::new());

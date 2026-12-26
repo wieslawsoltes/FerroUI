@@ -109,6 +109,34 @@
     {
       "crate": "ferroui_automation",
       "reason": "Opt-in cross-platform UI automation, input simulation, annotation, video recording, and test-driver crate; consumed from Rust tests, the standalone CLI, or the JSON wire protocol rather than the C ABI."
+    },
+    {
+      "crate": "ferroui_platform_core",
+      "reason": "Layer 0 standalone platform-core contract crate split from ferroui-base (#1775); items re-exported by ferroui-base keep their ferroui_base C ABI surface, while standalone-only Rust helpers (`UnmanagedBlob`, internal `MemoryDiagnostics`, `set_application_name`) are not part of the C ABI."
+    },
+    {
+      "crate": "ferroui_rendering_contracts",
+      "reason": "Layer 1 standalone rendering contract crate split from ferroui-base (#1775); items re-exported by ferroui-base keep their ferroui_base C ABI surface, while standalone-only Rust bridge hooks (`register_memory_trim_handler`, `request_memory_trim`, internal decoders/effects) are not part of the C ABI."
+    },
+    {
+      "crate": "ferroui_windowing_contracts",
+      "reason": "Layer 1 standalone windowing and input contract crate split from ferroui-base and ferroui-controls (#1775); items re-exported by ferroui-base/ferroui-controls keep their canonical C ABI surface, while standalone-only Rust windowing traits are consumed by Rust backends directly."
+    },
+    {
+      "crate": "ferroui_accessibility_contracts",
+      "reason": "Layer 1 standalone accessibility node and pattern contract crate split from ferroui-controls (#1775); `IAccessibilityNode` and event args re-exported by ferroui-controls keep their C ABI surface, while standalone Rust UIA pattern sub-traits (`IInvokePattern`, `ITogglePattern`, etc.) are Rust backend contracts."
+    },
+    {
+      "crate": "ferroui_window",
+      "reason": "Layer 3 standalone Rust windowing facade selecting Win32, macOS, X11, Wayland, Headless, or Browser backends without `AppBuilder` or `ferroui-base` (#1775); C hosts manage windows through `ferroui.h`."
+    },
+    {
+      "crate": "ferroui_platform_integration",
+      "reason": "Rust `AppBuilder` integration glue crate connecting standalone Layer 2 platform backends (`ferroui-x11`, `ferroui-wayland`, `ferroui-win32`, `ferroui-native`, `ferroui-browser`, `ferroui-headless`, `ferroui-ios`, `ferroui-android`) to `ferroui-base`/`ferroui-controls` (#1775); C hosts configure backends through `ferroui_capi_app`."
+    },
+    {
+      "crate": "ferroui_controls_opengl",
+      "reason": "Opt-in OpenGL control and composition bridge crate (`OpenGlControlBase`, `ICompositionGlContext`) split from `ferroui-opengl` in #1775 so `ferroui-opengl` remains free of `ferroui-controls`; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
@@ -424,21 +452,6 @@
       "path": "ferroui_browser::BrowserNavigationHistory::with_options",
       "kind": "constructor",
       "reason": "Browser-only Rust constructor taking a navigation callback closure `&BrowserNavigationEvent` (#2353); WASM-internal browser history bridge not exposed over desktop C ABI."
-    },
-    {
-      "path": "ferroui_browser::BrowserAppBuilder::start_browser_app_with_classic_desktop_lifetime",
-      "kind": "trait_method",
-      "reason": "Browser WASM `AppBuilder` extension taking a Rust `&[String]` args slice to start multi-window desktop lifetime (#2353); not part of the native desktop C ABI."
-    },
-    {
-      "path": "ferroui_browser::BrowserAppBuilder::start_browser_app_with_classic_desktop_lifetime_and_shutdown_mode",
-      "kind": "trait_method",
-      "reason": "Browser WASM `AppBuilder` extension taking a Rust `&[String]` args slice and `ShutdownMode` (#2353); not part of the native desktop C ABI."
-    },
-    {
-      "path": "ferroui_browser::BrowserAppBuilder::setup_browser_app_with_classic_desktop_lifetime",
-      "kind": "trait_method",
-      "reason": "Browser WASM `AppBuilder` extension taking a Rust `&[String]` args slice to configure desktop lifetime (#2353); not part of the native desktop C ABI."
     },
     {
       "path": "ferroui_browser::rendering::BrowserSurface::initial_size",
@@ -1401,41 +1414,6 @@
       "reason": "Browser-only WebAuthn passkeys backend (`#[cfg(feature = \"passkeys\")]`) implementing `ICredentialImpl` via JS interop; C callers use `CredentialManager`."
     },
     {
-      "path": "ferroui_freedesktop::PortalPrintProvider",
-      "kind": "struct",
-      "reason": "Opt-in FreeDesktop XDG Print Portal provider (#1890); Rust platform print provider excluded until ferroui-printing C ABI area."
-    },
-    {
-      "path": "ferroui_freedesktop::PortalPrintProvider::new",
-      "kind": "constructor",
-      "reason": "Opt-in FreeDesktop XDG Print Portal provider constructor (#1890); excluded until ferroui-printing C ABI area."
-    },
-    {
-      "path": "ferroui_browser::printing::BrowserPrintProvider",
-      "kind": "struct",
-      "reason": "Opt-in browser print provider (#1892); excluded until ferroui-printing C ABI area."
-    },
-    {
-      "path": "ferroui_browser::printing::BrowserPrintProvider::new",
-      "kind": "constructor",
-      "reason": "Opt-in browser print provider constructor (#1892); excluded until ferroui-printing C ABI area."
-    },
-    {
-      "path": "ferroui_browser::printing::BROWSER_PRINTER_ID",
-      "kind": "const",
-      "reason": "Opt-in browser print provider constant (#1892); excluded until ferroui-printing C ABI area."
-    },
-    {
-      "path": "ferroui_browser::printing::BrowserPrintProvider::browser_printer",
-      "kind": "static_method",
-      "reason": "Opt-in browser print provider metadata helper (#1892); excluded until ferroui-printing C ABI area."
-    },
-    {
-      "path": "ferroui_browser::printing::BrowserPrintProvider::capabilities",
-      "kind": "static_method",
-      "reason": "Opt-in browser print provider capability helper (#1892); excluded until ferroui-printing C ABI area."
-    },
-    {
       "path": "ferroui_browser::interop::printing_helper::add_image_page",
       "kind": "function",
       "reason": "Internal browser JS printing bridge (#1892) taking JsValue."
@@ -1774,36 +1752,6 @@
       "path": "ferroui_headless::FerroHeadlessPlatform::vulkan_graphics",
       "kind": "static_method",
       "reason": "Headless optional Vulkan surface extension (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanGraphics is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_headless::FerroHeadlessVulkanExtensions",
-      "kind": "trait",
-      "reason": "Headless optional Vulkan surface extension (#2412) (`use_headless_vulkan_with_options`: parameter `vulkan_options`: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_headless::FerroHeadlessVulkanExtensions::use_headless_vulkan",
-      "kind": "trait_method",
-      "reason": "Headless optional Vulkan surface extension (#2412) (not generated yet: interface ferroui_headless::FerroHeadlessVulkanExtensions is not available for opaque handles); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_headless::FerroHeadlessVulkanExtensions::use_headless_vulkan_with_options",
-      "kind": "trait_method",
-      "reason": "Headless optional Vulkan surface extension (#2412) (parameter `vulkan_options`: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions",
-      "kind": "trait",
-      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (`start_linux_drm_vulkan`: parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions::start_linux_drm_vulkan",
-      "kind": "trait_method",
-      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions::start_linux_drm_with_fallback",
-      "kind": "trait_method",
-      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
     },
     {
       "path": "ferroui_linuxframebuffer::output::VulkanDrmOutput",
@@ -3306,16 +3254,6 @@
       "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
     },
     {
-      "kind": "struct",
-      "path": "ferroui_headless::SharedHeadlessOptions",
-      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
-    },
-    {
-      "kind": "constructor",
-      "path": "ferroui_headless::SharedHeadlessOptions::new",
-      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
-    },
-    {
       "kind": "method",
       "path": "ferroui_headless::SharedHeadlessOptions::read",
       "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
@@ -3324,16 +3262,6 @@
       "kind": "method",
       "path": "ferroui_headless::SharedHeadlessOptions::write",
       "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_headless::SharedHeadlessOptions::used_by",
-      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
-    },
-    {
-      "kind": "trait_method",
-      "path": "ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface",
-      "reason": "Re-exported Skia OpenGL backend trait method from ferroui-skia-core (#2423); raw Skia GL interface selection stays behind the Rust Skia interop layer."
     },
     {
       "kind": "trait_method",
@@ -4956,6 +4884,356 @@
       "reason": "Rust-only #[repr(C)] subclass construction hook for ferroui_base::instantiate (unlowered-constructor-result, #285); C ABI exposes ferro_pdf_view_automation_peer_new."
     },
     {
+      "path": "ferroui_base::input::IntoInputScope",
+      "kind": "trait",
+      "reason": "Rust conversion helper trait converting UI/platform input scope values into `InputScope` across the `ferroui-windowing-contracts` boundary (#1775); C callers pass integer `InputScope` constants directly."
+    },
+    {
+      "path": "ferroui_base::media::fonts::FontCollectionBase::try_get_nearest_match_in",
+      "kind": "static_method",
+      "reason": "Rust helper searching a `HashMap<Typeface, Arc<GlyphTypeface>>` shared by `FontCollectionBase` and `ferroui-rendering-contracts` (#1775); not part of the C ABI."
+    },
+    {
+      "path": "ferroui_base::platform::register_application_name_provider",
+      "kind": "function",
+      "reason": "Internal Rust callback hook allowing `ferroui-controls` to supply the active application name to `ferroui-platform-core` without a reverse dependency (#1775)."
+    },
+    {
+      "path": "ferroui_controls::automation::IAccessibilityNode::on_property_changed",
+      "kind": "trait_method",
+      "reason": "Rust closure-subscribing accessibility property notification method on `IAccessibilityNode` (#1775); foreign hosts observe automation via platform accessibility bridges."
+    },
+    {
+      "path": "ferroui_controls::automation::IAccessibilityNode::on_text_edit_text_changed",
+      "kind": "trait_method",
+      "reason": "Rust closure-subscribing accessibility text-edit notification method on `IAccessibilityNode` (#1775); foreign hosts observe automation via platform accessibility bridges."
+    },
+    {
+      "path": "ferroui_browser::rendering::IBrowserSurfaceCompositor::release_gpu_resources_and_then",
+      "kind": "trait_method",
+      "reason": "Browser-internal Rust `Box<dyn FnOnce() + Send>` hook letting `ferroui-browser` trigger compositor teardown without depending on `ferroui-base` (#1775)."
+    },
+    {
+      "path": "ferroui_browser::rendering::IBrowserSurfaceCompositor::release_and_stop_and_then",
+      "kind": "trait_method",
+      "reason": "Browser-internal Rust `Box<dyn FnOnce() + Send>` hook letting `ferroui-browser` stop and release compositor resources without depending on `ferroui-base` (#1775)."
+    },
+    {
+      "path": "ferroui_browser::register_browser_top_level_dispose_hook",
+      "kind": "function",
+      "reason": "Internal Rust callback registration hook decoupling `ferroui-browser` top-level disposal from `ferroui-controls` (#1775)."
+    },
+    {
+      "path": "ferroui_browser::register_conditional_mediation_listener",
+      "kind": "function",
+      "reason": "Internal Rust callback registration hook for browser conditional-mediation listeners across crate boundaries (#1775)."
+    },
+    {
+      "path": "ferroui_controls::register_services_submenu_predicate",
+      "kind": "function",
+      "reason": "Internal Rust predicate hook allowing `ferroui-native` / `ferroui-platform-integration` to detect macOS Services submenus without reverse dependencies (#1775)."
+    },
+    {
+      "path": "ferroui_controls::platform::INativeMenuItemModel::icon_png",
+      "kind": "trait_method",
+      "reason": "Rust menu-item model accessor returning `Option<Vec<u8>>` PNG bytes so standalone native menu exporters avoid depending on `ferroui-controls` (#1775)."
+    },
+    {
+      "path": "ferroui_controls::platform::ITopLevelImpl::set_chrome_hit_test",
+      "kind": "trait_method",
+      "reason": "Rust windowing contract hook taking an `Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>` chrome hit-test callback (#1775)."
+    },
+    {
+      "path": "ferroui_controls::platform::ITopLevelImpl::accessibility_root",
+      "kind": "trait_method",
+      "reason": "Rust windowing contract accessor returning an optional `IAccessibilityNode` provider closure (#1775)."
+    },
+    {
+      "path": "ferroui_controls::platform::ITopLevelImpl::set_accessibility_root",
+      "kind": "trait_method",
+      "reason": "Rust windowing contract setter taking an optional `IAccessibilityNode` provider closure (#1775)."
+    },
+    {
+      "path": "ferroui_controls::platform::IWin32OptionsTopLevelImpl::non_client_hit_test",
+      "kind": "trait_method",
+      "reason": "Win32 windowing contract accessor returning an optional non-client hit-test closure (#1775)."
+    },
+    {
+      "path": "ferroui_controls::platform::IWin32OptionsTopLevelImpl::set_non_client_hit_test",
+      "kind": "trait_method",
+      "reason": "Win32 windowing contract setter taking an optional non-client hit-test closure (#1775)."
+    },
+    {
+      "path": "ferroui_controls::automation::IAccessibilityNode::raise_text_edit_text_changed_event",
+      "kind": "trait_method",
+      "reason": "Rust accessibility contract method taking a string slice sequence (`&[String]`) for text-edit change events (#1775)."
+    },
+    {
+      "path": "ferroui_browser::rendering::register_browser_compositor_factory",
+      "kind": "function",
+      "reason": "Internal Rust factory hook allowing `ferroui-platform-integration` to wire `ServerCompositor` into standalone `ferroui-browser` (#1775)."
+    },
+    {
+      "path": "ferroui_browser::register_browser_window_hit_test_hook",
+      "kind": "function",
+      "reason": "Internal Rust hit-test callback hook decoupling `ferroui-browser` window hit testing from `ferroui-controls` (#1775)."
+    },
+    {
+      "path": "ferroui_headless::register_headless_force_tick_hook",
+      "kind": "function",
+      "reason": "Internal Rust render-tick hook decoupling standalone `ferroui-headless` from `ferroui-base` compositor ticking (#1775)."
+    },
+    {
+      "path": "ferroui_headless::headless_window_of",
+      "kind": "function",
+      "reason": "Internal Rust downcast helper returning an optional borrowed `&HeadlessWindowImpl` for headless test integration (#1775)."
+    },
+    {
+      "path": "ferroui_headless_vnc::HeadlessVncServer::start_for_window",
+      "kind": "method",
+      "reason": "Standalone Rust VNC server entry point attaching directly to a `HeadlessWindowImpl` without `ferroui-controls` (#1775)."
+    },
+    {
+      "path": "ferroui_wayland::server::wayland_worker::IWaylandRenderHost",
+      "kind": "trait",
+      "reason": "Linux-only `#[cfg(target_os = \"linux\")]` render-host callback trait decoupling `ferroui-wayland` from `ferroui-base` GPU resource resets (#1775)."
+    },
+    {
+      "path": "ferroui_wayland::server::wayland_worker::IWaylandRenderHost::reset_all_gpu_resources",
+      "kind": "trait_method",
+      "reason": "Linux-only `#[cfg(target_os = \"linux\")]` render-host hook for Wayland GPU reset coordination (#1775)."
+    },
+    {
+      "path": "ferroui_wayland::server::wayland_worker::IWaylandRenderHost::invalidate_all_composition_targets",
+      "kind": "trait_method",
+      "reason": "Linux-only `#[cfg(target_os = \"linux\")]` render-host hook for Wayland composition invalidation (#1775)."
+    },
+    {
+      "path": "ferroui_ios::run_application_standalone",
+      "kind": "function",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` standalone bootstrap entry point decoupling `ferroui-ios` from `ferroui-controls` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_memory_trim_hook",
+      "kind": "function",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` memory-trim callback hook wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_ios_text_hit_test_hook",
+      "kind": "function",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` text hit-test callback hook wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::Platform::register_standalone",
+      "kind": "static_method",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` standalone platform initializer without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_android::clear_android_extra_feature_providers",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` integration hook cleanup helper wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_move_focus_next_hook",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` focus-traversal hook wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_memory_trim_hook",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` memory-trim hook wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_content_eq_hook",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` content equality hook wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_main_view_factory",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` main-view factory hook wired by `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_native::register_lost_focus_capture_hook",
+      "kind": "function",
+      "reason": "macOS standalone integration hook letting `ferroui-platform-integration` attach lost-focus capture handling to `ferroui-native` (#1775)."
+    },
+    {
+      "path": "ferroui_native::register_extra_feature_provider",
+      "kind": "function",
+      "reason": "macOS standalone integration hook letting `ferroui-platform-integration` attach extra top-level features to `ferroui-native` (#1775)."
+    },
+    {
+      "path": "ferroui_native::FerroNativePlatform::initialize_standalone",
+      "kind": "constructor",
+      "reason": "Standalone macOS platform initializer returning `FerroNativePlatform` without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_native::FerroNativePlatform::application_menu_exporter",
+      "kind": "method",
+      "reason": "Standalone macOS application-menu exporter accessor for `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_native::FerroNativePlatform::dock_menu_exporter",
+      "kind": "method",
+      "reason": "Standalone macOS dock-menu exporter accessor for `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_win32::Win32Platform::initialize_standalone",
+      "kind": "constructor",
+      "reason": "Standalone Win32 platform initializer returning `Win32Platform` without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_win32::Win32Platform::dispatcher",
+      "kind": "method",
+      "reason": "Standalone Win32 dispatcher accessor returning `Win32DispatcherImpl` for `ferroui-window` / `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_x11::initialize_x11_platform",
+      "kind": "function",
+      "reason": "Standalone X11 platform initializer taking `X11PlatformOptions` without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_x11::FerroX11Platform::initialize_standalone",
+      "kind": "constructor",
+      "reason": "Standalone X11 platform constructor taking `X11PlatformOptions` without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_x11::FerroX11Platform::cursor_factory",
+      "kind": "method",
+      "reason": "Standalone X11 cursor factory accessor for `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_wayland::WaylandPlatform::try_initialize_standalone",
+      "kind": "static_method",
+      "reason": "Standalone Wayland platform initializer returning `WaylandTopLevelFactory` without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_wayland::server::wayland_worker_client::WaylandWorkerClient::with_fallback_storage",
+      "kind": "constructor",
+      "reason": "Standalone Wayland worker client constructor injecting a fallback storage provider factory (#1775)."
+    },
+    {
+      "path": "ferroui_wayland::server::wayland_worker_client::WaylandWorkerClient::attach_commit_dispatcher",
+      "kind": "method",
+      "reason": "Internal Wayland worker client hook attaching a `WaylandWorkerThread` commit dispatcher (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_ios_context_menu_hook",
+      "kind": "function",
+      "reason": "iOS standalone integration hook wiring context-menu presentation from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_ios_scope_shortcuts_provider",
+      "kind": "function",
+      "reason": "iOS standalone integration hook wiring scope keyboard shortcuts from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_ios_pointer_target_provider",
+      "kind": "function",
+      "reason": "iOS standalone integration hook wiring pointer hit-target resolution from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_ios_move_focus_next_hook",
+      "kind": "function",
+      "reason": "iOS standalone integration hook wiring focus navigation from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_ios::register_ios_extra_feature_provider",
+      "kind": "function",
+      "reason": "iOS standalone integration hook wiring extra top-level features from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_extra_feature_provider",
+      "kind": "function",
+      "reason": "Android standalone integration hook wiring extra top-level features from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_redraw_needed_async_hook",
+      "kind": "function",
+      "reason": "Android standalone integration hook wiring async redraw dispatch from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_keyboard_shortcuts_hook",
+      "kind": "function",
+      "reason": "Android standalone integration hook wiring keyboard shortcut dispatch from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_android::register_android_view_host_factory",
+      "kind": "function",
+      "reason": "Android standalone integration hook wiring `IAndroidViewHost` creation from `ferroui-platform-integration` (#1775)."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessPlatform::initialize_standalone_vulkan",
+      "kind": "static_method",
+      "reason": "Standalone headless Vulkan platform initializer taking `OffscreenVulkanOptions` without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::LinuxFramebufferPlatform::with_options",
+      "kind": "constructor",
+      "reason": "Standalone Linux framebuffer platform constructor without `AppBuilder` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontBuilder::build",
+      "kind": "method",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` synthetic font builder returning `TestPlatformTypeface` re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontManagerImpl::new",
+      "kind": "constructor",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font manager constructor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontManagerImpl::headless",
+      "kind": "constructor",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` headless font manager constructor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontManagerImpl::add_font",
+      "kind": "method",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font manager helper re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontManagerImpl::fonts",
+      "kind": "method",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font manager accessor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontScope::start",
+      "kind": "constructor",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font scope constructor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontScope::with_font_manager",
+      "kind": "constructor",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font scope constructor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontScope::with_services",
+      "kind": "constructor",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font scope constructor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontScope::with_assets",
+      "kind": "constructor",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font scope constructor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontScope::font_manager_impl",
+      "kind": "method",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font scope accessor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestFontScope::asset_loader",
+      "kind": "method",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` font scope accessor re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
+      "path": "ferroui_base::media::fonts::testing::TestPlatformTypeface::from_bytes",
+      "kind": "static_method",
+      "reason": "Test-only `#[cfg(any(test, feature = \"testing\"))]` typeface factory re-exported from `ferroui-rendering-contracts` (#1775)."
+    },
+    {
       "kind": "method",
       "path": "ferroui_base::PixelRegion::for_each_band",
       "reason": "Rust-only zero-allocation borrowed-slice band visitor closure (#2493); C ABI exposes ferro_pixel_region_raw_runs_view and area-gated ferro_pixel_region_rects_view."
@@ -5029,6 +5307,11 @@
       "kind": "method",
       "path": "ferroui_vello::VelloRegionImpl::path",
       "reason": "Rust-side Vello kurbo::BezPath clip accessor (#2495); external kurbo geometry stays inside the Rust Vello renderer backend."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_browser::rendering::BrowserSurface::new_deferred",
+      "reason": "Superseded by hand-written backward-compatible C ABI shim ferro_browser_surface_new_deferred preserving the 2-argument (compositor, out) signature (#1775)."
     },
     {
       "kind": "method",

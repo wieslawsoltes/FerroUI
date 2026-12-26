@@ -1,6 +1,6 @@
 use crate::IGlContext;
-use ferroui_base::platform::IPartialPresentationFeature;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::IPartialPresentationFeature;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::Rc;
 
 /// One frame being rendered to an OpenGL surface. Disposing the session

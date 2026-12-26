@@ -9,15 +9,16 @@
 //! from AppKit through the Objective-C runtime (`NSWorkspace`, `NSScroller`), so the native
 //! library, which every application links whole, carries nothing for them.
 
-use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
-use ferroui_base::platform::{
+use ferroui_windowing_contracts::input::platform::PlatformHotkeyConfiguration;
+use ferroui_windowing_contracts::input::PointerType;
+use ferroui_windowing_contracts::platform::{
     ColorContrastPreference, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues,
     PlatformColorValues, PlatformContrast,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{FerroLocator, LocatorExtensions, Size};
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_geometry::{Size};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool};

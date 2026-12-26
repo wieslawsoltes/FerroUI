@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-windowing-contracts"
-description = "Cross-platform OS windowing, popup, screen, tray, and native host contracts for FerroUI with raw-window-handle 0.6"
+description = "Cross-platform OS windowing, raw input, clipboard, drag-and-drop, IME, storage, native menu, popup, screen, tray, and native host contracts for FerroUI with raw-window-handle 0.6"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,12 +14,36 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+language-binding = [
+    "ferroui-platform-core/language-binding",
+    "ferroui-graphics-contracts/language-binding",
+    "ferroui-rendering-contracts/language-binding",
+]
+chromium-clipboard-map = ["dep:serde_json"]
+trackpad-scroll = []
+testing = ["ferroui-platform-core/testing", "ferroui-rendering-contracts/testing"]
+
 [dependencies]
+bitflags.workspace = true
 ferroui-accessibility-contracts.workspace = true
-ferroui-controls.workspace = true
+ferroui-geometry.workspace = true
 ferroui-graphics-contracts.workspace = true
 ferroui-platform-core.workspace = true
+ferroui-rendering-contracts.workspace = true
+ferroui-system = { workspace = true, features = ["locale", "url"] }
 raw-window-handle.workspace = true
+url.workspace = true
+
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+bitflags = { workspace = true, features = ["std"] }
+
+[target.'cfg(any(windows, all(unix, not(target_arch = "wasm32"))))'.dependencies]
+serde_json = { workspace = true, optional = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_tls_table)"] }
 
 [package.metadata.release]
 group = "platforms"

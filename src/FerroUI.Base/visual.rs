@@ -380,7 +380,7 @@ crate::ferro_thread_local! {
 /// The version of the geometry of the visuals of the thread (see `PLACE_VERSIONS`).
 #[inline]
 pub(crate) fn geometry_version() -> u64 {
-    PLACE_VERSIONS.with(|(geometry, _)| geometry.get())
+    ferroui_windowing_contracts::input::text_input::visual_geometry_version()
 }
 
 /// The version of geometry affecting deferred-offscreen visuals.
@@ -403,6 +403,7 @@ fn ways_changed(source: &dyn IPresentationSource) {
 
 #[inline]
 fn bump_geometry_version() {
+    ferroui_windowing_contracts::input::text_input::bump_visual_geometry_version();
     PLACE_VERSIONS.with(|(geometry, _)| geometry.set(geometry.get().wrapping_add(1)));
 }
 

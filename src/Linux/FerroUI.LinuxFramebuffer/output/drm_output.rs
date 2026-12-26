@@ -18,8 +18,7 @@
 use super::drm_bindings::{DrmConnector, DrmModeInfo, DrmResources};
 use super::drm::DrmModeConnection;
 use crate::DrmOutputOptions;
-use ferroui_base::platform::SurfaceOrientation;
-use ferroui_base::PixelSize;
+use ferroui_geometry::{PixelSize, SurfaceOrientation};
 use std::io;
 
 #[cfg(target_os = "linux")]
@@ -99,19 +98,19 @@ mod imp {
         drmModeModeInfo, gbm_color_formats, DrmEventContext, DrmModePageFlip, GbmBoFlags, LibDrm,
     };
     use super::super::drm_bindings::{DrmCard, DrmConnector, DrmModeInfo, DrmResources};
-    use super::super::{IGlOutputBackend, IOutputBackend};
+    use super::super::{DrmPlatformHandle, IGlOutputBackend, IOutputBackend};
     use super::{get_crtc, rotated_size, select_connector, select_mode};
     use crate::DrmOutputOptions;
-    use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-    use ferroui_base::platform::{
-        IPartialPresentationFeature, IPlatformGraphics, IPlatformGraphicsContext, ISurfaceOrientation,
-        PlatformRenderTargetState, RenderTargetProperties, RenderTargetSceneInfo, SurfaceOrientation,
+    use ferroui_geometry::{PixelSize, SurfaceOrientation};
+    use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+    use ferroui_graphics_contracts::platform::{
+        CompositionTransparencyLevel, IPartialPresentationFeature, IPlatformGraphics, IPlatformGraphicsContext,
+        ISurfaceOrientation, PlatformRenderTargetState, RenderTargetProperties, RenderTargetSceneInfo,
     };
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-    use ferroui_base::utilities::ThreadBound;
-    use ferroui_base::PixelSize;
     use ferroui_opengl::egl::egl_consts::EGL_NONE;
+    use ferroui_platform_core::IDisposable;
+    use ferroui_platform_core::utilities::ThreadBound;
+    use ferroui_windowing_contracts::platform::IPlatformHandle;
     use ferroui_opengl::egl::{
         EglContext, EglDisplay, EglDisplayCreationOptions, EglDisplayOptions, EglInterface, EglPartialPresentation,
         EglPartialSession, EglSurface,
@@ -744,6 +743,10 @@ mod imp {
         fn as_surface_orientation(&self) -> Option<&dyn ISurfaceOrientation> {
             Some(self)
         }
+
+        fn platform_handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
+            Some(Rc::new(DrmPlatformHandle::new(self.inner.card.fd(), self.inner.crtc_id)))
+        }
     }
 
     impl IGlOutputBackend for DrmOutput {
@@ -834,7 +837,7 @@ mod imp {
             self.partial_presentation.is_some()
         }
 
-        fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+        fn required_rotation_for_orientation(&self) -> SurfaceOrientation {
             self.parent.orientation()
         }
 

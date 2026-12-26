@@ -22,7 +22,7 @@ use ferroui_controls_color_picker::ColorView;
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::primitives::{ColorPreviewer, ColorSlider, ColorSpectrum};
 #[cfg(feature = "opengl")]
-use ferroui_opengl::controls::OpenGlControlBase;
+use ferroui_controls_opengl::controls::OpenGlControlBase;
 use std::ffi::c_void;
 
 /// What an event of the input carries.

@@ -1,12 +1,12 @@
 use crate::ffi::{self, Owned};
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::{
     fonts::OpenTypeTag,
     text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions},
     *,
 };
-use ferroui_base::platform::{IFontManagerImpl, ITextShaperImpl};
-use ferroui_base::utilities::{Locale, ReadOnlyMemory};
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, ITextShaperImpl};
+use ferroui_rendering_contracts::utilities::{Locale, ReadOnlyMemory};
+use ferroui_rendering_contracts::Vector;
 use std::{any::Any, cell::RefCell, ffi::CString, io::Read, rc::Rc, sync::Arc};
 
 pub struct NativeFont {
@@ -475,7 +475,7 @@ impl IFontManagerImpl for FontManager {
         self.create_variable_typeface_from_stream(stream, simulations, &[])
     }
 
-    fn try_get_family_typefaces(&self, name: &str) -> Option<Vec<ferroui_base::media::Typeface>> {
+    fn try_get_family_typefaces(&self, name: &str) -> Option<Vec<ferroui_rendering_contracts::media::Typeface>> {
         let family = CString::new(name).ok()?;
         let bytes = unsafe { Owned::new(ffi::q_font_family_faces(family.as_ptr())).bytes() };
         let faces: Vec<_> = String::from_utf8_lossy(&bytes)
@@ -483,7 +483,7 @@ impl IFontManagerImpl for FontManager {
             .filter_map(|line| {
                 let values: Vec<i32> = line.split(',').filter_map(|v| v.parse().ok()).collect();
                 (values.len() == 3).then(|| {
-                    ferroui_base::media::Typeface::from_name_with_style(
+                    ferroui_rendering_contracts::media::Typeface::from_name_with_style(
                         name,
                         if values[1] != 0 {
                             FontStyle::Italic
@@ -520,7 +520,7 @@ struct QuartzShapeCacheEntry {
     glyphs: Vec<GlyphInfo>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static QUARTZ_SHAPE_CACHE: RefCell<Vec<QuartzShapeCacheEntry>> = RefCell::new(Vec::new());
 }
 
@@ -764,7 +764,7 @@ mod font_data_tests {
 
     #[test]
     fn the_stream_path_shares_one_buffer_with_core_graphics() {
-        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let bytes = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf").to_vec();
         let mut reader = MovingReader(bytes);
         let typeface = FontManager::default()
             .try_create_glyph_typeface_from_stream(&mut reader, FontSimulations::None)

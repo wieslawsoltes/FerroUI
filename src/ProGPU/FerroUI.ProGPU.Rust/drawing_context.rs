@@ -27,15 +27,15 @@ use crate::groups::IdHasher;
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
-use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{BoxShadows, Color, EdgeMode, GeometryCombineMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
-use ferroui_base::media::effects::{IEffect, ImmutableBlurEffect, ImmutableCustomEffect};
-use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::{BoxShadows, Color, EdgeMode, GeometryCombineMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
+use ferroui_rendering_contracts::media::effects::{IEffect, ImmutableBlurEffect, ImmutableCustomEffect};
+use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+use ferroui_rendering_contracts::media::{
     AcrylicBackgroundSource, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, IExperimentalAcrylicMaterial,
     ImmutableLuminanceToAlphaEffect, TileMode,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, EffectRasterRegion, IBitmapImpl, IDrawingContextImpl,
     IDrawingContextImplWithEffects, IDrawingContextImplWithLayerEffects,
     IDrawingContextImplWithScene3D, IDrawingContextLayerImpl, IDrawingContextWithAcrylicLikeSupport,
@@ -43,11 +43,11 @@ use ferroui_base::platform::{
     PixelOperation, RenderTargetSceneInfo,
 };
 #[cfg(any(not(target_os = "emscripten"), test))]
-use ferroui_base::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-use ferroui_base::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
-use ferroui_base::rendering::scene3d::Scene3DFrame;
-use ferroui_base::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
+use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
+use ferroui_rendering_contracts::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame;
+use ferroui_rendering_contracts::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use crate::native_abi::progpu::*;
 use std::any::{Any, TypeId};
 use std::cell::Cell;
@@ -1665,11 +1665,11 @@ impl ProGpuDrawingContext {
         if !font.face.has_color_tables() {
             return false;
         }
-        let em_size = ferroui_base::platform::IGlyphRunImpl::font_rendering_em_size(run);
+        let em_size = ferroui_rendering_contracts::platform::IGlyphRunImpl::font_rendering_em_size(run);
         if !(em_size.is_finite() && em_size > 0.0) {
             return true;
         }
-        let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
+        let origin = ferroui_rendering_contracts::platform::IGlyphRunImpl::baseline_origin(run);
         let transform = self.current.transform;
         let device_scale = transform.m11.hypot(transform.m12).max(transform.m21.hypot(transform.m22));
         let target_ppem = (em_size * device_scale.max(1.0)) as f32;
@@ -1742,7 +1742,7 @@ impl ProGpuDrawingContext {
     /// Draws a run in one colour from the glyph atlas of the engine.
     fn draw_run(&mut self, run: &ProGpuGlyphRun, color: progpu_native_color) {
         let transform = self.current.transform;
-        let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
+        let origin = ferroui_rendering_contracts::platform::IGlyphRunImpl::baseline_origin(run);
         let aliased = self.aliased_text();
         let hinting = self.text_options.last().map(|options| options.text_hinting_mode);
         let calibrated = !aliased && hinting != Some(TextHintingMode::None);
@@ -1771,7 +1771,7 @@ impl ProGpuDrawingContext {
             (placement, base, 1.0)
         } else {
             let scale = transform.get_determinant().abs().sqrt();
-            let em_size = ferroui_base::platform::IGlyphRunImpl::font_rendering_em_size(run);
+            let em_size = ferroui_rendering_contracts::platform::IGlyphRunImpl::font_rendering_em_size(run);
             if !(scale.is_finite() && scale > 0.0 && em_size.is_finite() && em_size > 0.0) {
                 return;
             }
@@ -1781,7 +1781,7 @@ impl ProGpuDrawingContext {
                 .clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX)) as f32;
             (Placement::Free { pixels_per_em, calibrated }, origin, (em_size / f64::from(pixels_per_em)) as f32)
         };
-        let tight_bounds = transform_bounds(ferroui_base::platform::IGlyphRunImpl::bounds(run), &transform);
+        let tight_bounds = transform_bounds(ferroui_rendering_contracts::platform::IGlyphRunImpl::bounds(run), &transform);
         let bounds = tight_bounds.inflate(1.0);
         if self.clipped_out(bounds) {
             return;
@@ -2284,8 +2284,8 @@ impl ProGpuDrawingContext {
             return;
         }
         let fill_rule = match data.fill_rule() {
-            ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
-            ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
+            ferroui_rendering_contracts::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
+            ferroui_rendering_contracts::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
         };
         if Self::path_raster_exceeds_atlas(min_x, min_y, max_x, max_y, max_scale) {
             let Some(visible) = visible else {
@@ -2717,26 +2717,26 @@ impl ProGpuDrawingContext {
     fn rounded_rect_path(rect: &RoundedRect) -> PathData {
         let rect = Self::clamp_rounded_rect(*rect);
         let mut builder = crate::geometry::PathBuilder::default();
-        use ferroui_base::media::SweepDirection;
-        use ferroui_base::platform::IGeometryContext;
+        use ferroui_rendering_contracts::media::SweepDirection;
+        use ferroui_rendering_contracts::platform::IGeometryContext;
         let r = rect.rect;
         let (tl, tr, br, bl) = (rect.radii_top_left, rect.radii_top_right, rect.radii_bottom_right, rect.radii_bottom_left);
         builder.begin_figure(Point::new(r.x + tl.x, r.y), true);
         builder.line_to(Point::new(r.x + r.width - tr.x, r.y), true);
         if tr.x > 0.0 && tr.y > 0.0 {
-            builder.arc_to(Point::new(r.x + r.width, r.y + tr.y), ferroui_base::Size::new(tr.x, tr.y), 0.0, false, SweepDirection::Clockwise, true);
+            builder.arc_to(Point::new(r.x + r.width, r.y + tr.y), ferroui_rendering_contracts::Size::new(tr.x, tr.y), 0.0, false, SweepDirection::Clockwise, true);
         }
         builder.line_to(Point::new(r.x + r.width, r.y + r.height - br.y), true);
         if br.x > 0.0 && br.y > 0.0 {
-            builder.arc_to(Point::new(r.x + r.width - br.x, r.y + r.height), ferroui_base::Size::new(br.x, br.y), 0.0, false, SweepDirection::Clockwise, true);
+            builder.arc_to(Point::new(r.x + r.width - br.x, r.y + r.height), ferroui_rendering_contracts::Size::new(br.x, br.y), 0.0, false, SweepDirection::Clockwise, true);
         }
         builder.line_to(Point::new(r.x + bl.x, r.y + r.height), true);
         if bl.x > 0.0 && bl.y > 0.0 {
-            builder.arc_to(Point::new(r.x, r.y + r.height - bl.y), ferroui_base::Size::new(bl.x, bl.y), 0.0, false, SweepDirection::Clockwise, true);
+            builder.arc_to(Point::new(r.x, r.y + r.height - bl.y), ferroui_rendering_contracts::Size::new(bl.x, bl.y), 0.0, false, SweepDirection::Clockwise, true);
         }
         builder.line_to(Point::new(r.x, r.y + tl.y), true);
         if tl.x > 0.0 && tl.y > 0.0 {
-            builder.arc_to(Point::new(r.x + tl.x, r.y), ferroui_base::Size::new(tl.x, tl.y), 0.0, false, SweepDirection::Clockwise, true);
+            builder.arc_to(Point::new(r.x + tl.x, r.y), ferroui_rendering_contracts::Size::new(tl.x, tl.y), 0.0, false, SweepDirection::Clockwise, true);
         }
         builder.end_figure(true);
         builder.finish()
@@ -2767,8 +2767,8 @@ impl ProGpuDrawingContext {
             return VectorMask::Empty;
         }
         let fill_rule = match data.fill_rule() {
-            ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
-            ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
+            ferroui_rendering_contracts::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
+            ferroui_rendering_contracts::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
         };
         if Self::path_raster_exceeds_atlas(min_x, min_y, max_x, max_y, max_scale) {
             let Some(visible) = visible else {
@@ -3208,7 +3208,7 @@ impl ProGpuDrawingContext {
 
     fn region_vector_mask(&mut self, rects: &[Rect]) -> Option<u32> {
         let mut builder = crate::geometry::PathBuilder::default();
-        use ferroui_base::platform::IGeometryContext;
+        use ferroui_rendering_contracts::platform::IGeometryContext;
         for r in rects {
             let (l, t, ri, b) = (r.x, r.y, r.x + r.width, r.y + r.height);
             builder.begin_figure(Point::new(l, t), true);
@@ -4062,7 +4062,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     return;
                 }
                 let mut builder = crate::geometry::PathBuilder::default();
-                use ferroui_base::platform::IGeometryContext;
+                use ferroui_rendering_contracts::platform::IGeometryContext;
                 for r in many {
                     let (l, t, ri, b) = (r.left as f64, r.top as f64, r.right as f64, r.bottom as f64);
                     builder.begin_figure(Point::new(l, t), true);
@@ -4391,8 +4391,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         false
     }
 
-    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
-        use ferroui_base::rendering::{
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_rendering_contracts::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_rendering_contracts::rendering::{
             rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
         };
 
@@ -4435,7 +4435,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
                         if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
                             if let Some(ref rr) = rrect {
-                                let brush = ferroui_base::media::immutable::ImmutableSolidColorBrush::with_opacity(
+                                let brush = ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush::with_opacity(
                                     rgba_f32_to_color(quad.fill_rgba),
                                     quad.opacity as f64,
                                 );
@@ -4477,9 +4477,9 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
                         if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0.0 {
                             if let Some(ref rr) = rrect {
-                                let pen = ferroui_base::media::immutable::ImmutablePen::with_brush(
+                                let pen = ferroui_rendering_contracts::media::immutable::ImmutablePen::with_brush(
                                     Some(Rc::new(
-                                        ferroui_base::media::immutable::ImmutableSolidColorBrush::with_opacity(
+                                        ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush::with_opacity(
                                             rgba_f32_to_color(quad.border_rgba),
                                             quad.opacity as f64,
                                         ),
@@ -4553,7 +4553,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                         } else {
                             RoundedRect::from_rect(rect)
                         };
-                        let box_shadow = ferroui_base::media::BoxShadow {
+                        let box_shadow = ferroui_rendering_contracts::media::BoxShadow {
                             offset_x: shadow.offset[0] as f64,
                             offset_y: shadow.offset[1] as f64,
                             blur: shadow.blur_radius as f64,
@@ -5140,7 +5140,7 @@ impl ProGpuDrawingContext {
         });
 
         let dest_clip = self.parent_destination_clip();
-        let bounds_hint = ferroui_base::rendering::composition::server::perspective_bounds_hint().filter(|r| has_area(*r));
+        let bounds_hint = ferroui_rendering_contracts::rendering::composition::server::perspective_bounds_hint().filter(|r| has_area(*r));
 
         let setup = (|| -> Option<(Rect, u32, u32, Matrix, Matrix)> {
             let inv = base_inv?;
@@ -6570,7 +6570,7 @@ mod snapped_scale_tests {
 
     #[test]
     fn push_clip_region_keeps_large_banded_pixel_region_on_fast_clip_region_path() {
-        use ferroui_base::platform::LtrbPixelRect;
+        use ferroui_rendering_contracts::platform::LtrbPixelRect;
 
         let region = crate::region::ProGpuRegion::new();
         // 24 staggered overlapping rects expand into >32 canonical Y-X banded rects.

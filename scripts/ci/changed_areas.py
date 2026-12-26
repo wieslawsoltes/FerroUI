@@ -292,6 +292,10 @@ class Workspace:
                     absolute = os.path.join(self.root, target)
                     if target.startswith(("..", "/")) or "/" not in target or not os.path.exists(absolute):
                         continue
+                    # Cargo.toml path dependencies are already resolved via `cargo metadata` with
+                    # exact `[target.'cfg(...)']` and `[dev-dependencies]` filtering.
+                    if os.path.basename(source) == "Cargo.toml" and os.path.isfile(os.path.join(absolute, "Cargo.toml")):
+                        break
                     if self.owner(target + "/" if os.path.isdir(absolute) else target) != reader:
                         self.references.add((reader, target, tests))
                     break

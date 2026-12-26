@@ -9,10 +9,9 @@ use crate::interop::unmanaged_methods::{
     ModifierKeys, PenFlags, PointerButtonChangeType, PointerFlags, PointerInputType, SizeCommand, TouchInputFlags,
     WindowStyles, WindowsMessage, MINMAXINFO, MOUSEMOVEPOINT, POINTER_INFO, RECT,
 };
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::input::{PlatformWheelDelta, RawInputModifiers};
-use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Size, Thickness, Vector};
-use ferroui_controls::WindowState;
+use ferroui_geometry::{PixelPoint, PixelRect, Point, Rect, Size, Thickness, Vector};
+use ferroui_windowing_contracts::input::{PlatformWheelDelta, RawInputModifiers, RawPointerEventType};
+use ferroui_windowing_contracts::platform::WindowState;
 
 /// One notch of a mouse wheel.
 pub(crate) const WHEEL_DELTA: f64 = 120.0;
@@ -481,25 +480,18 @@ mod imp {
     use crate::interop::unmanaged_methods::*;
     use crate::win32_type_extensions::Win32TypeExtensions;
     use crate::window_impl::WindowImpl;
-    use ferroui_base::input::raw::{
-        IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawMouseWheelEventArgs, RawPointerEventArgs,
-        RawPointerPoint, RawTextInputEventArgs, RawTouchEventArgs,
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_rendering_contracts::platform::{request_memory_trim, MemoryTrimLevel};
+    use ferroui_windowing_contracts::input::{
+        InputDeviceId, InputDeviceKind, IntermediatePoints, Key, KeyDeviceType, PhysicalKey, PlatformRawInputEvent,
+        PlatformRawInputEventKind, PlatformRawKeyEvent, PlatformRawPointerEvent, PlatformRawTextEvent,
+        PlatformRawTouchEvent, PlatformRawWheelEvent, RawKeyEventType, RawPointerPoint,
     };
-    use ferroui_base::input::{IInputDevice, IntermediatePoints, Key, KeyDeviceType, PhysicalKey};
+    use ferroui_windowing_contracts::platform::{
+        IScreenImpl, ITopLevelImpl, WindowCloseReason, WindowDecorations, WindowResizeReason,
+    };
     use std::cell::LazyCell;
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_controls::automation::peers::ControlAutomationPeer;
-    use ferroui_controls::platform::IScreenImpl;
-    use ferroui_controls::Control;
-    use ferroui_controls::{WindowCloseReason, WindowDecorations, WindowResizeReason};
     use std::rc::Rc;
-
-    /// A raw event the procedure made from a message, with what the
-    /// procedure reads back from it once it has been delivered.
-    enum RawEvent {
-        Key(Rc<RawKeyEventArgs>),
-        Other(Rc<dyn IRawInputEventArgs>),
-    }
 
     /// The device of a pointer message.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -507,6 +499,16 @@ mod imp {
         Mouse,
         Touch,
         Pen,
+    }
+
+    impl PointerDeviceKind {
+        fn input_device_kind(self) -> InputDeviceKind {
+            match self {
+                Self::Mouse => InputDeviceKind::Mouse,
+                Self::Touch => InputDeviceKind::Touch,
+                Self::Pen => InputDeviceKind::Pen,
+            }
+        }
     }
 
     /// What the system says of the pointer of a message
@@ -544,7 +546,7 @@ mod imp {
     /// when supported, falling back to the integer pixel location on platforms that do not
     /// implement `GetPointerDeviceRects` (e.g. Wine/Proton).
     fn get_himetric_location(info: &POINTER_INFO) -> Point {
-        ferroui_base::ferro_thread_local! {
+        ferroui_platform_core::ferro_thread_local! {
             static IS_GET_POINTER_DEVICE_RECTS_AVAILABLE: bool = has_get_pointer_device_rects();
         }
 
@@ -631,21 +633,12 @@ mod imp {
             .collect()
     }
 
-    impl RawEvent {
-        fn args(&self) -> Rc<dyn IRawInputEventArgs> {
-            match self {
-                RawEvent::Key(args) => args.clone(),
-                RawEvent::Other(args) => args.clone(),
-            }
-        }
-    }
-
     impl WindowImpl {
         /// The procedure of the application: handles the messages the
         /// toolkit is interested in and leaves the rest to the system.
         pub(crate) fn app_wnd_proc(&self, hwnd: isize, msg: u32, w_param: usize, l_param: isize) -> isize {
             let timestamp = u64::from(get_message_time() as u32);
-            let mut e: Option<RawEvent> = None;
+            let mut e: Option<Rc<PlatformRawInputEvent>> = None;
             let mut should_take_focus = false;
             let message = msg;
 
@@ -844,13 +837,13 @@ mod imp {
                         // backend): the two halves of a surrogate pair
                         // are delivered as one text.
                         if let Some(text) = self.text_from_char_message(to_int32(w_param as isize) as u16) {
-                            let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
-                            e = Some(RawEvent::Other(Rc::new(RawTextInputEventArgs::new(
-                                device,
+                            e = Some(Rc::new(PlatformRawInputEvent::new(
+                                self.window_id(),
+                                InputDeviceId::PRIMARY,
+                                InputDeviceKind::Keyboard,
                                 timestamp,
-                                self.owner(),
-                                text,
-                            ))));
+                                PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text)),
+                            )));
                         }
                     }
                 }
@@ -905,19 +898,22 @@ mod imp {
                         let curr_point = mouse_move_point(p.x, p.y, timestamp);
                         let prev_point = self.replace_last_wm_mouse_point(curr_point);
 
-                        let args = RawPointerEventArgs::new(
-                            self.mouse_input_device(),
-                            timestamp,
-                            self.owner(),
-                            RawPointerEventType::Move,
-                            point,
-                            get_mouse_modifiers(w_param, WindowsKeyboardDevice::modifiers()),
-                        );
                         let (hwnd, scaling) = (self.hwnd(), self.scaling());
                         let points: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> =
                             Box::new(move || Some(create_intermediate_points(hwnd, scaling, curr_point, prev_point)));
-                        args.set_intermediate_points(Some(Rc::new(LazyCell::new(points))));
-                        e = Some(RawEvent::Other(Rc::new(args)));
+                        let mut payload = PlatformRawPointerEvent::new(
+                            RawPointerEventType::Move,
+                            RawPointerPoint::at(point),
+                            get_mouse_modifiers(w_param, WindowsKeyboardDevice::modifiers()),
+                        );
+                        payload.intermediate_points = Some(Rc::new(LazyCell::new(points)));
+                        e = Some(Rc::new(PlatformRawInputEvent::new(
+                            self.window_id(),
+                            InputDeviceId::PRIMARY,
+                            InputDeviceKind::Mouse,
+                            timestamp,
+                            PlatformRawInputEventKind::Pointer(payload),
+                        )));
                     }
                 }
 
@@ -986,7 +982,7 @@ mod imp {
                 }
 
                 WindowsMessage::WM_TOUCH => {
-                    if let (false, Some(input)) = (self.wm_pointer_enabled(), self.input_callback()) {
+                    if !self.wm_pointer_enabled() && self.has_input_callback() {
                         let touch_input_count = to_int32(w_param as isize);
 
                         if let Some(touch_inputs) = get_touch_input_info(l_param, touch_input_count.max(0) as u32) {
@@ -1021,16 +1017,19 @@ mod imp {
                                         .set_contact_rect(Rect::from_points(left_top_position, bottom_right_position));
                                 }
 
-                                let device: Rc<dyn IInputDevice> = self.touch_device().clone();
-                                input(Rc::new(RawTouchEventArgs::with_point(
-                                    device,
+                                let event = Rc::new(PlatformRawInputEvent::new(
+                                    self.window_id(),
+                                    InputDeviceId::PRIMARY,
+                                    InputDeviceKind::Touch,
                                     u64::from(touch_input.time),
-                                    self.owner(),
-                                    touch_input_event_type(touch_input.flags),
-                                    raw_pointer_point,
-                                    WindowsKeyboardDevice::modifiers(),
-                                    i64::from(touch_input.id),
-                                )));
+                                    PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                                        touch_input_event_type(touch_input.flags),
+                                        raw_pointer_point,
+                                        i64::from(touch_input.id),
+                                        WindowsKeyboardDevice::modifiers(),
+                                    )),
+                                ));
+                                self.invoke_input(event);
                             }
 
                             close_touch_input_handle(l_param);
@@ -1051,11 +1050,11 @@ mod imp {
                         let pointer = self.get_device_pointer_info(w_param, timestamp);
                         let event_type = get_event_type(message, &pointer.info);
 
-                        e = Some(RawEvent::Other(self.create_pointer_args_with_intermediate_points(
+                        e = Some(self.create_pointer_args_with_intermediate_points(
                             &pointer,
                             event_type,
                             self.create_lazy_intermediate_points(&pointer.info),
-                        )));
+                        ));
                     }
                 }
 
@@ -1067,7 +1066,7 @@ mod imp {
                         } else {
                             RawPointerEventType::LeaveWindow
                         };
-                        e = Some(RawEvent::Other(self.create_pointer_args(&pointer, event_type)));
+                        e = Some(self.create_pointer_args(&pointer, event_type));
                     }
                 }
 
@@ -1080,7 +1079,7 @@ mod imp {
                         } else {
                             RawPointerEventType::CancelCapture
                         };
-                        e = Some(RawEvent::Other(self.create_pointer_args(&pointer, event_type)));
+                        e = Some(self.create_pointer_args(&pointer, event_type));
                     }
                 }
 
@@ -1094,18 +1093,17 @@ mod imp {
                         } else {
                             Vector::new(val, 0.0)
                         };
-                        let args = RawMouseWheelEventArgs::new(
-                            self.pointer_input_device(pointer.device),
+                        let mut payload = PlatformRawWheelEvent::new(pointer.point, delta, pointer.modifiers);
+                        payload.raw_pointer_id = i64::from(pointer.info.pointer_id);
+                        payload.platform_delta =
+                            Some(platform_wheel_delta_from_w_param(w_param, message == WindowsMessage::WM_POINTERHWHEEL));
+                        e = Some(Rc::new(PlatformRawInputEvent::new(
+                            self.window_id(),
+                            InputDeviceId::PRIMARY,
+                            pointer.device.input_device_kind(),
                             pointer.timestamp,
-                            self.owner(),
-                            pointer.point.position,
-                            delta,
-                            pointer.modifiers,
-                        ).with_platform_delta(platform_wheel_delta_from_w_param(
-                            w_param, message == WindowsMessage::WM_POINTERHWHEEL,
-                        ));
-                        args.set_raw_pointer_id(i64::from(pointer.info.pointer_id));
-                        e = Some(RawEvent::Other(Rc::new(args)));
+                            PlatformRawInputEventKind::Wheel(payload),
+                        )));
                     }
                 }
 
@@ -1154,9 +1152,7 @@ mod imp {
                 }
 
                 WindowsMessage::WM_COMPACTING => {
-                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
-                        ferroui_base::platform::MemoryTrimLevel::Critical,
-                    );
+                    request_memory_trim(MemoryTrimLevel::Critical);
                 }
 
                 WindowsMessage::WM_SIZE => {
@@ -1173,9 +1169,7 @@ mod imp {
                     self.set_last_window_state(window_state);
 
                     if state_changed && window_state == WindowState::Minimized {
-                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
-                            ferroui_base::platform::MemoryTrimLevel::Background,
-                        );
+                        request_memory_trim(MemoryTrimLevel::Background);
                     }
 
                     if size == SizeCommand::RESTORED || size == SizeCommand::MAXIMIZED {
@@ -1414,10 +1408,8 @@ mod imp {
 
                 WindowsMessage::WM_GETOBJECT => {
                     if is_uia_root_object_id(l_param) {
-                        let control = self.try_owner().and_then(|owner| owner.focus_root().cast::<Control>());
-                        if let Some(control) = control {
-                            let peer = ControlAutomationPeer::create_peer_for_element(&control);
-                            let node = AutomationNode::get_or_create(Some(&peer));
+                        if let Some(root) = self.invoke_accessibility_root() {
+                            let node = AutomationNode::get_or_create(Some(&root));
                             return UiaCoreProviderApi::uia_return_raw_element_provider(
                                 hwnd,
                                 w_param,
@@ -1447,21 +1439,19 @@ mod imp {
             }
 
             if let Some(e) = e {
-                if let Some(input) = self.input_callback() {
-                    let args = e.args();
-                    input(args.clone());
-
+                if self.invoke_input(e.clone()) {
                     if message == WindowsMessage::WM_KEYDOWN || message == WindowsMessage::WM_SYSKEYDOWN {
-                        let paired_text = match &e {
-                            RawEvent::Key(key_args) if key_args.key() != Key::ImeProcessed => key_args.key_text(),
-                            _ => None,
+                        let (is_ime_processed, paired_text) = match e.kind() {
+                            PlatformRawInputEventKind::Key(k) if k.key == Key::ImeProcessed => (true, None),
+                            PlatformRawInputEventKind::Key(k) => (false, k.key_text.clone()),
+                            _ => (false, None),
                         };
-                        if matches!(&e, RawEvent::Key(key_args) if key_args.key() == Key::ImeProcessed) {
+                        if is_ime_processed {
                             self.set_ignore_wm_char(true);
                         } else if let Some(paired_text) = paired_text {
                             // The WM_CHAR/WM_SYSCHAR messages of this key were already taken off
                             // the queue (12.2.0).
-                            if !args.handled() {
+                            if !e.handled() {
                                 if message == WindowsMessage::WM_KEYDOWN {
                                     self.raise_paired_text_input(timestamp, &paired_text);
                                 } else {
@@ -1477,7 +1467,7 @@ mod imp {
                             // WM_CHAR or WM_SYSCHAR message to be ignored. This should be safe to do as
                             // these should only be produced in response to the call to
                             // TranslateMessage/DispatchMessage after such a key down is handled.
-                            self.set_ignore_wm_char(args.handled());
+                            self.set_ignore_wm_char(e.handled());
                         }
                     }
 
@@ -1486,7 +1476,7 @@ mod imp {
                     let awaiting_drag_message = self.take_drag_requested_from_pointer()
                         && matches!(message, WindowsMessage::WM_POINTERDOWN | WindowsMessage::WM_NCPOINTERDOWN);
 
-                    if args.handled() && !awaiting_drag_message {
+                    if e.handled() && !awaiting_drag_message {
                         return 0;
                     }
                 }
@@ -1517,14 +1507,6 @@ mod imp {
 
         fn dip_from_l_param(&self, l_param: isize) -> Point {
             dip_from_l_param(l_param, self.scaling())
-        }
-
-        fn pointer_input_device(&self, device: PointerDeviceKind) -> Rc<dyn IInputDevice> {
-            match device {
-                PointerDeviceKind::Mouse => self.mouse_input_device(),
-                PointerDeviceKind::Touch => self.touch_device().clone(),
-                PointerDeviceKind::Pen => self.pen_device().clone(),
-            }
         }
 
         fn create_lazy_intermediate_points(&self, info: &POINTER_INFO) -> Option<IntermediatePoints> {
@@ -1565,7 +1547,7 @@ mod imp {
             &self,
             pointer: &DevicePointerInfo,
             event_type: RawPointerEventType,
-        ) -> Rc<dyn IRawInputEventArgs> {
+        ) -> Rc<PlatformRawInputEvent> {
             self.create_pointer_args_with_intermediate_points(pointer, event_type, None)
         }
 
@@ -1574,35 +1556,29 @@ mod imp {
             pointer: &DevicePointerInfo,
             event_type: RawPointerEventType,
             intermediate_points: Option<IntermediatePoints>,
-        ) -> Rc<dyn IRawInputEventArgs> {
-            let device = self.pointer_input_device(pointer.device);
+        ) -> Rc<PlatformRawInputEvent> {
             let raw_pointer_id = i64::from(pointer.info.pointer_id);
+            let device_kind = pointer.device.input_device_kind();
 
-            if pointer.device == PointerDeviceKind::Touch {
-                let args = RawTouchEventArgs::with_point(
-                    device,
-                    pointer.timestamp,
-                    self.owner(),
-                    event_type,
-                    pointer.point,
-                    pointer.modifiers,
-                    raw_pointer_id,
-                );
-                args.set_intermediate_points(intermediate_points);
-                Rc::new(args)
+            let kind = if pointer.device == PointerDeviceKind::Touch {
+                let mut payload =
+                    PlatformRawTouchEvent::new(event_type, pointer.point, raw_pointer_id, pointer.modifiers);
+                payload.intermediate_points = intermediate_points;
+                PlatformRawInputEventKind::Touch(payload)
             } else {
-                let args = RawPointerEventArgs::with_point(
-                    device,
-                    pointer.timestamp,
-                    self.owner(),
-                    event_type,
-                    pointer.point,
-                    pointer.modifiers,
-                );
-                args.set_raw_pointer_id(raw_pointer_id);
-                args.set_intermediate_points(intermediate_points);
-                Rc::new(args)
-            }
+                let mut payload = PlatformRawPointerEvent::new(event_type, pointer.point, pointer.modifiers);
+                payload.raw_pointer_id = raw_pointer_id;
+                payload.intermediate_points = intermediate_points;
+                PlatformRawInputEventKind::Pointer(payload)
+            };
+
+            Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                device_kind,
+                pointer.timestamp,
+                kind,
+            ))
         }
 
         /// The device, the state, the point and the modifiers of the
@@ -1642,11 +1618,13 @@ mod imp {
             DevicePointerInfo { device, info, point, modifiers, timestamp }
         }
 
-        fn mouse_input_device(&self) -> Rc<dyn IInputDevice> {
-            self.mouse_device().device().clone()
-        }
-
-        fn pointer_event(&self, timestamp: u64, type_: RawPointerEventType, position: Point, w_param: usize) -> RawEvent {
+        fn pointer_event(
+            &self,
+            timestamp: u64,
+            type_: RawPointerEventType,
+            position: Point,
+            w_param: usize,
+        ) -> Rc<PlatformRawInputEvent> {
             self.pointer_event_with_modifiers(
                 timestamp,
                 type_,
@@ -1661,26 +1639,41 @@ mod imp {
             type_: RawPointerEventType,
             position: Point,
             modifiers: RawInputModifiers,
-        ) -> RawEvent {
-            RawEvent::Other(Rc::new(RawPointerEventArgs::new(
-                self.mouse_input_device(),
+        ) -> Rc<PlatformRawInputEvent> {
+            Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
                 timestamp,
-                self.owner(),
-                type_,
-                position,
-                modifiers,
-            )))
+                PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                    type_,
+                    RawPointerPoint::at(position),
+                    modifiers,
+                )),
+            ))
         }
 
-        fn wheel_event(&self, timestamp: u64, position: Point, delta: Vector, horizontal: bool, w_param: usize) -> RawEvent {
-            RawEvent::Other(Rc::new(RawMouseWheelEventArgs::new(
-                self.mouse_input_device(),
-                timestamp,
-                self.owner(),
-                position,
+        fn wheel_event(
+            &self,
+            timestamp: u64,
+            position: Point,
+            delta: Vector,
+            horizontal: bool,
+            w_param: usize,
+        ) -> Rc<PlatformRawInputEvent> {
+            let mut payload = PlatformRawWheelEvent::new(
+                RawPointerPoint::at(position),
                 delta,
                 get_mouse_modifiers(w_param, WindowsKeyboardDevice::modifiers()),
-            ).with_platform_delta(platform_wheel_delta_from_w_param(w_param, horizontal))))
+            );
+            payload.platform_delta = Some(platform_wheel_delta_from_w_param(w_param, horizontal));
+            Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
+                timestamp,
+                PlatformRawInputEventKind::Wheel(payload),
+            ))
         }
 
         /// The raw event of a key down (`TryCreateKeyDownEventArgs`, 12.2.0): the key text from
@@ -1692,7 +1685,7 @@ mod imp {
             w_param: usize,
             l_param: isize,
             is_system_key: bool,
-        ) -> Option<RawEvent> {
+        ) -> Option<Rc<PlatformRawInputEvent>> {
             const VK_PROCESSKEY: i32 = 0xE5;
             const VK_PACKET: i32 = 0xE7;
             let virtual_key = to_int32(w_param as isize);
@@ -1757,24 +1750,27 @@ mod imp {
                 }
             }
 
-            let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
             let modifiers = WindowsKeyboardDevice::modifiers();
-            let args = RawKeyEventArgs::new(
-                device,
+            Some(Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Keyboard,
                 timestamp,
-                self.owner(),
-                RawKeyEventType::KeyDown,
-                key,
-                modifiers,
-                physical_key,
-                key_symbol,
-                KeyDeviceType::Keyboard,
-            );
-            args.set_key_text(key_text);
-            args.set_alternate_key_text(alternate_key_text);
-            args.set_consumed_modifiers(KeyInterop::get_consumed_modifiers(virtual_key, modifiers));
-            args.set_platform_key_info(Some(KeyInterop::platform_key_info(virtual_key, key_data)));
-            Some(RawEvent::Key(Rc::new(args)))
+                PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                    event_type: RawKeyEventType::KeyDown,
+                    key,
+                    modifiers,
+                    physical_key,
+                    key_device_type: KeyDeviceType::Keyboard,
+                    key_symbol,
+                    key_text,
+                    alternate_key_text,
+                    consumed_modifiers: KeyInterop::get_consumed_modifiers(virtual_key, modifiers),
+                    platform_key_info: Some(KeyInterop::platform_key_info(virtual_key, key_data)),
+                    platform_event_cookie: None,
+                    platform_cookie_data: None,
+                }),
+            )))
         }
 
         /// Takes the WM_CHAR (or WM_SYSCHAR) messages that TranslateMessage posted for the key
@@ -1825,14 +1821,20 @@ mod imp {
             if Imm32InputMethod::current().is_composing() {
                 return;
             }
-            let Some(input) = self.input_callback() else {
+            if !self.has_input_callback() {
                 return;
-            };
+            }
             let filtered: Vec<u16> = text.encode_utf16().filter(|c| !KeyInterop::is_control_char(*c)).collect();
             if !filtered.is_empty() {
-                let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
                 let text = String::from_utf16_lossy(&filtered);
-                input(Rc::new(RawTextInputEventArgs::new(device, timestamp, self.owner(), text)));
+                let event = Rc::new(PlatformRawInputEvent::new(
+                    self.window_id(),
+                    InputDeviceId::PRIMARY,
+                    InputDeviceKind::Keyboard,
+                    timestamp,
+                    PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text)),
+                ));
+                self.invoke_input(event);
             }
         }
 
@@ -1843,7 +1845,7 @@ mod imp {
             w_param: usize,
             l_param: isize,
             use_key_symbol: bool,
-        ) -> Option<RawEvent> {
+        ) -> Option<Rc<PlatformRawInputEvent>> {
             let virtual_key = to_int32(w_param as isize);
             let key_data = to_int32(l_param);
             let key = KeyInterop::key_from_virtual_key(virtual_key, key_data);
@@ -1865,20 +1867,26 @@ mod imp {
                 return None;
             }
 
-            let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
-            let args = RawKeyEventArgs::new(
-                device,
+            Some(Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Keyboard,
                 timestamp,
-                self.owner(),
-                event_type,
-                key,
-                WindowsKeyboardDevice::modifiers(),
-                physical_key,
-                key_symbol,
-                KeyDeviceType::Keyboard,
-            );
-            args.set_platform_key_info(Some(KeyInterop::platform_key_info(virtual_key, key_data)));
-            Some(RawEvent::Key(Rc::new(args)))
+                PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                    event_type,
+                    key,
+                    modifiers: WindowsKeyboardDevice::modifiers(),
+                    physical_key,
+                    key_device_type: KeyDeviceType::Keyboard,
+                    key_symbol,
+                    key_text: None,
+                    alternate_key_text: None,
+                    consumed_modifiers: None,
+                    platform_key_info: Some(KeyInterop::platform_key_info(virtual_key, key_data)),
+                    platform_event_cookie: None,
+                    platform_cookie_data: None,
+                }),
+            )))
         }
     }
 }

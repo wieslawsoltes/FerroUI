@@ -9,11 +9,11 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::{PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Rect, Vector};
 #[cfg(target_os = "emscripten")]
 use progpu_native_sys::webgpu::{
     WGPUTexture, WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm, WGPUTextureView,

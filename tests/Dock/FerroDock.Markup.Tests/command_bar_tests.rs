@@ -15,7 +15,7 @@ use ferroui_controls::{
     automation::{peers::ControlAutomationPeer, provider::IInvokeProvider},
     AppBuilder, Application, Button, ItemsControl, Panel, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

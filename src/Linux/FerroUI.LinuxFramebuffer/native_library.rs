@@ -12,11 +12,11 @@
 //! base crate (`ferroui_base::native_functions!`), which the other Linux
 //! backends share.
 
-use ferroui_base::platform::native_library::{NativeLibrary, NativeLibraryError};
+use ferroui_platform_core::platform::native_library::{NativeLibrary, NativeLibraryError};
 use std::ffi::CStr;
 
 /// Opens the library of that name and resolves its table with `load` (the
-/// `load` of a table of `ferroui_base::native_functions!`).
+/// `load` of a table of `ferroui_platform_core::native_functions!`).
 ///
 /// Every function of the library is bound when it is opened, and its
 /// symbols stay out of the global namespace (`RTLD_NOW | RTLD_LOCAL`). The
@@ -58,7 +58,7 @@ mod tests {
     /// names both.
     #[test]
     fn a_function_that_is_missing_is_an_error_with_its_name() {
-        ferroui_base::native_functions! {
+        ferroui_platform_core::native_functions! {
             struct Table(lib) {
                 lib::getpid: unsafe extern "C" fn() -> libc::pid_t;
             }
@@ -67,7 +67,7 @@ mod tests {
         // SAFETY: `getpid` takes nothing and always succeeds.
         assert_eq!(unsafe { (table.getpid)() } as u32, std::process::id());
 
-        ferroui_base::native_functions! {
+        ferroui_platform_core::native_functions! {
             struct Missing(lib) {
                 lib::ferroui_no_such_function: unsafe extern "C" fn();
             }

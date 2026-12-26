@@ -26,30 +26,30 @@ all-types = ["ferroui-base/full-themes", "ferroui-capi/type-tables"]
 # finds classes by their names and so keeps every class.
 own-markup = ["ferroui-capi/markup", "ferroui-base/named-members"]
 default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "own-markup", "all-types"]
-headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
-skia = ["dep:ferroui-skia", "ferroui-skia/language-binding", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
-vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/harfbuzz", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz", "ferroui-platform-integration/headless-language-binding", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
+skia = ["dep:ferroui-skia", "ferroui-skia/language-binding", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello", "ferroui-platform-integration/harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
-progpu = ["dep:ferroui-progpu", "dep:ferroui-harfbuzz"]
-progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-harfbuzz"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/harfbuzz"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/harfbuzz"]
 desktop = ["x11"]
-x11 = ["dep:ferroui-x11", "dep:ferroui-vulkan", "opengl"]
-wayland = ["dep:ferroui-wayland", "dep:ferroui-vulkan", "opengl"]
-linuxfb = ["dep:ferroui-linuxframebuffer"]
-win32 = ["dep:ferroui-win32", "dep:ferroui-vulkan", "opengl"]
+x11 = ["dep:ferroui-x11", "dep:ferroui-platform-integration", "ferroui-platform-integration/x11", "dep:ferroui-vulkan", "opengl"]
+wayland = ["dep:ferroui-wayland", "dep:ferroui-platform-integration", "ferroui-platform-integration/wayland", "dep:ferroui-vulkan", "opengl"]
+linuxfb = ["dep:ferroui-linuxframebuffer", "dep:ferroui-platform-integration", "ferroui-platform-integration/linuxframebuffer"]
+win32 = ["dep:ferroui-win32", "dep:ferroui-platform-integration", "ferroui-platform-integration/win32", "dep:ferroui-vulkan", "opengl"]
 win32-angle = ["win32", "ferroui-win32/angle"]
-direct2d = ["win32", "dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
-macos-native = ["dep:ferroui-native", "ferroui-native/language-binding"]
-quartz = ["dep:ferroui-quartz"]
+direct2d = ["win32", "dep:ferroui-direct2d", "dep:ferroui-platform-integration", "ferroui-platform-integration/direct2d", "ferroui-win32/native-d3d11"]
+macos-native = ["dep:ferroui-native", "ferroui-native/language-binding", "dep:ferroui-platform-integration", "ferroui-platform-integration/macos"]
+quartz = ["dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
-android = ["dep:ferroui-android", "dep:ferroui-vulkan"]
-android-skia = ["android", "skia", "ferroui-android/skia"]
-ios = ["dep:ferroui-ios"]
-ios-skia = ["ios", "skia", "ferroui-ios/skia"]
-browser = ["dep:ferroui-browser"]
-browser-skia = ["browser", "skia", "ferroui-browser/skia"]
-browser-vello = ["browser", "vello", "ferroui-browser/vello"]
+android = ["dep:ferroui-android", "dep:ferroui-platform-integration", "ferroui-platform-integration/android", "dep:ferroui-vulkan"]
+android-skia = ["android", "skia", "ferroui-platform-integration/android-skia"]
+ios = ["dep:ferroui-ios", "dep:ferroui-platform-integration", "ferroui-platform-integration/ios"]
+ios-skia = ["ios", "skia", "ferroui-platform-integration/ios-skia"]
+browser = ["dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser"]
+browser-skia = ["browser", "skia", "ferroui-platform-integration/browser-skia"]
+browser-vello = ["browser", "vello", "ferroui-platform-integration/browser-vello"]
 # With the functions of the C ABI for it: the colors of a palette and the density.
 themes-fluent = ["dep:ferroui-themes-fluent", "ferroui-themes-fluent/language-binding", "ferroui-capi/theme-units", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/themes-fluent"]
 themes-simple = ["dep:ferroui-themes-simple"]
@@ -66,7 +66,7 @@ designer-support = ["dep:ferroui-designer-support", "ferroui-designer-support/pr
 dialogs = ["dep:ferroui-dialogs", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs"]
 devtools = ["ferroui-capi/devtools"]
 # The control an application draws with OpenGL in (`Avalonia.OpenGL`).
-opengl = ["dep:ferroui-opengl"]
+opengl = ["dep:ferroui-opengl", "dep:ferroui-controls-opengl"]
 
 # Everything a system has, for the static library a program is linked with: the linker keeps what the program uses.
 linked-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
@@ -130,7 +130,8 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["foreign"] }
 xamlx = { workspace = true }
 url = { workspace = true }
 ferroui-headless = { workspace = true, features = ["language-binding"], optional = true }
-ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
+ferroui-controls-opengl = { workspace = true, optional = true }
+ferroui-opengl = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-skia-capi = { path = "../../skia/native", optional = true }
@@ -138,6 +139,8 @@ skia-safe = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
+ferroui-progpu-integration = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-themes-winui = { workspace = true, optional = true }

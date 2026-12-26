@@ -7,15 +7,15 @@ use crate::geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGp
 use crate::glyph_run::{self, ProGpuGlyphRun};
 use crate::notes;
 use crate::region::ProGpuRegion;
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface, RenderOptions};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface, RenderOptions};
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IGeometryImpl, IGlyphRunImpl, IPlatformGraphicsContext, IPlatformRenderInterface,
     IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IRenderTargetBitmapImpl, IStreamGeometryBuilder,
     IWriteableBitmapImpl, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::{PixelSize, Point, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Point, Rect, Vector};
 use std::io::{self, Read};
 use std::rc::Rc;
 use std::sync::Arc;

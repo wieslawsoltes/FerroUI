@@ -3,39 +3,43 @@
 //! bitmaps have a size and no content.
 
 use crate::headless_platform_stubs::HeadlessFontManagerStub;
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{
+use ferroui_geometry::{Matrix, PixelSize, Point, Rect, RoundedRect, Size, Vector};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{
+    AlphaFormat, ILockedFramebuffer, IPlatformGraphicsContext, PixelFormat, PixelFormats,
+    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+};
+use ferroui_platform_core::{FerroLocator, IOptionalFeatureProvider, LocatorExtensions};
+use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{
     BoxShadows, Color, FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface, IBrush, IPen, IntersectionResult,
     RenderOptions, SweepDirection, TextOptions,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
-    AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IFontManagerImpl, IGeometryContext,
-    IGeometryImpl, IGlyphRunImpl, ILockedFramebuffer, IOptionalFeatureProvider, IPlatformGraphicsContext,
-    IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IReadableBitmapImpl,
-    IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITransformedGeometryImpl, IWriteableBitmapImpl,
-    PixelFormat, PixelFormats, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+use ferroui_rendering_contracts::platform::{
+    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IFontManagerImpl, IGeometryContext, IGeometryImpl,
+    IGlyphRunImpl, IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion,
+    IReadableBitmapImpl, IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITransformedGeometryImpl,
+    IWriteableBitmapImpl, SharedBitmapImpl,
 };
-use ferroui_base::{FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RoundedRect, Size, Vector};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The render interfaces `initialize` registered on this thread: see
     /// [`HeadlessPlatformRenderInterface::is_current`].
     static INSTANCES: RefCell<Vec<Weak<HeadlessPlatformRenderInterface>>> = const { RefCell::new(Vec::new()) };
 }
 
-pub(crate) struct HeadlessPlatformRenderInterface {
+pub struct HeadlessPlatformRenderInterface {
     this: Weak<HeadlessPlatformRenderInterface>,
 }
 
 impl HeadlessPlatformRenderInterface {
-    pub(crate) fn new() -> Rc<HeadlessPlatformRenderInterface> {
+    pub fn new() -> Rc<HeadlessPlatformRenderInterface> {
         Rc::new_cyclic(|this| HeadlessPlatformRenderInterface { this: this.clone() })
     }
 
@@ -45,7 +49,7 @@ impl HeadlessPlatformRenderInterface {
     /// The service is a trait object without a way back to its type, so the
     /// instances created by [`initialize`](Self::initialize) are remembered
     /// and the service is compared with them by identity.
-    pub(crate) fn is_current() -> bool {
+    pub fn is_current() -> bool {
         let Some(service) = FerroLocator::current().get_service::<dyn IPlatformRenderInterface>() else {
             return false;
         };
@@ -58,13 +62,13 @@ impl HeadlessPlatformRenderInterface {
 
     /// `new HeadlessPlatformRenderInterface()`: an instance that
     /// [`is_current`](Self::is_current) recognises once it is the service.
-    pub(crate) fn create() -> Rc<HeadlessPlatformRenderInterface> {
+    pub fn create() -> Rc<HeadlessPlatformRenderInterface> {
         let instance = HeadlessPlatformRenderInterface::new();
         INSTANCES.with(|instances| instances.borrow_mut().push(Rc::downgrade(&instance)));
         instance
     }
 
-    pub(crate) fn initialize() {
+    pub fn initialize() {
         let render_interface: Rc<dyn IPlatformRenderInterface> = HeadlessPlatformRenderInterface::create();
         let font_manager: Rc<dyn IFontManagerImpl> = Rc::new(HeadlessFontManagerStub::new());
         FerroLocator::current_mutable()
@@ -80,7 +84,6 @@ impl HeadlessPlatformRenderInterface {
 }
 
 /// The render interface that draws nothing, for a thread beside the one of the application that makes bitmaps: each has services of its own.
-#[cfg(feature = "language-binding")]
 pub fn headless_render_interface() -> Rc<dyn IPlatformRenderInterface> {
     HeadlessPlatformRenderInterface::create()
 }
@@ -179,11 +182,11 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         Arc::new(HeadlessBitmapStub::from_pixel_size(size, dpi))
     }
 
-    fn load_bitmap_from_file(&self, _file_name: &str) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap_from_file(&self, _file_name: &str) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         Ok(one_pixel_bitmap())
     }
 
-    fn load_bitmap(&self, _stream: &mut dyn Read) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap(&self, _stream: &mut dyn Read) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         Ok(one_pixel_bitmap())
     }
 
@@ -221,7 +224,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _size: PixelSize,
         _dpi: Vector,
         _stride: i32,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> std::sync::Arc<SharedBitmapImpl> {
         one_pixel_bitmap()
     }
 
@@ -230,7 +233,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _stream: &mut dyn Read,
         width: i32,
         _interpolation_mode: BitmapInterpolationMode,
-    ) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         let width = f64::from(width);
         Ok(Arc::new(HeadlessBitmapStub::from_size(Size::new(width, width), Vector::new(96.0, 96.0))))
     }
@@ -240,7 +243,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _stream: &mut dyn Read,
         height: i32,
         _interpolation_mode: BitmapInterpolationMode,
-    ) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         let height = f64::from(height);
         Ok(Arc::new(HeadlessBitmapStub::from_size(Size::new(height, height), Vector::new(96.0, 96.0))))
     }
@@ -250,7 +253,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _bitmap_impl: &dyn IBitmapImpl,
         destination_size: PixelSize,
         _interpolation_mode: BitmapInterpolationMode,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> std::sync::Arc<SharedBitmapImpl> {
         Arc::new(HeadlessBitmapStub::from_pixel_size(destination_size, Vector::new(96.0, 96.0)))
     }
 
@@ -1000,7 +1003,7 @@ impl IDrawingContextLayerImpl for HeadlessBitmapStub {
         Box::new(HeadlessDrawingContextStub::new())
     }
 
-    fn create_shared_snapshot(&self) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+    fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {
         Arc::new(HeadlessBitmapStub::from_pixel_size(self.pixel_size, self.dpi))
     }
 }
@@ -1071,7 +1074,7 @@ impl IDrawingContextImpl for HeadlessDrawingContextStub {
     fn draw_color(
         &mut self,
         color: Color,
-        _blend: ferroui_base::media::imaging::BitmapBlendingMode,
+        _blend: BitmapBlendingMode,
     ) {
         // This backend intentionally has no raster target, as for every other
         // drawing command. Pixel tests install a real rendering backend.

@@ -1,5 +1,5 @@
 use crate::{BrowserNavigationHistory, BrowserSystemNavigationManagerImpl};
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use wasm_bindgen::prelude::*;
 
 pub const NAV_MODE_STATE_ONLY: i32 = 0;

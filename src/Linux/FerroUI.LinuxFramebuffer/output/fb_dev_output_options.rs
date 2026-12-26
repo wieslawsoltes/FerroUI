@@ -1,7 +1,7 @@
 //! The options of the framebuffer device output (the port of
 //! `FbDevOutputOptions.cs`).
 
-use ferroui_base::platform::PixelFormat;
+use ferroui_graphics_contracts::platform::PixelFormat;
 
 /// FbDev output options.
 #[derive(Clone, Debug, PartialEq)]

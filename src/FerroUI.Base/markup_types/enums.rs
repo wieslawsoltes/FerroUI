@@ -80,92 +80,45 @@ ferro_markup_enum!(
 );
 
 // FerroUI.Input
-ferro_markup_enum!(DataFormatKind { Application, Platform, Universal, InProcess }, { namespace: "FerroUI.Input" });
+ferro_markup_enum!(DataFormatKind { Application: 0, Platform: 1, Universal: 2, InProcess: 3 }, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(flags DragDropEffects {
-    None = DragDropEffects::NONE,
-    Copy = DragDropEffects::COPY,
-    Move = DragDropEffects::MOVE,
-    Link = DragDropEffects::LINK,
-}, { namespace: "FerroUI.Input" });
+    None = DragDropEffects::NONE => 0,
+    Copy = DragDropEffects::COPY => 1,
+    Move = DragDropEffects::MOVE => 2,
+    Link = DragDropEffects::LINK => 4,
+}, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(HoldingState { Started, Completed, Canceled }, { namespace: "FerroUI.Input" });
-ferro_markup_enum!(
-    Key {
-        None, Cancel, Back, Tab, LineFeed, Clear, Return, Enter, Pause, CapsLock, Capital, HangulMode, KanaMode,
-        JunjaMode, FinalMode, KanjiMode, HanjaMode, Escape, ImeConvert, ImeNonConvert, ImeAccept, ImeModeChange,
-        Space, PageUp, Prior, PageDown, Next, End, Home, Left, Up, Right, Down, Select, Print, Execute, Snapshot,
-        PrintScreen, Insert, Delete, Help, D0, D1, D2, D3, D4, D5, D6, D7, D8, D9, A, B, C, D, E, F, G, H, I, J, K,
-        L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, LWin, RWin, Apps, Sleep, NumPad0, NumPad1, NumPad2, NumPad3,
-        NumPad4, NumPad5, NumPad6, NumPad7, NumPad8, NumPad9, Multiply, Add, Separator, Subtract, Decimal, Divide,
-        F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23,
-        F24, NumLock, Scroll, LeftShift, RightShift, LeftCtrl, RightCtrl, LeftAlt, RightAlt, BrowserBack,
-        BrowserForward, BrowserRefresh, BrowserStop, BrowserSearch, BrowserFavorites, BrowserHome, VolumeMute,
-        VolumeDown, VolumeUp, MediaNextTrack, MediaPreviousTrack, MediaStop, MediaPlayPause, LaunchMail,
-        SelectMedia, LaunchApplication1, LaunchApplication2, OemSemicolon, Oem1, OemPlus, OemComma, OemMinus,
-        OemPeriod, OemQuestion, Oem2, OemTilde, Oem3, AbntC1, AbntC2, OemOpenBrackets, Oem4, OemPipe, Oem5,
-        OemCloseBrackets, Oem6, OemQuotes, Oem7, Oem8, OemBackslash, Oem102, ImeProcessed, System, OemAttn,
-        DbeAlphanumeric, OemFinish, DbeKatakana, DbeHiragana, OemCopy, DbeSbcsChar, OemAuto, DbeDbcsChar, OemEnlw,
-        OemBackTab, DbeRoman, DbeNoRoman, Attn, CrSel, DbeEnterWordRegisterMode, ExSel, DbeEnterImeConfigureMode,
-        EraseEof, DbeFlushString, Play, DbeCodeInput, DbeNoCodeInput, Zoom, NoName, DbeDetermineString,
-        DbeEnterDialogConversionMode, Pa1, OemClear, DeadCharProcessed, FnLeftArrow, FnRightArrow, FnUpArrow,
-        FnDownArrow, MediaHome, MediaChannelList, MediaChannelRaise, MediaChannelLower, MediaRecord, MediaRed,
-        MediaGreen, MediaYellow, MediaBlue, MediaMenu, MediaMore, MediaOption, MediaInfo, MediaSearch,
-        MediaSubtitle, MediaTvGuide, MediaPreviousChannel, GamepadLeftShoulder, GamepadRightShoulder,
-    },
-    { namespace: "FerroUI.Input" }
-);
-ferro_markup_enum!(KeyDeviceType { Keyboard, Gamepad, Remote }, { namespace: "FerroUI.Input" });
+ferro_markup_enum!(Key { None: 0, Cancel: 1, Back: 2, Tab: 3, LineFeed: 4, Clear: 5, Return: 6, Enter: 6, Pause: 7, CapsLock: 8, Capital: 8, HangulMode: 9, KanaMode: 9, JunjaMode: 10, FinalMode: 11, KanjiMode: 12, HanjaMode: 12, Escape: 13, ImeConvert: 14, ImeNonConvert: 15, ImeAccept: 16, ImeModeChange: 17, Space: 18, PageUp: 19, Prior: 19, PageDown: 20, Next: 20, End: 21, Home: 22, Left: 23, Up: 24, Right: 25, Down: 26, Select: 27, Print: 28, Execute: 29, Snapshot: 30, PrintScreen: 30, Insert: 31, Delete: 32, Help: 33, D0: 34, D1: 35, D2: 36, D3: 37, D4: 38, D5: 39, D6: 40, D7: 41, D8: 42, D9: 43, A: 44, B: 45, C: 46, D: 47, E: 48, F: 49, G: 50, H: 51, I: 52, J: 53, K: 54, L: 55, M: 56, N: 57, O: 58, P: 59, Q: 60, R: 61, S: 62, T: 63, U: 64, V: 65, W: 66, X: 67, Y: 68, Z: 69, LWin: 70, RWin: 71, Apps: 72, Sleep: 73, NumPad0: 74, NumPad1: 75, NumPad2: 76, NumPad3: 77, NumPad4: 78, NumPad5: 79, NumPad6: 80, NumPad7: 81, NumPad8: 82, NumPad9: 83, Multiply: 84, Add: 85, Separator: 86, Subtract: 87, Decimal: 88, Divide: 89, F1: 90, F2: 91, F3: 92, F4: 93, F5: 94, F6: 95, F7: 96, F8: 97, F9: 98, F10: 99, F11: 100, F12: 101, F13: 102, F14: 103, F15: 104, F16: 105, F17: 106, F18: 107, F19: 108, F20: 109, F21: 110, F22: 111, F23: 112, F24: 113, NumLock: 114, Scroll: 115, LeftShift: 116, RightShift: 117, LeftCtrl: 118, RightCtrl: 119, LeftAlt: 120, RightAlt: 121, BrowserBack: 122, BrowserForward: 123, BrowserRefresh: 124, BrowserStop: 125, BrowserSearch: 126, BrowserFavorites: 127, BrowserHome: 128, VolumeMute: 129, VolumeDown: 130, VolumeUp: 131, MediaNextTrack: 132, MediaPreviousTrack: 133, MediaStop: 134, MediaPlayPause: 135, LaunchMail: 136, SelectMedia: 137, LaunchApplication1: 138, LaunchApplication2: 139, OemSemicolon: 140, Oem1: 140, OemPlus: 141, OemComma: 142, OemMinus: 143, OemPeriod: 144, OemQuestion: 145, Oem2: 145, OemTilde: 146, Oem3: 146, AbntC1: 147, AbntC2: 148, OemOpenBrackets: 149, Oem4: 149, OemPipe: 150, Oem5: 150, OemCloseBrackets: 151, Oem6: 151, OemQuotes: 152, Oem7: 152, Oem8: 153, OemBackslash: 154, Oem102: 154, ImeProcessed: 155, System: 156, OemAttn: 157, DbeAlphanumeric: 157, OemFinish: 158, DbeKatakana: 158, DbeHiragana: 159, OemCopy: 159, DbeSbcsChar: 160, OemAuto: 160, DbeDbcsChar: 161, OemEnlw: 161, OemBackTab: 162, DbeRoman: 162, DbeNoRoman: 163, Attn: 163, CrSel: 164, DbeEnterWordRegisterMode: 164, ExSel: 165, DbeEnterImeConfigureMode: 165, EraseEof: 166, DbeFlushString: 166, Play: 167, DbeCodeInput: 167, DbeNoCodeInput: 168, Zoom: 168, NoName: 169, DbeDetermineString: 169, DbeEnterDialogConversionMode: 170, Pa1: 170, OemClear: 171, DeadCharProcessed: 172, FnLeftArrow: 10001, FnRightArrow: 10002, FnUpArrow: 10003, FnDownArrow: 10004, MediaHome: 100000, MediaChannelList: 100001, MediaChannelRaise: 100002, MediaChannelLower: 100003, MediaRecord: 100005, MediaRed: 100010, MediaGreen: 100011, MediaYellow: 100012, MediaBlue: 100013, MediaMenu: 100020, MediaMore: 100021, MediaOption: 100022, MediaInfo: 100023, MediaSearch: 100024, MediaSubtitle: 100025, MediaTvGuide: 100026, MediaPreviousChannel: 100027, GamepadLeftShoulder: 200000, GamepadRightShoulder: 200001 }, { external_styled: true, namespace: "FerroUI.Input" });
+ferro_markup_enum!(KeyDeviceType { Keyboard: 0, Gamepad: 1, Remote: 2 }, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(flags KeyModifiers {
-    None = KeyModifiers::NONE,
-    Alt = KeyModifiers::ALT,
-    Control = KeyModifiers::CONTROL,
-    Shift = KeyModifiers::SHIFT,
-    Meta = KeyModifiers::META,
-}, { namespace: "FerroUI.Input" });
+    None = KeyModifiers::NONE => 0,
+    Alt = KeyModifiers::ALT => 1,
+    Control = KeyModifiers::CONTROL => 2,
+    Shift = KeyModifiers::SHIFT => 4,
+    Meta = KeyModifiers::META => 8,
+}, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(flags KeyStates {
-    None = KeyStates::NONE,
-    Down = KeyStates::DOWN,
-    Toggled = KeyStates::TOGGLED,
-}, { namespace: "FerroUI.Input" });
+    None = KeyStates::NONE => 0,
+    Down = KeyStates::DOWN => 1,
+    Toggled = KeyStates::TOGGLED => 2,
+}, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(
     KeyboardNavigationMode {
         Continue, Cycle, Contained, Once, None, Local,
     },
     { namespace: "FerroUI.Input" }
 );
-ferro_markup_enum!(MouseButton { None, Left, Right, Middle, XButton1, XButton2 }, { namespace: "FerroUI.Input" });
+ferro_markup_enum!(MouseButton { None: 0, Left: 1, Right: 2, Middle: 3, XButton1: 4, XButton2: 5 }, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(
     NavigationDirection {
-        Next, Previous, First, Last, Left, Right, Up, Down, PageUp, PageDown,
+        Next: 0, Previous: 1, First: 2, Last: 3, Left: 4, Right: 5, Up: 6, Down: 7, PageUp: 8, PageDown: 9,
     },
-    { namespace: "FerroUI.Input" }
+    { external_styled: true, namespace: "FerroUI.Input" }
 );
 ferro_markup_enum!(NavigationMethod { Unspecified, Tab, Directional, Pointer }, { namespace: "FerroUI.Input" });
-ferro_markup_enum!(
-    PhysicalKey {
-        None, Backquote, Backslash, BracketLeft, BracketRight, Comma, Digit0, Digit1, Digit2, Digit3, Digit4,
-        Digit5, Digit6, Digit7, Digit8, Digit9, Equal, IntlBackslash, IntlRo, IntlYen, A, B, C, D, E, F, G, H, I, J,
-        K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, Minus, Period, Quote, Semicolon, Slash, AltLeft, AltRight,
-        Backspace, CapsLock, ContextMenu, ControlLeft, ControlRight, Enter, MetaLeft, MetaRight, ShiftLeft,
-        ShiftRight, Space, Tab, Convert, KanaMode, Lang1, Lang2, Lang3, Lang4, Lang5, NonConvert, Delete, End, Help,
-        Home, Insert, PageDown, PageUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, NumLock, NumPad0, NumPad1,
-        NumPad2, NumPad3, NumPad4, NumPad5, NumPad6, NumPad7, NumPad8, NumPad9, NumPadAdd, NumPadClear, NumPadComma,
-        NumPadDecimal, NumPadDivide, NumPadEnter, NumPadEqual, NumPadMultiply, NumPadParenLeft, NumPadParenRight,
-        NumPadSubtract, Escape, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15, F16, F17, F18,
-        F19, F20, F21, F22, F23, F24, PrintScreen, ScrollLock, Pause, BrowserBack, BrowserFavorites, BrowserForward,
-        BrowserHome, BrowserRefresh, BrowserSearch, BrowserStop, Eject, LaunchApp1, LaunchApp2, LaunchMail,
-        MediaPlayPause, MediaSelect, MediaStop, MediaTrackNext, MediaTrackPrevious, Power, Sleep, AudioVolumeDown,
-        AudioVolumeMute, AudioVolumeUp, WakeUp, Again, Copy, Cut, Find, Open, Paste, Props, Select, Undo,
-    },
-    { namespace: "FerroUI.Input" }
-);
-ferro_markup_enum!(PointerType { Mouse, Touch, Pen }, { namespace: "FerroUI.Input" });
-ferro_markup_enum!(
-    PointerUpdateKind {
-        LeftButtonPressed, MiddleButtonPressed, RightButtonPressed, XButton1Pressed, XButton2Pressed,
-        LeftButtonReleased, MiddleButtonReleased, RightButtonReleased, XButton1Released, XButton2Released, Other,
-    },
-    { namespace: "FerroUI.Input" }
-);
+ferro_markup_enum!(PhysicalKey { None: 0, Backquote: 1, Backslash: 2, BracketLeft: 3, BracketRight: 4, Comma: 5, Digit0: 6, Digit1: 7, Digit2: 8, Digit3: 9, Digit4: 10, Digit5: 11, Digit6: 12, Digit7: 13, Digit8: 14, Digit9: 15, Equal: 16, IntlBackslash: 17, IntlRo: 18, IntlYen: 19, A: 20, B: 21, C: 22, D: 23, E: 24, F: 25, G: 26, H: 27, I: 28, J: 29, K: 30, L: 31, M: 32, N: 33, O: 34, P: 35, Q: 36, R: 37, S: 38, T: 39, U: 40, V: 41, W: 42, X: 43, Y: 44, Z: 45, Minus: 46, Period: 47, Quote: 48, Semicolon: 49, Slash: 50, AltLeft: 51, AltRight: 52, Backspace: 53, CapsLock: 54, ContextMenu: 55, ControlLeft: 56, ControlRight: 57, Enter: 58, MetaLeft: 59, MetaRight: 60, ShiftLeft: 61, ShiftRight: 62, Space: 63, Tab: 64, Convert: 65, KanaMode: 66, Lang1: 67, Lang2: 68, Lang3: 69, Lang4: 70, Lang5: 71, NonConvert: 72, Delete: 73, End: 74, Help: 75, Home: 76, Insert: 77, PageDown: 78, PageUp: 79, ArrowDown: 80, ArrowLeft: 81, ArrowRight: 82, ArrowUp: 83, NumLock: 84, NumPad0: 85, NumPad1: 86, NumPad2: 87, NumPad3: 88, NumPad4: 89, NumPad5: 90, NumPad6: 91, NumPad7: 92, NumPad8: 93, NumPad9: 94, NumPadAdd: 95, NumPadClear: 96, NumPadComma: 97, NumPadDecimal: 98, NumPadDivide: 99, NumPadEnter: 100, NumPadEqual: 101, NumPadMultiply: 102, NumPadParenLeft: 103, NumPadParenRight: 104, NumPadSubtract: 105, Escape: 106, F1: 107, F2: 108, F3: 109, F4: 110, F5: 111, F6: 112, F7: 113, F8: 114, F9: 115, F10: 116, F11: 117, F12: 118, F13: 119, F14: 120, F15: 121, F16: 122, F17: 123, F18: 124, F19: 125, F20: 126, F21: 127, F22: 128, F23: 129, F24: 130, PrintScreen: 131, ScrollLock: 132, Pause: 133, BrowserBack: 134, BrowserFavorites: 135, BrowserForward: 136, BrowserHome: 137, BrowserRefresh: 138, BrowserSearch: 139, BrowserStop: 140, Eject: 141, LaunchApp1: 142, LaunchApp2: 143, LaunchMail: 144, MediaPlayPause: 145, MediaSelect: 146, MediaStop: 147, MediaTrackNext: 148, MediaTrackPrevious: 149, Power: 150, Sleep: 151, AudioVolumeDown: 152, AudioVolumeMute: 153, AudioVolumeUp: 154, WakeUp: 155, Again: 156, Copy: 157, Cut: 158, Find: 159, Open: 160, Paste: 161, Props: 162, Select: 163, Undo: 164 }, { external_styled: true, namespace: "FerroUI.Input" });
+ferro_markup_enum!(PointerType { Mouse: 0, Touch: 1, Pen: 2 }, { external_styled: true, namespace: "FerroUI.Input" });
+ferro_markup_enum!(PointerUpdateKind { LeftButtonPressed: 0, MiddleButtonPressed: 1, RightButtonPressed: 2, XButton1Pressed: 3, XButton2Pressed: 4, LeftButtonReleased: 5, MiddleButtonReleased: 6, RightButtonReleased: 7, XButton1Released: 8, XButton2Released: 9, Other: 10 }, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(
     PullDirection {
         TopToBottom, BottomToTop, LeftToRight, RightToLeft,
@@ -173,37 +126,24 @@ ferro_markup_enum!(
     { namespace: "FerroUI.Input" }
 );
 ferro_markup_enum!(flags RawInputModifiers {
-    None = RawInputModifiers::NONE,
-    Alt = RawInputModifiers::ALT,
-    Control = RawInputModifiers::CONTROL,
-    Shift = RawInputModifiers::SHIFT,
-    Meta = RawInputModifiers::META,
-    LeftMouseButton = RawInputModifiers::LEFT_MOUSE_BUTTON,
-    RightMouseButton = RawInputModifiers::RIGHT_MOUSE_BUTTON,
-    MiddleMouseButton = RawInputModifiers::MIDDLE_MOUSE_BUTTON,
-    XButton1MouseButton = RawInputModifiers::X_BUTTON_1_MOUSE_BUTTON,
-    XButton2MouseButton = RawInputModifiers::X_BUTTON_2_MOUSE_BUTTON,
-    KeyboardMask = RawInputModifiers::KEYBOARD_MASK,
-    PenInverted = RawInputModifiers::PEN_INVERTED,
-    PenEraser = RawInputModifiers::PEN_ERASER,
-    PenBarrelButton = RawInputModifiers::PEN_BARREL_BUTTON,
-}, { namespace: "FerroUI.Input" });
-ferro_markup_enum!(
-    StandardCursorType {
-        Arrow, Ibeam, Wait, Cross, UpArrow, SizeWestEast, SizeNorthSouth, SizeAll, No, Hand, AppStarting, Help,
-        TopSide, BottomSide, LeftSide, RightSide, TopLeftCorner, TopRightCorner, BottomLeftCorner,
-        BottomRightCorner, DragMove, DragCopy, DragLink, None,
-    },
-    { namespace: "FerroUI.Input" }
-);
+    None = RawInputModifiers::NONE => 0,
+    Alt = RawInputModifiers::ALT => 1,
+    Control = RawInputModifiers::CONTROL => 2,
+    Shift = RawInputModifiers::SHIFT => 4,
+    Meta = RawInputModifiers::META => 8,
+    LeftMouseButton = RawInputModifiers::LEFT_MOUSE_BUTTON => 16,
+    RightMouseButton = RawInputModifiers::RIGHT_MOUSE_BUTTON => 32,
+    MiddleMouseButton = RawInputModifiers::MIDDLE_MOUSE_BUTTON => 64,
+    XButton1MouseButton = RawInputModifiers::X_BUTTON_1_MOUSE_BUTTON => 128,
+    XButton2MouseButton = RawInputModifiers::X_BUTTON_2_MOUSE_BUTTON => 256,
+    KeyboardMask = RawInputModifiers::KEYBOARD_MASK => 15,
+    PenInverted = RawInputModifiers::PEN_INVERTED => 512,
+    PenEraser = RawInputModifiers::PEN_ERASER => 1024,
+    PenBarrelButton = RawInputModifiers::PEN_BARREL_BUTTON => 2048,
+}, { external_styled: true, namespace: "FerroUI.Input" });
+ferro_markup_enum!(StandardCursorType { Arrow: 0, Ibeam: 1, Wait: 2, Cross: 3, UpArrow: 4, SizeWestEast: 5, SizeNorthSouth: 6, SizeAll: 7, No: 8, Hand: 9, AppStarting: 10, Help: 11, TopSide: 12, BottomSide: 13, LeftSide: 14, RightSide: 15, TopLeftCorner: 16, TopRightCorner: 17, BottomLeftCorner: 18, BottomRightCorner: 19, DragMove: 20, DragCopy: 21, DragLink: 22, None: 23 }, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(SwipeDirection { Left, Right, Up, Down }, { namespace: "FerroUI.Input" });
-ferro_markup_enum!(
-    WindowDecorationsElementRole {
-        None, DecorationsElement, User, TitleBar, ResizeN, ResizeS, ResizeE, ResizeW, ResizeNE, ResizeNW, ResizeSE,
-        ResizeSW, CloseButton, MinimizeButton, MaximizeButton, FullScreenButton,
-    },
-    { namespace: "FerroUI.Input" }
-);
+ferro_markup_enum!(WindowDecorationsElementRole { None: 0, DecorationsElement: 1, User: 2, TitleBar: 3, ResizeN: 4, ResizeS: 5, ResizeE: 6, ResizeW: 7, ResizeNE: 8, ResizeNW: 9, ResizeSE: 10, ResizeSW: 11, CloseButton: 12, MinimizeButton: 13, MaximizeButton: 14, FullScreenButton: 15 }, { external_styled: true, namespace: "FerroUI.Input" });
 ferro_markup_enum!(flags XYFocusNavigationModes {
     Disabled = XYFocusNavigationModes::DISABLED,
     Keyboard = XYFocusNavigationModes::KEYBOARD,
@@ -219,13 +159,8 @@ ferro_markup_enum!(
 );
 
 // FerroUI.Input.TextInput
-ferro_markup_enum!(ContextMenuAction { Copy, Cut, Paste, SelectAll }, { namespace: "FerroUI.Input.TextInput" });
-ferro_markup_enum!(
-    TextInputReturnKeyType {
-        Default, Return, Done, Go, Send, Search, Next, Previous,
-    },
-    { namespace: "FerroUI.Input.TextInput" }
-);
+ferro_markup_enum!(ContextMenuAction { Copy: 0, Cut: 1, Paste: 2, SelectAll: 3 }, { external_styled: true, namespace: "FerroUI.Input.TextInput" });
+ferro_markup_enum!(TextInputReturnKeyType { Default: 0, Return: 1, Done: 2, Go: 3, Send: 4, Search: 5, Next: 6, Previous: 7 }, { external_styled: true, namespace: "FerroUI.Input.TextInput" });
 
 // FerroUI.Interactivity
 ferro_markup_enum!(flags RoutingStrategies {
@@ -248,97 +183,97 @@ ferro_markup_enum!(
 );
 
 // FerroUI.Media
-ferro_markup_enum!(AcrylicBackgroundSource { None, Digger }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(AlignmentX { Left, Center, Right }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(AlignmentY { Top, Center, Bottom }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(AcrylicBackgroundSource { None: 0, Digger: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(AlignmentX { Left: 0, Center: 1, Right: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(AlignmentY { Top: 0, Center: 1, Bottom: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(BackdropEffectBoundsSource { Layout, Subtree }, { namespace: "FerroUI.Media" });
 ferro_markup_enum!(BackdropEffectCache { Default, Retained, Volatile }, { namespace: "FerroUI.Media" });
 ferro_markup_enum!(
     BackgroundSizing {
-        InnerBorderEdge, OuterBorderEdge, CenterBorder,
+        InnerBorderEdge: 0, OuterBorderEdge: 1, CenterBorder: 2,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
 ferro_markup_enum!(
     BaselineAlignment {
-        Top, Center, Bottom, Baseline, TextTop, TextBottom, Subscript, Superscript,
+        Top: 0, Center: 1, Bottom: 2, Baseline: 3, TextTop: 4, TextBottom: 5, Subscript: 6, Superscript: 7,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
-ferro_markup_enum!(BaselinePixelAlignment { Unspecified, Aligned, Unaligned }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(BrushMappingMode { Absolute, RelativeToBoundingBox }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(EdgeMode { Unspecified, Antialias, Aliased }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(FillRule { EvenOdd, NonZero }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(FlowDirection { LeftToRight, RightToLeft }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(BaselinePixelAlignment { Unspecified: 0, Aligned: 1, Unaligned: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(BrushMappingMode { Absolute: 0, RelativeToBoundingBox: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(EdgeMode { Unspecified: 0, Antialias: 1, Aliased: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(FillRule { EvenOdd: 0, NonZero: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(FlowDirection { LeftToRight: 0, RightToLeft: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(flags FontSimulations {
-    None = FontSimulations::None,
-    Bold = FontSimulations::Bold,
-    Oblique = FontSimulations::Oblique,
-}, { namespace: "FerroUI.Media" });
+    None = FontSimulations::None => 0,
+    Bold = FontSimulations::Bold => 1,
+    Oblique = FontSimulations::Oblique => 2,
+}, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(
     FontStretch {
-        Normal, UltraCondensed, ExtraCondensed, Condensed, SemiCondensed, SemiExpanded, Expanded, ExtraExpanded,
-        UltraExpanded,
+        Normal: 5, UltraCondensed: 1, ExtraCondensed: 2, Condensed: 3, SemiCondensed: 4, SemiExpanded: 6, Expanded: 7, ExtraExpanded: 8,
+        UltraExpanded: 9,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
-ferro_markup_enum!(FontStyle { Normal, Italic, Oblique }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(GeometryCombineMode { Union, Intersect, Xor, Exclude }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(GlyphDrawingType { Outline, ColorLayers, Svg, Bitmap }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(GradientSpreadMethod { Pad, Reflect, Repeat }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(FontStyle { Normal: 0, Italic: 1, Oblique: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(GeometryCombineMode { Union: 0, Intersect: 1, Xor: 2, Exclude: 3 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(GlyphDrawingType { Outline: 0, ColorLayers: 1, Svg: 2, Bitmap: 3 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(GradientSpreadMethod { Pad: 0, Reflect: 1, Repeat: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(
     IntersectionResult {
-        NotCalculated, Empty, FullyInside, FullyContains, Intersects,
+        NotCalculated: 0, Empty: 1, FullyInside: 2, FullyContains: 3, Intersects: 4,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
-ferro_markup_enum!(PenLineCap { Flat, Round, Square }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(PenLineJoin { Bevel, Miter, Round }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(Stretch { None, Fill, Uniform, UniformToFill }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(StretchDirection { UpOnly, DownOnly, Both }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(SweepDirection { CounterClockwise, Clockwise }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(PenLineCap { Flat: 0, Round: 1, Square: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(PenLineJoin { Bevel: 0, Miter: 1, Round: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(Stretch { None: 0, Fill: 1, Uniform: 2, UniformToFill: 3 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(StretchDirection { UpOnly: 0, DownOnly: 1, Both: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(SweepDirection { CounterClockwise: 0, Clockwise: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(
     TextAlignment {
-        Left, Center, Right, Start, End, DetectFromContent, Justify,
+        Left: 0, Center: 1, Right: 2, Start: 3, End: 4, DetectFromContent: 5, Justify: 6,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
 ferro_markup_enum!(
     TextDecorationLocation {
-        Underline, Overline, Strikethrough, Baseline,
+        Underline: 0, Overline: 1, Strikethrough: 2, Baseline: 3,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
 ferro_markup_enum!(
     TextDecorationUnit {
-        FontRecommended, FontRenderingEmSize, Pixel,
+        FontRecommended: 0, FontRenderingEmSize: 1, Pixel: 2,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
-ferro_markup_enum!(TextHintingMode { Unspecified, None, Light, Strong }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(TextHintingMode { Unspecified: 0, None: 1, Light: 2, Strong: 3 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(
     TextRenderingMode {
-        Unspecified, SubpixelAntialias, Antialias, Alias,
+        Unspecified: 0, SubpixelAntialias: 1, Antialias: 2, Alias: 3,
     },
-    { namespace: "FerroUI.Media" }
+    { external_styled: true, namespace: "FerroUI.Media" }
 );
-ferro_markup_enum!(TextWrapping { NoWrap, Wrap, WrapWithOverflow }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(TileMode { None, FlipX, FlipY, FlipXY, Tile }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(TextWrapping { NoWrap: 0, Wrap: 1, WrapWithOverflow: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(TileMode { None: 0, FlipX: 1, FlipY: 2, FlipXY: 3, Tile: 4 }, { external_styled: true, namespace: "FerroUI.Media" });
 
 // FerroUI.Media.Imaging
 ferro_markup_enum!(
     BitmapBlendingMode {
-        Unspecified, SourceOver, Source, Destination, DestinationOver, SourceIn, DestinationIn, SourceOut,
-        DestinationOut, SourceAtop, DestinationAtop, Xor, Plus, Screen, Overlay, Darken, Lighten, ColorDodge,
-        ColorBurn, HardLight, SoftLight, Difference, Exclusion, Multiply, Hue, Saturation, Color, Luminosity,
+        Unspecified: 0, SourceOver: 1, Source: 2, Destination: 3, DestinationOver: 4, SourceIn: 5, DestinationIn: 6, SourceOut: 7,
+        DestinationOut: 8, SourceAtop: 9, DestinationAtop: 10, Xor: 11, Plus: 12, Screen: 13, Overlay: 14, Darken: 15, Lighten: 16, ColorDodge: 17,
+        ColorBurn: 18, HardLight: 19, SoftLight: 20, Difference: 21, Exclusion: 22, Multiply: 23, Hue: 24, Saturation: 25, Color: 26, Luminosity: 27,
     },
-    { namespace: "FerroUI.Media.Imaging" }
+    { external_styled: true, namespace: "FerroUI.Media.Imaging" }
 );
 ferro_markup_enum!(
     BitmapInterpolationMode {
-        Unspecified, None, LowQuality, MediumQuality, HighQuality,
+        Unspecified: 0, None: 1, LowQuality: 2, MediumQuality: 3, HighQuality: 4,
     },
-    { namespace: "FerroUI.Media.Imaging" }
+    { external_styled: true, namespace: "FerroUI.Media.Imaging" }
 );
 
 // FerroUI.Media.Transformation
@@ -350,16 +285,11 @@ ferro_markup_enum!(
 );
 
 // FerroUI.Platform
-ferro_markup_enum!(FormFactorType { Unknown, Desktop, Mobile, TV }, { namespace: "FerroUI.Platform" });
-ferro_markup_enum!(PlatformThemeVariant { Light, Dark }, { namespace: "FerroUI.Platform" });
+ferro_markup_enum!(FormFactorType { Unknown: 0, Desktop: 1, Mobile: 2, TV: 3 }, { external_styled: true, namespace: "FerroUI.Platform" });
+ferro_markup_enum!(PlatformThemeVariant { Light: 0, Dark: 1 }, { external_styled: true, namespace: "FerroUI.Platform" });
 
 // FerroUI.Platform.Storage
-ferro_markup_enum!(
-    WellKnownFolder {
-        Desktop, Documents, Downloads, Music, Pictures, Videos,
-    },
-    { namespace: "FerroUI.Platform.Storage" }
-);
+ferro_markup_enum!(WellKnownFolder { Desktop: 0, Documents: 1, Downloads: 2, Music: 3, Pictures: 4, Videos: 5 }, { external_styled: true, namespace: "FerroUI.Platform.Storage" });
 
 // FerroUI.Rendering
 ferro_markup_enum!(flags RendererDebugOverlays {
@@ -380,21 +310,21 @@ ferro_markup_enum!(
 );
 
 // System
-ferro_markup_enum!(DateTimeKind { Unspecified, Utc, Local }, { namespace: "System" });
+ferro_markup_enum!(DateTimeKind { Unspecified: 0, Utc: 1, Local: 2 }, { external_styled: true, namespace: "System" });
 ferro_markup_enum!(
     DayOfWeek {
-        Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday,
+        Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6,
     },
-    { namespace: "System" }
+    { external_styled: true, namespace: "System" }
 );
-ferro_markup_enum!(UriKind { RelativeOrAbsolute, Absolute, Relative }, { namespace: "System" });
+ferro_markup_enum!(UriKind { RelativeOrAbsolute: 0, Absolute: 1, Relative: 2 }, { external_styled: true, namespace: "System" });
 
 // System.Globalization
 ferro_markup_enum!(
     CalendarWeekRule {
-        FirstDay, FirstFullWeek, FirstFourDayWeek,
+        FirstDay: 0, FirstFullWeek: 1, FirstFourDayWeek: 2,
     },
-    { namespace: "System.Globalization" }
+    { external_styled: true, namespace: "System.Globalization" }
 );
 
 /// The enumerations declared in this file.

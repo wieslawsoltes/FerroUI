@@ -9,8 +9,8 @@
 use crate::interop::unmanaged_methods::{
     HitTestValues, ShowWindowCommand, WindowPlacementFlags, WindowStyles, RECT, WINDOWPLACEMENT,
 };
-use ferroui_base::Rect;
-use ferroui_controls::{WindowDecorations, WindowEdge, WindowState};
+use ferroui_geometry::Rect;
+use ferroui_windowing_contracts::platform::{WindowDecorations, WindowEdge, WindowState};
 
 /// The Windows DPI which equates to a render scaling of 1.0.
 pub const STANDARD_DPI: f64 = 96.0;
@@ -222,56 +222,64 @@ mod imp {
     use super::*;
     use crate::cursor_factory::CursorImpl;
     use crate::framebuffer_manager::FramebufferManager;
+    use crate::i_blur_host::{BlurEffect, ICompositionEffectsSurface};
+    use crate::i_windows_surface_factory::{IWindowsSurfaceFactory, WindowsSurface};
     use crate::icon_impl::IconImpl;
-    use crate::interop::win32_icon::Win32Icon;
-    use crate::input::{Imm32InputMethod, Imm32Parent, WindowsInputPane, WindowsKeyboardDevice, WindowsMouseDevice};
-    use ferroui_base::input::text_input::ITextInputMethodImpl;
-    use ferroui_base::input::raw::{RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs};
-    use ferroui_base::input::{IInputDevice, Key, KeyDeviceType, PhysicalKey, RawInputModifiers};
-    use ferroui_controls::platform::IInputPane;
+    use crate::input::{Imm32InputMethod, Imm32Parent, WindowsInputPane};
     use crate::interop::unmanaged_methods::*;
+    use crate::interop::win32_icon::Win32Icon;
     use crate::offscreen_parent_window::OffscreenParentWindow;
     use crate::open_gl::WglGlPlatformSurface;
     use crate::platform_constants::{PlatformConstants, Version};
     use crate::screen_impl::ScreenImpl;
     use crate::win32_gl_manager::{Win32GlManager, Win32PlatformGraphicsKind};
     use crate::win32_platform::Win32Platform;
+    use crate::win32_text_rendering;
     use crate::win32_top_level_scene_info::Win32TopLevelSceneInfo;
     use crate::win32_type_extensions::Win32TypeExtensions;
     use crate::wnd_proc_guard;
-    use ferroui_base::input::platform::IClipboard;
-    use ferroui_base::input::raw::IRawInputEventArgs;
-    use crate::i_blur_host::{BlurEffect, ICompositionEffectsSurface};
-    use crate::i_windows_surface_factory::{IWindowsSurfaceFactory, WindowsSurface};
-    use ferroui_base::input::{IInputRoot, PenDevice, PointerPressedEventArgs, PointerType, TouchDevice};
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters};
+    use ferroui_accessibility_contracts::IAccessibilityNode;
+    use ferroui_geometry::{Matrix, PixelPoint, PixelSize, Point, Size, Thickness};
+    use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters};
+    use ferroui_graphics_contracts::platform::INativePlatformHandleSurface;
+    use ferroui_graphics_contracts::platform::IPlatformGraphics;
     use ferroui_opengl::egl::{EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo};
-    use crate::win32_text_rendering;
-    use ferroui_base::platform::{
-        ICursorImpl, IOptionalFeatureProvider, IPlatformGraphics, IPlatformSettings, PlatformThemeVariant,
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_platform_core::raw_window_handle::{
+        RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle,
     };
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::rendering::composition::Compositor;
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Size, Thickness};
-    use ferroui_controls::platform::{
-        CustomWindowStylesCallback, CustomWndProcHookCallback, INativePlatformHandleSurface, IPlatformHandle, IPopupImpl,
-        IScreenImpl, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
-        PlatformRequestedDrawnDecoration, WindowCornerPreference,
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::{
+        FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions,
     };
-    use ferroui_controls::primitives::popup_positioning::IPopupPositioner;
-    use ferroui_controls::{
-        AcrylicPlatformCompensationLevels, Design, WindowCloseReason, WindowResizeReason, WindowTransparencyLevel,
+    use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+    use ferroui_windowing_contracts::input::platform::IClipboard;
+    use ferroui_windowing_contracts::input::{
+        InputDeviceId, InputDeviceKind, Key, KeyDeviceType, PhysicalKey, PlatformRawInputEvent,
+        PlatformRawInputEventKind, PlatformRawKeyEvent, PlatformRawTextEvent, PointerType, RawInputModifiers,
+        RawKeyEventType, WindowDecorationsElementRole, WindowDragTrigger,
+    };
+    use ferroui_windowing_contracts::storage::IStorageProvider;
+    use ferroui_windowing_contracts::popup_positioning::IPopupPositioner;
+    use ferroui_windowing_contracts::platform::{
+        AcrylicPlatformCompensationLevels, CustomWindowStylesCallback, CustomWndProcHookCallback, ICursorImpl,
+        IInputPane, INativeControlHostImpl, IPlatformSettings, IPopupImpl, IScreenImpl,
+        ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
+        NonClientHitTestCallback, PlatformRequestedDrawnDecoration, PlatformThemeVariant, WindowCloseReason,
+        WindowCornerPreference, WindowResizeReason, WindowTransparencyLevel,
+    };
+    use ferroui_windowing_contracts::system_backdrops::{
+        MicaKind, PlatformSystemBackdrop, PlatformSystemBackdropKind, SystemBackdropSupport, SystemBackdropTheme,
     };
     use std::any::{Any, TypeId};
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
+    use std::num::NonZeroIsize;
     use std::rc::{Rc, Weak};
     use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
     use std::sync::Arc;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The windows of this thread that exist: what roots a window while
         /// its handle is alive.
         static INSTANCES: RefCell<Vec<Rc<WindowImpl>>> = const { RefCell::new(Vec::new()) };
@@ -330,6 +338,17 @@ mod imp {
 
         fn as_any(&self) -> &dyn Any {
             self
+        }
+
+        fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+            let hwnd = NonZeroIsize::new(self.hwnd.load(Ordering::Acquire))?;
+            let mut handle = Win32WindowHandle::new(hwnd);
+            handle.hinstance = NonZeroIsize::new(get_module_handle(None));
+            Some(RawWindowHandle::Win32(handle))
+        }
+
+        fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+            Some(RawDisplayHandle::Windows(WindowsDisplayHandle::new()))
         }
     }
 
@@ -414,6 +433,14 @@ mod imp {
         fn equals(&self, other: &dyn IPlatformHandle) -> bool {
             other.as_any().downcast_ref::<TopLevelHandle>().is_some_and(|other| Arc::ptr_eq(&self.0, &other.0))
         }
+
+        fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+            IPlatformHandle::raw_window_handle(&*self.0)
+        }
+
+        fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+            IPlatformHandle::raw_display_handle(&*self.0)
+        }
     }
 
     type Callback<F> = RefCell<Option<Rc<F>>>;
@@ -443,7 +470,6 @@ mod imp {
         extend_title_bar_hint: Cell<f64>,
         resize_reason: Cell<WindowResizeReason>,
 
-        mouse_device: Rc<WindowsMouseDevice>,
         framebuffer: RefCell<Option<Arc<FramebufferManager>>>,
         /// The surface the platform graphics render the window through,
         /// when the platform has graphics.
@@ -452,11 +478,9 @@ mod imp {
 
         class_name: RefCell<Option<String>>,
         hwnd: Cell<isize>,
-        owner: RefCell<Option<Rc<dyn IInputRoot>>>,
         /// The text input method of this window (`Imm32InputMethod::for_window`).
         text_input_method: RefCell<Option<Rc<dyn ITextInputMethodImpl>>>,
-        /// The drop target that is registered for the window, from the
-        /// moment the window has an input root until it is destroyed.
+        /// The drop target that is registered for the window until it is destroyed.
         drop_target: RefCell<Option<ferroui_microcom::ComPtr<crate::win32_com::IDropTarget>>>,
         window_properties: Cell<WindowProperties>,
         tracking_mouse: Cell<bool>,
@@ -464,8 +488,6 @@ mod imp {
         /// The point of the last mouse move, as the history of the mouse
         /// of the system names it.
         last_wm_mouse_point: Cell<MOUSEMOVEPOINT>,
-        touch_device: Rc<TouchDevice>,
-        pen_device: Rc<PenDevice>,
         /// Whether the system has the pointer messages (Windows 8 and later).
         wm_pointer_enabled: bool,
         topmost: Cell<bool>,
@@ -532,7 +554,10 @@ mod imp {
         closing: Callback<dyn Fn(WindowCloseReason) -> bool>,
         closed: Callback<dyn Fn()>,
         deactivated: Callback<dyn Fn()>,
-        input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+        input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
+        chrome_hit_test: Callback<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>,
+        non_client_hit_test: RefCell<Option<NonClientHitTestCallback>>,
+        accessibility_root: Callback<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>,
         paint: Callback<dyn Fn(Rect)>,
         resized: Callback<dyn Fn(Size, WindowResizeReason)>,
         scaling_changed: Callback<dyn Fn(f64)>,
@@ -548,7 +573,7 @@ mod imp {
     }
 
     fn default_cursor() -> isize {
-        ferroui_base::ferro_thread_local! {
+        ferroui_platform_core::ferro_thread_local! {
             static DEFAULT_CURSOR: isize = load_cursor(0, Cursor::IDC_ARROW);
         }
         DEFAULT_CURSOR.with(|cursor| *cursor)
@@ -625,21 +650,17 @@ mod imp {
                 extended_margins: Cell::new(Thickness::default()),
                 extend_title_bar_hint: Cell::new(-1.0),
                 resize_reason: Cell::new(WindowResizeReason::Unspecified),
-                mouse_device: WindowsMouseDevice::instance(),
                 framebuffer: RefCell::new(None),
                 gl_surface: RefCell::new(None),
                 handle: RefCell::new(None),
                 class_name: RefCell::new(None),
                 hwnd: Cell::new(0),
-                owner: RefCell::new(None),
                 text_input_method: RefCell::new(None),
                 drop_target: RefCell::new(None),
                 window_properties: Cell::new(window_properties),
                 tracking_mouse: Cell::new(false),
                 tracking_non_client_mouse: Cell::new(false),
                 last_wm_mouse_point: Cell::new(MOUSEMOVEPOINT::default()),
-                touch_device: TouchDevice::new(),
-                pen_device: PenDevice::new(false),
                 wm_pointer_enabled: Win32Platform::windows_version() >= PlatformConstants::WINDOWS8,
                 topmost: Cell::new(false),
                 scaling: Cell::new(1.0),
@@ -683,6 +704,9 @@ mod imp {
                 closed: RefCell::new(None),
                 deactivated: RefCell::new(None),
                 input: RefCell::new(None),
+                chrome_hit_test: RefCell::new(None),
+                non_client_hit_test: RefCell::new(None),
+                accessibility_root: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
                 scaling_changed: RefCell::new(None),
@@ -698,6 +722,7 @@ mod imp {
             });
 
             this.create_window();
+            this.create_drop_target();
             *this.framebuffer.borrow_mut() = Some(Arc::new(FramebufferManager::new(this.hwnd.get())));
 
             // The surface of the platform graphics: the one of the surface
@@ -726,7 +751,6 @@ mod imp {
                                 Win32DawnSurfaceHooks,
                             };
                             use crate::win32_platform_options::Win32CompositionMode;
-                            use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
 
                             let mode = select_win32_dawn_composition_mode(
                                 &Win32Platform::options().composition_mode,
@@ -796,24 +820,9 @@ mod imp {
             self.hwnd.get()
         }
 
-        /// The input root of the window.
-        ///
-        /// # Panics
-        /// Panics when the input root has not been set.
-        pub(crate) fn owner(&self) -> Rc<dyn IInputRoot> {
-            match self.owner.borrow().clone() {
-                Some(owner) => owner,
-                None => panic!("set_input_root must have been called"),
-            }
-        }
-
         #[allow(dead_code)] // The reference reads it in its automation project; nothing of the port does.
         pub(crate) fn parent_impl(&self) -> Option<Rc<WindowImpl>> {
             self.parent.borrow().clone()
-        }
-
-        pub(crate) fn mouse_device(&self) -> &Rc<WindowsMouseDevice> {
-            &self.mouse_device
         }
 
         pub(crate) fn framebuffer(&self) -> Arc<FramebufferManager> {
@@ -932,8 +941,8 @@ mod imp {
 
         /// A touch or a pen asks for a drag before the system emulated the left button: the drag
         /// waits for that button, which the move and resize loops of the system need.
-        fn waits_for_emulated_button(e: &PointerPressedEventArgs) -> bool {
-            e.pointer().type_() != PointerType::Mouse && get_key_state(VirtualKeyStates::VK_LBUTTON) >= 0
+        fn waits_for_emulated_button(trigger: &WindowDragTrigger) -> bool {
+            trigger.pointer_type != PointerType::Mouse && get_key_state(VirtualKeyStates::VK_LBUTTON) >= 0
         }
 
         pub(crate) fn kill_focus_requested(&self) -> bool {
@@ -1034,14 +1043,6 @@ mod imp {
             self.wm_pointer_enabled
         }
 
-        pub(crate) fn touch_device(&self) -> &Rc<TouchDevice> {
-            &self.touch_device
-        }
-
-        pub(crate) fn pen_device(&self) -> &Rc<PenDevice> {
-            &self.pen_device
-        }
-
         pub(crate) fn tracking_non_client_mouse(&self) -> bool {
             self.tracking_non_client_mouse.get()
         }
@@ -1063,17 +1064,32 @@ mod imp {
             self.extended_margins.get()
         }
 
-        /// The input root of the window, once it has one.
-        pub(crate) fn try_owner(&self) -> Option<Rc<dyn IInputRoot>> {
-            self.owner.borrow().clone()
-        }
-
         pub(crate) fn should_take_focus_on_click(&self) -> bool {
             !matches!(self.kind, WindowKind::Popup(_))
         }
 
-        pub(crate) fn input_callback(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
-            call(&self.input)
+        pub(crate) fn has_input_callback(&self) -> bool {
+            self.input.borrow().is_some()
+        }
+
+        pub(crate) fn invoke_input(&self, event: Rc<PlatformRawInputEvent>) -> bool {
+            let Some(cb) = call(&self.input) else {
+                return false;
+            };
+            cb(event);
+            true
+        }
+
+        pub(crate) fn invoke_chrome_hit_test(&self, position: Point) -> Option<WindowDecorationsElementRole> {
+            call(&self.chrome_hit_test).and_then(|cb| cb(position))
+        }
+
+        pub(crate) fn invoke_non_client_hit_test(&self, position: Point) -> Option<i32> {
+            self.non_client_hit_test.borrow().clone().and_then(|cb| cb(position))
+        }
+
+        pub(crate) fn invoke_accessibility_root(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+            call(&self.accessibility_root).and_then(|cb| cb())
         }
 
         pub(crate) fn invoke_activated(&self) {
@@ -1504,18 +1520,14 @@ mod imp {
             Some(Rc::new(TopLevelHandle(handle)))
         }
 
-        fn create_drop_target(&self, input_root: Rc<dyn IInputRoot>) {
-            use ferroui_base::input::raw::IDragDropDevice;
-
-            if let Some(drag_drop_device) = FerroLocator::current().get_service::<dyn IDragDropDevice>() {
-                let odt = crate::ole_drop_target::OleDropTarget::new(self.this.clone(), input_root, drag_drop_device);
-
-                let handle = self.top_level_handle();
-                let registered = crate::ole_context::OleContext::current()
-                    .is_some_and(|context| context.register_drag_drop(handle.as_deref(), Some(&odt)));
-                if registered {
-                    *self.drop_target.borrow_mut() = Some(odt);
-                }
+        fn create_drop_target(&self) {
+            let Some(context) = crate::ole_context::OleContext::current() else {
+                return;
+            };
+            let odt = crate::ole_drop_target::OleDropTarget::new(self.this.clone());
+            let handle = self.top_level_handle();
+            if context.register_drag_drop(handle.as_deref(), Some(&odt)) {
+                *self.drop_target.borrow_mut() = Some(odt);
             }
         }
 
@@ -1533,7 +1545,6 @@ mod imp {
         }
 
         pub(crate) fn on_destroyed(&self) {
-            self.touch_device.dispose();
             let hwnd = self.hwnd.replace(0);
             if let Some(handle) = self.handle.borrow().as_ref() {
                 handle.hwnd.store(0, Ordering::Release);
@@ -1930,7 +1941,7 @@ mod imp {
                 show_window(self.hwnd.get(), command);
             }
 
-            if !Design::is_design_mode() && activate {
+            if !ferroui_platform_core::is_design_mode() && activate {
                 set_focus(self.hwnd.get());
                 set_foreground_window(self.hwnd.get());
             }
@@ -2240,35 +2251,50 @@ mod imp {
         }
 
         fn raw_text_input(&self, timestamp: u64, text: &str) -> bool {
-            let Some(input) = self.input_callback() else {
-                return false;
-            };
-            let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
-            input(Rc::new(RawTextInputEventArgs::new(device, timestamp, self.owner(), text).with_input_method_origin()));
-            true
+            let event = Rc::new(PlatformRawInputEvent::new(
+                self.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Keyboard,
+                timestamp,
+                PlatformRawInputEventKind::Text(PlatformRawTextEvent {
+                    text: text.to_owned(),
+                    from_input_method: true,
+                    input_method_commit: None,
+                }),
+            ));
+            self.invoke_input(event)
         }
 
         fn raw_key_press(&self, key: Key, physical_key: PhysicalKey) {
-            let Some(input) = self.input_callback() else {
+            if !self.has_input_callback() {
                 return;
-            };
+            }
             // The reference stamps the two events with the ticks of the
             // clock; here they carry the time of the message being
             // processed, like every other event of the window.
             let timestamp = u64::from(get_message_time() as u32);
             for event_type in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
-                let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
-                input(Rc::new(RawKeyEventArgs::new(
-                    device,
+                let event = Rc::new(PlatformRawInputEvent::new(
+                    self.window_id(),
+                    InputDeviceId::PRIMARY,
+                    InputDeviceKind::Keyboard,
                     timestamp,
-                    self.owner(),
-                    event_type,
-                    key,
-                    RawInputModifiers::NONE,
-                    physical_key,
-                    None,
-                    KeyDeviceType::Keyboard,
-                )));
+                    PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                        event_type,
+                        key,
+                        modifiers: RawInputModifiers::NONE,
+                        physical_key,
+                        key_device_type: KeyDeviceType::Keyboard,
+                        key_symbol: None,
+                        key_text: None,
+                        alternate_key_text: None,
+                        consumed_modifiers: None,
+                        platform_key_info: None,
+                        platform_event_cookie: None,
+                        platform_cookie_data: None,
+                    }),
+                ));
+                self.invoke_input(event);
             }
         }
     }
@@ -2295,8 +2321,8 @@ mod imp {
 
             // Without the `text-menu` feature the text controls show the menus of the framework.
             #[cfg(feature = "text-menu")]
-            if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
-                let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self
+            if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ITextMenuImpl>() {
+                let text_menu: Rc<dyn ferroui_windowing_contracts::platform::ITextMenuImpl> = self
                     .text_menu
                     .borrow_mut()
                     .get_or_insert_with(|| crate::win32_text_menu::Win32TextMenu::new(self.this.clone()))
@@ -2309,8 +2335,8 @@ mod imp {
                 return Some(Rc::new(screens));
             }
 
-            if feature_type == TypeId::of::<dyn ferroui_base::platform::storage::IStorageProvider>() {
-                let storage_provider: Rc<dyn ferroui_base::platform::storage::IStorageProvider> = self
+            if feature_type == TypeId::of::<dyn IStorageProvider>() {
+                let storage_provider: Rc<dyn IStorageProvider> = self
                     .storage_provider
                     .borrow_mut()
                     .get_or_insert_with(|| Rc::new(crate::win32_storage_provider::Win32StorageProvider::new(self.hwnd.get())))
@@ -2318,8 +2344,8 @@ mod imp {
                 return Some(Rc::new(storage_provider));
             }
 
-            if feature_type == TypeId::of::<dyn ferroui_controls::platform::INativeControlHostImpl>() {
-                let native_control_host: Rc<dyn ferroui_controls::platform::INativeControlHostImpl> = self
+            if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
+                let native_control_host: Rc<dyn INativeControlHostImpl> = self
                     .native_control_host
                     .borrow_mut()
                     .get_or_insert_with(|| {
@@ -2329,8 +2355,13 @@ mod imp {
                 return Some(Rc::new(native_control_host));
             }
 
-            if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-                let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+            if feature_type == TypeId::of::<dyn IWin32OptionsTopLevelImpl>() {
+                let this: Rc<dyn IWin32OptionsTopLevelImpl> = self.this.upgrade()?;
+                return Some(Rc::new(this));
+            }
+
+            if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+                let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                     .overlay_surface_provider
                     .borrow_mut()
                     .get_or_insert_with(|| {
@@ -2347,24 +2378,13 @@ mod imp {
                 return Some(Rc::new(clipboard));
             }
 
-            // Printing (#1887, the feature `printing`): the system's print dialogs; created when the
-            // print provider of the top level is first asked for. The provider keeps the top level
-            // (the focus root of the input root) for its managed parts: the printers of the spooler,
-            // print to PDF and the rasterizer of the window's graphics device.
-            #[cfg(feature = "printing")]
-            if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-                let top_level = self.owner.borrow().clone()?.focus_root().cast::<ferroui_controls::TopLevel>()?;
-                let provider: Rc<dyn ferroui_printing::IPrintProvider> = crate::win32_print_provider::create(&top_level);
-                return Some(Rc::new(provider));
-            }
-
             // Passkeys through the WebAuthn API of the system (#1821); its dialogs are modal to this
             // window. `webauthn.dll` is loaded on the first passkey call. With the `passkeys`
             // feature only: this arm names the passkeys, so an application built without the
             // feature links none of it.
             #[cfg(feature = "passkeys")]
-            if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
-                let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+            if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ICredentialImpl>() {
+                let credentials: Rc<dyn ferroui_windowing_contracts::platform::ICredentialImpl> =
                     Rc::new(crate::win32_credentials::Win32Credentials::new(self.hwnd.get()));
                 return Some(Rc::new(credentials));
             }
@@ -2373,8 +2393,9 @@ mod imp {
             // the `share` feature only: this arm names the share, so an application built without
             // the feature links none of it.
             #[cfg(feature = "share")]
-            if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
-                let share: Rc<dyn ferroui_base::platform::IShareImpl> = crate::win32_share::Win32Share::new(self.hwnd.get());
+            if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IShareImpl>() {
+                let share: Rc<dyn ferroui_windowing_contracts::platform::IShareImpl> =
+                    crate::win32_share::Win32Share::new(self.hwnd.get());
                 return Some(Rc::new(share));
             }
 
@@ -2420,16 +2441,28 @@ mod imp {
             surfaces
         }
 
-        fn compositor(&self) -> Option<Rc<Compositor>> {
-            Some(Win32Platform::compositor())
-        }
-
-        fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+        fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
             call(&self.input)
         }
 
-        fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+        fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
             set(&self.input, value);
+        }
+
+        fn chrome_hit_test(&self) -> Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>> {
+            call(&self.chrome_hit_test)
+        }
+
+        fn set_chrome_hit_test(&self, value: Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>) {
+            set(&self.chrome_hit_test, value);
+        }
+
+        fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+            call(&self.accessibility_root)
+        }
+
+        fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+            set(&self.accessibility_root, value);
         }
 
         fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -2476,14 +2509,6 @@ mod imp {
             set(&self.platform_specific_scene_info_changed, value);
         }
 
-        /// Sets the input root, and registers the window as a drop target
-        /// for it.
-        fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-            let old = self.owner.replace(Some(input_root.clone()));
-            drop(old);
-            self.create_drop_target(input_root);
-        }
-
         fn point_to_client(&self, point: PixelPoint) -> Point {
             self.point_to_client_impl(point)
         }
@@ -2492,11 +2517,11 @@ mod imp {
             self.point_to_screen_impl(point)
         }
 
-        fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+        fn client_to_screen_transform(&self) -> Option<Matrix> {
             if self.hwnd.get() == 0 { return None; }
             let origin = self.point_to_screen_impl(Point::default());
             let scale = self.scaling.get();
-            Some(ferroui_base::Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
+            Some(Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
         }
 
         fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -2578,13 +2603,7 @@ mod imp {
         /// (`DWMSBT_MAINWINDOW`), Mica Alt (`DWMSBT_TABBEDWINDOW`) and desktop acrylic
         /// (`DWMSBT_TRANSIENTWINDOW`), drawn by DWM behind the transparent client area
         /// (winui-materials.md, section 6.3).
-        fn set_system_backdrop(
-            &self,
-            backdrop: Option<&ferroui_base::rendering::composition::system_backdrops::PlatformSystemBackdrop>,
-        ) -> ferroui_base::rendering::composition::system_backdrops::SystemBackdropSupport {
-            use ferroui_base::rendering::composition::system_backdrops::{
-                MicaKind, PlatformSystemBackdropKind, SystemBackdropSupport, SystemBackdropTheme,
-            };
+        fn set_system_backdrop(&self, backdrop: Option<&PlatformSystemBackdrop>) -> SystemBackdropSupport {
             let hwnd = self.hwnd.get();
             let Some(backdrop) = backdrop else {
                 if let Some((_, previous_level)) = self.system_backdrop.take() {
@@ -2675,10 +2694,6 @@ mod imp {
                 WindowKind::Popup(_) => Some(self),
                 _ => None,
             }
-        }
-
-        fn as_win32_options_top_level_impl(&self) -> Option<&dyn IWin32OptionsTopLevelImpl> {
-            Some(self)
         }
     }
 
@@ -2872,15 +2887,13 @@ mod imp {
             Thickness::default()
         }
 
-        fn begin_move_drag(&self, e: &PointerPressedEventArgs) {
-            e.pointer().capture(None);
-
-            if !e.pointer().is_primary() {
+        fn begin_move_drag(&self, trigger: &WindowDragTrigger) {
+            if !trigger.is_primary {
                 panic!("BeginMoveDrag Failed");
             }
 
-            self.drag_requested_from_pointer.set(e.pointer().type_() != PointerType::Mouse);
-            let waits = Self::waits_for_emulated_button(e);
+            self.drag_requested_from_pointer.set(trigger.pointer_type != PointerType::Mouse);
+            let waits = Self::waits_for_emulated_button(trigger);
             let this = self.this.clone();
             Dispatcher::ui_thread().post_local(
                 move || {
@@ -2895,10 +2908,9 @@ mod imp {
             );
         }
 
-        fn begin_resize_drag(&self, edge: WindowEdge, e: &PointerPressedEventArgs) {
+        fn begin_resize_drag(&self, edge: WindowEdge, trigger: &WindowDragTrigger) {
             if self.window_properties.get().is_resizable {
-                e.pointer().capture(None);
-                if Self::waits_for_emulated_button(e) {
+                if Self::waits_for_emulated_button(trigger) {
                     self.drag_requested_from_pointer.set(true);
                     self.pending_drag.set(Some(PendingDrag::Resize(edge)));
                 } else {
@@ -2949,6 +2961,15 @@ mod imp {
 
         fn set_wnd_proc_hook_callback(&self, value: Option<CustomWndProcHookCallback>) {
             let old = self.wnd_proc_hook_callback.replace(value);
+            drop(old);
+        }
+
+        fn non_client_hit_test(&self) -> Option<NonClientHitTestCallback> {
+            self.non_client_hit_test.borrow().clone()
+        }
+
+        fn set_non_client_hit_test(&self, value: Option<NonClientHitTestCallback>) {
+            let old = self.non_client_hit_test.replace(value);
             drop(old);
         }
 

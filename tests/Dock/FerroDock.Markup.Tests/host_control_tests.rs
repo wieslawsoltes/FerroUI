@@ -7,7 +7,7 @@ use ferrodock::controls::{
 };
 use ferroui_base::{layout::Orientation, threading::CancellationToken, Ref};
 use ferroui_controls::{AppBuilder, Application, Panel};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

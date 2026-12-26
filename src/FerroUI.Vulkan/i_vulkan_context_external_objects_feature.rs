@@ -1,6 +1,6 @@
 use crate::VulkanImageInfo;
-use ferroui_base::platform::{IPlatformHandle, PlatformGraphicsExternalImageProperties};
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::platform::{IPlatformHandle, PlatformGraphicsExternalImageProperties};
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 use std::rc::Rc;
 
 /// Lets a Vulkan context import images and semaphores that were created

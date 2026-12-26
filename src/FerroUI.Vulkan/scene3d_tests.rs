@@ -8,14 +8,14 @@ use crate::{
     IVulkanPlatformGraphicsContext, VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformGraphics,
     VulkanPlatformSpecificOptions,
 };
-use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
-use ferroui_base::media::{Color, GradientSpreadMethod, IBrush, SharedBrush};
-use ferroui_base::numerics::{Matrix4x4, Vector2, Vector3};
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::rendering::scene3d::{
+use ferroui_rendering_contracts::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
+use ferroui_rendering_contracts::media::{Color, GradientSpreadMethod, IBrush, SharedBrush};
+use ferroui_rendering_contracts::numerics::{Matrix4x4, Vector2, Vector3};
+use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::rendering::scene3d::{
     Scene3DBounds, Scene3DCamera, Scene3DCameraKind, Scene3DLight, Scene3DMaterialKind,
 };
-use ferroui_base::{PixelSize, RelativePoint, RelativeUnit};
+use ferroui_rendering_contracts::{PixelSize, RelativePoint, RelativeUnit};
 use ferroui_render3d::cpu::render as cpu_render;
 use ferroui_render3d::CpuRenderOptions;
 use std::rc::Rc;

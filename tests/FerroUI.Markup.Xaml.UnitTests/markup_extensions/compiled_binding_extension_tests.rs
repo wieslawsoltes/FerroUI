@@ -1,6 +1,7 @@
 //! Ported from the upstream `MarkupExtensions/CompiledBindingExtensionTests`:
 //! the test types of the file and its tests.
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::utilities::CultureInfo;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;

@@ -61,6 +61,7 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-themes-simple = { workspace = true }
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz"] }
 ferroui-fonts-inter.workspace = true
 serde_json.workspace = true
 futures-util.workspace = true

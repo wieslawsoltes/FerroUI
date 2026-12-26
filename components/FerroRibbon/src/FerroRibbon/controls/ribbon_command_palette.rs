@@ -209,9 +209,9 @@ mod tests {
         threading::{CancellationToken, Dispatcher},
     };
     use ferroui_controls::{Application, Window};
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
     fn run(f: impl FnOnce() + Send + 'static) {
-        ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+        ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
             ferroui_controls::AppBuilder::configure::<Application>()
                 .use_headless(Default::default())
         })

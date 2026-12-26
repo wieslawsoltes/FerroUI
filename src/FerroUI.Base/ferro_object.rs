@@ -574,6 +574,7 @@ impl FerroObject {
     /// class; the object becomes usable once passed to
     /// [`instantiate`](fn@crate::instantiate).
     pub fn construct() -> FerroObject {
+        crate::ensure_platform_core_hooks();
         FerroObject {
             this: OnceCell::new(),
             vtable: Cell::new(None),
@@ -690,6 +691,7 @@ impl FerroObject {
 
     /// Creates a plain object.
     pub fn new() -> Ref<FerroObject> {
+        crate::ensure_platform_core_hooks();
         crate::instantiate(Self::construct())
     }
 

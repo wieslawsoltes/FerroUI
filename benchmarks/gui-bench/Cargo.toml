@@ -19,11 +19,11 @@ path = "src/main.rs"
 [features]
 default = ["skia"]
 skia = ["ferroui-desktop/skia", "dep:ferroui-skia", "dep:ferroui-harfbuzz"]
-progpu = ["dep:ferroui-progpu"]
-progpu-rust = ["dep:ferroui-progpu-rust"]
-quartz = ["ferroui-desktop/quartz", "dep:ferroui-quartz"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust"]
+quartz = ["ferroui-desktop/quartz", "dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz"]
 quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "ferroui-quartz/metal"]
-vello = ["ferroui-desktop/vello", "dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+vello = ["ferroui-desktop/vello", "dep:ferroui-vello", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
 direct2d = ["ferroui-desktop/direct2d"]
@@ -46,6 +46,8 @@ ferroui-harfbuzz = { path = "../../src/HarfBuzz/FerroUI.HarfBuzz", optional = tr
 ferroui-progpu = { path = "../../src/ProGPU/FerroUI.ProGPU", optional = true }
 ferroui-progpu-rust = { path = "../../src/ProGPU/FerroUI.ProGPU.Rust", optional = true }
 ferroui-vello = { path = "../../src/Vello/FerroUI.Vello", optional = true }
+ferroui-platform-integration = { path = "../../src/FerroUI.Platform.Integration", optional = true }
+ferroui-progpu-integration = { path = "../../src/ProGPU/FerroUI.ProGPU.Integration", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-quartz = { path = "../../src/Quartz/FerroUI.Quartz", optional = true }

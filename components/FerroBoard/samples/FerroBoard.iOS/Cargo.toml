@@ -21,5 +21,6 @@ ferroui-controls = { path = "../../../../src/FerroUI.Controls" }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 ferroui-ios = { path = "../../../../src/iOS/FerroUI.iOS" }
+ferroui-platform-integration = { path = "../../../../src/FerroUI.Platform.Integration", features = ["ios"] }
 
 objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSFileManager", "NSString", "NSURL", "NSError", "NSObject", "NSPathUtilities"] }

@@ -6,7 +6,7 @@ use super::fcitx::FcitxX11TextInputMethod;
 use super::ibus::IBusX11TextInputMethod;
 use crate::dbus_helper::DBusHelper;
 use crate::ix11_input_method::IX11InputMethodFactory;
-use ferroui_base::FerroLocator;
+use ferroui_platform_core::FerroLocator;
 use std::rc::Rc;
 use zbus::Connection;
 

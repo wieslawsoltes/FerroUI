@@ -2,12 +2,12 @@ use crate::clipboard_data_format_helper::to_native_format;
 use crate::frn_string::{FrnString, FrnStringArray};
 use crate::interop::*;
 #[cfg(feature = "chromium-clipboard-map")]
-use ferroui_base::input::platform::chromium_clipboard::{ChromiumClipboard, ClipboardMap};
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::{ChromiumClipboard, ClipboardMap};
+use ferroui_windowing_contracts::input::{
     DataFormat, DataFormatKind, DataTransferItemExtensions, IDataTransferItem,
 };
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_microcom::{ComPtr, HResult};
 use std::ffi::{c_long, c_void, CStr};
 use std::rc::Rc;
@@ -190,7 +190,7 @@ impl IFrnClipboardDataValueImpl for BytesValue {
 mod tests {
     use super::*;
     use crate::frn_string::{frn_string_array_to_vec, frn_string_to_string};
-    use ferroui_base::input::platform::PlatformDataTransferItem;
+    use ferroui_windowing_contracts::input::platform::PlatformDataTransferItem;
 
     fn wrap(item: Rc<PlatformDataTransferItem>) -> ComPtr<IFrnClipboardDataItem> {
         #[cfg(feature = "chromium-clipboard-map")]

@@ -1089,7 +1089,7 @@ pub unsafe extern "C" fn ferro_managed_file_dialog_options_custom_volume_info_pr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::ManagedFileDialogOptions, _>(this, |receiver| {
             let result = ::ferroui_dialogs::ManagedFileDialogOptions::custom_volume_info_provider(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::IMountedVolumeInfoProvider>(result.cloned()));
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IMountedVolumeInfoProvider>(result.cloned()));
             Ok(())
         })?;
         Ok(())
@@ -1100,7 +1100,7 @@ pub unsafe extern "C" fn ferro_managed_file_dialog_options_custom_volume_info_pr
 #[no_mangle]
 pub extern "C" fn ferro_managed_file_dialog_options_set_custom_volume_info_provider(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IMountedVolumeInfoProvider>(value)?;
+        let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::storage::IMountedVolumeInfoProvider>(value)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_dialogs::ManagedFileDialogOptions, _>(this, |receiver| {
             ::ferroui_dialogs::ManagedFileDialogOptions::set_custom_volume_info_provider(receiver, value);
             Ok(())

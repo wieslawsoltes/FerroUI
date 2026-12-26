@@ -4,7 +4,7 @@
 use super::{D3D11AngleWin32PlatformGraphics, D3D9AngleWin32PlatformGraphics, Win32AngleEglInterface};
 use crate::angle_options::{AngleOptions, PlatformApi};
 use crate::win32_platform_options::GraphicsAdapterSelectionCallback;
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
 use std::rc::Rc;
 
 /// The platform graphics the factory created: the reference returns them as

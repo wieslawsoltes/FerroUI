@@ -160,10 +160,14 @@ kinds! {
 #[cfg(all(target_os = "macos", feature = "macos-native"))]
 fn macos_native(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStatus> {
     use ferroui_controls::Application;
-    let builder = ferroui_native::FerroNativePlatformExtensions::use_ferro_native(&builder);
+    let builder = ferroui_platform_integration::macos::FerroNativePlatformExtensions::use_ferro_native(&builder);
     Ok(builder.after_setup(|_| {
         if let Some(application) = Application::current() {
-            application.property_changed_for(Application::name_property().id(), |_| ferroui_native::FerroNativePlatform::update_application_name()).detach();
+            application
+                .property_changed_for(Application::name_property().id(), |_| {
+                    ferroui_platform_integration::macos::update_macos_application_name()
+                })
+                .detach();
         }
     }))
 }
@@ -176,7 +180,7 @@ offers! {
     #[cfg(all(target_os = "linux", feature = "x11"))]
     ferro_avalonia_offer_windowing_x11: system = Windowing {
         number: FERRO_WINDOWING_X11,
-        used_by: |builder, _| Ok(ferroui_x11::FerroX11PlatformExtensions::use_x11(&builder)),
+        used_by: |builder, _| Ok(ferroui_platform_integration::x11::FerroX11PlatformExtensions::use_x11(&builder)),
         ahead: Some(|_| {}),
     };
     /// The windows of Wayland, or what was chosen before where there is no compositor.
@@ -184,7 +188,7 @@ offers! {
     ferro_avalonia_offer_windowing_wayland: system = Windowing {
         number: FERRO_WINDOWING_WAYLAND,
         used_by: |builder, _| {
-            use ferroui_wayland::FerroWaylandPlatformExtensions;
+            use ferroui_platform_integration::wayland::FerroWaylandPlatformExtensions;
             Ok(if builder.windowing_subsystem_initializer().is_some() { builder.use_wayland_with_fallback() } else { builder.use_wayland() })
         },
         ahead: Some(|_| {}),
@@ -193,7 +197,7 @@ offers! {
     #[cfg(all(windows, feature = "win32"))]
     ferro_avalonia_offer_windowing_win32: system = Windowing {
         number: FERRO_WINDOWING_WIN32,
-        used_by: |builder, _| Ok(ferroui_win32::Win32ApplicationExtensions::use_win32(&builder)),
+        used_by: |builder, _| Ok(ferroui_platform_integration::win32::Win32ApplicationExtensions::use_win32(&builder)),
         ahead: Some(|_| {}),
     };
     /// The windows of macOS.
@@ -207,21 +211,21 @@ offers! {
     #[cfg(all(target_os = "android", feature = "android"))]
     ferro_avalonia_offer_windowing_android: system = Windowing {
         number: FERRO_WINDOWING_ANDROID,
-        used_by: |builder, _| Ok(ferroui_android::AndroidApplicationExtensions::use_android(&builder)),
+        used_by: |builder, _| Ok(ferroui_platform_integration::android::AndroidApplicationExtensions::use_android(&builder)),
         ahead: Some(|_| {}),
     };
     /// The views of iOS.
     #[cfg(all(target_os = "ios", feature = "ios"))]
     ferro_avalonia_offer_windowing_ios: system = Windowing {
         number: FERRO_WINDOWING_IOS,
-        used_by: |builder, _| Ok(ferroui_ios::IosApplicationExtensions::use_ios(&builder)),
+        used_by: |builder, _| Ok(ferroui_platform_integration::ios::IosApplicationExtensions::use_ios(&builder)),
         ahead: Some(|_| {}),
     };
     /// The canvas of a page.
     #[cfg(all(target_arch = "wasm32", feature = "browser"))]
     ferro_avalonia_offer_windowing_browser: system = Windowing {
         number: FERRO_WINDOWING_BROWSER,
-        used_by: |builder, _| Ok(ferroui_browser::pre_setup_browser(&builder, None)),
+        used_by: |builder, _| Ok(ferroui_platform_integration::browser::pre_setup_browser(&builder, None)),
         ahead: Some(|_| {}),
     };
     /// The frame buffer of Linux.
@@ -242,7 +246,7 @@ offers! {
     #[cfg(feature = "skia")]
     ferro_avalonia_offer_renderer_skia: renderer = Renderer {
         numbers: &[FERRO_RENDERER_SKIA],
-        used_by: |builder| shaped(ferroui_skia::SkiaApplicationExtensions::use_skia(&builder)),
+        used_by: |builder| shaped(ferroui_platform_integration::SkiaApplicationExtensions::use_skia(&builder)),
         on_thread: || ferroui_skia::SkiaPlatform::create_standalone(ferroui_skia::SkiaPlatform::options().unwrap_or_default()).0,
         ahead: Some(|| {
             ferroui_skia::start_ahead::read_system_fonts();
@@ -253,7 +257,7 @@ offers! {
     #[cfg(feature = "vello")]
     ferro_avalonia_offer_renderer_vello: renderer = Renderer {
         numbers: &[FERRO_RENDERER_VELLO_CPU, FERRO_RENDERER_VELLO_HYBRID, FERRO_RENDERER_VELLO_GPU],
-        used_by: |builder| shaped(ferroui_vello::VelloApplicationExtensions::use_vello(&builder)),
+        used_by: |builder| shaped(ferroui_platform_integration::VelloApplicationExtensions::use_vello(&builder)),
         on_thread: || ferroui_vello::VelloPlatform::create_standalone(ferroui_vello::VelloPlatform::options().unwrap_or_default()).0,
         ahead: None,
     };
@@ -261,7 +265,7 @@ offers! {
     #[cfg(feature = "progpu")]
     ferro_avalonia_offer_renderer_progpu: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU],
-        used_by: |builder| shaped(ferroui_progpu::ProGpuApplicationExtensions::use_progpu(&builder)),
+        used_by: |builder| shaped(ferroui_progpu_integration::ProGpuApplicationExtensions::use_progpu(&builder)),
         on_thread: || ferroui_progpu::create_standalone().0,
         ahead: None,
     };
@@ -269,7 +273,7 @@ offers! {
     #[cfg(feature = "progpu-rust")]
     ferro_avalonia_offer_renderer_progpu_rust: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU_RUST],
-        used_by: |builder| shaped(ferroui_progpu_rust::ProGpuRustApplicationExtensions::use_progpu_rust(&builder)),
+        used_by: |builder| shaped(ferroui_progpu_integration::ProGpuRustApplicationExtensions::use_progpu_rust(&builder)),
         on_thread: || ferroui_progpu_rust::create_standalone().0,
         ahead: None,
     };
@@ -277,7 +281,7 @@ offers! {
     #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
     ferro_avalonia_offer_renderer_quartz: renderer = Renderer {
         numbers: &[FERRO_RENDERER_QUARTZ],
-        used_by: |builder| ferroui_quartz::QuartzApplicationExtensions::use_quartz(&builder),
+        used_by: |builder| ferroui_platform_integration::QuartzApplicationExtensions::use_quartz(&builder),
         on_thread: || ferroui_quartz::QuartzRenderInterface::create_standalone().0,
         ahead: None,
     };
@@ -285,7 +289,7 @@ offers! {
     #[cfg(all(windows, feature = "direct2d"))]
     ferro_avalonia_offer_renderer_direct2d: renderer = Renderer {
         numbers: &[FERRO_RENDERER_DIRECT2D],
-        used_by: |builder| ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d(&builder),
+        used_by: |builder| ferroui_platform_integration::Direct2DApplicationExtensions::use_direct2d(&builder),
         on_thread: || ferroui_direct2d::Direct2DRenderInterface::create_standalone().0,
         ahead: None,
     };
@@ -366,20 +370,20 @@ pub extern "C" fn ferro_avalonia_offer_renderer_auto() {
 /// The renderer with HarfBuzz for its text.
 #[cfg(any(feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
 fn shaped(builder: AppBuilder) -> AppBuilder {
-    ferroui_harfbuzz::HarfBuzzApplicationExtensions::use_harfbuzz(&builder)
+    ferroui_platform_integration::HarfBuzzApplicationExtensions::use_harfbuzz(&builder)
 }
 
 #[cfg(feature = "headless")]
 fn headless(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroStatus> {
-    use ferroui_headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions};
+    use ferroui_platform_integration::headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions, SharedHeadlessOptionsExt};
     if wanted.is_not_drawn {
-        ON_THREAD.get_or_init(|| ferroui_headless::headless_render_interface);
+        ON_THREAD.get_or_init(|| ferroui_platform_integration::headless::headless_render_interface);
     }
     SHOWN.get_or_init(|| |window: &ferroui_controls::Window| {
-        if ferroui_headless::is_headless_window(window) {
+        if ferroui_platform_integration::headless::is_headless_window(window) {
             run_jobs();
             // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
-            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+            ferroui_platform_integration::headless::FerroHeadlessPlatform::force_render_timer_tick(1);
         }
     });
     let options = if wanted.headless_options == 0 {

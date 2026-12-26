@@ -9,6 +9,9 @@
 
 #![cfg_attr(target_os = "emscripten", no_main)]
 
+#[cfg(target_arch = "wasm32")]
+mod app {
+
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{Color, FontManagerOptions};
@@ -22,10 +25,11 @@ use ferroui_browser::interop::canvas_helper::{
 };
 use ferroui_browser::rendering::RenderStatistics;
 use ferroui_browser::{
-    BrowserActivatableLifetime, BrowserAppBuilder, BrowserAppState, BrowserNavigationHistory,
-    BrowserNavigationMode, BrowserNavigationOptions, BrowserPlatformOptions, BrowserRenderer,
-    BrowserRenderingMode, BrowserWindowFallbackPolicy, BrowserWindowHostKind, BrowserWindowImpl,
+    BrowserActivatableLifetime, BrowserAppState, BrowserNavigationHistory, BrowserNavigationMode,
+    BrowserNavigationOptions, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode,
+    BrowserWindowFallbackPolicy, BrowserWindowHostKind, BrowserWindowImpl,
 };
+use ferroui_platform_integration::browser::{BrowserAppBuilder, BrowserRendererExt};
 use ferroui_controls::platform::{IWindowBaseImpl, IWindowImpl};
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Button, Control, NewApplication,
@@ -559,7 +563,7 @@ fn parse_options(query: &str) -> BrowserPlatformOptions {
         }
     }
     if let Some(renderer) = query_value(query, "Renderer").as_deref().and_then(BrowserRenderer::parse) {
-        if renderer.is_available() {
+        if renderer.is_available() && (renderer != BrowserRenderer::ProGpu || cfg!(feature = "progpu")) {
             options.renderer = renderer;
         }
     }
@@ -578,8 +582,8 @@ fn parse_options(query: &str) -> BrowserPlatformOptions {
 pub fn run_main(query: &str) {
     #[cfg(feature = "progpu")]
     {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        ferroui_browser::register_progpu_renderer(|builder| builder.use_progpu());
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
+        ferroui_platform_integration::browser::register_progpu_renderer(|builder| builder.use_progpu());
     }
 
     let options = parse_options(query);
@@ -607,6 +611,8 @@ pub fn run_main(query: &str) {
         builder.start_browser_app_with_classic_desktop_lifetime("out", &[], Some(options));
     }
 }
+
+} // mod app
 
 #[cfg(not(target_os = "emscripten"))]
 fn main() {

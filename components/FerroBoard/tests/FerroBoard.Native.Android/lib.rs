@@ -45,7 +45,7 @@ mod host {
         feature = "native-selection-checks"
     )))]
     use ferroboard_controls::{KeyboardVisibilityMode, ScreenKeyboardHost};
-    use ferroui_android::AndroidApplicationExtensions;
+    use ferroui_platform_integration::android::AndroidApplicationExtensions;
     #[cfg(not(any(
         feature = "native-password-checks",
         feature = "native-emoji-panel-checks",
@@ -216,5 +216,5 @@ pub unsafe extern "system" fn JNI_OnLoad(
         return -1;
     }
     // SAFETY: forward Android's VM to its real framework bootstrap.
-    unsafe { ferroui_android::on_load(vm, host::build) }
+    unsafe { ferroui_platform_integration::android::on_load(vm, host::build) }
 }

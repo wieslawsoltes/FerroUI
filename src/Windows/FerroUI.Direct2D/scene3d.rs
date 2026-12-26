@@ -9,12 +9,12 @@
 
 use crate::bitmap::Bitmap;
 use crate::ffi::{self, Owned, Scene3DDrawDesc};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::{AlphaFormat, PixelFormat, SharedBitmapImpl};
-use ferroui_base::rendering::scene3d::{
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{AlphaFormat, PixelFormat, SharedBitmapImpl};
+use ferroui_rendering_contracts::rendering::scene3d::{
     MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot,
 };
-use ferroui_base::{Matrix, PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{Matrix, PixelSize, Rect, Vector};
 use ferroui_render3d::brush::{
     scene_texture_inputs, texture_coordinate_bounds, BrushShader, BrushTextureIdentity,
     BrushTextureKey, BrushTextureSource, DeviceBitmap, MaterialBrush, BRUSH_UNIFORMS_STRIDE,
@@ -51,7 +51,7 @@ pub(crate) struct Direct2DScene3DCounters {
     pub uniform_bytes: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CPU_OUTPUTS: RefCell<Scene3DOutputCache<Bitmap>> = RefCell::new(Scene3DOutputCache::new());
     static GPU_STATE: RefCell<Option<D3D11SceneState>> = const { RefCell::new(None) };
     static COUNTERS: Cell<Direct2DScene3DCounters> = const { Cell::new(Direct2DScene3DCounters {
@@ -744,7 +744,7 @@ fn draw_on_cpu(
     let Some(bitmap) = bitmap else {
         return false;
     };
-    let pixel_size = ferroui_base::platform::IBitmapImpl::pixel_size(&bitmap);
+    let pixel_size = ferroui_rendering_contracts::platform::IBitmapImpl::pixel_size(&bitmap);
     let src = Rect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
     bitmap.draw_to(target, src, bounds, 1.0);
     true

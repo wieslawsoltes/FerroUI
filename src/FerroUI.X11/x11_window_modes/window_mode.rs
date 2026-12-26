@@ -8,7 +8,7 @@
 
 use crate::x11_window::X11Window;
 use crate::xlib::{Atom, XEvent, XID};
-use ferroui_base::{PixelPoint, Point};
+use ferroui_geometry::{PixelPoint, Point};
 use std::rc::Rc;
 
 /// How a window is shown, activated and placed.

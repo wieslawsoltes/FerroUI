@@ -21,6 +21,7 @@ ferroui-freedesktop.workspace = true
 ferroui-harfbuzz.workspace = true
 ferroui-markup-xaml.workspace = true
 ferroui-skia.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "x11", "wayland"] }
 ferroui-system.workspace = true
 ferroui-themes-macos.workspace = true
 ferroui-themes-material.workspace = true

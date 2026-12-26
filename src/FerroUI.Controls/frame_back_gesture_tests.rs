@@ -18,11 +18,11 @@ use ferroui_base::input::{
     IInputManager, InputElementImpl, InputManager, Key, KeyDeviceType, KeyboardDevice, MouseDevice, PhysicalKey,
     RawInputModifiers,
 };
-use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
+use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{ILayoutManager, LayoutableImpl};
 use ferroui_base::numerics::Vector3;
 use ferroui_base::platform::{
-    BackGestureEdge, BackGestureEventArgs, BackGestureHandler, BackGestureTransition, ISystemNavigationManagerImpl,
+    BackGestureEdge, BackGestureEventArgs, BackGestureTransition, ISystemNavigationManagerImpl,
 };
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::HandlerList;
@@ -70,10 +70,10 @@ fn subscribe<T: 'static>(handlers: &Handlers<T>, handler: Rc<dyn Fn(&Rc<T>)>) ->
 /// A system navigation with a back gesture, driven by the tests.
 #[derive(Default)]
 struct FakeSystemNavigation {
-    back_requested: Handlers<RoutedEventArgs>,
-    started: Handlers<BackGestureEventArgs>,
-    progressed: Handlers<BackGestureEventArgs>,
-    cancelled: Handlers<BackGestureEventArgs>,
+    back_requested: Handlers<ferroui_base::platform::PlatformBackRequestedEvent>,
+    started: Handlers<ferroui_base::platform::PlatformBackGestureEvent>,
+    progressed: Handlers<ferroui_base::platform::PlatformBackGestureEvent>,
+    cancelled: Handlers<ferroui_base::platform::PlatformBackGestureEvent>,
     enabled: Cell<Option<bool>>,
     transition: Cell<BackGestureTransition>,
     /// Whether the platform asks whether the application can take a back (#1825).
@@ -92,34 +92,43 @@ impl FakeSystemNavigation {
         e
     }
 
-    fn start(&self, edge: BackGestureEdge) -> Rc<BackGestureEventArgs> {
-        Self::raise(&self.started, BackGestureEventArgs::new(0.0, Point::new(0.0, 300.0), edge))
+    fn start(&self, edge: BackGestureEdge) -> Rc<ferroui_base::platform::PlatformBackGestureEvent> {
+        Self::raise(&self.started, ferroui_base::platform::PlatformBackGestureEvent::new(0.0, Point::new(0.0, 300.0), edge))
     }
 
-    fn progress(&self, progress: f64, edge: BackGestureEdge) -> Rc<BackGestureEventArgs> {
-        Self::raise(&self.progressed, BackGestureEventArgs::new(progress, Point::new(progress * 800.0, 300.0), edge))
+    fn progress(&self, progress: f64, edge: BackGestureEdge) -> Rc<ferroui_base::platform::PlatformBackGestureEvent> {
+        Self::raise(
+            &self.progressed,
+            ferroui_base::platform::PlatformBackGestureEvent::new(progress, Point::new(progress * 800.0, 300.0), edge),
+        )
     }
 
-    fn cancel(&self) -> Rc<BackGestureEventArgs> {
-        Self::raise(&self.cancelled, BackGestureEventArgs::new(0.0, Point::new(0.0, 300.0), BackGestureEdge::Left))
+    fn cancel(&self) -> Rc<ferroui_base::platform::PlatformBackGestureEvent> {
+        Self::raise(
+            &self.cancelled,
+            ferroui_base::platform::PlatformBackGestureEvent::new(0.0, Point::new(0.0, 300.0), BackGestureEdge::Left),
+        )
     }
 
-    fn back(&self) -> Rc<RoutedEventArgs> {
-        Self::raise(&self.back_requested, RoutedEventArgs::new())
+    fn back(&self) -> Rc<ferroui_base::platform::PlatformBackRequestedEvent> {
+        Self::raise(&self.back_requested, ferroui_base::platform::PlatformBackRequestedEvent::new())
     }
 }
 
 impl ISystemNavigationManagerImpl for FakeSystemNavigation {
-    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<RoutedEventArgs>)>) -> Rc<dyn IDisposable> {
+    fn back_requested(
+        &self,
+        handler: Rc<dyn Fn(&Rc<ferroui_base::platform::PlatformBackRequestedEvent>)>,
+    ) -> Rc<dyn IDisposable> {
         subscribe(&self.back_requested, handler)
     }
-    fn back_gesture_started(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_started(&self, handler: ferroui_base::platform::PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         subscribe(&self.started, handler)
     }
-    fn back_gesture_progressed(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_progressed(&self, handler: ferroui_base::platform::PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         subscribe(&self.progressed, handler)
     }
-    fn back_gesture_cancelled(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_cancelled(&self, handler: ferroui_base::platform::PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         subscribe(&self.cancelled, handler)
     }
     fn set_is_back_gesture_enabled(&self, enabled: bool) {

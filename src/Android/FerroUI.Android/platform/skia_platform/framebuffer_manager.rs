@@ -1,10 +1,10 @@
 use super::android_framebuffer::{AndroidFramebuffer, DiscardedFramebuffer};
 use super::invalidation_aware_surface_view::SurfaceShared;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::{
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::{
     FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
 };
-use ferroui_base::platform::ILockedFramebuffer;
+use ferroui_graphics_contracts::ILockedFramebuffer;
 use std::any::Any;
 use std::rc::Rc;
 use std::sync::Arc;

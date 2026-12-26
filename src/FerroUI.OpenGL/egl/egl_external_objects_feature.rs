@@ -6,12 +6,12 @@ use crate::{
     IGlContext, IGlContextExternalObjectsFeature, IGlExportableExternalImageTexture, IGlExternalImageTexture,
     IGlExternalSemaphore, OpenGlError,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::{Rc, Weak};
 
 /// The external objects feature of an EGL context: what the extensions of OpenGL offer, and

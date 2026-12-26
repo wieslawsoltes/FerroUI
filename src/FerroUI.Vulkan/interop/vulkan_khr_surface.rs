@@ -2,7 +2,7 @@ use crate::{
     IVulkanKhrSurfacePlatformSurface, IVulkanPlatformGraphicsContext, VulkanError, VulkanResultExtensions,
 };
 use ash::vk;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::Cell;
 use std::rc::Rc;
 

@@ -1,148 +1,62 @@
+pub use ferroui_rendering_contracts::media::IBrush;
+
+use crate::media::immutable::{
+    IConicGradientBrushSource, IGradientBrushSource, ILinearGradientBrushSource, IRadialGradientBrushSource,
+    ImmutableGradientStop,
+};
 use crate::media::ref_adapter::RefAdapter;
 use crate::media::{
-    Brush, Color, ConicGradientBrush, DrawingBrush, GradientBrush, GradientSpreadMethod, IConicGradientBrush, IGradientBrush,
-    IGradientStop, IImageBrush, IImmutableBrush, ILinearGradientBrush, IMutableBrush, IRadialGradientBrush,
-    ISceneBrush, ISolidColorBrush, ITileBrush, ITransform, ImageBrush, LinearGradientBrush, RadialGradientBrush,
-    SolidColorBrush, TileBrush, VisualBrush,
+    Brush, Color, ConicGradientBrush, DrawingBrush, GradientBrush, GradientSpreadMethod, IConicGradientBrush,
+    IGradientBrush, IGradientStop, IImageBrush, IImmutableBrush, ILinearGradientBrush, IMutableBrush,
+    IRadialGradientBrush, ISceneBrush, ISolidColorBrush, ITileBrush, ITransform, ImageBrush, LinearGradientBrush,
+    RadialGradientBrush, SolidColorBrush, TileBrush, VisualBrush,
 };
+use crate::rendering::composition::drawing::ICompositionRenderResource;
+use crate::rendering::composition::CompositionBrush;
 use crate::{FerroObject, ObjectType, Ref, RelativePoint, RelativeScalar, Upcast};
 use std::any::Any;
 use std::rc::Rc;
 
-/// Describes how an area is painted.
-///
-/// Implemented by the immutable brush types and, through an adapter, by
-/// every class deriving from [`Brush`]: a handle of such a class converts to
-/// `Rc<dyn IBrush>` with `into()`, so a value of that type can hold either
-/// kind of brush. The `as_*` members replace interface casts
-/// (`brush as ISolidColorBrush`).
-pub trait IBrush: 'static {
-    /// The opacity of the brush.
-    fn opacity(&self) -> f64;
+/// Extension trait providing [`FerroObject`] downcasts for media interface trait objects.
+pub trait MediaObjectExt {
+    /// The mutable [`FerroObject`] behind the media interface handle, when it is one.
+    fn as_object(&self) -> Option<&FerroObject>;
+}
 
-    /// The transform of the brush.
-    fn transform(&self) -> Option<Rc<dyn ITransform>>;
+/// Extension trait providing [`ICompositionRenderResource`] downcasts for media interface trait objects.
+pub trait CompositionResourceExt {
+    /// The composition render resource behind the object, when it has server-side counterparts.
+    fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource>;
+}
 
-    /// The origin of the brush [`transform`](Self::transform).
-    fn transform_origin(&self) -> RelativePoint;
+/// Extension trait providing [`CompositionBrush`] downcasts on [`IBrush`].
+pub trait BrushCompositionExt {
+    /// The brush as a [`CompositionBrush`], when it is one.
+    fn as_composition_brush(&self) -> Option<&CompositionBrush>;
+}
 
-    /// The transform of the brush, relative to the bounds of the painted
-    /// area.
-    fn relative_transform(&self) -> Option<Rc<dyn ITransform>>;
-
-    /// The implementing value, for downcasts to immutable brush types. For
-    /// mutable brushes use [`as_object`](Self::as_object).
-    fn as_any(&self) -> &dyn Any;
-
-    /// The object behind the brush when it is a mutable [`Brush`].
+impl MediaObjectExt for dyn IBrush {
     fn as_object(&self) -> Option<&FerroObject> {
-        None
-    }
-
-    /// The brush viewed as [`ISolidColorBrush`], when it is one.
-    fn as_solid_color_brush(&self) -> Option<&dyn ISolidColorBrush> {
-        None
-    }
-
-    /// The brush viewed as [`IGradientBrush`], when it is one.
-    fn as_gradient_brush(&self) -> Option<&dyn IGradientBrush> {
-        None
-    }
-
-    /// The brush viewed as [`ILinearGradientBrush`], when it is one.
-    fn as_linear_gradient_brush(&self) -> Option<&dyn ILinearGradientBrush> {
-        None
-    }
-
-    /// The brush viewed as [`IRadialGradientBrush`], when it is one.
-    fn as_radial_gradient_brush(&self) -> Option<&dyn IRadialGradientBrush> {
-        None
-    }
-
-    /// The brush viewed as [`IConicGradientBrush`], when it is one.
-    fn as_conic_gradient_brush(&self) -> Option<&dyn IConicGradientBrush> {
-        None
-    }
-
-    /// The brush viewed as [`ITileBrush`], when it is one.
-    fn as_tile_brush(&self) -> Option<&dyn ITileBrush> {
-        None
-    }
-
-    /// The brush viewed as [`IImageBrush`], when it is one.
-    fn as_image_brush(&self) -> Option<&dyn IImageBrush> {
-        None
-    }
-
-    /// The brush viewed as [`ISceneBrush`], when it is one.
-    fn as_scene_brush(&self) -> Option<&dyn ISceneBrush> {
-        None
-    }
-
-    /// The brush viewed as [`IMutableBrush`], when it is one.
-    fn as_mutable_brush(&self) -> Option<&dyn IMutableBrush> {
-        None
-    }
-
-    /// The brush viewed as [`IImmutableBrush`], when it is one (the `is
-    /// IImmutableBrush` test of upstream).
-    fn as_immutable_brush(&self) -> Option<&dyn IImmutableBrush> {
-        None
-    }
-
-    /// The composition render resource behind the object, if it is a
-    /// mutable object with server-side counterparts on the compositors it
-    /// is drawn with.
-    fn as_composition_render_resource(
-        &self,
-    ) -> Option<&dyn crate::rendering::composition::drawing::ICompositionRenderResource> {
-        None
-    }
-
-    /// The brush as a composition brush, when it is one (the `is
-    /// CompositionBrush` test of upstream).
-    fn as_composition_brush(&self) -> Option<&crate::rendering::composition::CompositionBrush> {
-        None
-    }
-
-    /// The brush as an [`IImmutableBrush`] handle, when it is immutable.
-    fn into_immutable_brush(self: Rc<Self>) -> Option<Rc<dyn IImmutableBrush>> {
-        None
-    }
-
-    /// The form of the brush that is sent to the render thread, when the
-    /// type keeps one: see [`SharedBrush`](crate::media::SharedBrush). An
-    /// immutable brush creates it once, so its identity is stable.
-    fn to_shared(&self) -> Option<crate::media::SharedBrush> {
-        None
-    }
-
-    /// The identity of the brush, used for reference equality.
-    #[doc(hidden)]
-    fn reference_id(&self) -> *const () {
-        self as *const Self as *const ()
-    }
-
-    /// Whether the brush equals `other`. Brushes compare by reference unless
-    /// the type defines structural equality (immutable solid color brushes).
-    fn equals(&self, other: &dyn IBrush) -> bool {
-        self.reference_id() == other.reference_id()
+        self.as_any().downcast_ref::<Brush>().map(|brush| brush.upcast())
     }
 }
 
-impl PartialEq for dyn IBrush {
-    #[inline]
-    fn eq(&self, other: &Self) -> bool {
-        self.equals(other)
-    }
-}
-
-impl std::fmt::Debug for dyn IBrush {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self.as_solid_color_brush() {
-            Some(solid) => write!(f, "IBrush({})", solid.color()),
-            None => f.write_str("IBrush"),
+impl CompositionResourceExt for dyn IBrush {
+    fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource> {
+        if let Some(brush) = self.as_any().downcast_ref::<Brush>() {
+            return brush.factory().map(|_| brush as &dyn ICompositionRenderResource);
         }
+        #[cfg(test)]
+        if let Some(res) = crate::rendering::scene_graph::test_brush_render_resource(self.as_any()) {
+            return Some(res);
+        }
+        None
+    }
+}
+
+impl BrushCompositionExt for dyn IBrush {
+    fn as_composition_brush(&self) -> Option<&CompositionBrush> {
+        self.as_any().downcast_ref::<CompositionBrush>()
     }
 }
 
@@ -178,72 +92,42 @@ impl<T: ObjectType + Upcast<Brush>> IBrush for RefAdapter<T> {
         self.brush()
     }
 
-    fn as_object(&self) -> Option<&FerroObject> {
-        Some(self.object())
+    fn as_solid_color_brush(&self) -> Option<&dyn ISolidColorBrush> {
+        if self.object().is::<SolidColorBrush>() { Some(self) } else { None }
     }
 
-    fn as_solid_color_brush(&self) -> Option<&dyn ISolidColorBrush> {
-        if self.object().is::<SolidColorBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+    fn fallback_color(&self) -> Option<Color> {
+        self.object()
+            .downcast_ref::<crate::media::XamlCompositionBrushBase>()
+            .map(|xaml| xaml.fallback_color())
     }
 
     fn as_gradient_brush(&self) -> Option<&dyn IGradientBrush> {
-        if self.object().is::<GradientBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<GradientBrush>() { Some(self) } else { None }
     }
 
     fn as_linear_gradient_brush(&self) -> Option<&dyn ILinearGradientBrush> {
-        if self.object().is::<LinearGradientBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<LinearGradientBrush>() { Some(self) } else { None }
     }
 
     fn as_radial_gradient_brush(&self) -> Option<&dyn IRadialGradientBrush> {
-        if self.object().is::<RadialGradientBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<RadialGradientBrush>() { Some(self) } else { None }
     }
 
     fn as_conic_gradient_brush(&self) -> Option<&dyn IConicGradientBrush> {
-        if self.object().is::<ConicGradientBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<ConicGradientBrush>() { Some(self) } else { None }
     }
 
     fn as_tile_brush(&self) -> Option<&dyn ITileBrush> {
-        if self.object().is::<TileBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<TileBrush>() { Some(self) } else { None }
     }
 
     fn as_image_brush(&self) -> Option<&dyn IImageBrush> {
-        if self.object().is::<ImageBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<ImageBrush>() { Some(self) } else { None }
     }
 
     fn as_scene_brush(&self) -> Option<&dyn ISceneBrush> {
-        if self.object().is::<VisualBrush>() || self.object().is::<DrawingBrush>() {
-            Some(self)
-        } else {
-            None
-        }
+        if self.object().is::<VisualBrush>() || self.object().is::<DrawingBrush>() { Some(self) } else { None }
     }
 
     fn as_mutable_brush(&self) -> Option<&dyn IMutableBrush> {
@@ -255,15 +139,6 @@ impl<T: ObjectType + Upcast<Brush>> IBrush for RefAdapter<T> {
         } else {
             None
         }
-    }
-
-    fn as_composition_render_resource(
-        &self,
-    ) -> Option<&dyn crate::rendering::composition::drawing::ICompositionRenderResource> {
-        // Every brush class that can be instantiated has a server-side
-        // counterpart; only the abstract classes have no factory.
-        let brush = self.brush();
-        brush.factory().map(|_| brush as &dyn crate::rendering::composition::drawing::ICompositionRenderResource)
     }
 
     fn reference_id(&self) -> *const () {
@@ -360,4 +235,100 @@ impl<T: ObjectType + Upcast<Brush>> From<&Ref<T>> for Rc<dyn IBrush> {
     fn from(value: &Ref<T>) -> Self {
         Rc::new(RefAdapter(value.clone()))
     }
+}
+
+// --- IGradientBrushSource impls for mutable GradientBrush classes and their Ref<T> handles ---
+
+macro_rules! impl_gradient_source_for_class {
+    ($ty:ty) => {
+        impl IGradientBrushSource for $ty {
+            fn source_gradient_stops(&self) -> Vec<ImmutableGradientStop> {
+                let g: &GradientBrush = self.upcast();
+                g.gradient_stops().to_immutable()
+            }
+            fn source_opacity(&self) -> f64 {
+                let g: &GradientBrush = self.upcast();
+                g.opacity()
+            }
+            fn source_transform(&self) -> Option<Rc<dyn ITransform>> {
+                let g: &GradientBrush = self.upcast();
+                g.transform()
+            }
+            fn source_transform_origin(&self) -> RelativePoint {
+                let g: &GradientBrush = self.upcast();
+                g.transform_origin()
+            }
+            fn source_spread_method(&self) -> GradientSpreadMethod {
+                let g: &GradientBrush = self.upcast();
+                g.spread_method()
+            }
+            fn source_relative_transform(&self) -> Option<Rc<dyn ITransform>> {
+                let g: &GradientBrush = self.upcast();
+                g.relative_transform()
+            }
+        }
+    };
+}
+
+impl_gradient_source_for_class!(GradientBrush);
+impl_gradient_source_for_class!(LinearGradientBrush);
+impl_gradient_source_for_class!(RadialGradientBrush);
+impl_gradient_source_for_class!(ConicGradientBrush);
+
+impl<T: ObjectType + Upcast<GradientBrush>> IGradientBrushSource for Ref<T> {
+    fn source_gradient_stops(&self) -> Vec<ImmutableGradientStop> {
+        let g: &GradientBrush = (**self).upcast();
+        g.gradient_stops().to_immutable()
+    }
+    fn source_opacity(&self) -> f64 {
+        let g: &GradientBrush = (**self).upcast();
+        g.opacity()
+    }
+    fn source_transform(&self) -> Option<Rc<dyn ITransform>> {
+        let g: &GradientBrush = (**self).upcast();
+        g.transform()
+    }
+    fn source_transform_origin(&self) -> RelativePoint {
+        let g: &GradientBrush = (**self).upcast();
+        g.transform_origin()
+    }
+    fn source_spread_method(&self) -> GradientSpreadMethod {
+        let g: &GradientBrush = (**self).upcast();
+        g.spread_method()
+    }
+    fn source_relative_transform(&self) -> Option<Rc<dyn ITransform>> {
+        let g: &GradientBrush = (**self).upcast();
+        g.relative_transform()
+    }
+}
+
+impl ILinearGradientBrushSource for LinearGradientBrush {
+    fn source_start_point(&self) -> RelativePoint { self.start_point() }
+    fn source_end_point(&self) -> RelativePoint { self.end_point() }
+}
+impl<T: ObjectType + Upcast<LinearGradientBrush> + Upcast<GradientBrush>> ILinearGradientBrushSource for Ref<T> {
+    fn source_start_point(&self) -> RelativePoint { Upcast::<LinearGradientBrush>::upcast(&**self).start_point() }
+    fn source_end_point(&self) -> RelativePoint { Upcast::<LinearGradientBrush>::upcast(&**self).end_point() }
+}
+
+impl IRadialGradientBrushSource for RadialGradientBrush {
+    fn source_center(&self) -> RelativePoint { self.center() }
+    fn source_gradient_origin(&self) -> RelativePoint { self.gradient_origin() }
+    fn source_radius_x(&self) -> RelativeScalar { self.radius_x() }
+    fn source_radius_y(&self) -> RelativeScalar { self.radius_y() }
+}
+impl<T: ObjectType + Upcast<RadialGradientBrush> + Upcast<GradientBrush>> IRadialGradientBrushSource for Ref<T> {
+    fn source_center(&self) -> RelativePoint { Upcast::<RadialGradientBrush>::upcast(&**self).center() }
+    fn source_gradient_origin(&self) -> RelativePoint { Upcast::<RadialGradientBrush>::upcast(&**self).gradient_origin() }
+    fn source_radius_x(&self) -> RelativeScalar { Upcast::<RadialGradientBrush>::upcast(&**self).radius_x() }
+    fn source_radius_y(&self) -> RelativeScalar { Upcast::<RadialGradientBrush>::upcast(&**self).radius_y() }
+}
+
+impl IConicGradientBrushSource for ConicGradientBrush {
+    fn source_center(&self) -> RelativePoint { self.center() }
+    fn source_angle(&self) -> f64 { self.angle() }
+}
+impl<T: ObjectType + Upcast<ConicGradientBrush> + Upcast<GradientBrush>> IConicGradientBrushSource for Ref<T> {
+    fn source_center(&self) -> RelativePoint { Upcast::<ConicGradientBrush>::upcast(&**self).center() }
+    fn source_angle(&self) -> f64 { Upcast::<ConicGradientBrush>::upcast(&**self).angle() }
 }

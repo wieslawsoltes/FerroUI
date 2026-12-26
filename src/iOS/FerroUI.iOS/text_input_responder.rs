@@ -11,10 +11,10 @@
 //! the file; the classes of the Objective-C runtime are in `uikit`.
 
 use crate::combined_span3::CombinedSpan3;
-use ferroui_base::input::text_input::{
-    TextInputContentType, TextInputOptions, TextInputReturnKeyType, TextSelection,
+use ferroui_windowing_contracts::input::text_input::{
+    TextInputContentType, TextInputOptionsData, TextInputReturnKeyType, TextSelection,
 };
-use ferroui_base::input::InputScopeNameValue;
+use ferroui_windowing_contracts::input::InputScopeNameValue;
 
 /// The log area of the text input of the platform.
 pub const IME_LOG: &str = "IOSIME";
@@ -184,7 +184,7 @@ pub fn marked_text_range(marked_text: Option<&[u16]>, selection: TextSelection) 
 }
 
 /// The keyboard of the content type of the options.
-pub fn keyboard_type_of(options: Option<&TextInputOptions>) -> isize {
+pub fn keyboard_type_of(options: Option<&TextInputOptionsData>) -> isize {
     match options {
         None => keyboard_type::DEFAULT,
         Some(options) => match options.content_type.keyboard_content_type() {
@@ -208,7 +208,7 @@ pub fn keyboard_type_of(options: Option<&TextInputOptions>) -> isize {
 /// scope (`docs/porting/winui-rich-text.md`, decisions D5 and D8). UIKit has no
 /// script or width selector; the active input mode and the locale hints choose a
 /// language.
-pub fn keyboard_type_with_scope(options: Option<&TextInputOptions>, scope: Option<InputScopeNameValue>) -> isize {
+pub fn keyboard_type_with_scope(options: Option<&TextInputOptionsData>, scope: Option<InputScopeNameValue>) -> isize {
     use InputScopeNameValue as Scope;
     match scope {
         None => keyboard_type_of(options),
@@ -308,7 +308,7 @@ pub enum AutofillTextContentType {
 }
 
 /// The text content type of a field of an autofill session (`AutofillField`): its content type
-/// (`TextInputOptions.ContentType`) and whether it masks its text. A masked field is a password
+/// (`TextInputOptionsData.ContentType`) and whether it masks its text. A masked field is a password
 /// unless it holds a one-time code, or digits (a PIN is not the password of an account); a field
 /// whose content type says nothing to autofill (`Normal`, the keyboard kinds without a meaning
 /// of their own) has none.
@@ -349,7 +349,7 @@ pub fn autofill_text_content_type(content_type: TextInputContentType, is_passwor
 
 /// The return key of the options: the one they name, else "done" for a
 /// single line and the default for several.
-pub fn return_key_type_of(options: Option<&TextInputOptions>) -> isize {
+pub fn return_key_type_of(options: Option<&TextInputOptionsData>) -> isize {
     match options {
         Some(options) => match options.return_key_type {
             TextInputReturnKeyType::Done => return_key_type::DONE,
@@ -371,7 +371,7 @@ pub fn return_key_type_of(options: Option<&TextInputOptions>) -> isize {
 }
 
 /// Whether the entry is secure: a password, a PIN, or sensitive content.
-pub fn is_secure_entry(options: Option<&TextInputOptions>) -> bool {
+pub fn is_secure_entry(options: Option<&TextInputOptionsData>) -> bool {
     options.is_some_and(|options| {
         matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
             || options.is_sensitive
@@ -380,7 +380,7 @@ pub fn is_secure_entry(options: Option<&TextInputOptions>) -> bool {
 
 /// Autocorrection and spell checking: on unless the options say that no
 /// suggestions are shown.
-pub fn suggestions_trait_of(options: Option<&TextInputOptions>) -> isize {
+pub fn suggestions_trait_of(options: Option<&TextInputOptionsData>) -> isize {
     if options.and_then(|options| options.show_suggestions) == Some(false) {
         text_trait::NO
     } else {
@@ -392,7 +392,7 @@ pub fn suggestions_trait_of(options: Option<&TextInputOptions>) -> isize {
 /// client of the exact-edit connection, as [`keyboard_type_with_scope`]: also off for
 /// a password or PIN scope. A scope only advises the keyboard: it does not change the
 /// secure entry of [`is_secure_entry`].
-pub fn suggestions_trait_with_scope(options: Option<&TextInputOptions>, scope: Option<InputScopeNameValue>) -> isize {
+pub fn suggestions_trait_with_scope(options: Option<&TextInputOptionsData>, scope: Option<InputScopeNameValue>) -> isize {
     let secret_scope = matches!(
         scope,
         Some(
@@ -442,22 +442,24 @@ pub fn language_matches_locale(lang: &str, locale: &str) -> bool {
 
 #[cfg(target_os = "ios")]
 pub(crate) use uikit::{current_ferro_responder, set_current_ferro_responder, TextInputResponder};
+#[cfg(target_os = "ios")]
+pub use uikit::{
+    register_ios_move_focus_next_hook, register_ios_text_hit_test_hook, IosMoveFocusNextHook, IosTextHitTestHook,
+};
 
 #[cfg(target_os = "ios")]
 mod uikit {
     use super::*;
     use crate::extensions::to_cg_rect;
-    use crate::ferro_view::FerroView;
-    use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs};
-    use ferroui_base::input::text_input::TextInputMethodClient;
-    use ferroui_base::input::{
-        FocusManager, IInputDevice, Key, KeyDeviceType, KeyboardDevice, NavigationDirection, PhysicalKey,
-        RawInputModifiers,
+    use crate::ferro_view::{FerroView, TopLevelImpl};
+    use ferroui_geometry::Point;
+    use ferroui_platform_core::{IDisposable, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::input::text_input::ITextInputMethodClient;
+    use ferroui_windowing_contracts::input::{
+        InputDeviceId, InputDeviceKind, Key, KeyDeviceType, PhysicalKey, PlatformRawInputEvent,
+        PlatformRawInputEventKind, PlatformRawKeyEvent, PlatformRawTextEvent, RawInputModifiers, RawKeyEventType,
     };
-    use ferroui_base::logging::{LogEventLevel, Logger};
-    use ferroui_base::reactive::Subscription;
-    use ferroui_base::Point;
-    use ferroui_controls::presenters::TextPresenter;
+    use ferroui_windowing_contracts::platform::ITopLevelImpl;
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{AnyObject, ProtocolObject};
     use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly, Message};
@@ -511,11 +513,27 @@ mod uikit {
         assert!(text_trait::YES == UITextSpellCheckingType::Yes.0);
     };
 
-    ferroui_base::ferro_thread_local! {
+    /// Hook moving focus to the next focusable element when the Return key acts as "Next".
+    pub type IosMoveFocusNextHook = Rc<dyn Fn(&TopLevelImpl)>;
+    /// Hook hit-testing a point inside an [`ITextInputMethodClient`] to a text offset.
+    pub type IosTextHitTestHook = Rc<dyn Fn(&dyn ITextInputMethodClient, Point) -> Option<i32>>;
+
+    ferroui_platform_core::ferro_thread_local! {
         /// The responder of the platform that is the first responder: a
-        /// view, or a text input responder of a view. What the reference
-        /// keeps in a static property of the view.
+        /// view, or a text input responder of a view.
         static CURRENT_FERRO_RESPONDER: RefCell<Option<Retained<UIResponder>>> = const { RefCell::new(None) };
+        static MOVE_FOCUS_NEXT_HOOK: RefCell<Option<IosMoveFocusNextHook>> = const { RefCell::new(None) };
+        static TEXT_HIT_TEST_HOOK: RefCell<Option<IosTextHitTestHook>> = const { RefCell::new(None) };
+    }
+
+    /// Registers a hook invoked when the iOS keyboard's Return key should move focus to the next control.
+    pub fn register_ios_move_focus_next_hook(hook: Option<IosMoveFocusNextHook>) {
+        MOVE_FOCUS_NEXT_HOOK.with(|slot| *slot.borrow_mut() = hook);
+    }
+
+    /// Registers a hook hit-testing a local point to a text offset for `UITextInput::closestPositionToPoint:`.
+    pub fn register_ios_text_hit_test_hook(hook: Option<IosTextHitTestHook>) {
+        TEXT_HIT_TEST_HOOK.with(|slot| *slot.borrow_mut() = hook);
     }
 
     /// The responder of the platform that is the first responder.
@@ -599,7 +617,7 @@ mod uikit {
         type Result = Self;
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static EMPTY_POSITION: OnceCell<Retained<FerroEmptyTextPosition>> = const { OnceCell::new() };
     }
 
@@ -706,7 +724,7 @@ mod uikit {
     /// The instance variables of the responder.
     pub(crate) struct TextInputResponderIvars {
         view: Weak<FerroView>,
-        client: Rc<dyn TextInputMethodClient>,
+        client: Rc<dyn ITextInputMethodClient>,
         in_surrounding_text_update_event: Cell<i32>,
         beginning_of_document: Retained<FerroTextPosition>,
         tokenizer: OnceCell<Retained<UITextInputStringTokenizer>>,
@@ -714,7 +732,7 @@ mod uikit {
         is_in_update: Cell<bool>,
         marked_text: RefCell<Option<Vec<u16>>>,
         input_delegate: RefCell<Option<Weak<ProtocolObject<dyn UITextInputDelegate>>>>,
-        surrounding_text_changed: RefCell<Option<Subscription>>,
+        surrounding_text_changed: RefCell<Option<Rc<dyn IDisposable>>>,
 
         enables_return_key_automatically: Cell<bool>,
         text_content_type: RefCell<Retained<NSString>>,
@@ -856,7 +874,7 @@ mod uikit {
                             this.surrounding_text_changed();
                         }
                     }));
-                    let old = self.ivars().surrounding_text_changed.replace(Some(Subscription::new(subscription)));
+                    let old = self.ivars().surrounding_text_changed.replace(Some(subscription));
                     if let Some(old) = old {
                         old.dispose();
                     }
@@ -1020,13 +1038,11 @@ mod uikit {
 
                     match return_key_action(return_key_type_of(self.options().as_ref())) {
                         ReturnKeyAction::MoveFocusNext => {
-                            let focus_manager = self
-                                .ivars()
-                                .view
-                                .load()
-                                .and_then(|view| FocusManager::get_focus_manager(&view.top_level()));
-                            if let Some(focus_manager) = focus_manager {
-                                focus_manager.try_move_focus(NavigationDirection::Next, None);
+                            let hook = MOVE_FOCUS_NEXT_HOOK.with(|slot| slot.borrow().clone());
+                            if let (Some(hook), Some(view)) = (hook, self.ivars().view.load()) {
+                                if let Some(top_level_impl) = view.try_top_level_impl() {
+                                    hook(&top_level_impl);
+                                }
                             }
                         }
                         ReturnKeyAction::ResignFirstResponder => {
@@ -1315,12 +1331,9 @@ mod uikit {
                 let get = || -> Option<Retained<UITextPosition>> {
                 log("IUITextInput:GetClosestPositionToPoint");
 
-                let presenter = self.ivars().client.text_view_visual().and_then(|visual| visual.cast::<TextPresenter>());
-
-                if let Some(presenter) = presenter {
-                    let hit_result = presenter.text_layout().hit_test_point(Point::new(point.x, point.y));
-
-                    return Some(Retained::into_super(FerroTextPosition::new(self.mtm(), hit_result.text_position())));
+                let hook = TEXT_HIT_TEST_HOOK.with(|slot| slot.borrow().clone());
+                if let Some(pos) = hook.and_then(|hook| hook(&*self.ivars().client, Point::new(point.x, point.y))) {
+                    return Some(Retained::into_super(FerroTextPosition::new(self.mtm(), pos)));
                 }
 
                 Some(Retained::into_super(empty_position(self.mtm())))
@@ -1388,7 +1401,7 @@ mod uikit {
 
     impl TextInputResponder {
         /// Creates the responder of a client of a view.
-        pub(crate) fn new(view: &FerroView, client: Rc<dyn TextInputMethodClient>) -> Retained<Self> {
+        pub(crate) fn new(view: &FerroView, client: Rc<dyn ITextInputMethodClient>) -> Retained<Self> {
             let mtm = view.mtm();
             let this = mtm.alloc::<Self>().set_ivars(TextInputResponderIvars {
                 view: Weak::from_retained(&view.retain()),
@@ -1430,7 +1443,7 @@ mod uikit {
             })
         }
 
-        fn options(&self) -> Option<TextInputOptions> {
+        fn options(&self) -> Option<TextInputOptionsData> {
             self.ivars().view.load().and_then(|view| view.text_input_options())
         }
 
@@ -1481,50 +1494,55 @@ mod uikit {
             count.set(count.get() - 1);
         }
 
-        fn send(&self, make: impl Fn(Rc<dyn IInputDevice>, &FerroView) -> Vec<Rc<dyn IRawInputEventArgs>>) {
-            let Some(view) = self.ivars().view.load() else {
-                return;
-            };
-            let keyboard_device: Rc<dyn IInputDevice> = match KeyboardDevice::instance() {
-                Some(keyboard_device) => keyboard_device,
-                None => panic!("The keyboard device of the platform is not registered."),
-            };
-            for args in make(keyboard_device, &view) {
-                view.invoke_input(args);
-            }
-        }
-
         fn key_press(&self, key: Key, physical_key: PhysicalKey, key_symbol: Option<&str>) {
             self.ivars().is_in_update.set(true);
             log("Triggering key press");
 
-            self.send(|keyboard_device, view| {
-                [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp]
-                    .into_iter()
-                    .map(|type_| -> Rc<dyn IRawInputEventArgs> {
-                        Rc::new(RawKeyEventArgs::new(
-                            keyboard_device.clone(),
-                            0,
-                            view.input_root(),
-                            type_,
+            if let Some(view) = self.ivars().view.load() {
+                let window_id = view.top_level_impl().window_id();
+                for event_type in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
+                    let ev = PlatformRawInputEvent::new(
+                        window_id,
+                        InputDeviceId::PRIMARY,
+                        InputDeviceKind::Keyboard,
+                        0,
+                        PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                            event_type,
                             key,
-                            RawInputModifiers::NONE,
+                            modifiers: RawInputModifiers::NONE,
                             physical_key,
-                            key_symbol.map(str::to_string),
-                            KeyDeviceType::Keyboard,
-                        ))
-                    })
-                    .collect()
-            });
+                            key_device_type: KeyDeviceType::Keyboard,
+                            key_symbol: key_symbol.map(str::to_string),
+                            key_text: None,
+                            alternate_key_text: None,
+                            consumed_modifiers: None,
+                            platform_key_info: None,
+                            platform_event_cookie: None,
+                            platform_cookie_data: None,
+                        }),
+                    );
+                    view.invoke_input(ev);
+                }
+            }
             self.ivars().is_in_update.set(false);
         }
 
         fn text_input(&self, text: &str) {
             self.ivars().is_in_update.set(true);
             log("Triggering text input");
-            self.send(|keyboard_device, view| {
-                vec![Rc::new(RawTextInputEventArgs::new(keyboard_device, 0, view.input_root(), text).with_input_method_origin())]
-            });
+            if let Some(view) = self.ivars().view.load() {
+                let window_id = view.top_level_impl().window_id();
+                let mut payload = PlatformRawTextEvent::new(text.to_string());
+                payload.from_input_method = true;
+                let ev = PlatformRawInputEvent::new(
+                    window_id,
+                    InputDeviceId::PRIMARY,
+                    InputDeviceKind::Keyboard,
+                    0,
+                    PlatformRawInputEventKind::Text(payload),
+                );
+                view.invoke_input(ev);
+            }
             self.ivars().is_in_update.set(false);
         }
     }
@@ -1635,8 +1653,8 @@ mod tests {
         assert!(!is_null_or_white_space(Some(&u(" a "))));
     }
 
-    fn options(content_type: TextInputContentType) -> TextInputOptions {
-        TextInputOptions { content_type, ..TextInputOptions::default() }
+    fn options(content_type: TextInputContentType) -> TextInputOptionsData {
+        TextInputOptionsData { content_type, ..TextInputOptionsData::default() }
     }
 
     #[test]
@@ -1676,7 +1694,7 @@ mod tests {
             let options = options(content_type);
             assert_eq!(keyboard_type_with_scope(Some(&options), None), keyboard_type_of(Some(&options)));
             for show_suggestions in [None, Some(true), Some(false)] {
-                let options = TextInputOptions { show_suggestions, ..options.clone() };
+                let options = TextInputOptionsData { show_suggestions, ..options.clone() };
                 assert_eq!(suggestions_trait_with_scope(Some(&options), None), suggestions_trait_of(Some(&options)));
             }
         }
@@ -1723,7 +1741,7 @@ mod tests {
     fn input_scope_names_do_not_replace_the_existing_secure_entry_policy() {
         use InputScopeNameValue as Scope;
         for scope in [Scope::Password, Scope::NumericPassword, Scope::NumericPin, Scope::AlphanumericPin] {
-            let options = TextInputOptions { show_suggestions: Some(true), ..TextInputOptions::default() };
+            let options = TextInputOptionsData { show_suggestions: Some(true), ..TextInputOptionsData::default() };
             // A scope advises the keyboard only: secure entry stays with the options.
             assert!(!is_secure_entry(Some(&options)), "{scope:?}");
             assert_eq!(suggestions_trait_with_scope(Some(&options), Some(scope)), text_trait::NO);
@@ -1732,7 +1750,7 @@ mod tests {
         assert_eq!(keyboard_type_with_scope(Some(&options), Some(Scope::Default)), keyboard_type::DEFAULT);
         assert!(is_secure_entry(Some(&options)));
         assert_eq!(
-            suggestions_trait_with_scope(Some(&TextInputOptions::default()), Some(Scope::Url)),
+            suggestions_trait_with_scope(Some(&TextInputOptionsData::default()), Some(Scope::Url)),
             text_trait::YES
         );
     }
@@ -1766,7 +1784,7 @@ mod tests {
     fn the_return_key_is_the_one_of_the_options_or_follows_the_lines() {
         assert_eq!(return_key_type::DEFAULT, return_key_type_of(None));
         let of = |return_key_type, multiline| {
-            return_key_type_of(Some(&TextInputOptions { return_key_type, multiline, ..TextInputOptions::default() }))
+            return_key_type_of(Some(&TextInputOptionsData { return_key_type, multiline, ..TextInputOptionsData::default() }))
         };
         assert_eq!(return_key_type::DONE, of(TextInputReturnKeyType::Done, true));
         assert_eq!(return_key_type::GO, of(TextInputReturnKeyType::Go, false));
@@ -1794,14 +1812,14 @@ mod tests {
         assert!(!is_secure_entry(Some(&options(TextInputContentType::Normal))));
         assert!(is_secure_entry(Some(&options(TextInputContentType::Password))));
         assert!(is_secure_entry(Some(&options(TextInputContentType::Pin))));
-        assert!(is_secure_entry(Some(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() })));
+        assert!(is_secure_entry(Some(&TextInputOptionsData { is_sensitive: true, ..TextInputOptionsData::default() })));
     }
 
     #[test]
     fn suggestions_are_on_unless_the_options_turn_them_off() {
         assert_eq!(text_trait::YES, suggestions_trait_of(None));
         let of = |show_suggestions| {
-            suggestions_trait_of(Some(&TextInputOptions { show_suggestions, ..TextInputOptions::default() }))
+            suggestions_trait_of(Some(&TextInputOptionsData { show_suggestions, ..TextInputOptionsData::default() }))
         };
         assert_eq!(text_trait::YES, of(None));
         assert_eq!(text_trait::YES, of(Some(true)));

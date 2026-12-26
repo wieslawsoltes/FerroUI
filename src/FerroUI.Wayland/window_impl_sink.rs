@@ -2,23 +2,23 @@
 //! top-level of the worker, waits for its first configure, and receives its
 //! events on the UI thread.
 
-use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
-use ferroui_base::input::DragDropEffects;
 use crate::screens::wayland_output_snapshot::WaylandOutputId;
 use crate::server::persistent::decoration_mode::DecorationMode;
-use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
 use crate::server::persistent::i_w_surface_event_sink::{
     IWSurfaceEventSink, IWXdgTopLevelEventSink, PlatformInputEventCookie, WXdgTopLevelEventSinkProxy,
 };
 use crate::server::persistent::i_w_xdg_top_level::{IWXdgShellSurface, IWXdgTopLevel, WXdgTopLevelProxy};
+use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
 use crate::server::persistent::xdg_configure_batch::XdgConfigureBatch;
+use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
 use crate::window_impl::WindowImpl;
 use crate::window_impl_base::{get, ISinkOwner, Sink};
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Point, Rect, Size, Vector};
-use ferroui_controls::WindowCloseReason;
+use ferroui_geometry::{Point, Rect, Size, Vector};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_windowing_contracts::input::raw::RawPointerEventType;
+use ferroui_windowing_contracts::input::{DragDropEffects, RawInputModifiers};
+use ferroui_windowing_contracts::platform::WindowCloseReason;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
@@ -287,7 +287,7 @@ impl IWXdgTopLevelEventSink for WindowImplSink {
     fn on_layer_closed(&self) {
         if !self.base.is_disposed() {
             if let Some(parent) = self.parent() {
-                ferroui_base::reactive::IDisposable::dispose(&*parent);
+                IDisposable::dispose(&*parent);
             }
         }
     }

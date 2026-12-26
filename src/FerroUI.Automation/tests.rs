@@ -241,12 +241,12 @@ fn live_headless_session_drives_controls_inputs_annotations_and_video() {
         AppBuilder, Application, Button, CheckBox, Control, Slider, StackPanel, TextBlock, TextBox,
         Window,
     };
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
         FerroTestAssembly, FerroTestIsolationAttribute, FerroTestIsolationLevel,
         HeadlessUnitTestSession,
     };
-    use ferroui_vello::VelloApplicationExtensions;
+    use ferroui_platform_integration::VelloApplicationExtensions;
     use ferroui_themes_simple::SimpleTheme;
     use std::cell::Cell;
     use std::rc::Rc;
@@ -646,13 +646,13 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
     use ferroui_controls::{
         AppBuilder, Application, Button, CheckBox, Control, StackPanel, TextBlock, TextBox, Window,
     };
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
         FerroTestApplicationAttribute, FerroTestAssembly, FerroTestIsolationAttribute,
         FerroTestIsolationLevel, HeadlessUnitTestSession,
     };
     use ferroui_themes_simple::SimpleTheme;
-    use ferroui_vello::VelloApplicationExtensions;
+    use ferroui_platform_integration::VelloApplicationExtensions;
     use std::cell::Cell;
     use std::rc::Rc;
 

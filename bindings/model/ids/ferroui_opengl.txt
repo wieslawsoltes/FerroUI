@@ -467,3 +467,5 @@
 466	trait_method ferroui_opengl::composition::ICompositionGlContext::try_create_texture
 467	trait_method ferroui_opengl::composition::ICompositionGlTexture::try_begin_draw
 468	const ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT
+469	trait ferroui_opengl::features::IGlSkiaSpecificOptionsFeature
+470	trait_method ferroui_opengl::features::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface

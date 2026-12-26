@@ -1,46 +1,73 @@
-//! Port of the platform file of the upstream headless project: the
-//! headless platform, its options and the `use_headless` extension of the
-//! application builder.
+//! The standalone headless platform: options, virtual windowing factory, render
+//! timer / render loop, manual clock, and optional offscreen Vulkan graphics.
 
-use crate::headless_platform_render_interface::HeadlessPlatformRenderInterface;
 use crate::headless_platform_stubs::{HeadlessClipboardImplStub, HeadlessCursorFactoryStub, HeadlessIconLoaderStub};
 use crate::headless_render_timer::HeadlessRenderTimer;
 use crate::headless_window_impl::HeadlessWindowImpl;
-use ferroui_base::input::platform::{
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, PixelFormat, PixelFormats};
+use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer};
+use ferroui_platform_core::FerroLocator;
+use ferroui_windowing_contracts::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
-use ferroui_base::input::{IKeyboardDevice, KeyboardDevice, MouseDevice};
-use ferroui_base::platform::{
-    DefaultPlatformSettings, ICursorFactory, IPlatformGraphics, IPlatformSettings, PixelFormat, PixelFormats,
+use ferroui_windowing_contracts::platform::{
+    DefaultPlatformSettings, ICursorFactory, IPlatformIconLoader, IPlatformSettings, ITopLevelImpl, ITrayIconImpl,
+    IWindowImpl, IWindowingPlatform,
 };
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer};
-use ferroui_base::threading::{Dispatcher, DispatcherFrame};
-use ferroui_base::FerroLocator;
-use ferroui_controls::platform::{IPlatformIconLoader, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform};
-use ferroui_controls::AppBuilder;
-#[cfg(feature = "harfbuzz")]
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard};
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-ferroui_base::ferro_thread_local! {
-    // The two static fields of the original. They are per thread: the compositor is an `Rc`,
-    // and a headless application lives on the one thread that initialised the platform.
-    static COMPOSITOR: RefCell<Option<Rc<Compositor>>> = const { RefCell::new(None) };
+/// Hook providing additional features on [`HeadlessWindowImpl::try_get_feature`]
+/// (used by `ferroui-platform-integration::headless` to expose `Compositor`).
+pub type HeadlessExtraFeatureProvider = Rc<dyn Fn(&HeadlessWindowImpl, TypeId) -> Option<Rc<dyn Any>>>;
+
+/// Hook invoked by [`FerroHeadlessPlatform::force_render_timer_tick`] when running
+/// with a background render thread (`should_render_on_ui_thread == false`).
+pub type HeadlessForceTickHook = Rc<dyn Fn(i32)>;
+
+ferroui_platform_core::ferro_thread_local! {
     /// The render timer when it is the headless one (the UI thread timer
     /// that can be ticked by force); `None` for the sleep loop timer.
     static HEADLESS_RENDER_TIMER: RefCell<Option<Arc<HeadlessRenderTimer>>> = const { RefCell::new(None) };
     /// The options the platform was initialised with, which its windows share and read on
     /// every use (the options object of the original, which the windows hold by reference).
     static OPTIONS: RefCell<Option<SharedHeadlessOptions>> = const { RefCell::new(None) };
-    /// Optional offscreen Vulkan graphics active on this thread when initialized via
-    /// [`FerroHeadlessVulkanExtensions::use_headless_vulkan`] (feature `vulkan`, #2412).
+    /// Optional offscreen Vulkan graphics active on this thread (#2412).
     #[cfg(feature = "vulkan")]
     static VULKAN_GRAPHICS: RefCell<Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanGraphics>>> =
         const { RefCell::new(None) };
+    static EXTRA_FEATURE_PROVIDERS: RefCell<Vec<HeadlessExtraFeatureProvider>> = const { RefCell::new(Vec::new()) };
+    static FORCE_TICK_HOOK: RefCell<Option<HeadlessForceTickHook>> = const { RefCell::new(None) };
+}
+
+/// Registers an extra feature provider queried by [`HeadlessWindowImpl::try_get_feature`].
+pub fn register_headless_extra_feature_provider(provider: HeadlessExtraFeatureProvider) {
+    EXTRA_FEATURE_PROVIDERS.with(|slot| slot.borrow_mut().push(provider));
+}
+
+/// Queries registered extra feature providers for a [`HeadlessWindowImpl`].
+pub(crate) fn query_headless_extra_feature(window: &HeadlessWindowImpl, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+    let providers = EXTRA_FEATURE_PROVIDERS.with(|slot| slot.borrow().clone());
+    for provider in providers {
+        if let Some(feature) = provider(window, feature_type) {
+            return Some(feature);
+        }
+    }
+    None
+}
+
+/// Registers a fallback hook invoked by [`FerroHeadlessPlatform::force_render_timer_tick`]
+/// when no UI-thread [`HeadlessRenderTimer`] is active (e.g., background render thread).
+pub fn register_headless_force_tick_hook(hook: Option<HeadlessForceTickHook>) {
+    FORCE_TICK_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Downcasts an [`ITopLevelImpl`] to [`HeadlessWindowImpl`].
+pub fn headless_window_of(top_level: &dyn ITopLevelImpl) -> Option<&HeadlessWindowImpl> {
+    top_level.as_any().downcast_ref::<HeadlessWindowImpl>()
 }
 
 /// The options of the platform as its windows hold them, and an application of another language: a
@@ -60,17 +87,64 @@ impl SharedHeadlessOptions {
     }
 
     /// The options, to change them. Nothing may read them for as long as the result lives.
-    #[cfg(any(test, feature = "language-binding"))]
-    pub fn write(&self) -> std::sync::RwLockWriteGuard<'_, FerroHeadlessPlatformOptions> {
+    pub fn write(&self) -> RwLockWriteGuard<'_, FerroHeadlessPlatformOptions> {
         self.0.write().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-/// The headless platform.
-pub struct FerroHeadlessPlatform;
-
-struct HeadlessWindowingPlatform {
+/// Standalone windowing platform producing virtual [`HeadlessWindowImpl`] instances.
+pub struct HeadlessWindowingPlatform {
     options: SharedHeadlessOptions,
+    render_loop: Arc<dyn IRenderLoop>,
+    render_timer: Option<Arc<HeadlessRenderTimer>>,
+}
+
+impl HeadlessWindowingPlatform {
+    /// Creates a new headless windowing platform directly without touching `FerroLocator`.
+    pub fn new(options: FerroHeadlessPlatformOptions) -> Rc<Self> {
+        let shared = SharedHeadlessOptions::new(options);
+        let (fps, should_render_on_ui_thread) = {
+            let opts = shared.read();
+            (opts.fps, opts.should_render_on_ui_thread)
+        };
+        let (render_timer, headless_render_timer): (Arc<dyn IRenderTimer>, Option<Arc<HeadlessRenderTimer>>) =
+            if should_render_on_ui_thread {
+                let timer = Arc::new(HeadlessRenderTimer::new(fps));
+                (timer.clone(), Some(timer))
+            } else {
+                (Arc::new(SleepLoopRenderTimer::new(fps)), None)
+            };
+        let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
+        Rc::new(Self {
+            options: shared,
+            render_loop,
+            render_timer: headless_render_timer,
+        })
+    }
+
+    /// Creates a virtual [`HeadlessWindowImpl`] owned by this platform.
+    pub fn create_headless_window(&self) -> Rc<HeadlessWindowImpl> {
+        HeadlessWindowImpl::new(&self.options)
+    }
+
+    /// Returns the shared options governing windows created by this platform.
+    pub fn options(&self) -> &SharedHeadlessOptions {
+        &self.options
+    }
+
+    /// Returns the render loop driven by this platform's timer.
+    pub fn render_loop(&self) -> Arc<dyn IRenderLoop> {
+        self.render_loop.clone()
+    }
+
+    /// Forces `count` UI-thread render timer ticks when `should_render_on_ui_thread` is true.
+    pub fn force_render_timer_tick(&self, count: i32) {
+        if let Some(timer) = &self.render_timer {
+            for _ in 0..count {
+                timer.force_tick();
+            }
+        }
+    }
 }
 
 impl IWindowingPlatform for HeadlessWindowingPlatform {
@@ -89,7 +163,7 @@ impl IWindowingPlatform for HeadlessWindowingPlatform {
     /// shown beside it.
     ///
     /// # Panics
-    /// Always, but for such a binding.
+    /// Always, unless built with the `language-binding` feature.
     fn create_embeddable_window(&self) -> Rc<dyn IWindowImpl> {
         #[cfg(feature = "language-binding")]
         return HeadlessWindowImpl::new(&self.options);
@@ -111,31 +185,27 @@ impl IWindowingPlatform for HeadlessWindowingPlatform {
     }
 }
 
+/// The standalone headless platform.
+pub struct FerroHeadlessPlatform;
+
+/// Ergonomic alias for [`FerroHeadlessPlatform`] (`HeadlessPlatform::new(options)`).
+pub type HeadlessPlatform = FerroHeadlessPlatform;
+
 impl FerroHeadlessPlatform {
-    /// The compositor of the platform; `None` before the platform is
-    /// initialised.
-    pub(crate) fn compositor() -> Option<Rc<Compositor>> {
-        COMPOSITOR.with(|compositor| compositor.borrow().clone())
+    /// Explicit standalone constructor creating a [`HeadlessWindowingPlatform`] with
+    /// zero `FerroLocator` or `Compositor` coupling.
+    pub fn new(options: FerroHeadlessPlatformOptions) -> Rc<HeadlessWindowingPlatform> {
+        HeadlessWindowingPlatform::new(options)
     }
 
-    /// Lets go of the compositor of the calling thread. Not in the
-    /// original, whose compositor is a static field that lives as long as
-    /// the process: here it belongs to the thread that initialised the
-    /// platform, and a thread that ends must drop it while it still has its
-    /// dispatcher. Left to the destructors of the thread, the compositor is
-    /// dropped after the dispatcher is gone, and its removal from the render
-    /// loop, which asserts the UI thread, panics there.
     /// The options of the platform of the calling thread, which its windows read on every use;
-    /// `None` before the platform is initialised. A test changes them for its own duration (the
-    /// `Reconfigure` of the tests of the original changes the object the platform was given).
-    #[allow(dead_code)] // read by the tests of the crate
-    pub(crate) fn options() -> Option<SharedHeadlessOptions> {
+    /// `None` before the platform is initialised.
+    pub fn options() -> Option<SharedHeadlessOptions> {
         OPTIONS.with(|options| options.borrow().clone())
     }
 
-    pub(crate) fn release_compositor() {
-        let compositor = COMPOSITOR.with(|slot| slot.borrow_mut().take());
-        drop(compositor);
+    /// Disposes and clears any active offscreen Vulkan graphics on the current thread.
+    pub fn release_vulkan_graphics() {
         #[cfg(feature = "vulkan")]
         if let Some(graphics) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
             graphics.dispose();
@@ -143,29 +213,26 @@ impl FerroHeadlessPlatform {
     }
 
     /// Returns the active [`OffscreenVulkanGraphics`](ferroui_vulkan::offscreen::OffscreenVulkanGraphics)
-    /// for the current thread when initialized with [`FerroHeadlessVulkanExtensions::use_headless_vulkan`]
-    /// and a compatible Vulkan headless driver is available (#2412).
+    /// for the current thread when initialized with Vulkan offscreen graphics (#2412).
     #[cfg(feature = "vulkan")]
     pub fn vulkan_graphics() -> Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanGraphics>> {
         VULKAN_GRAPHICS.with(|slot| slot.borrow().clone())
     }
 
-    pub(crate) fn initialize(options: &SharedHeadlessOptions) {
-        #[cfg(feature = "vulkan")]
-        if let Some(prev) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
-            prev.dispose();
-        }
-        Self::initialize_with_graphics(options, None);
+    /// Registers the standalone headless platform services in [`FerroLocator`] without
+    /// coupling to `Compositor`, `AppBuilder`, or any UI controls crate.
+    pub fn initialize_standalone(options: &SharedHeadlessOptions) -> Rc<HeadlessWindowingPlatform> {
+        Self::release_vulkan_graphics();
+        Self::initialize_standalone_with_graphics(options, None)
     }
 
+    /// Registers the standalone headless platform with optional offscreen Vulkan graphics (#2412).
     #[cfg(feature = "vulkan")]
-    pub(crate) fn initialize_vulkan(
+    pub fn initialize_standalone_vulkan(
         options: &SharedHeadlessOptions,
         vulkan_options: ferroui_vulkan::offscreen::OffscreenVulkanOptions,
-    ) {
-        if let Some(prev) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
-            prev.dispose();
-        }
+    ) -> (Rc<HeadlessWindowingPlatform>, Option<Arc<dyn IPlatformGraphics>>) {
+        Self::release_vulkan_graphics();
         let graphics: Option<Arc<dyn IPlatformGraphics>> =
             match ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_create(vulkan_options) {
                 Ok(vk) => {
@@ -174,22 +241,18 @@ impl FerroHeadlessPlatform {
                 }
                 Err(_) => None,
             };
-        Self::initialize_with_graphics(options, graphics);
+        let platform = Self::initialize_standalone_with_graphics(options, graphics.clone());
+        (platform, graphics)
     }
 
-    fn initialize_with_graphics(
+    fn initialize_standalone_with_graphics(
         options: &SharedHeadlessOptions,
         graphics: Option<Arc<dyn IPlatformGraphics>>,
-    ) {
-        #[cfg(feature = "language-binding")]
-        crate::headless_window_extensions::register_conversion();
-        let (fps, should_render_on_ui_thread, use_shared_mouse_device) = {
+    ) -> Rc<HeadlessWindowingPlatform> {
+        let (fps, should_render_on_ui_thread) = {
             let options = options.read();
-            (options.fps, options.should_render_on_ui_thread, options.use_shared_mouse_device)
+            (options.fps, options.should_render_on_ui_thread)
         };
-        if use_shared_mouse_device == Some(true) {
-            MouseDevice::reset_primary_for_unit_tests();
-        }
 
         let clipboard_impl: Rc<dyn IClipboardImpl> = Rc::new(HeadlessClipboardImplStub::default());
         let clipboard: Rc<dyn IClipboard> = Clipboard::new(clipboard_impl.clone());
@@ -201,12 +264,16 @@ impl FerroHeadlessPlatform {
             } else {
                 (Arc::new(SleepLoopRenderTimer::new(fps)), None)
             };
-        HEADLESS_RENDER_TIMER.with(|slot| *slot.borrow_mut() = headless_render_timer);
+        HEADLESS_RENDER_TIMER.with(|slot| *slot.borrow_mut() = headless_render_timer.clone());
 
-        let keyboard_device: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
         OPTIONS.with(|slot| *slot.borrow_mut() = Some(options.clone()));
-        let windowing_platform: Rc<dyn IWindowingPlatform> = Rc::new(HeadlessWindowingPlatform { options: options.clone() });
+        let platform = Rc::new(HeadlessWindowingPlatform {
+            options: options.clone(),
+            render_loop: render_loop.clone(),
+            render_timer: headless_render_timer,
+        });
+        let windowing_platform: Rc<dyn IWindowingPlatform> = platform.clone();
 
         let locator = FerroLocator::current_mutable();
         locator
@@ -220,8 +287,6 @@ impl FerroHeadlessPlatform {
             .to_singleton::<DefaultPlatformSettings>(|instance| instance)
             .bind::<dyn IPlatformIconLoader>()
             .to_singleton::<HeadlessIconLoaderStub>(|instance| instance)
-            .bind::<dyn IKeyboardDevice>()
-            .to_constant(keyboard_device)
             .bind::<Arc<dyn IRenderLoop>>()
             .to_constant(Rc::new(render_loop))
             .bind::<dyn IWindowingPlatform>()
@@ -232,8 +297,7 @@ impl FerroHeadlessPlatform {
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(platform_graphics.clone()));
         }
 
-        let compositor = Compositor::new(graphics, false);
-        COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor));
+        platform
     }
 
     /// Uses the manual clock (not from upstream, #2042): the render timer ticks only when a tick
@@ -257,36 +321,23 @@ impl FerroHeadlessPlatform {
     }
 
     /// Forces renderer to process a rendering timer tick.
-    /// Use this method before calling
-    /// [`get_last_rendered_frame`](crate::HeadlessWindowExtensions::get_last_rendered_frame).
     ///
     /// `count` is the count of frames to be ticked on the timer (1 in the
     /// original when it is not given).
     ///
     /// # Panics
-    /// Panics if the render timer is not the headless one and the
-    /// compositor is not initialized (`InvalidOperationException`).
+    /// Panics if the render timer is not the headless one and no fallback
+    /// compositor tick hook is registered.
     pub fn force_render_timer_tick(count: i32) {
         let timer = HEADLESS_RENDER_TIMER.with(|timer| timer.borrow().clone());
         if let Some(timer) = timer {
             for _ in 0..count {
                 timer.force_tick();
             }
+        } else if let Some(hook) = FORCE_TICK_HOOK.with(|slot| slot.borrow().clone()) {
+            hook(count);
         } else {
-            let Some(compositor) = Self::compositor() else {
-                panic!("Compositor is not initialized.");
-            };
-
-            let frame = DispatcherFrame::new();
-            // `RequestCommitAsync` of the original is the processed signal of the batch, which a
-            // render thread gives before it draws the frame of the batch. The tick waits for the
-            // frame (the rendered signal), so that a capture right after it holds what the batch
-            // changed (not from upstream, DEVIATIONS.md: the frame a capture read was the one
-            // before the change whenever the commit that follows was asked for early).
-            let batch = compositor.request_commit_async();
-            let continuation_frame = frame.clone();
-            batch.rendered().on_completed(move || continuation_frame.set_continue(false));
-            Dispatcher::current_dispatcher().push_frame(&frame);
+            panic!("Compositor is not initialized.");
         }
     }
 }
@@ -320,7 +371,7 @@ pub struct FerroHeadlessPlatformOptions {
     /// platforms. When `None` or false, every top-level gets its own mouse device.
     pub use_shared_mouse_device: Option<bool>,
 
-    /// When false, top-level windows always report a [`PixelPoint`](ferroui_base::PixelPoint)
+    /// When false, top-level windows always report a [`PixelPoint`](ferroui_geometry::PixelPoint)
     /// origin position and ignore moves, as on Wayland where the compositor owns window
     /// placement. Popups still report their position relative to their parent. The default value
     /// is true.
@@ -348,88 +399,10 @@ impl Default for FerroHeadlessPlatformOptions {
     }
 }
 
-/// The `use_headless` extension of the application builder.
-pub trait FerroHeadlessPlatformExtensions {
-    /// Uses the headless platform: its windowing subsystem, the standard
-    /// runtime platform, the HarfBuzz text shaper and, with
-    /// [`use_headless_drawing`](FerroHeadlessPlatformOptions::use_headless_drawing),
-    /// its rendering subsystem.
-    fn use_headless(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder;
-}
-
-impl FerroHeadlessPlatformExtensions for AppBuilder {
-    fn use_headless(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder {
-        SharedHeadlessOptions::new(opts).used_by(self)
-    }
-}
-
-impl SharedHeadlessOptions {
-    /// Uses the headless platform with these options, as
-    /// [`use_headless`](FerroHeadlessPlatformExtensions::use_headless) does.
-    pub fn used_by(self, builder: &AppBuilder) -> AppBuilder {
-        if self.read().use_headless_drawing {
-            // The builder is a handle: the call configures the builder it is made on.
-            drop(builder.use_rendering_subsystem(HeadlessPlatformRenderInterface::initialize, "Headless"));
-        }
-        let builder = builder
-            .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || FerroHeadlessPlatform::initialize(&self), "Headless");
-        #[cfg(feature = "harfbuzz")]
-        let builder = builder.use_harfbuzz();
-        builder
-    }
-}
-
-/// Optional offscreen Vulkan GPU extension for [`AppBuilder`] (enabled via the `vulkan` feature,
-/// #2412).
-///
-/// Configures the headless compositor with [`OffscreenVulkanGraphics`](ferroui_vulkan::offscreen::OffscreenVulkanGraphics)
-/// (`VK_EXT_headless_surface`) and gives each headless window an offscreen Vulkan surface (with
-/// automatic fallback to the raster framebuffer when no Vulkan headless driver is available).
-#[cfg(feature = "vulkan")]
-pub trait FerroHeadlessVulkanExtensions {
-    /// Uses the headless platform with default [`OffscreenVulkanOptions`](ferroui_vulkan::offscreen::OffscreenVulkanOptions).
-    fn use_headless_vulkan(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder;
-
-    /// Uses the headless platform with explicit [`OffscreenVulkanOptions`](ferroui_vulkan::offscreen::OffscreenVulkanOptions).
-    fn use_headless_vulkan_with_options(
-        &self,
-        opts: FerroHeadlessPlatformOptions,
-        vulkan_options: ferroui_vulkan::offscreen::OffscreenVulkanOptions,
-    ) -> AppBuilder;
-}
-
-#[cfg(feature = "vulkan")]
-impl FerroHeadlessVulkanExtensions for AppBuilder {
-    fn use_headless_vulkan(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder {
-        self.use_headless_vulkan_with_options(opts, ferroui_vulkan::offscreen::OffscreenVulkanOptions::default())
-    }
-
-    fn use_headless_vulkan_with_options(
-        &self,
-        opts: FerroHeadlessPlatformOptions,
-        vulkan_options: ferroui_vulkan::offscreen::OffscreenVulkanOptions,
-    ) -> AppBuilder {
-        if opts.use_headless_drawing {
-            drop(self.use_rendering_subsystem(HeadlessPlatformRenderInterface::initialize, "Headless"));
-        }
-        let options = SharedHeadlessOptions::new(opts);
-        let builder = self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(
-            move || FerroHeadlessPlatform::initialize_vulkan(&options, vulkan_options.clone()),
-            "HeadlessVulkan",
-        );
-        #[cfg(feature = "harfbuzz")]
-        let builder = builder.use_harfbuzz();
-        builder
-    }
-}
-
 #[cfg(all(test, feature = "vulkan"))]
 mod vulkan_tests {
     use super::*;
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::{Disposable, IDisposable};
-    use ferroui_base::LocatorExtensions;
+    use ferroui_platform_core::{Disposable, IDisposable, IOptionalFeatureProvider, LocatorExtensions};
     use ferroui_vulkan::{IVulkanDevice, IVulkanInstance, VulkanOptions};
     use std::any::{Any, TypeId};
 
@@ -465,7 +438,7 @@ mod vulkan_tests {
             require_headless_surface: false,
         };
         let opts = FerroHeadlessPlatformOptions::default();
-        FerroHeadlessPlatform::initialize_vulkan(&SharedHeadlessOptions::new(opts), vulkan_options);
+        FerroHeadlessPlatform::initialize_standalone_vulkan(&SharedHeadlessOptions::new(opts), vulkan_options);
 
         assert!(FerroHeadlessPlatform::vulkan_graphics().is_some());
         assert!(FerroLocator::current().get_service::<Arc<dyn IPlatformGraphics>>().is_some());
@@ -478,7 +451,7 @@ mod vulkan_tests {
         assert!(surfaces[1].as_framebuffer_surface().is_some());
 
         window.dispose();
-        FerroHeadlessPlatform::release_compositor();
+        FerroHeadlessPlatform::release_vulkan_graphics();
         assert!(FerroHeadlessPlatform::vulkan_graphics().is_none());
     }
 }

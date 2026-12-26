@@ -7,12 +7,12 @@ use crate::direct_x::{
     DxgiErrorExtensions, IDirect3D11TexturePlatformSurface2, IDirect3D11TextureRenderTarget2,
     IDirect3D11TextureRenderTargetRenderSession, DXGI_ERROR,
 };
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{
     IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::RenderTargetCorruptedError;
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::RenderTargetCorruptedError;
 use ferroui_microcom::HResult;
 use ferroui_opengl::egl::{EglContext, EglPlatformSurfaceRenderTarget, EglPlatformSurfaceRenderTargetBase};
 use ferroui_opengl::surfaces::{IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};

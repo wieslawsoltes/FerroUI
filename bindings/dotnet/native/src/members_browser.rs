@@ -4,7 +4,8 @@
 //! number under which it keeps the element at the page ([`view_in`]).
 
 use ferroui_browser::interop::{dom_helper, JsObject};
-use ferroui_browser::{BrowserWindowingPlatform, FerroView};
+use ferroui_browser::BrowserWindowingPlatform;
+use ferroui_platform_integration::browser::FerroView;
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE};
 use ferroui_capi_base::opaque;

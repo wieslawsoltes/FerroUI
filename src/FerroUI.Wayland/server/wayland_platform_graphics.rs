@@ -3,10 +3,10 @@
 //! is created with, whose backend the worker binds once the globals of a
 //! connection are known and takes away when the connection is lost.
 
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::platform::{
     IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature,
 };
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::utilities::ThreadBound;
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

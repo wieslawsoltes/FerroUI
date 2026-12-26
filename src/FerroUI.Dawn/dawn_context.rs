@@ -5,9 +5,9 @@ use crate::{
     IDawnContextExternalObjectsFeature, IDawnDevice, IDawnPlatformGraphicsContext,
     IDawnRenderTarget, IDawnSurfacePlatformSurfaceFactory,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-use ferroui_base::reactive::IDisposable;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::reactive::IDisposable;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};

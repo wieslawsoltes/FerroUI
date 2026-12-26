@@ -15,7 +15,7 @@
 
 use super::oneshot;
 use super::test_application::{run, run_async, PER_ASSEMBLY};
-use crate::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::input::{MouseButton, RawInputModifiers};
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::Brushes;

@@ -35,10 +35,9 @@ use crate::platform::specific::helpers::android_keyboard_events_helper::{KeyEven
 use crate::platform::specific::helpers::android_motion_events_helper::MotionEventData;
 use crate::platform::AndroidPlatformSettings;
 use crate::platform::AndroidScreens;
-use ferroui_base::PixelSize;
-use ferroui_controls::AppBuilder;
+use ferroui_geometry::PixelSize;
+use ferroui_windowing_contracts::IEasing;
 use jni_sys::{jarray, jfloat, jint, jlong, jobject, JNIEnv, JNI_ERR, JNI_VERSION_1_6};
-use ferroui_base::animation::easings::IEasing;
 use std::ffi::c_void;
 use std::ptr;
 use std::rc::Rc;
@@ -98,16 +97,17 @@ pub(super) fn guard<T>(default: T, body: impl FnOnce() -> T) -> T {
 }
 
 /// Loads the library: keeps the virtual machine, registers the native
-/// methods of the Java layer and keeps the function that makes the
-/// application builder. Returns the version of the interface the library
-/// needs, or an error value that makes the load fail.
+/// methods of the Java layer and keeps the initialization function called
+/// when `FerroApplication.onCreate` runs. Returns the version of the interface
+/// the library needs, or an error value that makes the load fail.
 ///
 /// Called by the `JNI_OnLoad` that
-/// [`android_application!`](crate::android_application) writes.
+/// [`android_standalone_application!`](crate::android_standalone_application)
+/// (or `ferroui_platform_integration::android_application!`) writes.
 ///
 /// # Safety
 /// `vm` is the pointer the virtual machine passed to `JNI_OnLoad`.
-pub unsafe fn on_load(vm: *mut c_void, build: fn() -> AppBuilder) -> i32 {
+pub unsafe fn on_load_standalone(vm: *mut c_void, init: fn()) -> i32 {
     // SAFETY: the contract of this function.
     unsafe { super::java::initialize(vm) };
 
@@ -122,7 +122,7 @@ pub unsafe fn on_load(vm: *mut c_void, build: fn() -> AppBuilder) -> i32 {
     // Boundary (#567): the body of `JNI_OnLoad`, which a panic must not unwind through; the
     // panic makes the load fail.
     let result = catch_unwind(|| {
-        FerroAndroidApplication::set_builder(build);
+        FerroAndroidApplication::set_initializer(init);
         // The classes of the application are found on this thread, now: a thread the
         // virtual machine did not start finds only the classes of the system.
         JavaClass::preload(&[
@@ -1495,7 +1495,7 @@ unsafe extern "system" fn shortcut_invoked(_env: *mut JNIEnv, _class: jobject, a
     guard((), || {
         // SAFETY: `arguments` is the argument of the method, a string.
         if let Some(arguments) = unsafe { read_string(arguments) } {
-            ferroui_base::platform::jump_list::JumpList::raise_item_invoked(&arguments);
+            ferroui_windowing_contracts::platform::jump_list::JumpList::raise_item_invoked(&arguments);
         }
     });
 }

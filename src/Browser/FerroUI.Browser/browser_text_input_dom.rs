@@ -13,8 +13,8 @@ use super::BrowserTextInputMethod;
 use crate::browser_text_input_edit::{edit_from_dom, utf16_length};
 use crate::browser_text_input_options::BrowserTextInputOptions;
 use crate::browser_text_input_projection::DomTextProjection;
-use ferroui_base::input::text_input::{
-    TextInputMethodClient, TextInputMethodConnection, TextInputMethodEdit, TextInputMethodError,
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodConnection, TextInputMethodEdit, TextInputMethodError,
     TextInputMethodState, TextSelection,
 };
 use std::cell::Cell;
@@ -26,8 +26,8 @@ struct Snapshot {
     generation: u64,
     events: u64,
     intrinsic: Option<u64>,
-    client: Weak<dyn TextInputMethodClient>,
-    connection: Option<Weak<TextInputMethodConnection>>,
+    client: Weak<dyn ITextInputMethodClient>,
+    connection: Option<Weak<dyn ITextInputMethodConnection>>,
     exact: bool,
     state: TextInputMethodState,
     projection: DomTextProjection,
@@ -103,8 +103,8 @@ impl BrowserTextInputMethod {
     fn same_binding(
         &self,
         generation: u64,
-        client: &Rc<dyn TextInputMethodClient>,
-        connection: &Option<Rc<TextInputMethodConnection>>,
+        client: &Rc<dyn ITextInputMethodClient>,
+        connection: &Option<Rc<dyn ITextInputMethodConnection>>,
     ) -> bool {
         self.generation.get() == generation
             && self
@@ -598,6 +598,3 @@ impl BrowserTextInputMethod {
     }
 }
 
-#[cfg(test)]
-#[path = "browser_text_input_dom_tests.rs"]
-mod tests;

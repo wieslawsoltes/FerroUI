@@ -5,7 +5,7 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
 use crate::media::font_manager::glyph_typeface_generation;
-use crate::media::i_immutable_glyph_run_reference::release_platform_impl;
+use crate::media::release_platform_impl;
 use crate::media::text_formatting::kept_lines::{KeptLines, LaidOutParagraph, ParagraphLines};
 use crate::media::text_formatting::shaped_buffer::GlyphRange;
 use crate::media::text_formatting::shaping_edit::{common_ends, MIN_KEPT_LENGTH};

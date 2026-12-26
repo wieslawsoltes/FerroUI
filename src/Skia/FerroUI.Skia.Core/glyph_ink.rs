@@ -1,7 +1,7 @@
 //! What the glyphs of a run cover (not from upstream; docs/dotnet-architecture.md, "What the renderer is not
 //! told").
 //!
-//! The bounds of a glyph run ([`IGlyphRunImpl::bounds`](ferroui_base::platform::IGlyphRunImpl::bounds)) are those of
+//! The bounds of a glyph run ([`IGlyphRunImpl::bounds`](ferroui_rendering_contracts::platform::IGlyphRunImpl::bounds)) are those of
 //! its masks at the size of the run: whole pixels of a display at 100 percent, with a pixel around them. A small
 //! label in a box that fits it lies inside the box, and its bounds do not. The ink is measured instead with a
 //! glyph of 256 pixels to the em without hinting, so it is the box of the outline up to a pixel of that size, and it
@@ -12,8 +12,8 @@
 
 use crate::glyph_bounds_cache::GlyphBoundsCache;
 use crate::glyph_run_impl::resolve_font_hinting;
-use ferroui_base::media::{BaselinePixelAlignment, TextOptions, TextRenderingMode};
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::media::{BaselinePixelAlignment, TextOptions, TextRenderingMode};
+use ferroui_rendering_contracts::Rect;
 use skia_safe as sk;
 use std::cell::RefCell;
 
@@ -71,7 +71,7 @@ struct Measured {
     glyphs: GlyphBoundsCache,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The typefaces, the one used last first.
     static MEASURED: RefCell<Vec<Measured>> = const { RefCell::new(Vec::new()) };
 }

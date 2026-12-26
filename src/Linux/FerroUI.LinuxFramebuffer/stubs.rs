@@ -1,10 +1,10 @@
 //! The cursor factory of a platform without cursors (the port of
 //! `Stubs.cs`).
 
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::{ICursorFactory, ICursorImpl};
-use ferroui_base::PixelPoint;
+use ferroui_geometry::PixelPoint;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
 use std::rc::Rc;
 
 #[derive(Default)]

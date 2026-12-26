@@ -231,14 +231,15 @@ impl Shell {
         self.timestamp.set(self.timestamp.get() + 16);
         let input =
             ferroui_controls::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
-        input(Rc::new(RawPointerEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             self.mouse.clone() as Rc<dyn IInputDevice>,
             self.timestamp.get(),
             self.input_root(),
             type_,
             position,
             modifiers,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
     }
 
     fn pointer_move(&self, position: Point) {
@@ -251,14 +252,16 @@ impl Shell {
         self.timestamp.set(self.timestamp.get() + 16);
         let input =
             ferroui_controls::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
-        input(Rc::new(ferroui_base::input::raw::RawMouseWheelEventArgs::new(
-            self.mouse.clone() as Rc<dyn IInputDevice>,
-            self.timestamp.get(),
-            self.input_root(),
-            position,
-            delta,
-            RawInputModifiers::NONE,
-        )));
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> =
+            Rc::new(ferroui_base::input::raw::RawMouseWheelEventArgs::new(
+                self.mouse.clone() as Rc<dyn IInputDevice>,
+                self.timestamp.get(),
+                self.input_root(),
+                position,
+                delta,
+                RawInputModifiers::NONE,
+            ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
         self.frame();
     }
 
@@ -287,7 +290,7 @@ impl Shell {
             ferroui_controls::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
         let device: Rc<dyn IInputDevice> = self.keyboard.clone();
         self.timestamp.set(self.timestamp.get() + 16);
-        input(Rc::new(RawKeyEventArgs::new(
+        let down: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
             device.clone(),
             self.timestamp.get(),
             self.input_root(),
@@ -297,9 +300,10 @@ impl Shell {
             physical,
             None,
             device_type,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &down);
         self.timestamp.set(self.timestamp.get() + 16);
-        input(Rc::new(RawKeyEventArgs::new(
+        let up: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
             device,
             self.timestamp.get(),
             self.input_root(),
@@ -309,7 +313,8 @@ impl Shell {
             physical,
             None,
             device_type,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &up);
         self.settle();
     }
 
@@ -481,7 +486,7 @@ fn tab_moves_through_the_cards_of_every_section_of_the_home_page() {
             let input = ferroui_controls::platform::ITopLevelImpl::input(&*shell.window_impl)
                 .expect("the window handles input");
             for type_ in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
-                input(Rc::new(RawKeyEventArgs::new(
+                let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
                     shell.keyboard.clone() as Rc<dyn IInputDevice>,
                     0,
                     shell.input_root(),
@@ -491,7 +496,8 @@ fn tab_moves_through_the_cards_of_every_section_of_the_home_page() {
                     PhysicalKey::Tab,
                     None,
                     KeyDeviceType::Keyboard,
-                )));
+                ));
+                ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
             }
             shell.settle();
         };
@@ -1142,7 +1148,7 @@ fn the_pane_is_reached_with_the_keyboard() {
         let input =
             ferroui_controls::platform::ITopLevelImpl::input(&*shell.window_impl).expect("the window handles input");
         for type_ in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
-            input(Rc::new(RawKeyEventArgs::new(
+            let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
                 shell.keyboard.clone() as Rc<dyn IInputDevice>,
                 0,
                 shell.input_root(),
@@ -1152,7 +1158,8 @@ fn the_pane_is_reached_with_the_keyboard() {
                 physical_key,
                 None,
                 KeyDeviceType::Keyboard,
-            )));
+            ));
+            ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
         }
         shell.settle();
     };
@@ -1417,7 +1424,7 @@ fn a_finger_scrolls_the_page_on_a_phone() {
         shell.timestamp.set(shell.timestamp.get() + milliseconds);
         let input =
             ferroui_controls::platform::ITopLevelImpl::input(&*shell.window_impl).expect("the window handles input");
-        input(Rc::new(RawTouchEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawTouchEventArgs::new(
             device.clone() as Rc<dyn IInputDevice>,
             shell.timestamp.get(),
             shell.input_root(),
@@ -1425,7 +1432,8 @@ fn a_finger_scrolls_the_page_on_a_phone() {
             position,
             RawInputModifiers::NONE,
             1,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
         shell.frame();
     };
     let (x, y) = (200.0, 650.0);

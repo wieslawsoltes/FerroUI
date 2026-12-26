@@ -3,7 +3,7 @@ use ferroboard_controls::input::{PasswordBoxInputTarget, TextBoxInputTarget};
 use ferroboard_core::editor::ITextInputTarget;
 use ferroui_base::{Ref, threading::Dispatcher};
 use ferroui_controls::{AppBuilder, Application, TextBox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use ferroui_system::threading::CancellationToken;

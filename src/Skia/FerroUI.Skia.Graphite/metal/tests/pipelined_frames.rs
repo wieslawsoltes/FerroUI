@@ -24,8 +24,8 @@ use ferroui_skia_core::{
     GlyphRunImpl, ISkiaApiLeaseFeature, SkiaFramePipelining, SkiaOptions, TextRenderingSettings,
     DEFAULT_FRAME_PIPELINING_BANDS, MAX_FRAME_PIPELINING_BANDS,
 };
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::{Matrix, Point};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::{Matrix, Point};
 
 mod moved_pixels;
 mod shadows;
@@ -519,7 +519,7 @@ fn a_frame_with_an_image_filter_is_drawn_by_the_recorder_of_the_context() {
 
     let blurred = |context: &mut dyn IDrawingContextImpl| {
         draw_scene(context);
-        let blur = ferroui_base::media::ImmutableBlurEffect::new(6.0);
+        let blur = ferroui_rendering_contracts::media::ImmutableBlurEffect::new(6.0);
         let bounds = Rect::new(40.0, 80.0, 200.0, 100.0);
         context.as_drawing_context_impl_with_effects().expect("effects").push_effect(Some(bounds), &blur);
         context.draw_ellipse(Some(&solid(0xff2040e0)), None, Rect::new(70.0, 100.0, 140.0, 60.0));
@@ -1593,7 +1593,7 @@ fn the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same() {
     let lines: Vec<Rect> = (0..12 * 20)
         .map(|index| Rect::new(8.0 + f64::from(index % 20) * 15.0, 3.0 + f64::from(index / 20) * 10.0, 12.0, 8.0))
         .collect();
-    let draw_lines = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| -> usize {
+    let draw_lines = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_rendering_contracts::platform::LtrbRect>| -> usize {
         let area = Rect::new(0.0, f64::from(rows.0), f64::from(WIDTH), f64::from(rows.1 - rows.0));
         context.push_clip(area);
         context.clear(Colors::TRANSPARENT);
@@ -1852,7 +1852,7 @@ fn per_band_recording_matches_whole_frame_pixels_and_culls_out_of_band_draws() {
         eprintln!("skipped: no Metal device available");
         return;
     };
-    let draw_rects = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| {
+    let draw_rects = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_rendering_contracts::platform::LtrbRect>| {
         if let Some(strip) = strip {
             context.push_clip(strip.to_rect());
         }
@@ -1892,7 +1892,7 @@ fn per_band_recording_matches_whole_frame_pixels_and_culls_out_of_band_draws() {
         // A partial dirty-rows update should only invoke the intersecting bands and preserve the rest.
         if bands == 4 {
             let mut dirty_bands_drawn = 0usize;
-            let update = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| {
+            let update = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_rendering_contracts::platform::LtrbRect>| {
                 if let Some(strip) = strip {
                     context.push_clip(strip.to_rect());
                 }

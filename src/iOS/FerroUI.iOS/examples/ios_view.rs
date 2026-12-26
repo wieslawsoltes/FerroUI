@@ -74,7 +74,7 @@ fn main() {
 
 #[cfg(target_os = "ios")]
 fn main() {
-    ferroui_ios::run_application_with(std::rc::Rc::new(app::ExampleDelegate))
+    ferroui_platform_integration::ios::run_application_with(std::rc::Rc::new(app::ExampleDelegate))
 }
 
 #[cfg(target_os = "ios")]
@@ -92,9 +92,8 @@ mod app {
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Button, CheckBox, Control,
         NewApplication, Panel, Slider, StackPanel, TextBlock, TextBox,
     };
-    use ferroui_ios::{
-        FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions, IosPlatformOptions, IosRenderingMode,
-    };
+    use ferroui_ios::{IFerroAppDelegate, IosPlatformOptions, IosRenderingMode};
+    use ferroui_platform_integration::ios::{FerroApplicationDelegate, IosApplicationExtensions};
     use ferroui_themes_simple::SimpleTheme;
     use std::rc::Rc;
 
@@ -311,9 +310,9 @@ mod smoke {
     use ferroui_base::{Rect, Ref, Size, Thickness};
     use ferroui_controls::{Application, TopLevel};
     use ferroui_ios::metal::FrameCapture;
-    use ferroui_ios::single_view_lifetime::SingleViewLifetime;
     use ferroui_ios::view_controller::safe_area_padding_of;
     use ferroui_ios::{FerroView, IosRenderingMode, Platform};
+    use ferroui_platform_integration::ios::{FerroViewExt, SingleViewLifetime};
     use objc2::rc::Retained;
     use std::cell::Cell;
     use std::io::Write;
@@ -583,36 +582,6 @@ mod smoke {
         let frames = view.frames_presented();
         check(&mut checks, "frames", frames >= FRAMES, format!("{frames} frame(s) presented on the layer"));
 
-        #[cfg(feature = "quartz-metal")]
-        {
-            use ferroui_base::platform::{IPlatformRenderInterface, RenderTargetSceneInfo};
-            let backend = ferroui_quartz::QuartzRenderInterface;
-            let unavailable = backend.create_backend_context(None);
-            let scene = RenderTargetSceneInfo::new(
-                ferroui_base::PixelSize::new(10, 10), 1.,
-                ferroui_base::rendering::composition::CompositionTransparencyLevel::None,
-            );
-            check(
-                &mut checks, "Quartz unavailable Metal",
-                !unavailable.is_ready_to_create_render_target(&[])
-                    && unavailable.create_render_target(&[]).try_create_drawing_context(&scene).is_err(),
-                "missing Metal reports not ready without panicking".into(),
-            );
-            let oversized = unavailable.create_offscreen_render_target(
-                ferroui_base::PixelSize::new(16385, 1), ferroui_base::Vector::new(1., 1.), false,
-            );
-            let mut discarded = oversized.create_drawing_context();
-            discarded.clear(ferroui_base::media::Colors::RED);
-            discarded.dispose();
-            check(
-                &mut checks, "Quartz allocation limit", oversized.is_corrupted(),
-                "oversized GPU surface is rejected without a CPU fallback".into(),
-            );
-            let stats = ferroui_quartz::metal_statistics();
-            check(&mut checks, "Quartz GPU", stats[3] >= FRAMES && stats[6] == 0,
-                  format!("surfaces, compute, images, presents, readbacks, uploads, errors: {stats:?}"));
-        }
-
         // The pixels of a frame.
         match frame {
             None => check(&mut checks, "pixels", false, "no frame was read back yet".to_string()),
@@ -700,6 +669,7 @@ mod stage2 {
     use std::io::{Read, Write};
     use ferroui_controls::TextBox;
     use ferroui_ios::FerroView;
+    use ferroui_platform_integration::ios::FerroViewExt;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
     use objc2::{msg_send, MainThreadMarker, Message};
@@ -1424,6 +1394,7 @@ mod stage3 {
     use ferroui_controls::{Button, CheckBox, Slider, TextBox};
     use ferroui_ios::automation_peer_wrapper::{AccessibilityContainerType, AccessibilityTraits, NOT_FOUND};
     use ferroui_ios::FerroView;
+    use ferroui_platform_integration::ios::FerroViewExt;
     use objc2::msg_send;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;

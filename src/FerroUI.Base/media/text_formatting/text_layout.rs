@@ -1,3 +1,4 @@
+use crate::media::FontManagerCacheExt;
 use std::cell::OnceCell;
 use std::rc::Rc;
 

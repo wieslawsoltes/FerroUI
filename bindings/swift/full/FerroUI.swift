@@ -5619,7 +5619,7 @@ public struct CommandBarOverflowButtonVisibility: RawRepresentable, Hashable, Se
     public static let collapsed = CommandBarOverflowButtonVisibility(rawValue: 2)
 }
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+/// Identifies a button on a content/platform alert dialog.
 public struct ContentDialogButton: RawRepresentable, Hashable, Sendable {
     public let rawValue: Int64
     public init(rawValue: Int64) { self.rawValue = rawValue }
@@ -6307,7 +6307,7 @@ public struct MarkerType: RawRepresentable, Hashable, Sendable {
     public static let devanagariNumeric = MarkerType(rawValue: 23)
 }
 
-/// Defines how a menu item or a native menu item reacts to clicks.
+/// Defines how a menu item can be toggled.
 public struct MenuItemToggleType: RawRepresentable, Hashable, Sendable {
     public let rawValue: Int64
     public init(rawValue: Int64) { self.rawValue = rawValue }
@@ -9229,7 +9229,7 @@ extension InlineProtocol {
     }
 }
 
-/// Span element used for grouping other `Inline` elements.
+/// An element and the number of character positions it covers.
 public protocol SpanProtocol: InlineProtocol {}
 
 public struct Span: SpanProtocol, Hashable {

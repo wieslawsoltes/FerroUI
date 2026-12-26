@@ -71,7 +71,10 @@ use ferroui_browser::interop::canvas_helper::{
 };
 use ferroui_browser::interop::thread_proxy;
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics, RenderWorker};
-use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode};
+use ferroui_browser::{BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode};
+use ferroui_platform_integration::browser::{
+    default_browser_platform_options, default_browser_renderer, BrowserAppBuilder, BrowserRendererExt,
+};
 use ferroui_controls::{AppBuilder, Application, Button, Image, NavigationPage, TextBlock, TextBox, TopLevel};
 use ferroui_fonts_inter::AppBuilderExtension;
 use std::cell::RefCell;
@@ -87,11 +90,11 @@ use wasm_bindgen::prelude::*;
 pub fn run_main(href: &str) {
     #[cfg(feature = "progpu")]
     {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        ferroui_browser::register_progpu_renderer(|b| b.use_progpu());
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
+        ferroui_platform_integration::browser::register_progpu_renderer(|b| b.use_progpu());
     }
 
-    let options = parse_args(&[href]).unwrap_or_default();
+    let options = parse_args(&[href]).unwrap_or_else(default_browser_platform_options);
     let initial_theme = catalog_theme_of_uri(href);
 
     build_ferro_app()
@@ -305,7 +308,7 @@ pub fn catalog_rendering() -> String {
         statistics.render_thread_panics,
         FerroLocator::current()
             .get_service::<BrowserPlatformOptions>()
-            .map_or_else(BrowserRenderer::default, |options| options.renderer)
+            .map_or_else(default_browser_renderer, |options| options.renderer)
             .name(),
     )
 }
@@ -552,7 +555,7 @@ fn parse_bool(value: &str) -> Option<bool> {
 fn parse_args(args: &[&str]) -> Option<BrowserPlatformOptions> {
     let query = args.first().and_then(|uri| query_of(uri)).filter(|query| !query.is_empty()).unwrap_or_default();
 
-    let mut options = BrowserPlatformOptions::default();
+    let mut options = default_browser_platform_options();
 
     if let Some(prefer_dialogs_polyfill) = query_value(query, "PreferFileDialogPolyfill").and_then(|value| parse_bool(&value)) {
         options.prefer_file_dialog_polyfill = prefer_dialogs_polyfill;
@@ -661,14 +664,14 @@ mod tests {
 
     #[test]
     fn an_address_without_options_gives_the_default_options() {
-        assert_eq!(Some(BrowserPlatformOptions::default()), parse_args(&["http://localhost/"]));
-        assert_eq!(Some(BrowserPlatformOptions::default()), parse_args(&["http://localhost/?"]));
-        assert_eq!(Some(BrowserPlatformOptions::default()), parse_args(&[]));
+        assert_eq!(Some(default_browser_platform_options()), parse_args(&["http://localhost/"]));
+        assert_eq!(Some(default_browser_platform_options()), parse_args(&["http://localhost/?"]));
+        assert_eq!(Some(default_browser_platform_options()), parse_args(&[]));
     }
 
     #[test]
     fn a_relative_address_is_not_read() {
-        assert_eq!(Some(BrowserPlatformOptions::default()), parse_args(&["index.html?RenderingMode=Software2D"]));
+        assert_eq!(Some(default_browser_platform_options()), parse_args(&["index.html?RenderingMode=Software2D"]));
     }
 
     #[test]
@@ -693,7 +696,7 @@ mod tests {
     // Not from upstream: the render backend is an option of the port.
     #[test]
     fn the_renderer_is_read_from_the_query_string() {
-        let default_renderer = BrowserRenderer::default();
+        let default_renderer = default_browser_renderer();
         assert_eq!(default_renderer, parse_args(&["http://localhost/"]).unwrap().renderer);
         let expected_skia = if BrowserRenderer::Skia.is_available() { BrowserRenderer::Skia } else { default_renderer };
         assert_eq!(expected_skia, parse_args(&["http://localhost/?Renderer=skia"]).unwrap().renderer);

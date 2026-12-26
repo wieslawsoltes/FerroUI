@@ -1,7 +1,7 @@
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_controls::application_lifetimes::ShutdownRequestedEventArgs;
-use ferroui_controls::platform::IPlatformLifetimeEventsImpl;
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_windowing_contracts::platform::ShutdownRequestedEventArgs;
+use ferroui_windowing_contracts::platform::IPlatformLifetimeEventsImpl;
 use std::rc::Rc;
 
 /// Platform application lifetime events for the browser backend.

@@ -10,9 +10,9 @@ use super::{D3D11Adapter, Win32AngleEglInterface};
 #[cfg(windows)]
 use crate::win32_platform_options::GraphicsAdapterSelectionCallback;
 #[cfg(windows)]
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::{Disposable, IDisposable};
 use ferroui_opengl::egl::{EglContext, EglContextFeature, EglContextFeatureFactory, EglContextOptions};
 use ferroui_opengl::{
     GlProfileType, GlVersion, IGlContext, IGlContextExternalObjectsFeature, IGlPlatformSurfaceRenderTargetFactory,

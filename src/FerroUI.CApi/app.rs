@@ -137,7 +137,7 @@ pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *co
 #[cfg(feature = "headless")]
 fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     use ferroui_base::media::imaging::PngBitmapEncoderOptions;
-    use ferroui_headless::HeadlessWindowExtensions;
+    use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
     if !APP.with(|app| app.headless.get()) {
         return capture_shown!(window, path);
@@ -523,8 +523,8 @@ fn headless_requested() -> bool {
 fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
     use ferroui_base::media::FontManagerOptions;
     use ferroui_fonts_inter::AppBuilderExtension;
-    use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+    use ferroui_platform_integration::SkiaApplicationExtensions;
 
     crate::headless::apply_headless_text_settings();
 

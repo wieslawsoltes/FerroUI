@@ -2,7 +2,7 @@
 //! surface it is rendered through.
 
 use crate::i_blur_host::ICompositionEffectsSurface;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
 use std::sync::Arc;
 

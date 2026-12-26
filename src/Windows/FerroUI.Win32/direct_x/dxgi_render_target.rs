@@ -9,10 +9,10 @@ use super::{
 };
 use crate::interop::unmanaged_methods::{get_client_rect, RECT};
 use crate::open_gl::angle::{AngleContextDisplay, AngleWin32EglDisplay};
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::{IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::platform::IOptionalFeatureProvider;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_graphics_contracts::platform::{IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::IOptionalFeatureProvider;
 use ferroui_microcom::{ComPtr, Guid, IUnknown, Interface};
 use ferroui_opengl::egl::{
     EglContext, EglPlatformSurfaceRenderTarget, EglPlatformSurfaceRenderTargetBase, EglSurface, IEglWindowGlPlatformSurfaceInfo,
@@ -193,7 +193,7 @@ impl DxgiRenderTarget {
         &self,
         swap_chain: &ComPtr<IDXGISwapChain1>,
         p_client_rect: RECT,
-        size: ferroui_base::PixelSize,
+        size: ferroui_geometry::PixelSize,
         on_finish: Rc<dyn Fn()>,
     ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, String> {
         if !Self::rects_equal(&p_client_rect, &self.client_rect.get()) {
@@ -276,21 +276,21 @@ impl EglPlatformSurfaceRenderTarget for DxgiRenderTarget {
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, RenderTargetError> {
         let Some(swap_chain) = self.chain.borrow().as_ref().map(|chain| chain.swap_chain.clone()) else {
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message("No chain to draw on").into());
+            return Err(ferroui_geometry::RenderTargetCorruptedError::new_with_message("No chain to draw on").into());
         };
         let p_client_rect = get_client_rect(self.window.handle());
-        let size = ferroui_base::PixelSize::new(
+        let size = ferroui_geometry::PixelSize::new(
             p_client_rect.right - p_client_rect.left,
             p_client_rect.bottom - p_client_rect.top,
         );
         if size.width <= 0 || size.height <= 0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_geometry::RenderTargetNotReadyError::new().into());
         }
         if scene_info.size.width > 0
             && scene_info.size.height > 0
             && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
         {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_geometry::RenderTargetNotReadyError::new().into());
         }
 
         let context_lock = self.base.context().ensure_current();
@@ -316,7 +316,7 @@ impl EglPlatformSurfaceRenderTarget for DxgiRenderTarget {
                 self.release_surface();
                 *self.render_texture.borrow_mut() = None;
                 context_lock.dispose();
-                Err(ferroui_base::RenderTargetCorruptedError::new_with_message(error).into())
+                Err(ferroui_geometry::RenderTargetCorruptedError::new_with_message(error).into())
             }
         }
     }

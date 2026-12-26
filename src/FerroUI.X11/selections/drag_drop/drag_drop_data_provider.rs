@@ -4,7 +4,7 @@
 use crate::selections::selection_data_provider::SelectionDataProvider;
 use crate::x11_platform::FerroX11Platform;
 use crate::xlib::{XEvent, XID};
-use ferroui_base::input::IAsyncDataTransfer;
+use ferroui_windowing_contracts::input::IAsyncDataTransfer;
 use std::rc::Rc;
 
 pub struct DragDropDataProvider {

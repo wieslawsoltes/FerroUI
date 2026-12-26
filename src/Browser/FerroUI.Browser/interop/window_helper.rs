@@ -3,7 +3,7 @@ use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_state::BrowserAppState;
 use crate::browser_platform_lifetime_events::BrowserPlatformLifetimeEvents;
 use crate::browser_window_impl::BrowserWindowImpl;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use wasm_bindgen::prelude::*;
 
 pub const HOST_KIND_PENDING: i32 = 0;

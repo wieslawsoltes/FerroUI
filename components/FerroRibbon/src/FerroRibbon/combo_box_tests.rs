@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::*;
 use crate::controls::RibbonObjectItemsExt;
 use crate::controls::{Ribbon, RibbonFontComboBox, RibbonFontSizeComboBox, RibbonGroup, RibbonTab};

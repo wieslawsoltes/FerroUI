@@ -25,13 +25,13 @@ use crate::interop::unmanaged_methods::{
     lgid, primary_lang_id, CANDIDATEFORM, CFS_EXCLUDE, CFS_POINT, COMPOSITIONFORM, CPS_CANCEL, CPS_COMPLETE, GCS,
     LANG_KO, NI_COMPOSITIONSTR, POINT, RECT,
 };
-use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputContentType, TextInputMethodClient, TextInputMethodComposition,
-    TextInputMethodConnection, TextInputOptions,
+use ferroui_geometry::Rect;
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodComposition, ITextInputMethodConnection, ITextInputMethodImpl,
+    TextInputContentType, TextInputOptionsData,
 };
+use ferroui_windowing_contracts::input::{Key, PhysicalKey};
 use input_options::ImmInputOptions;
-use ferroui_base::input::{Key, PhysicalKey};
-use ferroui_base::Rect;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -142,7 +142,7 @@ fn to_int32(ptr: isize) -> i32 {
 
 /// The connection of a client that opted in to it; `None` for every other
 /// client, which keeps the reference's behaviour.
-fn connection_of(client: &Rc<dyn TextInputMethodClient>) -> Option<Rc<TextInputMethodConnection>> {
+fn connection_of(client: &Rc<dyn ITextInputMethodClient>) -> Option<Rc<dyn ITextInputMethodConnection>> {
     client.input_method_editing().and_then(|_| client.input_method_connection())
 }
 
@@ -158,7 +158,7 @@ pub(crate) struct Imm32InputMethod {
     lang_id: Cell<u16>,
     ignore_composition: Cell<bool>,
     composition_cursor_position: Cell<Option<i32>>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     is_composing: Cell<bool>,
     composition: RefCell<Option<String>>,
     // What serves a client of the exact-edit connection (D5). `managed_input`
@@ -171,8 +171,8 @@ pub(crate) struct Imm32InputMethod {
     /// The options of the client ask for a secure entry: the input method stays off.
     secure_entry: Cell<bool>,
     managed_input: Cell<bool>,
-    connection: RefCell<Option<Rc<TextInputMethodConnection>>>,
-    composition_session: RefCell<Option<TextInputMethodComposition>>,
+    connection: RefCell<Option<Rc<dyn ITextInputMethodConnection>>>,
+    composition_session: RefCell<Option<Rc<dyn ITextInputMethodComposition>>>,
     generation: Cell<u64>,
     context_generation: Cell<u64>,
     /// The input contexts of the windows a connection client used.
@@ -243,7 +243,7 @@ impl Imm32InputMethod {
         self.hwnd.get()
     }
 
-    pub fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    pub fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.client.borrow().clone()
     }
 
@@ -650,7 +650,7 @@ impl Imm32InputMethod {
 }
 
 impl ITextInputMethodImpl for Imm32InputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         // The caret of the system goes where the new client's cursor is, not
         // where the old one's was.
         let same_client =
@@ -681,7 +681,7 @@ impl ITextInputMethodImpl for Imm32InputMethod {
         self.set_cursor_rect_from(rect, None);
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         // we're skipping this. not usable on windows
         // The options are kept for a client of the connection, whose input
         // scopes reach the system; for every other client nothing is set.
@@ -1261,8 +1261,8 @@ impl Imm32InputMethod {
     /// the context, and the work posted for it is over.
     fn set_managed_client(
         &self,
-        client: Option<Rc<dyn TextInputMethodClient>>,
-        connection: Option<Rc<TextInputMethodConnection>>,
+        client: Option<Rc<dyn ITextInputMethodClient>>,
+        connection: Option<Rc<dyn ITextInputMethodConnection>>,
     ) {
         let cancel_native =
             self.managed_input.get() && (self.is_composing.get() || self.composition_session.borrow().is_some());
@@ -1421,7 +1421,7 @@ struct Imm32InputMethodSite {
     identity: Rc<()>,
     parent: Weak<dyn Imm32Parent>,
     // The manager sends the options of a connection client before its client.
-    options: RefCell<Option<TextInputOptions>>,
+    options: RefCell<Option<TextInputOptionsData>>,
 }
 
 impl Imm32InputMethodSite {
@@ -1434,7 +1434,7 @@ impl Imm32InputMethodSite {
 }
 
 impl ITextInputMethodImpl for Imm32InputMethodSite {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         if let Some(client) = client {
             // A connection client of a window that is gone is not installed.
             if connection_of(&client).is_some() && !self.parent.upgrade().is_some_and(|parent| parent.hwnd() != 0) {
@@ -1457,7 +1457,7 @@ impl ITextInputMethodImpl for Imm32InputMethodSite {
         }
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         self.options.replace(Some(options.clone()));
         if self.may_act() {
             self.transport.set_options(options);
@@ -1500,7 +1500,7 @@ mod imp {
     use super::{Imm32InputMethod, ImmSystem};
     use crate::interop::unmanaged_methods as native;
     use crate::interop::unmanaged_methods::{CANDIDATEFORM, COMPOSITIONFORM};
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
     use std::rc::Rc;
 
     /// The system.
@@ -1597,7 +1597,7 @@ mod imp {
         //every Dispatcher should have their own InputMethod.
         /// The input method of the calling thread (`Current`).
         pub fn current() -> Rc<Imm32InputMethod> {
-            ferroui_base::ferro_thread_local! {
+            ferroui_platform_core::ferro_thread_local! {
                 static CURRENT: Rc<Imm32InputMethod> = Imm32InputMethod::new(Rc::new(Win32ImmSystem));
             }
             CURRENT.with(Rc::clone)
@@ -1609,8 +1609,7 @@ mod imp {
 pub(crate) mod tests {
     // Not from upstream: the reference has no tests of the input method.
     use super::*;
-    use ferroui_base::input::text_input::{TextInputMethodClientEvents, TextSelection};
-    use ferroui_base::{Ref, Visual};
+    use ferroui_windowing_contracts::input::text_input::{TextInputMethodClientEvents, TextSelection};
 
     #[derive(Clone, Debug, PartialEq)]
     pub(crate) enum Call {
@@ -1941,13 +1940,9 @@ pub(crate) mod tests {
         }
     }
 
-    impl TextInputMethodClient for Client {
+    impl ITextInputMethodClient for Client {
         fn events(&self) -> &TextInputMethodClientEvents {
             &self.events
-        }
-
-        fn text_view_visual(&self) -> Option<Ref<Visual>> {
-            None
         }
 
         fn supports_preedit(&self) -> bool {
@@ -1976,6 +1971,10 @@ pub(crate) mod tests {
 
         fn set_preedit_text_with_cursor(&self, preedit_text: Option<&str>, cursor_pos: Option<i32>) {
             self.preedit.borrow_mut().push((preedit_text.map(str::to_owned), cursor_pos));
+        }
+
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
         }
     }
 
@@ -2353,8 +2352,8 @@ pub(crate) mod tests {
         assert!(!input_method.has_managed_connection());
 
         // Options are not given to the system (`SetOptions` is a no-op).
-        input_method.set_options(&TextInputOptions {
-            content_type: ferroui_base::input::text_input::TextInputContentType::Email,
+        input_method.set_options(&TextInputOptionsData {
+            content_type: ferroui_windowing_contracts::input::text_input::TextInputContentType::Email,
             ..Default::default()
         });
         system.run_posted();
@@ -2412,8 +2411,8 @@ pub(crate) mod tests {
             calls.iter().any(|call| matches!(call, Call::AssociateContext(HWND, himc) if *himc != 0))
         };
 
-        input_method.set_options(&TextInputOptions {
-            content_type: ferroui_base::input::text_input::TextInputContentType::Password,
+        input_method.set_options(&TextInputOptionsData {
+            content_type: ferroui_windowing_contracts::input::text_input::TextInputContentType::Password,
             is_sensitive: true,
             ..Default::default()
         });
@@ -2425,7 +2424,7 @@ pub(crate) mod tests {
         system.run_posted();
         assert!(!associated(&system.take_calls()));
 
-        input_method.set_options(&TextInputOptions::default());
+        input_method.set_options(&TextInputOptionsData::default());
         system.run_posted();
         assert!(associated(&system.take_calls()));
     }
@@ -2440,7 +2439,7 @@ pub(crate) mod tests {
         client.take_preedit();
         let other = Client::new();
         let weak = Rc::downgrade(&input_method);
-        let next: Rc<dyn TextInputMethodClient> = other.clone();
+        let next: Rc<dyn ITextInputMethodClient> = other.clone();
         *system.next_hook.borrow_mut() = Some((
             |call| matches!(call, Call::GetContext(_)),
             Box::new(move || weak.upgrade().unwrap().set_client(Some(next))),
@@ -2503,7 +2502,7 @@ pub(crate) mod tests {
             ],
             system.take_calls()
         );
-        second.set_options(&TextInputOptions::default());
+        second.set_options(&TextInputOptionsData::default());
         second.set_client(None);
         assert!(!input_method.is_active());
         drop(first);

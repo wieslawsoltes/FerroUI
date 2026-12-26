@@ -795,9 +795,9 @@ impl GraphiteDawnContext {
 #[cfg(not(target_os = "emscripten"))]
 mod native_runtime {
     use super::*;
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::PixelSize;
+    use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
+    use ferroui_rendering_contracts::reactive::IDisposable;
+    use ferroui_rendering_contracts::PixelSize;
     use ferroui_dawn::{
         DawnAdapterInfo, DawnBackendType, DawnCompositeAlphaMode, DawnContext, DawnError,
         DawnLimits, DawnOffscreenTexture, DawnOptions, DawnPlatformSpecificOptions,

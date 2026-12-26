@@ -14,14 +14,14 @@ use crate::gl_consts::*;
 use crate::{
     IGlContext, IGlExternalImageTexture, IGlExternalSemaphore, OpenGlError, SharedGlTextureRetirementQueue,
 };
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{
     IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
     LeasedPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::frames::{FrameError, FrameLease};
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameError, FrameLease};
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::fmt;
@@ -691,11 +691,11 @@ impl IGlExternalImageTexture for ImportedImageTexture {
     }
 
     fn acquire_keyed_mutex(&self, _key: u32) {
-        ferroui_base::refuse!(NotSupported, return, "Specified method is not supported.");
+        ferroui_rendering_contracts::refuse!(NotSupported, return, "Specified method is not supported.");
     }
 
     fn release_keyed_mutex(&self, _key: u32) {
-        ferroui_base::refuse!(NotSupported, return, "Specified method is not supported.");
+        ferroui_rendering_contracts::refuse!(NotSupported, return, "Specified method is not supported.");
     }
 
     fn texture_id(&self) -> i32 {
@@ -758,11 +758,11 @@ impl IGlExternalSemaphore for ImportedSemaphore {
     }
 
     fn wait_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, _value: u64) {
-        ferroui_base::refuse!(NotSupported, return, "This semaphore type doesn't support value-based wait");
+        ferroui_rendering_contracts::refuse!(NotSupported, return, "This semaphore type doesn't support value-based wait");
     }
 
     fn signal_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, _value: u64) {
-        ferroui_base::refuse!(NotSupported, return, "This semaphore type doesn't support value-based signaling");
+        ferroui_rendering_contracts::refuse!(NotSupported, return, "This semaphore type doesn't support value-based signaling");
     }
 }
 
@@ -777,7 +777,7 @@ mod tests {
 
     const FD: &str = KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }
 

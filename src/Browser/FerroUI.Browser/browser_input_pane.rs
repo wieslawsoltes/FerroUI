@@ -1,6 +1,6 @@
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Rect;
-use ferroui_controls::platform::{IInputPane, InputPaneBase, InputPaneState, InputPaneStateEventArgs};
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::Rect;
+use ferroui_windowing_contracts::platform::{IInputPane, InputPaneBase, InputPaneState, InputPaneStateEventArgs};
 use std::rc::Rc;
 
 /// The input pane of the browser: the part of a view the on-screen
@@ -51,7 +51,7 @@ impl IInputPane for BrowserInputPane {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::threading::Dispatcher;
+    use ferroui_platform_core::threading::Dispatcher;
     use std::cell::RefCell;
 
     type Seen = Rc<RefCell<Vec<(InputPaneState, Option<Rect>, Rect)>>>;

@@ -26,7 +26,7 @@ use std::rc::Rc;
 struct NoVolumes;
 
 impl IMountedVolumeInfoProvider for NoVolumes {
-    fn listen(&self, _mounted_drives: FerroList<MountedVolumeInfo>) -> Rc<dyn IDisposable> {
+    fn listen(&self, _on_volumes: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<dyn IDisposable> {
         Disposable::empty()
     }
 }

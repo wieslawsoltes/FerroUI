@@ -7,7 +7,7 @@ use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::{NotifyMode, XEventName};
 use crate::x11_window::X11Window;
 use crate::xlib::{self, Atom, XEvent, XID};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;

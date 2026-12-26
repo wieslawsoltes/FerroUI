@@ -3,7 +3,7 @@
 
 use super::decoration_mode::DecorationMode;
 use bitflags::bitflags;
-use ferroui_base::{PixelSize, Size};
+use ferroui_geometry::{PixelSize, Size};
 
 bitflags! {
     /// The states of `xdg_toplevel.configure`.

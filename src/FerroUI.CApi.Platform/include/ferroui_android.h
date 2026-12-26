@@ -28,6 +28,11 @@
 #define FERRO_ANDROID_ANDROID_BACK_GESTURE_PHASE_PROGRESSED 1
 #define FERRO_ANDROID_ANDROID_BACK_GESTURE_PHASE_CANCELLED 2
 
+/* The members of `ferroui_android::AndroidOverscrollEffect`. */
+#define FERRO_ANDROID_ANDROID_OVERSCROLL_EFFECT_NONE 0
+#define FERRO_ANDROID_ANDROID_OVERSCROLL_EFFECT_GLOW 1
+#define FERRO_ANDROID_ANDROID_OVERSCROLL_EFFECT_STRETCH 2
+
 /* The members of `ferroui_android::AndroidRenderingMode`. */
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_SOFTWARE 1
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_EGL 2
@@ -254,6 +259,22 @@ FerroStatus ferro_android_overlay_surface_provider_active_tile_count(FerroHandle
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_overlay_surface_provider_should_intercept_touch(FerroHandle this, float x_px, float y_px, bool* out);
 
+// Calls `ferroui_android::KeyboardShortcut::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_shortcut_new(const char* label, int64_t label_length, FerroHandle gesture, FerroHandle* out);
+
+// Calls `ferroui_android::KeyboardShortcut::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_shortcut_new_by_value(const char* label, int64_t label_length, FerroBaseKeyGesture gesture, FerroHandle* out);
+
+// Calls `ferroui_android::KeyboardShortcut::encode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_shortcut_encode(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_android::platform::AndroidPlatformSettings::scrolling_info`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_platform_settings_scrolling_info(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_android::platform::AndroidScreen::display_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_screen_display_id(FerroHandle this, int32_t* out);
@@ -261,14 +282,6 @@ FerroStatus ferro_android_screen_display_id(FerroHandle this, int32_t* out);
 // Calls `ferroui_android::platform::AndroidSystemNavigationManagerImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_system_navigation_manager_impl_new(FerroHandle navigation_service, FerroHandle* out);
-
-// Calls `ferroui_android::platform::AndroidKeyboardDevice::instance`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_android_keyboard_device_instance(FerroHandle* out);
-
-// Calls `ferroui_android::platform::AndroidKeyboardDevice::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_android_keyboard_device_new(FerroHandle* out);
 
 // Calls `ferroui_android::platform::AndroidKeyboardDevice::convert_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -278,9 +291,13 @@ FerroStatus ferro_android_keyboard_device_convert_key(int32_t key, int32_t* out)
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Calls `ferroui_android::ApplicationLifetime::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_android::FerroAccessHelper::set_root_node`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_application_lifetime_new(FerroHandle* out);
+FerroStatus ferro_ferro_access_helper_set_root_node(FerroHandle this, FerroHandle root_node);
+
+// Calls `ferroui_android::FerroAccessHelper::get_or_create_node_info_providers_from_node`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_access_helper_get_or_create_node_info_providers_from_node(FerroHandle this, FerroHandle node, int32_t* out);
 
 // Calls `ferroui_android::AndroidBackRequestedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

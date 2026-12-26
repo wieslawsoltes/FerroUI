@@ -44,7 +44,7 @@
 //! The browser target has no threads; it uses the same single-thread mode
 //! with a UI-thread render timer.
 
-pub mod frames;
+pub use ferroui_graphics_contracts::frames;
 pub mod animations;
 pub mod brushes;
 pub mod drawing;
@@ -54,7 +54,7 @@ pub mod expressions;
 pub mod generated;
 pub mod hit_testing;
 pub mod interactions;
-pub mod overlay_slicing;
+pub use ferroui_rendering_contracts::rendering::composition::overlay_slicing;
 pub mod server;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
@@ -114,7 +114,6 @@ mod element_composition_preview;
 mod theme_shadow_visual;
 mod visual;
 mod visual_collection;
-mod composition_transparency_level;
 mod compositor;
 mod enums;
 mod i_composition_object_host;
@@ -206,7 +205,7 @@ pub use theme_shadow_visual::ThemeShadowVisual;
 pub use server::RenderSurfaces;
 pub use visual::CompositionVisual;
 pub use visual_collection::CompositionVisualCollection;
-pub use composition_transparency_level::CompositionTransparencyLevel;
+pub use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
 pub use compositor::{
     CompositionVisualSnapshotError, Compositor, ICompositorScheduler, LocalFuture, RenderContextState, ServerJobError, ServerJobTask,
     SharedCompositorClock,

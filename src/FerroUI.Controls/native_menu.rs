@@ -200,6 +200,182 @@ impl NativeMenu {
     pub fn iter(&self) -> std::vec::IntoIter<Ref<NativeMenuItemBase>> {
         self.items.to_vec().into_iter()
     }
+
+    /// Wraps this [`NativeMenu`] as a UI-agnostic [`ferroui_windowing_contracts::menu::INativeMenuModel`].
+    pub fn to_model(&self) -> Rc<dyn ferroui_windowing_contracts::menu::INativeMenuModel> {
+        Rc::new(NativeMenuModelAdapter(self.to_ref()))
+    }
+}
+
+impl NativeMenuItemBase {
+    /// Wraps this [`NativeMenuItemBase`] as a UI-agnostic [`ferroui_windowing_contracts::menu::INativeMenuItemModel`].
+    pub fn to_model(&self) -> Rc<dyn ferroui_windowing_contracts::menu::INativeMenuItemModel> {
+        Rc::new(NativeMenuItemModelAdapter(self.to_ref()))
+    }
+}
+
+/// Extracts the underlying [`NativeMenu`] from an [`INativeMenuModel`](ferroui_windowing_contracts::menu::INativeMenuModel)
+/// created by [`NativeMenu::to_model`].
+pub fn native_menu_from_model(
+    model: &dyn ferroui_windowing_contracts::menu::INativeMenuModel,
+) -> Option<Ref<NativeMenu>> {
+    model
+        .as_any()
+        .downcast_ref::<NativeMenuModelAdapter>()
+        .map(|adapter| adapter.0.clone())
+}
+
+ferroui_base::ferro_thread_local! {
+    static SERVICES_SUBMENU_PREDICATE: std::cell::RefCell<Option<Rc<dyn Fn(&Ref<NativeMenu>) -> bool>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Registers a predicate that determines whether a [`NativeMenu`] is marked as the macOS Services submenu.
+pub fn register_services_submenu_predicate(predicate: Option<Rc<dyn Fn(&Ref<NativeMenu>) -> bool>>) {
+    SERVICES_SUBMENU_PREDICATE.with(|slot| *slot.borrow_mut() = predicate);
+}
+
+struct NativeMenuModelAdapter(Ref<NativeMenu>);
+
+impl ferroui_windowing_contracts::menu::INativeMenuModel for NativeMenuModelAdapter {
+    fn id(&self) -> usize {
+        &*self.0 as *const NativeMenu as usize
+    }
+
+    fn items(&self) -> Vec<Rc<dyn ferroui_windowing_contracts::menu::INativeMenuItemModel>> {
+        self.0
+            .items
+            .to_vec()
+            .into_iter()
+            .map(|item| Rc::new(NativeMenuItemModelAdapter(item)) as Rc<dyn ferroui_windowing_contracts::menu::INativeMenuItemModel>)
+            .collect()
+    }
+
+    fn subscribe_items_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        let token = self.0.items.add_collection_changed(Rc::new(move |_| handler()));
+        let items = self.0.items.clone();
+        Disposable::create(move || {
+            let _ = items.remove_collection_changed(token);
+        })
+    }
+
+    fn raise_needs_update(&self) {
+        self.0.to_exporter_events_bridge().raise_needs_update();
+    }
+
+    fn raise_opening(&self) {
+        self.0.to_exporter_events_bridge().raise_opening();
+    }
+
+    fn raise_closed(&self) {
+        self.0.to_exporter_events_bridge().raise_closed();
+    }
+
+    fn is_services_submenu(&self) -> bool {
+        SERVICES_SUBMENU_PREDICATE
+            .with(|slot| slot.borrow().clone())
+            .is_some_and(|pred| pred(&self.0))
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
+struct NativeMenuItemModelAdapter(Ref<NativeMenuItemBase>);
+
+impl ferroui_windowing_contracts::menu::INativeMenuItemModel for NativeMenuItemModelAdapter {
+    fn id(&self) -> usize {
+        &*self.0 as *const NativeMenuItemBase as usize
+    }
+
+    fn is_separator(&self) -> bool {
+        self.0.downcast_ref::<crate::NativeMenuItemSeparator>().is_some()
+            || self.0.downcast_ref::<NativeMenuItem>().is_none()
+    }
+
+    fn header(&self) -> Option<String> {
+        self.0.downcast_ref::<NativeMenuItem>().and_then(|item| item.header())
+    }
+
+    fn tool_tip(&self) -> Option<String> {
+        self.0.downcast_ref::<NativeMenuItem>().and_then(|item| item.tool_tip())
+    }
+
+    fn icon_bitmap(&self) -> Option<Rc<ferroui_base::media::imaging::Bitmap>> {
+        let icon = self.0.downcast_ref::<NativeMenuItem>()?.icon()?;
+        Some(Rc::new(ferroui_base::media::imaging::Bitmap::from_ref(icon.platform_impl())))
+    }
+
+    fn icon_png(&self) -> Option<Vec<u8>> {
+        let icon = self.0.downcast_ref::<NativeMenuItem>()?.icon()?;
+        let mut buf = Vec::new();
+        icon.save(
+            &mut buf,
+            &ferroui_base::media::imaging::BitmapEncoderOptions::Png(
+                ferroui_base::media::imaging::PngBitmapEncoderOptions::default(),
+            ),
+        )
+        .ok()?;
+        Some(buf)
+    }
+
+    fn icon_size(&self) -> Option<ferroui_base::PixelSize> {
+        self.0
+            .downcast_ref::<NativeMenuItem>()?
+            .icon()
+            .map(|icon| icon.pixel_size())
+    }
+
+    fn gesture(&self) -> Option<ferroui_base::input::KeyGesture> {
+        self.0.downcast_ref::<NativeMenuItem>().and_then(|item| item.gesture())
+    }
+
+    fn is_enabled(&self) -> bool {
+        self.0.downcast_ref::<NativeMenuItem>().is_some_and(|item| item.is_enabled())
+    }
+
+    fn is_visible(&self) -> bool {
+        self.0.downcast_ref::<NativeMenuItem>().is_none_or(|item| item.is_visible())
+    }
+
+    fn is_checked(&self) -> bool {
+        self.0.downcast_ref::<NativeMenuItem>().is_some_and(|item| item.is_checked())
+    }
+
+    fn toggle_type(&self) -> crate::MenuItemToggleType {
+        self.0
+            .downcast_ref::<NativeMenuItem>()
+            .map_or(crate::MenuItemToggleType::None, |item| item.toggle_type())
+    }
+
+    fn has_click_handler(&self) -> bool {
+        self.0
+            .downcast_ref::<NativeMenuItem>()
+            .is_some_and(|item| item.has_click_handlers() || item.command().is_some())
+    }
+
+    fn submenu(&self) -> Option<Rc<dyn ferroui_windowing_contracts::menu::INativeMenuModel>> {
+        self.0
+            .downcast_ref::<NativeMenuItem>()
+            .and_then(|item| item.menu())
+            .map(|menu| menu.to_model())
+    }
+
+    fn raise_clicked(&self) {
+        if let Some(item) = self.0.downcast_ref::<NativeMenuItem>() {
+            item.to_exporter_events_bridge().raise_clicked();
+        }
+    }
+
+    fn subscribe_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        let sub = self.0.property_changed(move |_| handler());
+        Disposable::create(move || sub.dispose())
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
 }
 
 impl IntoIterator for &NativeMenu {

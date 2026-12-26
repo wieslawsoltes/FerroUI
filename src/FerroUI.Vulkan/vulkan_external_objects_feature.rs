@@ -5,13 +5,13 @@ use crate::{
     VulkanResultExtensions,
 };
 use ash::vk;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::frames::GpuCompletion;
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -229,7 +229,7 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
         if !supports(&self.supported_image_handle_types, Some(image_handle_type)) {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 Argument,
                 return CompositionGpuImportedImageSynchronizationCapabilities::default(),
                 "Value does not fall within the expected range."
@@ -249,7 +249,7 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IVulkanExternalImage> {
         if !supports(&self.supported_image_handle_types, handle.handle_descriptor()) {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
                 return Rc::new(ImportedImage::none(&self.context, &self.pool)),
                 "Specified method is not supported."
@@ -259,7 +259,7 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         match ImportedImage::new(self.context.clone(), self.pool.clone(), handle, properties) {
             Ok(image) => Rc::new(image),
             Err(error) => {
-                ferroui_base::refuse!(
+                ferroui_rendering_contracts::refuse!(
                     State,
                     Rc::new(ImportedImage::none(&self.context, &self.pool)),
                     "{error}"
@@ -276,12 +276,12 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
             .then(|| semaphore_handle_type(handle.handle_descriptor()))
             .flatten();
         let Some(type_bit) = type_bit else {
-            ferroui_base::refuse!(NotSupported, return imported(None), "Specified method is not supported.")
+            ferroui_rendering_contracts::refuse!(NotSupported, return imported(None), "Specified method is not supported.")
         };
 
         let semaphore = match VulkanSemaphore::new(self.context.clone()) {
             Ok(semaphore) => semaphore,
-            Err(error) => ferroui_base::refuse!(State, return imported(None), "{error}"),
+            Err(error) => ferroui_rendering_contracts::refuse!(State, return imported(None), "{error}"),
         };
         let api = self.context.device_api();
         let device = self.context.device_handle();
@@ -311,7 +311,7 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         };
         if let Err(error) = result {
             semaphore.dispose();
-            ferroui_base::refuse!(State, return imported(None), "{error}");
+            ferroui_rendering_contracts::refuse!(State, return imported(None), "{error}");
         }
         imported(Some(semaphore))
     }
@@ -358,13 +358,13 @@ impl IVulkanExternalSemaphore for ImportedSemaphore {
 
     fn submit_wait_semaphore(&self) {
         if let Err(error) = self.submit_semaphore(true, false) {
-            ferroui_base::refuse!(State, (), "{error}");
+            ferroui_rendering_contracts::refuse!(State, (), "{error}");
         }
     }
 
     fn submit_signal_semaphore(&self) {
         if let Err(error) = self.submit_semaphore(false, true) {
-            ferroui_base::refuse!(State, (), "{error}");
+            ferroui_rendering_contracts::refuse!(State, (), "{error}");
         }
     }
 

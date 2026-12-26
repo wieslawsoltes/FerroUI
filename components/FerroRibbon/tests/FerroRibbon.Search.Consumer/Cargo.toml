@@ -16,3 +16,4 @@ ferroui-markup-xaml = { workspace = true }
 ferroui-build = { workspace = true }
 [dev-dependencies]
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz"] }

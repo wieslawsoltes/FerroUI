@@ -13,12 +13,12 @@ use crate::xlib::{
     self, Atom, XGenericEventCookie, XIClassInfo, XIDeviceChangedEventData, XIDeviceEventData, XIDeviceInfo,
     XIEnterLeaveEventData, XIEventData, XIScrollClassInfo, XIValuatorClassInfo, XID,
 };
-use ferroui_base::input::raw::{
-    IRawInputEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs, RawPointerEventType, RawPointerPoint,
-    RawTouchEventArgs,
+use ferroui_geometry::{PixelPoint, PixelRect, Point, Rect, Vector};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawPointerEvent,
+    PlatformRawTouchEvent, PlatformRawWheelEvent, RawPointerEventType, RawPointerPoint, WindowId,
 };
-use ferroui_base::input::{IInputDevice, IInputRoot, RawInputModifiers};
-use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Vector};
+use ferroui_windowing_contracts::input::RawInputModifiers;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
@@ -37,15 +37,11 @@ const MULTI_TOUCH_EVENT_TYPES: [XiEventType; 3] =
 /// A window that receives input of the X Input extension (`IXI2Client`).
 pub trait IXI2Client {
     fn is_enabled(&self) -> bool;
-    /// The input root of the window.
-    ///
-    /// # Panics
-    /// Panics when the window has none yet.
-    fn input_root(&self) -> Rc<dyn IInputRoot>;
-    fn schedule_xi2_input(&self, args: Rc<dyn IRawInputEventArgs>);
-    fn mouse_device(&self) -> Rc<dyn IInputDevice>;
-    fn pen_device(&self) -> Rc<dyn IInputDevice>;
-    fn touch_device(&self) -> Rc<dyn IInputDevice>;
+    fn window_id(&self) -> WindowId;
+    fn schedule_xi2_input(&self, args: PlatformRawInputEvent);
+    fn mouse_device_id(&self) -> InputDeviceId;
+    fn pen_device_id(&self) -> InputDeviceId;
+    fn touch_device_id(&self) -> InputDeviceId;
 }
 
 /// The labels of the valuators the backend reads.
@@ -335,23 +331,29 @@ impl XI2Manager {
                 }
             }
 
-            client.schedule_xi2_input(Rc::new(RawPointerEventArgs::new(
-                client.mouse_device(),
+            client.schedule_xi2_input(PlatformRawInputEvent::new(
+                client.window_id(),
+                client.mouse_device_id(),
+                InputDeviceKind::Mouse,
                 ev.time as u64,
-                client.input_root(),
-                RawPointerEventType::LeaveWindow,
-                Point::new(ev.event_x, ev.event_y),
-                buttons,
-            )));
+                PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                    RawPointerEventType::LeaveWindow,
+                    RawPointerPoint::at(Point::new(ev.event_x, ev.event_y)),
+                    buttons,
+                )),
+            ));
         } else if ev.evtype == XiEventType::XI_Enter.0 {
-            client.schedule_xi2_input(Rc::new(RawPointerEventArgs::new(
-                client.mouse_device(),
+            client.schedule_xi2_input(PlatformRawInputEvent::new(
+                client.window_id(),
+                client.mouse_device_id(),
+                InputDeviceKind::Mouse,
                 ev.time as u64,
-                client.input_root(),
-                RawPointerEventType::Move,
-                Point::new(ev.event_x, ev.event_y),
-                XModifierMask::from_bits_retain(ev.mods_effective).to_raw_input_modifiers(),
-            )));
+                PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                    RawPointerEventType::Move,
+                    RawPointerPoint::at(Point::new(ev.event_x, ev.event_y)),
+                    XModifierMask::from_bits_retain(ev.mods_effective).to_raw_input_modifiers(),
+                )),
+            ));
         }
     }
 
@@ -366,33 +368,34 @@ impl XI2Manager {
             translate_device_event(&mut pointer_device, self.multitouch, client.is_enabled(), ev, &screen_bounds)
         };
 
+        let window_id = client.window_id();
         for input in inputs {
-            let args: Rc<dyn IRawInputEventArgs> = match input {
-                XI2Input::Touch { type_, point, modifiers, id } => Rc::new(RawTouchEventArgs::with_point(
-                    client.touch_device(),
+            let args = match input {
+                XI2Input::Touch { type_, point, modifiers, id } => PlatformRawInputEvent::new(
+                    window_id,
+                    client.touch_device_id(),
+                    InputDeviceKind::Touch,
                     ev.timestamp,
-                    client.input_root(),
-                    type_,
-                    point,
-                    modifiers,
-                    id,
-                )),
-                XI2Input::Wheel { pen, position, delta, modifiers } => Rc::new(RawMouseWheelEventArgs::new(
-                    if pen { client.pen_device() } else { client.mouse_device() },
+                    PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(type_, point, id, modifiers)),
+                ),
+                XI2Input::Wheel { pen, position, delta, modifiers } => PlatformRawInputEvent::new(
+                    window_id,
+                    if pen { client.pen_device_id() } else { client.mouse_device_id() },
+                    if pen { InputDeviceKind::Pen } else { InputDeviceKind::Mouse },
                     ev.timestamp,
-                    client.input_root(),
-                    position,
-                    delta,
-                    modifiers,
-                )),
-                XI2Input::Pointer { pen, type_, point, modifiers } => Rc::new(RawPointerEventArgs::with_point(
-                    if pen { client.pen_device() } else { client.mouse_device() },
+                    PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(
+                        RawPointerPoint::at(position),
+                        delta,
+                        modifiers,
+                    )),
+                ),
+                XI2Input::Pointer { pen, type_, point, modifiers } => PlatformRawInputEvent::new(
+                    window_id,
+                    if pen { client.pen_device_id() } else { client.mouse_device_id() },
+                    if pen { InputDeviceKind::Pen } else { InputDeviceKind::Mouse },
                     ev.timestamp,
-                    client.input_root(),
-                    type_,
-                    point,
-                    modifiers,
-                )),
+                    PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(type_, point, modifiers)),
+                ),
             };
             client.schedule_xi2_input(args);
         }
@@ -1025,10 +1028,10 @@ mod tests {
         let update = parsed(xi2::XI_TouchUpdate, 41, 0, 0, &[0], &[0b0000_0100], &[25.5]);
         let inputs = translate_device_event(&mut device, true, true, &update, &screen);
         assert!(matches!(&inputs[..], [XI2Input::Touch { type_: RawPointerEventType::TouchUpdate, point, .. }]
-            if point.contact_rect().size() == ferroui_base::Size::new(192.0, 192.0)));
+            if point.contact_rect().size() == ferroui_geometry::Size::new(192.0, 192.0)));
         let inputs = translate_device_event(&mut device, true, true, &update, &no_screen);
         assert!(matches!(&inputs[..], [XI2Input::Touch { point, .. }]
-            if point.contact_rect().size() == ferroui_base::Size::default()));
+            if point.contact_rect().size() == ferroui_geometry::Size::default()));
 
         let end = parsed(xi2::XI_TouchEnd, 41, 0, 0, &[0], &[0], &[]);
         let inputs = translate_device_event(&mut device, true, true, &end, &no_screen);

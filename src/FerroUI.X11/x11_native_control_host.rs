@@ -16,12 +16,10 @@ use crate::x11_structs::{CreateWindowArgs, Gravity, SetWindowValuemask};
 use crate::x11_window::X11Window;
 use crate::xlib::{self, XDisplay, XID};
 
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelRect, Rect, Size};
-use ferroui_controls::platform::{
-    INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
-    IPlatformHandle,
-};
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::{PixelRect, Rect, Size};
+use ferroui_platform_core::platform::{INativeControlHostDestroyableControlHandle, IPlatformHandle};
+use ferroui_windowing_contracts::platform::{INativeControlHostControlTopLevelAttachment, INativeControlHostImpl};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};

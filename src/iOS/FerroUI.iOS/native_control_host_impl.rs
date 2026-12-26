@@ -2,7 +2,7 @@
 //! subviews of the view of a top-level, where the layout of the framework
 //! puts them. And the handle of a `UIView`.
 
-use ferroui_base::{Rect, Size};
+use ferroui_geometry::{Rect, Size};
 
 fn math_max(val1: f64, val2: f64) -> f64 {
     if val1.is_nan() || val2.is_nan() {
@@ -34,17 +34,22 @@ mod uikit {
     use super::{hidden_frame, shown_frame};
     use crate::extensions::to_cg_rect;
     use crate::ferro_view::FerroView;
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::{Rect, Size};
-    use ferroui_controls::platform::{
-        INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle,
-        INativeControlHostImpl, IPlatformHandle,
+    use ferroui_geometry::{Rect, Size};
+    use ferroui_platform_core::{IDisposable, INativeControlHostDestroyableControlHandle, IPlatformHandle};
+    use ferroui_windowing_contracts::platform::{
+        INativeControlHostControlTopLevelAttachment, INativeControlHostImpl,
     };
     use objc2::rc::{Retained, Weak};
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_ui_kit::UIView;
+    use raw_window_handle::{
+        DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
+        UiKitDisplayHandle, UiKitWindowHandle, WindowHandle,
+    };
     use std::any::Any;
     use std::cell::RefCell;
+    use std::ffi::c_void;
+    use std::ptr::NonNull;
     use std::rc::{Rc, Weak as RcWeak};
 
     /// The native control host of a view.
@@ -240,8 +245,32 @@ mod uikit {
             Some(Self::UI_VIEW_DESCRIPTOR)
         }
 
+        fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+            let ptr = NonNull::new(Retained::as_ptr(&self.view) as *mut c_void)?;
+            Some(RawWindowHandle::UiKit(UiKitWindowHandle::new(ptr)))
+        }
+
+        fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+            Some(RawDisplayHandle::UiKit(UiKitDisplayHandle::new()))
+        }
+
         fn as_any(&self) -> &dyn Any {
             self
+        }
+    }
+
+    impl HasWindowHandle for UIViewControlHandle {
+        fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+            let raw = IPlatformHandle::raw_window_handle(self).ok_or(HandleError::Unavailable)?;
+            // SAFETY: `self.view` is retained for at least the lifetime of `&self`.
+            Ok(unsafe { WindowHandle::borrow_raw(raw) })
+        }
+    }
+
+    impl HasDisplayHandle for UIViewControlHandle {
+        fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+            // SAFETY: `UiKitDisplayHandle` is a unit marker valid for the lifetime of the UIKit app.
+            Ok(unsafe { DisplayHandle::borrow_raw(RawDisplayHandle::UiKit(UiKitDisplayHandle::new())) })
         }
     }
 

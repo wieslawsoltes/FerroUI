@@ -1,6 +1,6 @@
 //! Factory-owned native display lifetime. Contexts have independent GL object
 //! namespaces; the underlying healthy D3D/EGL device survives context churn.
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 use std::{
     cell::Cell,
     collections::HashMap,

@@ -2,21 +2,19 @@
 //!
 //! Not in the original, whose browser backend draws to its canvas only: a
 //! screen reader finds nothing in the page and the element picker of the
-//! developer tools finds the canvas. A view mirrors the automation tree of
-//! its controls (the automation peers that UI Automation, AT-SPI and the
-//! Android access helper read on the other platforms) into the
-//! accessibility host of the view: one element per peer, nested as the
-//! peers are, at the bounds of the peer, with the ARIA role, name, states
-//! and value of the peer (`webapp/modules/ferroui/accessibility.ts`,
+//! developer tools finds the canvas. A view mirrors its [`IAccessibilityNode`]
+//! tree into the accessibility host of the view: one element per node, nested
+//! as the nodes are, at the bounds of the node, with the ARIA role, name,
+//! states and value of the node (`webapp/modules/ferroui/accessibility.ts`,
 //! docs/porting/browser-accessibility.md).
 //!
 //! What changes is sent once per animation frame, and only what changed:
 //!
-//! - a peer whose children changed has its subtree walked again; the rest
+//! - a node whose children changed has its subtree walked again; the rest
 //!   of the tree is not walked, and a subtree under another one that is
 //!   walked is not walked a second time;
-//! - a peer whose properties changed has its attributes read again;
-//! - a layout pass reads the bounds of the known peers and nothing else;
+//! - a node whose properties changed has its attributes read again;
+//! - a layout pass reads the bounds of the known nodes and nothing else;
 //! - each element is sent only the fields that differ from what the page
 //!   has;
 //! - a frame in which nothing changed does no work.
@@ -25,39 +23,32 @@
 //! is built on demand, as Flutter and Uno Platform do on the web: the host
 //! holds a visually hidden "Enable accessibility" button, which a screen
 //! reader finds first, and activating it builds the mirror.
-//! [`BrowserPlatformOptions::accessibility`](crate::BrowserPlatformOptions::accessibility)
-//! chooses on demand, always or never for new views;
-//! [`FerroView::set_accessibility_enabled`](crate::FerroView::set_accessibility_enabled)
-//! turns the mirror on or off for one view.
 
+use crate::browser_options::BrowserAccessibilityMode;
 use crate::interop::{accessibility_helper, JsObject};
-use crate::BrowserAccessibilityMode;
-use ferroui_base::reactive::Subscription;
-use ferroui_base::{Rect, Ref};
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationLandmarkType, AutomationPeer, ControlAutomationPeer};
-use ferroui_controls::automation::provider::{
-    IEmbeddedRootProvider, IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, ISelectionItemProvider,
-    ITextProvider, IToggleProvider, IValueProvider, ToggleState,
+use ferroui_accessibility_contracts::{
+    AccessibilityLandmark, AccessibilityLiveSetting, AccessibilityRole, ExpandCollapseState, IAccessibilityNode,
+    ToggleState,
 };
-use ferroui_controls::automation::{AutomationLiveSetting, ExpandCollapseState};
-use ferroui_controls::TopLevel;
+use ferroui_geometry::Rect;
+use ferroui_platform_core::Subscription;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write;
 use std::rc::{Rc, Weak};
 
-/// Maximum number of unchanged peers whose bounds are recomputed in a single
+/// Maximum number of unchanged nodes whose bounds are recomputed in a single
 /// animation frame after a layout pass (#2220). Newly placed, attribute-dirty,
-/// and focused peers always update immediately; remaining peers are prioritized
+/// and focused nodes always update immediately; remaining nodes are prioritized
 /// by viewport proximity and spread across subsequent animation frames.
 pub(crate) const LAYOUT_BOUNDS_BUDGET_PER_FRAME: usize = 128;
 
 /// Margin (in CSS pixels) around the root viewport used to prioritize
-/// near-viewport peers ahead of far off-screen peers during incremental layout
+/// near-viewport nodes ahead of far off-screen nodes during incremental layout
 /// bounds sweeps (#2220).
 pub(crate) const LAYOUT_VIEWPORT_MARGIN: f64 = 128.0;
 
-/// Whether a peer's last known absolute bounds intersect the expanded viewport
+/// Whether a node's last known absolute bounds intersect the expanded viewport
 /// (or have not been laid out yet), giving it priority in incremental bounds
 /// refreshes (#2220).
 pub(crate) fn is_near_viewport(bounds: Rect, viewport: Rect, margin: f64) -> bool {
@@ -76,70 +67,70 @@ pub(crate) fn is_near_viewport(bounds: Rect, viewport: Rect, margin: f64) -> boo
         && bounds.y + bounds.height >= expanded.y
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The accessibility trees of the views, by the id of their top-level.
     static TREES: RefCell<HashMap<i32, Weak<BrowserAccessibility>>> = RefCell::new(HashMap::new());
 }
 
-/// The ARIA role of a control type; `None` for an element without a role
+/// The ARIA role of an accessibility role; `None` for an element without a role
 /// (its text is read as it is).
-pub(crate) fn aria_role(control_type: AutomationControlType, toggles: bool) -> Option<&'static str> {
-    use AutomationControlType as T;
-    Some(match control_type {
-        T::Button | T::SplitButton => "button",
-        T::CheckBox => "checkbox",
-        T::RadioButton => "radio",
-        T::ComboBox => "combobox",
-        T::ComboBoxItem | T::ListItem => "option",
-        T::List => "listbox",
-        T::Edit => "textbox",
-        T::Hyperlink => "link",
-        T::Image => "img",
-        T::Menu => "menu",
-        T::MenuBar => "menubar",
-        T::MenuItem if toggles => "menuitemcheckbox",
-        T::MenuItem => "menuitem",
-        T::ProgressBar => "progressbar",
-        T::ScrollBar => "scrollbar",
-        T::Slider => "slider",
-        T::Spinner => "spinbutton",
-        T::StatusBar => "status",
-        T::Tab => "tablist",
-        T::TabItem => "tab",
-        T::ToolBar => "toolbar",
-        T::ToolTip => "tooltip",
-        T::Tree => "tree",
-        T::TreeItem => "treeitem",
-        T::DataGrid | T::Table | T::Calendar => "grid",
-        T::DataItem => "row",
-        T::Header => "rowgroup",
-        T::HeaderItem => "columnheader",
-        T::Document => "document",
-        T::Separator => "separator",
-        T::Group | T::Expander => "group",
-        T::Window | T::Pane | T::ScrollViewer => "region",
-        T::TitleBar => "banner",
-        T::Text | T::Thumb | T::Custom | T::None => return None,
+pub(crate) fn aria_role(role: AccessibilityRole, toggles: bool) -> Option<&'static str> {
+    use AccessibilityRole as R;
+    Some(match role {
+        R::Button | R::SplitButton => "button",
+        R::CheckBox => "checkbox",
+        R::RadioButton => "radio",
+        R::ComboBox => "combobox",
+        R::ComboBoxItem | R::ListItem => "option",
+        R::List => "listbox",
+        R::Edit => "textbox",
+        R::Hyperlink => "link",
+        R::Image => "img",
+        R::Menu => "menu",
+        R::MenuBar => "menubar",
+        R::MenuItem if toggles => "menuitemcheckbox",
+        R::MenuItem => "menuitem",
+        R::ProgressBar => "progressbar",
+        R::ScrollBar => "scrollbar",
+        R::Slider => "slider",
+        R::Spinner => "spinbutton",
+        R::StatusBar => "status",
+        R::Tab => "tablist",
+        R::TabItem => "tab",
+        R::ToolBar => "toolbar",
+        R::ToolTip => "tooltip",
+        R::Tree => "tree",
+        R::TreeItem => "treeitem",
+        R::DataGrid | R::Table | R::Calendar => "grid",
+        R::DataItem => "row",
+        R::Header => "rowgroup",
+        R::HeaderItem => "columnheader",
+        R::Document => "document",
+        R::Separator => "separator",
+        R::Group | R::Expander => "group",
+        R::Window | R::Pane | R::ScrollViewer => "region",
+        R::TitleBar => "banner",
+        R::Text | R::Thumb | R::Custom | R::None => return None,
     })
 }
 
 /// The ARIA landmark role of a landmark type.
-pub(crate) fn landmark_role(landmark: AutomationLandmarkType) -> &'static str {
+pub(crate) fn landmark_role(landmark: AccessibilityLandmark) -> &'static str {
     match landmark {
-        AutomationLandmarkType::Banner => "banner",
-        AutomationLandmarkType::Complementary => "complementary",
-        AutomationLandmarkType::ContentInfo => "contentinfo",
-        AutomationLandmarkType::Region => "region",
-        AutomationLandmarkType::Form => "form",
-        AutomationLandmarkType::Main => "main",
-        AutomationLandmarkType::Navigation => "navigation",
-        AutomationLandmarkType::Search => "search",
+        AccessibilityLandmark::Banner => "banner",
+        AccessibilityLandmark::Complementary => "complementary",
+        AccessibilityLandmark::ContentInfo => "contentinfo",
+        AccessibilityLandmark::Region => "region",
+        AccessibilityLandmark::Form => "form",
+        AccessibilityLandmark::Main => "main",
+        AccessibilityLandmark::Navigation => "navigation",
+        AccessibilityLandmark::Search => "search",
         // A custom landmark is a named region; aria-roledescription carries its name.
-        AutomationLandmarkType::Custom => "region",
+        AccessibilityLandmark::Custom => "region",
     }
 }
 
-/// What the page shows of a peer. The bounds are relative to the element
+/// What the page shows of a node. The bounds are relative to the element
 /// of the parent; the states are ARIA attributes by name.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct NodeState {
@@ -154,22 +145,22 @@ pub(crate) struct NodeState {
     pub automation_id: String,
 }
 
-/// Reads the attributes of a peer (everything but the bounds).
-pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
-    let control_type = peer.get_automation_control_type();
-    let toggle = peer.get_provider::<dyn IToggleProvider>();
+/// Reads the attributes of a node (everything but the bounds).
+pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeState) {
+    let control_type = node.role();
+    let toggle = node.as_toggle();
     // A landmark (AutomationProperties.LandmarkType) names the region a container is.
-    let role = if peer.is_dialog() {
+    let role = if node.is_dialog() {
         "dialog"
     } else {
-        match (aria_role(control_type, toggle.is_some()), peer.get_landmark_type()) {
+        match (aria_role(control_type, toggle.is_some()), node.landmark_type()) {
             (None | Some("group" | "region"), Some(landmark)) => landmark_role(landmark),
             (role, _) => role.unwrap_or(""),
         }
     };
-    let name = peer.get_name();
-    let value = peer.get_provider::<dyn IValueProvider>();
-    let range = peer.get_provider::<dyn IRangeValueProvider>();
+    let name = node.name().unwrap_or_default();
+    let value = node.as_value();
+    let range = node.as_range_value();
 
     state.role = role.to_owned();
     // An element without a role (a text) is read by its text; one with a role by its name.
@@ -178,21 +169,21 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
         state.text = name;
     } else {
         state.text = match (&value, control_type) {
-            (Some(value), AutomationControlType::Edit | AutomationControlType::ComboBox) => {
+            (Some(value), AccessibilityRole::Edit | AccessibilityRole::ComboBox) => {
                 value.value().unwrap_or_default()
             }
             _ => String::new(),
         };
         state.name = name;
     }
-    state.help = peer.get_help_text();
-    state.placeholder = peer.get_placeholder_text();
-    state.class_name = peer.get_class_name();
-    state.automation_id = peer.get_automation_id().unwrap_or_default();
+    state.help = node.help_text().unwrap_or_default();
+    state.placeholder = node.placeholder_text().unwrap_or_default();
+    state.class_name = node.class_name();
+    state.automation_id = node.automation_id().unwrap_or_default();
 
     let mut states: Vec<(&'static str, String)> = Vec::new();
     let flag = |on: bool| if on { "true".to_owned() } else { String::new() };
-    states.push(("aria-disabled", flag(!peer.is_enabled())));
+    states.push(("aria-disabled", flag(!node.is_enabled())));
     let toggle_value = toggle.map(|toggle| match toggle.toggle_state() {
         ToggleState::On => "true",
         ToggleState::Off => "false",
@@ -205,7 +196,7 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
     };
     states.push(("aria-checked", checked.unwrap_or_default().to_owned()));
     states.push(("aria-pressed", pressed.unwrap_or_default().to_owned()));
-    let expanded = peer.get_provider::<dyn IExpandCollapseProvider>().and_then(|provider| {
+    let expanded = node.as_expand_collapse().and_then(|provider| {
         match provider.expand_collapse_state() {
             ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded => Some("true"),
             ExpandCollapseState::Collapsed => Some("false"),
@@ -213,12 +204,12 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
         }
     });
     states.push(("aria-expanded", expanded.unwrap_or_default().to_owned()));
-    let selected = peer.get_provider::<dyn ISelectionItemProvider>().map(|provider| provider.is_selected());
+    let selected = node.as_selection_item().map(|provider| provider.is_selected());
     states.push(("aria-selected", selected.map(|selected| selected.to_string()).unwrap_or_default()));
     let read_only = value.as_ref().map(|value| value.is_read_only()).or(range.as_ref().map(|range| range.is_read_only()));
     states.push(("aria-readonly", flag(read_only == Some(true) && role != "progressbar")));
     let multiline = role == "textbox"
-        && peer.get_provider::<dyn ITextProvider>().is_some_and(|text| text.is_multiline());
+        && node.as_text().is_some_and(|text| text.is_multiline());
     states.push(("aria-multiline", flag(multiline)));
     match &range {
         Some(range) => {
@@ -232,19 +223,19 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
             states.push(("aria-valuenow", String::new()));
         }
     }
-    let level = peer.get_heading_level();
+    let level = node.heading_level();
     states.push(("aria-level", if level > 0 { level.to_string() } else { String::new() }));
     states.push((
         "aria-live",
-        match peer.get_live_setting() {
-            AutomationLiveSetting::Polite => "polite".to_owned(),
-            AutomationLiveSetting::Assertive => "assertive".to_owned(),
+        match node.live_setting() {
+            AccessibilityLiveSetting::Polite => "polite".to_owned(),
+            AccessibilityLiveSetting::Assertive => "assertive".to_owned(),
             _ => String::new(),
         },
     ));
     // AutomationProperties.FullDescription, and the name the application gives a landmark.
-    states.push(("aria-description", peer.get_full_description().unwrap_or_default()));
-    let landmark_name = peer.get_landmark_type().and_then(|_| peer.get_localized_landmark_type());
+    states.push(("aria-description", node.full_description().unwrap_or_default()));
+    let landmark_name = node.landmark_type().and_then(|_| node.localized_landmark_type());
     states.push(("aria-roledescription", landmark_name.unwrap_or_default()));
     state.states = states;
 }
@@ -324,50 +315,57 @@ fn push_json_string(out: &mut String, value: &str) {
     out.push('"');
 }
 
-fn peer_key(peer: &AutomationPeer) -> usize {
-    peer as *const AutomationPeer as usize
+fn node_key(node: &dyn IAccessibilityNode) -> u64 {
+    node.node_id().0
 }
 
-/// A peer that has an element in the page.
+/// A node that has an element in the page.
 struct Node {
     id: u32,
-    peer: Ref<AutomationPeer>,
+    node: Rc<dyn IAccessibilityNode>,
     parent: u32,
     index: usize,
-    children: Vec<usize>,
+    children: Vec<u64>,
     // What the page has; `None` until the element was sent.
     sent: Option<NodeState>,
-    // The bounds of the peer in the view, for the relative bounds of its children.
+    // The bounds of the node in the view, for the relative bounds of its children.
     absolute: Rect,
     subscriptions: Vec<Subscription>,
 }
 
+/// Resolves the root [`IAccessibilityNode`] when accessibility mirroring is enabled.
+pub type AccessibilityRootFactory = Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>;
+
+/// Subscribes to layout updates on the hosting view when accessibility mirroring is enabled.
+pub type AccessibilityLayoutSubscriber = Rc<dyn Fn(Rc<dyn Fn()>) -> Subscription>;
+
 /// The accessibility tree of one view.
 pub struct BrowserAccessibility {
     this: Weak<BrowserAccessibility>,
-    top_level: Ref<TopLevel>,
+    root_factory: AccessibilityRootFactory,
+    layout_subscriber: Option<AccessibilityLayoutSubscriber>,
     top_level_id: i32,
     host: JsObject,
     // The enable button is shown while the mirror is off.
     on_demand: bool,
     enabled: Cell<bool>,
-    root: RefCell<Option<Ref<AutomationPeer>>>,
-    nodes: RefCell<HashMap<usize, Node>>,
-    ids: RefCell<HashMap<u32, usize>>,
+    root: RefCell<Option<Rc<dyn IAccessibilityNode>>>,
+    nodes: RefCell<HashMap<u64, Node>>,
+    ids: RefCell<HashMap<u32, u64>>,
     next_id: Cell<u32>,
     // What changed since the last frame.
-    structure_dirty: RefCell<HashSet<usize>>,
-    attributes_dirty: RefCell<HashSet<usize>>,
+    structure_dirty: RefCell<HashSet<u64>>,
+    attributes_dirty: RefCell<HashSet<u64>>,
     layout_dirty: Cell<bool>,
-    // Incremental layout bounds queue: near-viewport peers first, then off-viewport (#2220).
-    bounds_queue: RefCell<VecDeque<usize>>,
-    bounds_queued: RefCell<HashSet<usize>>,
+    // Incremental layout bounds queue: near-viewport nodes first, then off-viewport (#2220).
+    bounds_queue: RefCell<VecDeque<u64>>,
+    bounds_queued: RefCell<HashSet<u64>>,
     layout_bounds_budget: Cell<usize>,
     focus_dirty: Cell<bool>,
     focused: Cell<u32>,
     requested: Cell<bool>,
     subscriptions: RefCell<Vec<Subscription>>,
-    // The peers walked, nodes ordered, and bounds refreshed, for the tests of a frame's work.
+    // The nodes walked, ordered, and bounds refreshed, for tests of a frame's work.
     #[cfg(test)]
     walked: Cell<usize>,
     #[cfg(test)]
@@ -377,10 +375,11 @@ pub struct BrowserAccessibility {
 }
 
 impl BrowserAccessibility {
-    /// The tree of the view of `top_level`, in the accessibility host
-    /// `host` of its container `container`.
-    pub(crate) fn new(
-        top_level: Ref<TopLevel>,
+    /// Creates an accessibility mirror in `host` of `container` for `top_level_id`,
+    /// pulling its root [`IAccessibilityNode`] from `root_factory` when enabled.
+    pub fn new(
+        root_factory: AccessibilityRootFactory,
+        layout_subscriber: Option<AccessibilityLayoutSubscriber>,
         top_level_id: i32,
         host: JsObject,
         container: &JsObject,
@@ -389,7 +388,8 @@ impl BrowserAccessibility {
         accessibility_helper::attach(&host, container, top_level_id);
         let this = Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            top_level,
+            root_factory,
+            layout_subscriber,
             top_level_id,
             host,
             on_demand: mode == BrowserAccessibilityMode::OnDemand,
@@ -425,17 +425,19 @@ impl BrowserAccessibility {
     }
 
     /// The tree of the view of a top-level.
-    pub(crate) fn get(top_level_id: i32) -> Option<Rc<BrowserAccessibility>> {
+    pub fn get(top_level_id: i32) -> Option<Rc<BrowserAccessibility>> {
         TREES.with(|trees| trees.borrow().get(&top_level_id).and_then(Weak::upgrade))
     }
 
-    /// The tree of the view of a top-level: an application that does not
-    /// keep its [`FerroView`](crate::FerroView) turns the mirror on or off
-    /// through it.
-    pub fn of(top_level: &Ref<TopLevel>) -> Option<Rc<BrowserAccessibility>> {
-        TREES.with(|trees| {
-            trees.borrow().values().filter_map(Weak::upgrade).find(|tree| tree.top_level.ptr_eq(top_level))
-        })
+    /// The id of the top-level this accessibility tree belongs to.
+    pub fn top_level_id(&self) -> i32 {
+        self.top_level_id
+    }
+
+    /// Marks layout bounds dirty and schedules a frame update when enabled.
+    pub fn notify_layout_dirty(&self) {
+        self.layout_dirty.set(true);
+        self.request();
     }
 
     /// Whether the tree is mirrored into the page.
@@ -451,17 +453,23 @@ impl BrowserAccessibility {
         }
         if enabled {
             accessibility_helper::set_enable_button(&self.host, false);
-            let root = ControlAutomationPeer::create_peer_for_element(&self.top_level);
-            let weak = self.this.clone();
-            let mut subscriptions: Vec<Subscription> = vec![self.top_level.layout_updated(move || {
-                if let Some(this) = weak.upgrade() {
-                    this.layout_dirty.set(true);
-                    this.request();
-                }
-            })];
-            if let Some(provider) = root.get_provider::<dyn IEmbeddedRootProvider>() {
+            let Some(root) = (self.root_factory)() else {
+                self.enabled.set(false);
+                accessibility_helper::set_enable_button(&self.host, self.on_demand);
+                return;
+            };
+            let mut subscriptions: Vec<Subscription> = Vec::new();
+            if let Some(subscriber) = &self.layout_subscriber {
                 let weak = self.this.clone();
-                subscriptions.push(Subscription::new(provider.focus_changed(Rc::new(move || {
+                subscriptions.push(subscriber(Rc::new(move || {
+                    if let Some(this) = weak.upgrade() {
+                        this.notify_layout_dirty();
+                    }
+                })));
+            }
+            if let Some(provider) = root.as_embedded_root() {
+                let weak = self.this.clone();
+                subscriptions.push(Subscription::new(provider.on_focus_changed(Rc::new(move || {
                     if let Some(this) = weak.upgrade() {
                         this.focus_dirty.set(true);
                         this.request();
@@ -469,7 +477,7 @@ impl BrowserAccessibility {
                 }))));
             }
             *self.subscriptions.borrow_mut() = subscriptions;
-            let key = peer_key(&root);
+            let key = node_key(&*root);
             *self.root.borrow_mut() = Some(root);
             self.structure_dirty.borrow_mut().insert(key);
             self.layout_dirty.set(true);
@@ -523,7 +531,7 @@ impl BrowserAccessibility {
 
     /// What changed since the last frame, as a batch of changes for the page (see
     /// `accessibility.ts`); `None` when the page has nothing to change.
-    fn frame_batch(&self) -> Option<String> {
+    pub fn frame_batch(&self) -> Option<String> {
         if !self.enabled.get() {
             return None;
         }
@@ -538,12 +546,12 @@ impl BrowserAccessibility {
         {
             return None;
         }
-        let root_key = peer_key(&root);
+        let root_key = node_key(&*root);
         let mut changes: Vec<String> = Vec::new();
 
         // The subtrees whose children changed, each walked again once: from the highest dirty
-        // peers only (#2215).
-        let dirty: Vec<usize> = {
+        // nodes only (#2215).
+        let dirty: Vec<u64> = {
             let structure_dirty = std::mem::take(&mut *self.structure_dirty.borrow_mut());
             let nodes = self.nodes.borrow();
             let ids = self.ids.borrow();
@@ -557,16 +565,16 @@ impl BrowserAccessibility {
                 }
             })
         };
-        let mut placed: Vec<usize> = Vec::new();
-        let mut reached: HashSet<usize> = HashSet::new();
-        let mut released: Vec<usize> = Vec::new();
+        let mut placed: Vec<u64> = Vec::new();
+        let mut reached: HashSet<u64> = HashSet::new();
+        let mut released: Vec<u64> = Vec::new();
         for key in dirty {
-            let (peer, parent, index) = if key == root_key {
+            let (node, parent, index) = if key == root_key {
                 (root.clone(), 0, 0)
             } else {
                 let nodes = self.nodes.borrow();
                 match nodes.get(&key) {
-                    Some(node) => (node.peer.clone(), node.parent, node.index),
+                    Some(node) => (node.node.clone(), node.parent, node.index),
                     None => continue,
                 }
             };
@@ -578,7 +586,7 @@ impl BrowserAccessibility {
             if key == root_key {
                 // The root itself has no element: the view is the container. Its children are
                 // the top elements of the host.
-                let children = peer.get_children();
+                let children = node.children();
                 let mut child_keys = Vec::with_capacity(children.len());
                 for (child_index, child) in children.iter().enumerate() {
                     child_keys.push(self.walk(child, 0, child_index, &mut placed, &mut reached));
@@ -586,7 +594,7 @@ impl BrowserAccessibility {
                 reached.insert(root_key);
                 self.ensure_root_node(&root, child_keys);
             } else {
-                self.walk(&peer, parent, index, &mut placed, &mut reached);
+                self.walk(&node, parent, index, &mut placed, &mut reached);
             }
         }
         for key in released {
@@ -602,20 +610,20 @@ impl BrowserAccessibility {
             }
         }
 
-        // Attributes of new and changed peers, and incremental layout bounds (#2220). Newly
-        // placed, attribute-dirty, and focused peers update immediately; remaining unchanged
-        // peers from a layout pass are queued with near-viewport peers first and drained under
+        // Attributes of new and changed nodes, and incremental layout bounds (#2220). Newly
+        // placed, attribute-dirty, and focused nodes update immediately; remaining unchanged
+        // nodes from a layout pass are queued with near-viewport nodes first and drained under
         // `layout_bounds_budget` per frame so large apps never stall a single frame.
-        let attributes_dirty: HashSet<usize> = std::mem::take(&mut *self.attributes_dirty.borrow_mut());
-        let placed: HashSet<usize> = placed.into_iter().collect();
+        let attributes_dirty: HashSet<u64> = std::mem::take(&mut *self.attributes_dirty.borrow_mut());
+        let placed: HashSet<u64> = placed.into_iter().collect();
         let layout = self.layout_dirty.replace(false);
-        let mut order: Vec<usize> = Vec::new();
+        let mut order: Vec<u64> = Vec::new();
         let mut nodes = self.nodes.borrow_mut();
         if layout || !placed.is_empty() || !attributes_dirty.is_empty() {
             self.tree_order_from(&nodes, root_key, &mut order);
         }
         let ids = self.ids.borrow();
-        let root_bounds = root.get_bounding_rectangle();
+        let root_bounds = root.bounding_rectangle();
         let focused_key = {
             let focused_id = self.focused.get();
             if focused_id != 0 { ids.get(&focused_id).copied() } else { None }
@@ -626,8 +634,8 @@ impl BrowserAccessibility {
             bounds_queue.clear();
             bounds_queued.clear();
         }
-        let mut near_layout: Vec<usize> = Vec::new();
-        let mut far_layout: Vec<usize> = Vec::new();
+        let mut near_layout: Vec<u64> = Vec::new();
+        let mut far_layout: Vec<u64> = Vec::new();
         for key in order {
             if key == root_key {
                 continue;
@@ -639,8 +647,8 @@ impl BrowserAccessibility {
             if !(is_placed || read_attributes_now || layout) {
                 continue;
             }
-            // Existing, unchanged non-focused peers during a layout pass are queued for
-            // viewport-prioritized incremental refresh instead of recomputing all peers in one
+            // Existing, unchanged non-focused nodes during a layout pass are queued for
+            // viewport-prioritized incremental refresh instead of recomputing all nodes in one
             // synchronous frame (#2220).
             if !is_placed && !read_attributes_now && !is_focused_layout {
                 if is_near_viewport(nodes[&key].absolute, root_bounds, LAYOUT_VIEWPORT_MARGIN) {
@@ -660,7 +668,7 @@ impl BrowserAccessibility {
             };
             let node = nodes.get_mut(&key).expect("a node in tree order is known");
             if !is_placed && !read_attributes_now {
-                let absolute = node.peer.get_bounding_rectangle();
+                let absolute = node.node.bounding_rectangle();
                 #[cfg(test)]
                 self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
                 node.absolute = absolute;
@@ -681,10 +689,10 @@ impl BrowserAccessibility {
             }
             let mut state = node.sent.clone().unwrap_or_default();
             if read_attributes_now {
-                read_attributes(&node.peer, &mut state);
+                read_attributes(&*node.node, &mut state);
             }
             if layout || is_new || is_placed {
-                let absolute = node.peer.get_bounding_rectangle();
+                let absolute = node.node.bounding_rectangle();
                 #[cfg(test)]
                 self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
                 node.absolute = absolute;
@@ -725,7 +733,7 @@ impl BrowserAccessibility {
                 None => root_bounds,
             };
             let node = nodes.get_mut(&key).expect("queued node was checked present");
-            let absolute = node.peer.get_bounding_rectangle();
+            let absolute = node.node.bounding_rectangle();
             #[cfg(test)]
             self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
             refreshed_in_budget += 1;
@@ -752,9 +760,9 @@ impl BrowserAccessibility {
         let mut focus = String::new();
         if self.focus_dirty.replace(false) {
             let focused = root
-                .get_provider::<dyn IEmbeddedRootProvider>()
+                .as_embedded_root()
                 .and_then(|provider| provider.get_focus())
-                .and_then(|peer| self.nodes.borrow().get(&peer_key(&peer)).map(|node| node.id))
+                .and_then(|node| self.nodes.borrow().get(&node_key(&*node)).map(|n| n.id))
                 .unwrap_or(0);
             if self.focused.replace(focused) != focused || !changes.is_empty() {
                 let _ = write!(focus, ",\"f\":{focused}");
@@ -777,46 +785,45 @@ impl BrowserAccessibility {
         Some(batch)
     }
 
-    /// Walks a peer and its descendants, creating the nodes it does not
-    /// have; answers the key of the peer.
+    /// Walks a node and its descendants, creating the entries it does not
+    /// have; answers the key of the node.
     fn walk(
         &self,
-        peer: &Ref<AutomationPeer>,
+        node: &Rc<dyn IAccessibilityNode>,
         parent: u32,
         index: usize,
-        placed: &mut Vec<usize>,
-        reached: &mut HashSet<usize>,
-    ) -> usize {
-        let key = peer_key(peer);
-        let id = self.node_for(peer, key);
+        placed: &mut Vec<u64>,
+        reached: &mut HashSet<u64>,
+    ) -> u64 {
+        let key = node_key(&**node);
+        let id = self.node_for(node, key);
         #[cfg(test)]
         self.walked.set(self.walked.get() + 1);
         {
             let mut nodes = self.nodes.borrow_mut();
-            let node = nodes.get_mut(&key).expect("node_for made the node");
-            if node.parent != parent || node.index != index || node.sent.is_none() {
-                node.parent = parent;
-                node.index = index;
+            let entry = nodes.get_mut(&key).expect("node_for made the node");
+            if entry.parent != parent || entry.index != index || entry.sent.is_none() {
+                entry.parent = parent;
+                entry.index = index;
                 placed.push(key);
             }
         }
         reached.insert(key);
-        let children = peer.get_children();
+        let children = node.children();
         let mut child_keys = Vec::with_capacity(children.len());
         for (child_index, child) in children.iter().enumerate() {
             child_keys.push(self.walk(child, id, child_index, placed, reached));
         }
-        if let Some(node) = self.nodes.borrow_mut().get_mut(&key) {
-            node.children = child_keys;
+        if let Some(entry) = self.nodes.borrow_mut().get_mut(&key) {
+            entry.children = child_keys;
         }
         key
     }
 
-    /// The id of the node of a peer, which is made (and followed) when the
-    /// peer has none.
-    fn node_for(&self, peer: &Ref<AutomationPeer>, key: usize) -> u32 {
-        if let Some(node) = self.nodes.borrow().get(&key) {
-            return node.id;
+    /// The id of the node, which is made (and followed) when the node has none.
+    fn node_for(&self, node: &Rc<dyn IAccessibilityNode>, key: u64) -> u32 {
+        if let Some(entry) = self.nodes.borrow().get(&key) {
+            return entry.id;
         }
         let ids = self.ids.borrow();
         let mut id = self.next_id.get();
@@ -831,12 +838,12 @@ impl BrowserAccessibility {
         let next = id.wrapping_add(1);
         self.next_id.set(if next == 0 { 1 } else { next });
         let weak = self.this.clone();
-        let children_changed = peer.children_changed(move || {
+        let children_changed = Subscription::new(node.on_children_changed(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.structure_dirty.borrow_mut().insert(key);
                 this.request();
             }
-        });
+        })));
         let weak = self.this.clone();
         let attributes_changed = Rc::new(move || {
             if let Some(this) = weak.upgrade() {
@@ -844,14 +851,14 @@ impl BrowserAccessibility {
                 this.request();
             }
         });
-        let property_changed = peer.property_changed({
+        let property_changed = Subscription::new(node.on_property_changed({
             let attributes_changed = attributes_changed.clone();
-            move |_| attributes_changed()
-        });
+            Rc::new(move |_| attributes_changed())
+        }));
         let mut subscriptions = vec![children_changed, property_changed];
-        if peer.get_automation_control_type() == AutomationControlType::Edit {
-            if let Some(text_changed) = peer
-                .get_provider::<dyn ITextProvider>()
+        if node.role() == AccessibilityRole::Edit {
+            if let Some(text_changed) = node
+                .as_text()
                 .and_then(|text| text.text_changed(attributes_changed).ok())
             {
                 subscriptions.push(Subscription::new(text_changed));
@@ -861,7 +868,7 @@ impl BrowserAccessibility {
             key,
             Node {
                 id,
-                peer: peer.clone(),
+                node: node.clone(),
                 parent: 0,
                 index: 0,
                 children: Vec::new(),
@@ -876,21 +883,21 @@ impl BrowserAccessibility {
 
     /// The root has a node without an element: it is followed for its
     /// children and keeps the top elements in order.
-    fn ensure_root_node(&self, root: &Ref<AutomationPeer>, children: Vec<usize>) {
-        let key = peer_key(root);
+    fn ensure_root_node(&self, root: &Rc<dyn IAccessibilityNode>, children: Vec<u64>) {
+        let key = node_key(&**root);
         if !self.nodes.borrow().contains_key(&key) {
             let weak = self.this.clone();
-            let children_changed = root.children_changed(move || {
+            let children_changed = Subscription::new(root.on_children_changed(Rc::new(move || {
                 if let Some(this) = weak.upgrade() {
                     this.structure_dirty.borrow_mut().insert(key);
                     this.request();
                 }
-            });
+            })));
             self.nodes.borrow_mut().insert(
                 key,
                 Node {
                     id: 0,
-                    peer: root.clone(),
+                    node: root.clone(),
                     parent: 0,
                     index: 0,
                     children: Vec::new(),
@@ -906,12 +913,12 @@ impl BrowserAccessibility {
     }
 
     /// The keys of a subtree, without its root.
-    fn collect_subtree(&self, key: usize, out: &mut Vec<usize>) {
+    fn collect_subtree(&self, key: u64, out: &mut Vec<u64>) {
         let nodes = self.nodes.borrow();
         Self::collect_subtree_from(&nodes, key, out);
     }
 
-    fn collect_subtree_from(nodes: &HashMap<usize, Node>, key: usize, out: &mut Vec<usize>) {
+    fn collect_subtree_from(nodes: &HashMap<u64, Node>, key: u64, out: &mut Vec<u64>) {
         if let Some(node) = nodes.get(&key) {
             for &child in &node.children {
                 out.push(child);
@@ -921,7 +928,7 @@ impl BrowserAccessibility {
     }
 
     /// The keys of the tree, parents before children.
-    fn tree_order_from(&self, nodes: &HashMap<usize, Node>, key: usize, out: &mut Vec<usize>) {
+    fn tree_order_from(&self, nodes: &HashMap<u64, Node>, key: u64, out: &mut Vec<u64>) {
         #[cfg(test)]
         self.ordered.set(self.ordered.get() + 1);
         out.push(key);
@@ -932,7 +939,7 @@ impl BrowserAccessibility {
         }
     }
 
-    /// An action of the page on the element of a peer: a click, what a
+    /// An action of the page on the element of a node: a click, what a
     /// screen reader does to activate it.
     pub(crate) fn on_action(&self, id: u32, action: &str) {
         if action == "enable" {
@@ -942,57 +949,47 @@ impl BrowserAccessibility {
         if action != "click" {
             return;
         }
-        let peer = {
+        let node = {
             let ids = self.ids.borrow();
             let nodes = self.nodes.borrow();
-            ids.get(&id).and_then(|key| nodes.get(key)).map(|node| node.peer.clone())
+            ids.get(&id).and_then(|key| nodes.get(key)).map(|entry| entry.node.clone())
         };
-        let Some(peer) = peer else {
+        let Some(node) = node else {
             return;
         };
-        if !peer.is_enabled() {
+        if !node.is_enabled() {
             return;
         }
-        if let Some(invoke) = peer.get_provider::<dyn IInvokeProvider>() {
+        if let Some(invoke) = node.as_invoke() {
             let _ = invoke.invoke();
-        } else if let Some(toggle) = peer.get_provider::<dyn IToggleProvider>() {
+        } else if let Some(toggle) = node.as_toggle() {
             let _ = toggle.toggle();
-        } else if let Some(selection) = peer.get_provider::<dyn ISelectionItemProvider>() {
+        } else if let Some(selection) = node.as_selection_item() {
             let _ = selection.select();
-        } else if let Some(expand) = peer.get_provider::<dyn IExpandCollapseProvider>() {
+        } else if let Some(expand) = node.as_expand_collapse() {
             let _ = match expand.expand_collapse_state() {
                 ExpandCollapseState::Collapsed => expand.expand(),
                 _ => expand.collapse(),
             };
-        } else if peer.is_keyboard_focusable() {
-            peer.set_focus();
+        } else if node.is_keyboard_focusable() {
+            node.set_focus();
         }
     }
 
-    /// The number of peers with an element in the page.
+    /// The number of nodes with an element in the page.
     pub fn element_count(&self) -> usize {
         self.nodes.borrow().values().filter(|node| node.id != 0).count()
     }
 }
 
-/// The dirty peers to walk in a frame (#2215): a dirty peer under a dirty ancestor is left out, the
-/// walk of the ancestor goes through its subtree. In a large mount or tear-down an ancestor and many
-/// of its descendants report changed children in the same frame; walking each of them would walk
-/// the same subtrees again. The root, when it is dirty, is the only one: its walk is the whole tree.
-///
-/// `parent_of` answers the parent a peer had at the last frame (`None` for a child of the root, for
-/// a peer without a node and for a parent that has none). A dirty peer is kept when its chain of
-/// recorded parents ends without a dirty one, so a peer that is not known is walked as before. A
-/// peer that moved since the last frame has a new parent that reported changed children too (or is
-/// new and under such a parent): that parent's walk reaches it, whatever its recorded parent is. The
-/// chain is followed at most `limit` steps (the number of nodes), so recorded parents that a frame
-/// left inconsistent cannot make it loop.
+/// The dirty nodes to walk in a frame (#2215): a dirty node under a dirty ancestor is left out, the
+/// walk of the ancestor goes through its subtree.
 fn highest_dirty(
-    dirty: HashSet<usize>,
-    root_key: usize,
+    dirty: HashSet<u64>,
+    root_key: u64,
     limit: usize,
-    parent_of: impl Fn(usize) -> Option<usize>,
-) -> Vec<usize> {
+    parent_of: impl Fn(u64) -> Option<u64>,
+) -> Vec<u64> {
     if dirty.contains(&root_key) {
         return vec![root_key];
     }
@@ -1031,5 +1028,49 @@ impl Drop for BrowserAccessibility {
 }
 
 #[cfg(test)]
-#[path = "browser_accessibility_tests.rs"]
-mod tests;
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aria_roles_map_controls_and_leave_text_without_role() {
+        assert_eq!(Some("button"), aria_role(AccessibilityRole::Button, false));
+        assert_eq!(Some("checkbox"), aria_role(AccessibilityRole::CheckBox, false));
+        assert_eq!(Some("textbox"), aria_role(AccessibilityRole::Edit, false));
+        assert_eq!(Some("menuitem"), aria_role(AccessibilityRole::MenuItem, false));
+        assert_eq!(Some("menuitemcheckbox"), aria_role(AccessibilityRole::MenuItem, true));
+        assert_eq!(None, aria_role(AccessibilityRole::Text, false));
+    }
+
+    #[test]
+    fn change_json_emits_only_changed_fields() {
+        let mut state = NodeState::default();
+        state.role = "button".into();
+        state.name = "Save".into();
+        state.bounds = [10.0, 20.0, 80.0, 30.0];
+        let created = change_json(1, Some((0, 0)), None, &state).expect("new node emits json");
+        assert!(created.contains("\"r\":\"button\""));
+        assert!(created.contains("\"n\":\"Save\""));
+        assert!(change_json(1, None, Some(&state), &state).is_none());
+    }
+
+    #[test]
+    fn highest_dirty_prunes_descendants_of_dirty_ancestors() {
+        let dirty: HashSet<u64> = [2, 3, 4].into_iter().collect();
+        let result = highest_dirty(dirty, 1, 10, |key| match key {
+            2 => None,
+            3 => Some(2),
+            4 => Some(3),
+            _ => None,
+        });
+        assert_eq!(vec![2], result);
+    }
+
+    #[test]
+    fn viewport_proximity_check_includes_margin_and_zero_sized_nodes() {
+        let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+        assert!(is_near_viewport(Rect::new(10.0, 10.0, 50.0, 20.0), viewport, 128.0));
+        assert!(is_near_viewport(Rect::new(0.0, 700.0, 50.0, 20.0), viewport, 128.0));
+        assert!(!is_near_viewport(Rect::new(0.0, 1200.0, 50.0, 20.0), viewport, 128.0));
+        assert!(is_near_viewport(Rect::default(), viewport, 128.0));
+    }
+}

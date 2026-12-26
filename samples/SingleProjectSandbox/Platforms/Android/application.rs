@@ -21,13 +21,14 @@
 //! `ferroui-sandbox` once the main view has a size, and the activity is finished after `n`
 //! milliseconds. The warnings and errors of the framework go to the log under the same tag.
 
-ferroui_android::android_application!(build);
+ferroui_platform_integration::android_application!(build);
 
 use ferroui_android::log::{self, LogPriority};
-use ferroui_android::{AndroidApplicationExtensions, FerroActivity};
+use ferroui_android::FerroActivity;
 use ferroui_base::logging::LogEventLevel;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_controls::AppBuilder;
+use ferroui_platform_integration::android::{AndroidApplicationExtensions, FerroViewExt};
 use std::cell::Cell;
 use std::time::Duration;
 

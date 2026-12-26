@@ -314,7 +314,7 @@ pub extern "C" fn ferro_create(type_id: i64) -> FerroHandle {
         let created = (|| -> Result<FerroHandle> {
             thread::check()?;
             let type_ = crate::ids::type_info(type_id)?;
-            if !ferroui_controls::platform::PlatformManager::can_make(type_) {
+            if !ferroui_controls::platform::platform_manager_can_make(type_) {
                 // What it was refused for is what the caller reads.
                 return Ok(0);
             }

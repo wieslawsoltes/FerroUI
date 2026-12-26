@@ -33,7 +33,7 @@
 //! On another system than Android the library is empty.
 
 #[cfg(target_os = "android")]
-ferroui_android::android_application!(app::build);
+ferroui_platform_integration::android_application!(app::build);
 
 #[cfg(target_os = "android")]
 mod app {
@@ -43,9 +43,10 @@ mod app {
     };
     use ferroui_android::log::{self, LogPriority};
     use ferroui_android::{
-        AndroidApplicationExtensions, AndroidPlatform, AndroidPlatformOptions, AndroidRenderingMode,
-        AndroidViewControlHandle, FerroActivity, FerroAndroidApplication,
+        AndroidPlatform, AndroidPlatformOptions, AndroidRenderingMode, AndroidViewControlHandle, FerroActivity,
+        FerroAndroidApplication,
     };
+    use ferroui_platform_integration::android::{AndroidApplicationExtensions, FerroViewExt};
     use ferroui_base::input::platform::ClipboardExtensions;
     use ferroui_base::platform::storage::WellKnownFolder;
     use ferroui_controls::platform::{

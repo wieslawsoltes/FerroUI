@@ -1,5 +1,5 @@
 use crate::at_spi::dbus::types::AtSpiAttributeSet;
-use ferroui_controls::automation::provider::{TextAttribute as A, TextAttributeSet, TextAttributeValue as V};
+use ferroui_accessibility_contracts::{TextAttribute as A, TextAttributeSet, TextAttributeValue as V};
 
 pub(super) fn serialize(values: TextAttributeSet) -> AtSpiAttributeSet {
     let mut attributes = AtSpiAttributeSet::new();
@@ -52,7 +52,7 @@ pub(super) fn serialize(values: TextAttributeSet) -> AtSpiAttributeSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::media::Color;
+    use ferroui_graphics_contracts::Color;
 
     #[test]
     fn native_values_use_at_spi_units_and_omit_inexpressible_attributes() {

@@ -60,12 +60,14 @@ impl<'a> PlatformDrawingContext<'a> {
     /// Creates a core that draws to `platform_impl` and disposes it when the
     /// core is disposed (`ownsImpl: true`).
     pub fn new(platform_impl: Box<dyn IDrawingContextImpl + 'a>) -> Self {
+        crate::ensure_platform_core_hooks();
         Self { platform_impl: ImplRef::Owned(platform_impl), transforms: None, effects: Vec::new() }
     }
 
     /// Creates a core that draws to `platform_impl` without taking ownership
     /// of it (`ownsImpl: false`).
     pub fn borrowed(platform_impl: &'a mut dyn IDrawingContextImpl) -> Self {
+        crate::ensure_platform_core_hooks();
         Self { platform_impl: ImplRef::Borrowed(platform_impl), transforms: None, effects: Vec::new() }
     }
 

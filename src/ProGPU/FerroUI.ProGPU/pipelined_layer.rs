@@ -11,11 +11,11 @@ use crate::gpu::{Gpu, GpuTexture, PresentBlit, Recording, SampledTexture};
 use crate::notes;
 use crate::outline_log::{self, Entry};
 use crate::scene::SceneBuilder;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, LtrbRect, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use progpu_native_sys::progpu::*;
 use progpu_native_sys::webgpu::*;
 use std::any::Any;
@@ -1608,10 +1608,10 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
 mod tests {
     use super::*;
     use crate::device::ProGpuDevice;
-    use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
-    use ferroui_base::media::{BoxShadows, Color, PenLineCap, PenLineJoin};
-    use ferroui_base::platform::IDrawingContextImpl;
-    use ferroui_base::{Point, Rect, RoundedRect};
+    use ferroui_rendering_contracts::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
+    use ferroui_rendering_contracts::media::{BoxShadows, Color, PenLineCap, PenLineJoin};
+    use ferroui_rendering_contracts::platform::IDrawingContextImpl;
+    use ferroui_rendering_contracts::{Point, Rect, RoundedRect};
 
     #[test]
     fn band_balance_converges_on_uneven_workload() {
@@ -1768,7 +1768,7 @@ mod tests {
         let texture = GpuTexture::new(gpu.device(), width, height);
 
         let region = crate::region::ProGpuRegion::default();
-        use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+        use ferroui_rendering_contracts::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
         // Two overlapping rectangles covering [16..80, 16..80] U [48..112, 48..112].
         region.add_rect(LtrbPixelRect::new(16, 16, 80, 80));
         region.add_rect(LtrbPixelRect::new(48, 48, 112, 112));
@@ -1964,7 +1964,7 @@ mod tests {
         let texture = GpuTexture::new(gpu.device(), width, height);
 
         let region = crate::region::ProGpuRegion::default();
-        use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+        use ferroui_rendering_contracts::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
         region.add_rect(LtrbPixelRect::new(8, 8, 48, 120));
         region.add_rect(LtrbPixelRect::new(80, 8, 120, 120));
 
@@ -2050,7 +2050,7 @@ mod tests {
             .with_viewport(PixelSize::new(width as i32, height as i32));
         ctx2.push_clip(Rect::new(64.0, 64.0, 64.0, 64.0));
         ctx2.clear(Color::from_argb(0, 0, 0, 0));
-        ctx2.draw_color(Color::from_argb(255, 40, 120, 240), ferroui_base::media::imaging::BitmapBlendingMode::Source);
+        ctx2.draw_color(Color::from_argb(255, 40, 120, 240), ferroui_rendering_contracts::media::imaging::BitmapBlendingMode::Source);
         ctx2.pop_clip();
         let (scene2, err2) = ctx2.finish();
         assert!(err2.is_none());
@@ -2109,8 +2109,8 @@ mod tests {
 
         // Frame 2: retained partial dirty rect (104..120, 8..120) mimicking an expanded ScrollBar
         // track using DestinationIn / SourceIn compositing layers whose bounds exceed the clip rect.
-        use ferroui_base::media::imaging::BitmapBlendingMode;
-        use ferroui_base::platform::IDrawingContextImplWithLayerEffects;
+        use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
+        use ferroui_rendering_contracts::platform::IDrawingContextImplWithLayerEffects;
         let mut ctx2 = ProGpuDrawingContext::with_gpu(rec1.scene, Some(gpu.clone()), None)
             .with_viewport(PixelSize::new(width as i32, height as i32));
         ctx2.push_clip(Rect::new(104.0, 8.0, 16.0, 112.0));

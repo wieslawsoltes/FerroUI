@@ -211,10 +211,6 @@ FerroStatus ferro_i_skia_platform_graphics_api_lease_context(FerroHandle this, F
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_platform_graphics_api_lease_dispose(FerroHandle this);
 
-// Calls `ferroui_skia::SkiaApplicationExtensions::use_skia`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_skia_application_extensions_use_skia(FerroHandle this, FerroHandle* out);
-
 // The default of [`SkiaOptions::frame_pipelining_bands`]. Any thread.
 //
 // Calls `ferroui_skia::DEFAULT_FRAME_PIPELINING_BANDS`. Returns FERRO_OK, or a negative status with the message in
@@ -373,6 +369,10 @@ FerroStatus ferro_picture_render_target_dispose(FerroHandle this);
 // Calls `ferroui_skia::PlatformRenderInterface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_render_interface_new(bool has_max_resource_bytes, int64_t max_resource_bytes, bool has_use_stencil_buffers, bool use_stencil_buffers, FerroHandle* out);
+
+// Calls `ferroui_skia::PlatformRenderInterface::from_options`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_render_interface_from_options(FerroHandle options, FerroHandle* out);
 
 // Calls `ferroui_skia::RectangleGeometryImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -17,7 +17,7 @@ use ferroui_base::data::{BindingMode, IndexerBinding};
 use ferroui_base::layout::ILayoutManager;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
-use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
+use ferroui_controls::automation::peers::ControlAutomationPeer;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::presenters::ItemsPresenter;
 use ferroui_controls::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions};
@@ -215,12 +215,13 @@ impl Fixture {
         assert_eq!(self.received(), entries);
     }
 
-    fn add_window(&self, window: &Ref<Window>) -> Ref<AutomationPeer> {
+    fn add_window(&self, window: &Ref<Window>) -> Rc<dyn ferroui_accessibility_contracts::IAccessibilityNode> {
         let peer = ControlAutomationPeer::create_peer_for_element(window);
         let peer = peer.get_automation_root().unwrap_or(peer);
-        self.server.add_window(&peer);
+        let node = ferroui_controls::automation::accessibility_node_for_peer(&peer);
+        self.server.add_window(&node);
         expect_calls(&self.connections, &self.calls, &[&format!("Embed {ROOT_PATH}")]);
-        peer
+        node
     }
 }
 
@@ -260,12 +261,13 @@ fn ui() -> Ui {
 #[test]
 fn selection_items_without_a_container_belong_to_the_provider_they_are_under() {
     use super::at_spi_node::AtSpiNode;
+    use ferroui_controls::automation::accessibility_node_for_peer;
     let _app = UnitTestApplication::start(TestServices::styled_window());
-    let group = ControlAutomationPeer::create_peer_for_element(&Button::new());
-    let other = ControlAutomationPeer::create_peer_for_element(&Button::new());
-    assert!(AtSpiNode::selection_item_belongs(None, &group));
-    assert!(AtSpiNode::selection_item_belongs(Some(&group), &group));
-    assert!(!AtSpiNode::selection_item_belongs(Some(&other), &group));
+    let group = accessibility_node_for_peer(&ControlAutomationPeer::create_peer_for_element(&Button::new()));
+    let other = accessibility_node_for_peer(&ControlAutomationPeer::create_peer_for_element(&Button::new()));
+    assert!(AtSpiNode::selection_item_belongs(None, &*group));
+    assert!(AtSpiNode::selection_item_belongs(Some(&*group), &*group));
+    assert!(!AtSpiNode::selection_item_belongs(Some(&*other), &*group));
 }
 
 #[test]
@@ -672,12 +674,13 @@ fn dbus_children_that_arrive_after_a_client_asked_are_found() {
 
 impl Fixture {
     /// Adds a window after the application was embedded: no second embed.
-    fn add_window_again(&self, window: &Ref<Window>) -> Ref<AutomationPeer> {
+    fn add_window_again(&self, window: &Ref<Window>) -> Rc<dyn ferroui_accessibility_contracts::IAccessibilityNode> {
         let peer = ControlAutomationPeer::create_peer_for_element(window);
         let peer = peer.get_automation_root().unwrap_or(peer);
-        self.server.add_window(&peer);
+        let node = ferroui_controls::automation::accessibility_node_for_peer(&peer);
+        self.server.add_window(&node);
         self.connections.settle();
         assert_eq!(self.calls.lock().unwrap().len(), 0);
-        peer
+        node
     }
 }

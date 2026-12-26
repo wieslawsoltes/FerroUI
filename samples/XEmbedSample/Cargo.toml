@@ -23,5 +23,6 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-skia = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "x11"] }
 ferroui-x11 = { workspace = true }
 control-catalog = { path = "../ControlCatalog" }

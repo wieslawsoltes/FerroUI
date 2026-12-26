@@ -11,8 +11,9 @@ mod app {
     use ferroui_base::media::{FontManagerOptions, FontWeight};
     use ferroui_base::styling::Styles;
     use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref};
-    use ferroui_browser::live_inspector::{self, LiveInspector, Permissions};
-    use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderingMode};
+    use ferroui_browser::{BrowserPlatformOptions, BrowserRenderingMode};
+    use ferroui_platform_integration::browser::BrowserAppBuilder;
+    use ferroui_platform_integration::browser_live_inspector::{self as live_inspector, LiveInspector, Permissions};
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, NewApplication,
     };

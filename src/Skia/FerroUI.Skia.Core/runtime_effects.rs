@@ -33,7 +33,7 @@
 //! The programs use `float` (full precision) for every value they compute:
 //! `half` may be 16 bits on mobile GPUs.
 
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
 use skia_safe as sk;
 use skia_safe::runtime_effect::{uniform, ChildPtr, ChildType};
 use std::cell::{Cell, RefCell};
@@ -81,7 +81,7 @@ impl RuntimeProgram {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The compiled effects of this thread, by kind and source, failures
     /// included.
     static CACHE: RefCell<[HashMap<String, Option<sk::RuntimeEffect>>; 3]> =

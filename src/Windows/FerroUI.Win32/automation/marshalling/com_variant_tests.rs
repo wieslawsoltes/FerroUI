@@ -3,11 +3,10 @@
 use super::com_variant::{ComVariant, VarEnum, VariantArray, VariantValue};
 use super::ComVariantMarshaller;
 use crate::automation::interop::{IToggleProvider, IToggleProviderImpl};
-use ferroui_base::utilities::Decimal;
-use ferroui_base::BoxedValue;
-use ferroui_controls::automation::provider::ToggleState;
-use ferroui_controls::automation::ExpandCollapseState;
+use ferroui_accessibility_contracts::{ExpandCollapseState, ToggleState};
 use ferroui_microcom::{ComObject, HResult, IUnknown};
+use ferroui_platform_core::utilities::Decimal;
+use ferroui_platform_core::BoxedValue;
 use std::ffi::c_void;
 use std::rc::Rc;
 

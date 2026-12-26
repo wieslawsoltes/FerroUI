@@ -1,6 +1,6 @@
 use crate::{GlVersion, IGlContext};
-use ferroui_base::rendering::composition::ICompositionImportableSharedGpuContextImage;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::ICompositionImportableSharedGpuContextImage;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::Rc;
 use std::sync::Arc;
 

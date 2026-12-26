@@ -5,8 +5,8 @@
 
 use super::fb_device::{FbMapping, IFbDevice};
 use crate::native_unsafe_methods::{fb_fix_screeninfo, fb_var_screeninfo};
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_geometry::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
 use std::cell::RefCell;
 use std::io;
 use std::rc::Rc;

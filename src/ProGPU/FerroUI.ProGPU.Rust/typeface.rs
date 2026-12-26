@@ -1,9 +1,9 @@
 //! The platform typeface of the backend: a face of the engine at one style.
 
 use crate::font::{FaceStyle, FontFace};
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IFontMemory, IPlatformTypeface};
-use ferroui_base::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IFontMemory, IPlatformTypeface};
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
 use std::any::Any;
 use std::io::{Cursor, Read};
 use std::rc::Rc;

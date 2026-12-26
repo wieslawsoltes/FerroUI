@@ -5,7 +5,7 @@
 //! waits for the rest of it where it is not done; one of another device, and every later one, makes its own.
 
 use super::AutoReleasePool;
-use ferroui_base::utilities::{MadeAhead, Promise};
+use ferroui_rendering_contracts::utilities::{MadeAhead, Promise};
 use skia_safe::gpu::graphite;
 use std::ffi::c_void;
 

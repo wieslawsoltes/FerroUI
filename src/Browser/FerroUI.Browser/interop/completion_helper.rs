@@ -207,7 +207,7 @@ impl<V> Drop for PromiseFuture<V> {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static PAGE_COMPLETIONS: Rc<Completions<JsObject>> = Completions::new();
 }
 

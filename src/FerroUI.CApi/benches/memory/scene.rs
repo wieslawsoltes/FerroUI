@@ -9,7 +9,7 @@ use ferroui_controls::{
     ListBox, ListBoxItem, StackPanel, TableView, TableViewColumn, TextBlock, TextBox, Window,
 };
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
 use ferroui_themes_fluent::FluentTheme;
 use std::rc::Rc;
 

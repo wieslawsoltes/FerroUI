@@ -5,9 +5,9 @@ use crate::helpers::image_saving_helper::{self, load_error};
 use crate::helpers::pixel_format_helper::{to_image, to_premul_rgba, try_bytes_per_pixel};
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::image_memory::{qoi_decode, resample_rgba_premul, COLD_COMPACT_MIN_BYTES};
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use std::any::Any;
 use std::cell::RefCell;
@@ -665,7 +665,7 @@ mod tests {
         let orig_id = bmp_px.blob_id();
         let mut png = Vec::new();
         bmp_px
-            .save(&mut png, &BitmapEncoderOptions::Png(ferroui_base::media::imaging::PngBitmapEncoderOptions::default()))
+            .save(&mut png, &BitmapEncoderOptions::Png(ferroui_rendering_contracts::media::imaging::PngBitmapEncoderOptions::default()))
             .unwrap();
 
         // Test Encoded cold backing (0 ms transition).

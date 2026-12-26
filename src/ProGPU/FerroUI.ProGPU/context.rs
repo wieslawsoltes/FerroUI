@@ -6,13 +6,13 @@ use crate::gpu::Gpu;
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::targets::{FramebufferRenderTarget, UnavailableRenderTarget};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
     IPlatformRenderInterfaceContext, IRenderTarget,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -77,8 +77,8 @@ impl ProGpuContext {
         // widget tree construction without starving frame 1 with unused pipeline compiles.
         #[cfg(not(target_os = "emscripten"))]
         if let Some(gpu) = &gpu {
-            if ferroui_base::rendering::FirstFramePipelines::current()
-                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            if ferroui_rendering_contracts::rendering::FirstFramePipelines::current()
+                == ferroui_rendering_contracts::rendering::FirstFramePipelines::Prewarm
             {
                 #[cfg(any(target_os = "macos", target_os = "ios"))]
                 let _ = if metal.is_some() { gpu.bgra_layer() } else { gpu.offscreen() };
@@ -297,7 +297,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
         self.gpu.is_some() && !self.disposed.get() && surfaces.iter().any(|surface| surface.is_ready())
     }
 
-    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+    fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
         if let Some(gpu) = self.gpu.as_ref() {
             gpu.trim_memory(level);
         }
@@ -306,7 +306,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
     fn dispose(&self) {
         self.disposed.set(true);
         if let Some(gpu) = self.gpu.as_ref() {
-            gpu.trim_memory(ferroui_base::platform::MemoryTrimLevel::Critical);
+            gpu.trim_memory(ferroui_rendering_contracts::platform::MemoryTrimLevel::Critical);
         }
     }
 }

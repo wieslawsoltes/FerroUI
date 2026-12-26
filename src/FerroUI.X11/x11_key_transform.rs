@@ -2,7 +2,7 @@
 //! server and the key of a key symbol.
 
 use crate::keysyms::X11Key;
-use ferroui_base::input::{Key, PhysicalKey};
+use ferroui_windowing_contracts::input::{Key, PhysicalKey};
 
 /// Translates the scan codes and the key symbols of the X server.
 pub struct X11KeyTransform;

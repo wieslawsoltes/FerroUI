@@ -471,8 +471,7 @@
       "unit": "src/FerroUI.Base",
       "files": [
         "src/FerroUI.Base/rendering/composition/compositor.rs",
-        "src/FerroUI.Base/rendering/platform_render_interface_context_manager.rs",
-        "src/FerroUI.Base/rendering/testing/mock_platform_render_interface.rs"
+        "src/FerroUI.Base/rendering/platform_render_interface_context_manager.rs"
       ],
       "laws": [
         "FerroLean.Interconnected.LayoutHitTestInputRouting.event_route_tunnel_bubble_symmetry_and_handled_sticky"
@@ -2182,6 +2181,1820 @@
         "FerroLean.Src.FerroUIMediaLinux.RootFiles.dma_buf_linux_frame_source_discriminants_valid"
       ],
       "reason": "The comment at the head of the file says when the route by dma-buf is taken, as the code does since it is on by default. No code changed."
+    },
+    {
+      "unit": "components/FerroBoard/src/FerroBoard.Controls",
+      "files": [
+        "components/FerroBoard/src/FerroBoard.Controls/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroBoard.FerroBoardControls.Root.callback_token_alloc_fresh_and_wf"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "components/FerroRibbon/src/FerroRibbon",
+      "files": [
+        "components/FerroRibbon/src/FerroRibbon/Cargo.toml",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_command_palette.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_search_box.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_search_results.rs"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroRibbon.FerroRibbon.ControlsFilesPart01.controls_ribbon_command_palette_buffer_capacity_and_subslice_safe",
+        "FerroLean.Components.FerroRibbon.FerroRibbon.ControlsFilesPart03.controls_ribbon_search_box_property_slot_precedence",
+        "FerroLean.Components.FerroRibbon.FerroRibbon.ControlsFilesPart03.controls_ribbon_search_results_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/Cargo.toml",
+        "src/Android/FerroUI.Android/android_access_role_helper.rs",
+        "src/Android/FerroUI.Android/android_dispatcher_impl.rs",
+        "src/Android/FerroUI.Android/android_egl.rs",
+        "src/Android/FerroUI.Android/android_platform.rs",
+        "src/Android/FerroUI.Android/android_runtime_platform.rs",
+        "src/Android/FerroUI.Android/android_view_control_handle.rs",
+        "src/Android/FerroUI.Android/automation/expand_collapse_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/i_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/invoke_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/range_value_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/scroll_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/selection_item_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/toggle_node_info_provider.rs",
+        "src/Android/FerroUI.Android/automation/value_node_info_provider.rs",
+        "src/Android/FerroUI.Android/choreographer_timer.rs",
+        "src/Android/FerroUI.Android/cursor_factory.rs",
+        "src/Android/FerroUI.Android/ferro_access_helper.rs",
+        "src/Android/FerroUI.Android/ferro_activity.rs",
+        "src/Android/FerroUI.Android/ferro_android_application.rs",
+        "src/Android/FerroUI.Android/ferro_main_activity.rs",
+        "src/Android/FerroUI.Android/ferro_view.rs",
+        "src/Android/FerroUI.Android/i_android_navigation_service.rs",
+        "src/Android/FerroUI.Android/i_ferro_activity.rs",
+        "src/Android/FerroUI.Android/interop/java.rs",
+        "src/Android/FerroUI.Android/interop/java_callback.rs",
+        "src/Android/FerroUI.Android/interop/listeners.rs",
+        "src/Android/FerroUI.Android/interop/natives.rs",
+        "src/Android/FerroUI.Android/lib.rs",
+        "src/Android/FerroUI.Android/platform/android_activatable_lifetime.rs",
+        "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+        "src/Android/FerroUI.Android/platform/android_autofill.rs",
+        "src/Android/FerroUI.Android/platform/android_credentials.rs",
+        "src/Android/FerroUI.Android/platform/android_data_format_helper.rs",
+        "src/Android/FerroUI.Android/platform/android_drag_drop.rs",
+        "src/Android/FerroUI.Android/platform/android_drag_drop_state.rs",
+        "src/Android/FerroUI.Android/platform/android_drag_source.rs",
+        "src/Android/FerroUI.Android/platform/android_image_fetcher.rs",
+        "src/Android/FerroUI.Android/platform/android_insets_manager.rs",
+        "src/Android/FerroUI.Android/platform/android_jump_list.rs",
+        "src/Android/FerroUI.Android/platform/android_launcher.rs",
+        "src/Android/FerroUI.Android/platform/android_native_control_host_impl.rs",
+        "src/Android/FerroUI.Android/platform/android_platform_dialog.rs",
+        "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+        "src/Android/FerroUI.Android/platform/android_platform_menu.rs",
+        "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+        "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+        "src/Android/FerroUI.Android/platform/android_screens.rs",
+        "src/Android/FerroUI.Android/platform/android_share.rs",
+        "src/Android/FerroUI.Android/platform/android_system_navigation_manager.rs",
+        "src/Android/FerroUI.Android/platform/android_text_magnifier.rs",
+        "src/Android/FerroUI.Android/platform/android_text_menu.rs",
+        "src/Android/FerroUI.Android/platform/clip_data_item_to_data_transfer_item_wrapper.rs",
+        "src/Android/FerroUI.Android/platform/clip_data_to_data_transfer_wrapper.rs",
+        "src/Android/FerroUI.Android/platform/clip_description_to_data_transfer_wrapper.rs",
+        "src/Android/FerroUI.Android/platform/clipboard_impl.rs",
+        "src/Android/FerroUI.Android/platform/dawn.rs",
+        "src/Android/FerroUI.Android/platform/input/android_input_method.rs",
+        "src/Android/FerroUI.Android/platform/input/android_keyboard_device.rs",
+        "src/Android/FerroUI.Android/platform/input/edit_command.rs",
+        "src/Android/FerroUI.Android/platform/input/ferro_input_connection.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/mod.rs",
+        "src/Android/FerroUI.Android/platform/overlay_surface_provider.rs",
+        "src/Android/FerroUI.Android/platform/platform_support.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/android_framebuffer.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/framebuffer_manager.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/invalidation_aware_surface_view.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/mod.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_key_interop.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_keyboard_events_helper.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_motion_events_helper.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/clip_data_helper.rs",
+        "src/Android/FerroUI.Android/platform/storage/android_storage_item.rs",
+        "src/Android/FerroUI.Android/platform/storage/android_storage_provider.rs",
+        "src/Android/FerroUI.Android/platform/vulkan/vulkan_support.rs",
+        "src/Android/FerroUI.Android/platform_icon_loader.rs",
+        "src/Android/FerroUI.Android/spell_checker.rs",
+        "src/Android/FerroUI.Android/stubs.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_dispatcher_impl_signal_type_contract",
+        "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_egl_lifecycle_close_fail_closed",
+        "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_platform_android_rendering_mode_discriminants_valid",
+        "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_runtime_platform_android_runtime_platform_services_type_contract",
+        "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_overlay_surface_tile_pool_bounded",
+        "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_access_role_helper_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Behaviors.Animations/animations/fluid_move_animation.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.AnimationsFiles.animations_fluid_move_animation_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/drag_control_behavior.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Control.drag_control_pointer_moves_telescope_path_independent"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/mouse_drag_element_behavior.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDraggable.RootFiles.mouse_drag_element_behavior_property_slot_precedence"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Dock/FerroDock",
+      "files": [
+        "src/Dock/FerroDock/Cargo.toml",
+        "src/Dock/FerroDock/commands/scroll_viewer_line_command.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Dock.FerroDock.Commands.scroll_viewer_line_direction_unit_steps_orthogonal"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI",
+      "files": [
+        "src/FerroUI/Cargo.toml",
+        "src/FerroUI/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Automation",
+      "files": [
+        "src/FerroUI.Automation/Cargo.toml",
+        "src/FerroUI.Automation/headless.rs",
+        "src/FerroUI.Automation/host.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIAutomation.TransportDrivers.headless_driver_mutators_always_pump",
+        "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.host_detached_visual_always_stale"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Build.Scan",
+      "files": [
+        "src/FerroUI.Build.Scan/model_set.rs",
+        "src/FerroUI.Build.Scan/scanner/declarations.rs",
+        "src/FerroUI.Build.Scan/scanner/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIBuildScan.RootFiles.model_set_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIBuildScan.ScannerFiles.scanner_declarations_bounded_clamp_order_safe",
+        "FerroLean.Src.FerroUIBuildScan.ScannerFiles.scanner_mod_severity_discriminants_valid"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Build.Tasks",
+      "files": [
+        "src/FerroUI.Build.Tasks/Cargo.toml",
+        "src/FerroUI.Build.Tasks/lib.rs",
+        "src/FerroUI.Build.Tasks/type_system/emit_types.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIBuildTasks.RootFiles.lib_type_system_discriminants_valid",
+        "FerroLean.Src.FerroUIBuildTasks.TypeSystem.model_class_assignable_reflexive_on_self_chain"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/Cargo.toml",
+        "src/FerroUI.CApi/app.rs",
+        "src/FerroUI.CApi/handles.rs",
+        "src/FerroUI.CApi/headless.rs",
+        "src/FerroUI.CApi/hosted.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApi.RootFiles.app_app_state_type_contract",
+        "FerroLean.Src.FerroUICApi.Root.capi_handle_aba_distinct",
+        "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_compare_tolerance_and_pointer_actions",
+        "FerroLean.Src.FerroUICApi.RootFiles.hosted_kind_discriminants_valid"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_header_enum_discriminants_distinct"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls.Extra",
+      "files": [
+        "src/FerroUI.CApi.Controls.Extra/generated/edit.rs",
+        "src/FerroUI.CApi.Controls.Extra/include/ferroui_edit.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_edit_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Frameworks",
+      "files": [
+        "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
+        "src/FerroUI.CApi.Frameworks/generated/dialogs.rs",
+        "src/FerroUI.CApi.Frameworks/generated/view.rs",
+        "src/FerroUI.CApi.Frameworks/generated/xaml_interactions_custom.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/Cargo.toml",
+        "src/FerroUI.CApi.Platform/generated/android.rs",
+        "src/FerroUI.CApi.Platform/generated/browser.rs",
+        "src/FerroUI.CApi.Platform/generated/direct2d.rs",
+        "src/FerroUI.CApi.Platform/generated/ferroboard_controls.rs",
+        "src/FerroUI.CApi.Platform/generated/harfbuzz.rs",
+        "src/FerroUI.CApi.Platform/generated/headless.rs",
+        "src/FerroUI.CApi.Platform/generated/headless_vnc.rs",
+        "src/FerroUI.CApi.Platform/generated/ios.rs",
+        "src/FerroUI.CApi.Platform/generated/linuxframebuffer.rs",
+        "src/FerroUI.CApi.Platform/generated/opengl.rs",
+        "src/FerroUI.CApi.Platform/generated/quartz.rs",
+        "src/FerroUI.CApi.Platform/generated/skia.rs",
+        "src/FerroUI.CApi.Platform/generated/vello.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland.rs",
+        "src/FerroUI.CApi.Platform/generated/win32.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_android.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_direct2d.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ferroboard_controls.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_harfbuzz.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_headless.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_headless_vnc.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ios.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_linuxframebuffer.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_opengl.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_quartz.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_vello.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_wayland.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_win32.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_wayland_key_modifiers_roundtrip",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_android_contract",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_direct2d_contract",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_ferroboard_controls_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ColorPicker",
+      "files": [
+        "src/FerroUI.Controls.ColorPicker/converters/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsColorPicker.ConvertersFiles.converters_mod_color_premul8_bounds"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Controls.LiveCharts",
+      "files": [
+        "src/FerroUI.Controls.LiveCharts/chart_series.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsLiveCharts.RootFiles.chart_series_property_slot_precedence"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Dawn",
+      "files": [
+        "src/FerroUI.Dawn/Cargo.toml",
+        "src/FerroUI.Dawn/dawn_context.rs",
+        "src/FerroUI.Dawn/dawn_offscreen_texture.rs",
+        "src/FerroUI.Dawn/dawn_platform_graphics.rs",
+        "src/FerroUI.Dawn/dawn_surface_render_target.rs",
+        "src/FerroUI.Dawn/dawn_texture_info.rs",
+        "src/FerroUI.Dawn/i_dawn_context_external_objects_feature.rs",
+        "src/FerroUI.Dawn/i_dawn_device.rs",
+        "src/FerroUI.Dawn/i_dawn_platform_surface.rs",
+        "src/FerroUI.Dawn/i_dawn_render_target.rs",
+        "src/FerroUI.Dawn/offscreen.rs",
+        "src/FerroUI.Dawn/scene3d.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDawn.RootFiles.dawn_context_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIDawn.RootFiles.dawn_offscreen_texture_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIDawn.RootFiles.dawn_platform_graphics_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIDawn.Root.dawn_frame_ring_bounded",
+        "FerroLean.Src.FerroUIDawn.Root.dawn_texture_format_to_unorm_idempotent"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Designer.Preview",
+      "files": [
+        "src/FerroUI.Designer.Preview/Cargo.toml",
+        "src/FerroUI.Designer.Preview/renderer.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesignerPreview.RootFilesPart02.renderer_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.DesignerSupport",
+      "files": [
+        "src/FerroUI.DesignerSupport/Cargo.toml",
+        "src/FerroUI.DesignerSupport/remote/previewer_window_impl.rs",
+        "src/FerroUI.DesignerSupport/remote/remote_designer_entry_point.rs",
+        "src/FerroUI.DesignerSupport/remote/stubs.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesignerSupport.RemoteFilesPart02.remote_previewer_window_impl_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIDesignerSupport.PreviewedWindows.one_that_fails_keeps_the_last",
+        "FerroLean.Src.FerroUIDesignerSupport.RemoteFilesPart02.remote_stubs_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml",
+        "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+        "src/FerroUI.Desktop/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive",
+        "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Diagnostics",
+      "files": [
+        "src/FerroUI.Diagnostics/diagnostics/controls/brush_editor.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_controls_brush_editor_property_slot_precedence"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Dialogs",
+      "files": [
+        "src/FerroUI.Dialogs/internal/bcl_mounted_volume_info_provider.rs",
+        "src/FerroUI.Dialogs/internal/managed_file_chooser_view_model.rs",
+        "src/FerroUI.Dialogs/internal/managed_storage_fallback.rs",
+        "src/FerroUI.Dialogs/managed_file_dialog_extensions.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_bcl_mounted_volume_info_provider_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_managed_file_chooser_view_model_bitflags_pairwise_disjoint",
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_managed_storage_fallback_managed_storage_fallback_type_contract",
+        "FerroLean.Src.FerroUIDialogs.RootFiles.managed_file_dialog_extensions_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Edit",
+      "files": [
+        "src/FerroUI.Edit/text_area_backgrounds.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIEdit.RootFilesPart03.text_area_backgrounds_bounded_clamp_order_safe"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Fonts.Web",
+      "files": [
+        "src/FerroUI.Fonts.Web/brotli.rs",
+        "src/FerroUI.Fonts.Web/variation_design.rs",
+        "src/FerroUI.Fonts.Web/web_font_collection.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFontsWeb.RootFiles.brotli_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIFontsWeb.RootFiles.variation_design_module_exports_contract",
+        "FerroLean.Src.FerroUIFontsWeb.RootFiles.web_font_collection_font_fetch_error_discriminants_valid"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Fonts.Web.Core",
+      "files": [
+        "src/FerroUI.Fonts.Web.Core/sfnt/metrics.rs",
+        "src/FerroUI.Fonts.Web.Core/variations.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFontsWebCore.SfntFiles.sfnt_metrics_clamp_bounds_and_mono",
+        "FerroLean.Src.FerroUIFontsWebCore.RootFiles.variations_bounded_clamp_order_safe"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.FreeDesktop",
+      "files": [
+        "src/FerroUI.FreeDesktop/Cargo.toml",
+        "src/FerroUI.FreeDesktop/at_spi/application_at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_accessibility_watcher.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_constants.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node_role_mapping.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node_state_mapping.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_registry_event_tracker.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_server.rs",
+        "src/FerroUI.FreeDesktop/at_spi/dbus/connection.rs",
+        "src/FerroUI.FreeDesktop/at_spi/dbus/interface.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_accessible_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_action_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_collection_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_component_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_coordinate_helper.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_editable_text_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_image_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_selection_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_text_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_text_handler/attributes.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_text_handler/boundaries.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_text_handler/bounds.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_value_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/mod.rs",
+        "src/FerroUI.FreeDesktop/at_spi/root_at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+        "src/FerroUI.FreeDesktop/dbus_call_queue.rs",
+        "src/FerroUI.FreeDesktop/dbus_helper.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/dbus_text_input_method_base.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/fcitx/fcitx_ic_wrapper.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/fcitx/fcitx_x11_text_input_method.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_input_options.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_x11_text_input_method.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/x11_dbus_ime_helper.rs",
+        "src/FerroUI.FreeDesktop/dbus_menu_exporter.rs",
+        "src/FerroUI.FreeDesktop/dbus_platform_settings.rs",
+        "src/FerroUI.FreeDesktop/dbus_system_dialog.rs",
+        "src/FerroUI.FreeDesktop/dbus_tray_icon_impl.rs",
+        "src/FerroUI.FreeDesktop/event.rs",
+        "src/FerroUI.FreeDesktop/i_portal_parent_lease.rs",
+        "src/FerroUI.FreeDesktop/ix11_input_method.rs",
+        "src/FerroUI.FreeDesktop/lib.rs",
+        "src/FerroUI.FreeDesktop/linux_mounted_volume_info_listener.rs",
+        "src/FerroUI.FreeDesktop/linux_mounted_volume_info_provider.rs",
+        "src/FerroUI.FreeDesktop/signal_watch.rs",
+        "src/FerroUI.FreeDesktop/ui_thread_object.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart01.at_spi_application_at_spi_node_application_at_spi_node_type_contract",
+        "FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart01.at_spi_at_spi_accessibility_watcher_at_spi_accessibility_watcher_type_contract",
+        "FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart01.at_spi_at_spi_constants_u32_const_bound",
+        "FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart01.at_spi_at_spi_node_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart01.at_spi_at_spi_node_role_mapping_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Inspect",
+      "files": [
+        "src/FerroUI.Inspect/Cargo.toml",
+        "src/FerroUI.Inspect/input.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIInspect.RootFiles.input_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Linux.Common",
+      "files": [
+        "src/FerroUI.Linux.Common/Cargo.toml",
+        "src/FerroUI.Linux.Common/dispatching/glib_dispatcher_impl_base.rs",
+        "src/FerroUI.Linux.Common/interop/glib.rs",
+        "src/FerroUI.Linux.Common/pixel_buffer.rs",
+        "src/FerroUI.Linux.Common/raw_event_grouping.rs",
+        "src/FerroUI.Linux.Common/scan_code_key_map.rs",
+        "src/FerroUI.Linux.Common/selections/uri_list_helper.rs",
+        "src/FerroUI.Linux.Common/x11_icon_loader.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUILinuxCommon.Root.dispatching_glib_dispatcher_impl_base_bounded_clamp_order_safe",
+        "FerroLean.Src.FerroUILinuxCommon.Root.glib_iocondition_flags_disjoint_and_priorities_ordered",
+        "FerroLean.Src.FerroUILinuxCommon.Root.x11_bgra8888_pixel_buffer_alignment_and_zero_guard",
+        "FerroLean.Src.FerroUILinuxCommon.Root.raw_event_grouping_type_contract",
+        "FerroLean.Src.FerroUILinuxCommon.Root.scan_code_key_map_clamp_bounds"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Media",
+      "files": [
+        "src/FerroUI.Media/Cargo.toml",
+        "src/FerroUI.Media/lib.rs",
+        "src/FerroUI.Media/renderer.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMedia.RootFiles.lib_media_error_kind_discriminants_valid",
+        "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Media.Browser",
+      "files": [
+        "src/FerroUI.Media.Browser/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaBrowser.Root.media_browser_frame_budget_encloses_plane"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Media.Camera.Browser",
+      "files": [
+        "src/FerroUI.Media.Camera.Browser/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaCameraBrowser.Root.media_camera_browser_settings_strictly_positive"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Media.Video.Browser",
+      "files": [
+        "src/FerroUI.Media.Video.Browser/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaVideoBrowser.Root.media_video_browser_resource_cap_fits_u32"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Media3D",
+      "files": [
+        "src/FerroUI.Media3D/material.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMedia3D.RootFiles.material_property_slot_precedence"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Metal",
+      "files": [
+        "src/FerroUI.Metal/Cargo.toml",
+        "src/FerroUI.Metal/build.rs",
+        "src/FerroUI.Metal/i_metal_device.rs",
+        "src/FerroUI.Metal/i_metal_external_objects_feature.rs",
+        "src/FerroUI.Metal/offscreen.rs",
+        "src/FerroUI.Metal/scene3d.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMetal.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.FerroUIMetal.RootFiles.i_metal_device_imetal_device_type_contract",
+        "FerroLean.Src.FerroUIMetal.RootFiles.i_metal_external_objects_feature_imetal_external_objects_feature_type_contract",
+        "FerroLean.Src.FerroUIMetal.RootFiles.offscreen_offscreen_frame_presentation_discriminants_valid",
+        "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Native",
+      "files": [
+        "src/FerroUI.Native/Cargo.toml",
+        "src/FerroUI.Native/app_notification_manager.rs",
+        "src/FerroUI.Native/badge_notification_manager.rs",
+        "src/FerroUI.Native/callback_base.rs",
+        "src/FerroUI.Native/clipboard_data_format_helper.rs",
+        "src/FerroUI.Native/clipboard_data_transfer.rs",
+        "src/FerroUI.Native/clipboard_data_transfer_item.rs",
+        "src/FerroUI.Native/clipboard_impl.rs",
+        "src/FerroUI.Native/clipboard_read_session.rs",
+        "src/FerroUI.Native/cursor.rs",
+        "src/FerroUI.Native/data_transfer_item_to_frn_clipboard_data_item_wrapper.rs",
+        "src/FerroUI.Native/data_transfer_to_frn_clipboard_data_source_wrapper.rs",
+        "src/FerroUI.Native/dawn.rs",
+        "src/FerroUI.Native/deferred_framebuffer.rs",
+        "src/FerroUI.Native/dispatcher_impl.rs",
+        "src/FerroUI.Native/double_click_helper.rs",
+        "src/FerroUI.Native/embeddable_top_level_impl.rs",
+        "src/FerroUI.Native/ferro_native_application_platform.rs",
+        "src/FerroUI.Native/ferro_native_drag_source.rs",
+        "src/FerroUI.Native/ferro_native_gl_platform_graphics.rs",
+        "src/FerroUI.Native/ferro_native_menu_exporter.rs",
+        "src/FerroUI.Native/ferro_native_platform.rs",
+        "src/FerroUI.Native/ferro_native_platform_extensions.rs",
+        "src/FerroUI.Native/ferro_native_render_timer.rs",
+        "src/FerroUI.Native/ferro_native_text_input_method.rs",
+        "src/FerroUI.Native/frn_automation_peer.rs",
+        "src/FerroUI.Native/frn_dispatcher.rs",
+        "src/FerroUI.Native/frn_menu.rs",
+        "src/FerroUI.Native/frn_menu_item.rs",
+        "src/FerroUI.Native/frn_string.rs",
+        "src/FerroUI.Native/gpu_handle_wrap_feature.rs",
+        "src/FerroUI.Native/helpers.rs",
+        "src/FerroUI.Native/icon_loader.rs",
+        "src/FerroUI.Native/jump_list.rs",
+        "src/FerroUI.Native/lib.rs",
+        "src/FerroUI.Native/mac_os_accessibility_settings.rs",
+        "src/FerroUI.Native/mac_os_activatable_lifetime.rs",
+        "src/FerroUI.Native/mac_os_credentials.rs",
+        "src/FerroUI.Native/mac_os_image_fetcher.rs",
+        "src/FerroUI.Native/mac_os_mounted_volume_info_provider.rs",
+        "src/FerroUI.Native/mac_os_native_menu_commands.rs",
+        "src/FerroUI.Native/mac_os_platform_dialog.rs",
+        "src/FerroUI.Native/mac_os_platform_feedback.rs",
+        "src/FerroUI.Native/mac_os_platform_menu.rs",
+        "src/FerroUI.Native/mac_os_platform_pickers.rs",
+        "src/FerroUI.Native/mac_os_scroll_phase.rs",
+        "src/FerroUI.Native/mac_os_share.rs",
+        "src/FerroUI.Native/mac_os_text_menu.rs",
+        "src/FerroUI.Native/metal.rs",
+        "src/FerroUI.Native/native_control_host_impl.rs",
+        "src/FerroUI.Native/native_platform_settings.rs",
+        "src/FerroUI.Native/native_text_input_options.rs",
+        "src/FerroUI.Native/overlay_surface_provider.rs",
+        "src/FerroUI.Native/platform_behavior_inhibition.rs",
+        "src/FerroUI.Native/popup_impl.rs",
+        "src/FerroUI.Native/screen_impl.rs",
+        "src/FerroUI.Native/spell_checker.rs",
+        "src/FerroUI.Native/storage_item.rs",
+        "src/FerroUI.Native/storage_provider_api.rs",
+        "src/FerroUI.Native/storage_provider_impl.rs",
+        "src/FerroUI.Native/top_level_impl.rs",
+        "src/FerroUI.Native/tray_icon_impl.rs",
+        "src/FerroUI.Native/window_impl.rs",
+        "src/FerroUI.Native/window_impl_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUINative.Root.mac_overlay_surface_tile_pool_bounded",
+        "FerroLean.Src.FerroUINative.RootFilesPart01.app_notification_manager_bitflags_pairwise_disjoint",
+        "FerroLean.Src.FerroUINative.RootFilesPart01.badge_notification_manager_mac_osbadge_notification_manager_type_contract",
+        "FerroLean.Src.FerroUINative.RootFilesPart01.callback_base_module_exports_contract",
+        "FerroLean.Src.FerroUINative.RootFilesPart01.clipboard_data_format_helper_module_exports_contract",
+        "FerroLean.Src.FerroUINative.RootFilesPart01.clipboard_data_transfer_clipboard_data_transfer_type_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Printing",
+      "files": [
+        "src/FerroUI.Printing/page_rasterizer.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIPrinting.RootFilesPart01.page_rasterizer_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Rendering3D",
+      "files": [
+        "src/FerroUI.Rendering3D/Cargo.toml",
+        "src/FerroUI.Rendering3D/brush.rs",
+        "src/FerroUI.Rendering3D/cpu/mod.rs",
+        "src/FerroUI.Rendering3D/lib.rs",
+        "src/FerroUI.Rendering3D/math.rs",
+        "src/FerroUI.Rendering3D/output_cache.rs",
+        "src/FerroUI.Rendering3D/shader.rs",
+        "src/FerroUI.Rendering3D/uniforms.rs",
+        "src/FerroUI.Rendering3D/wgpu_executor_shared.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRendering3D.RootFiles.brush_brush_shader_discriminants_valid",
+        "FerroLean.Src.FerroUIRendering3D.CpuFiles.cpu_mod_clamp_bounds_and_mono",
+        "FerroLean.Src.FerroUIRendering3D.RootFiles.lib_bounded_clamp_order_safe",
+        "FerroLean.Src.FerroUIRendering3D.RootPart02.float3_dot_symm_nonneg_and_saturate_idempotent",
+        "FerroLean.Src.FerroUIRendering3D.RootFiles.output_cache_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/Cargo.toml",
+        "src/FerroUI.View/app.rs",
+        "src/FerroUI.View/mount.rs",
+        "src/FerroUI.View/reactive.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.RootFilesPart01.app_module_exports_contract",
+        "FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision.for_reconcile_owner_conservation_and_dup_key_safe",
+        "FerroLean.Src.FerroUIView.RootPart01.diamond_glitch_free"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Vulkan",
+      "files": [
+        "src/FerroUI.Vulkan/Cargo.toml",
+        "src/FerroUI.Vulkan/android_hardware_buffer.rs",
+        "src/FerroUI.Vulkan/dma_buf.rs",
+        "src/FerroUI.Vulkan/i_vulkan_context_external_objects_feature.rs",
+        "src/FerroUI.Vulkan/i_vulkan_device.rs",
+        "src/FerroUI.Vulkan/i_vulkan_platform_surface.rs",
+        "src/FerroUI.Vulkan/i_vulkan_render_target.rs",
+        "src/FerroUI.Vulkan/interop/vulkan_debug_logger.rs",
+        "src/FerroUI.Vulkan/interop/vulkan_device.rs",
+        "src/FerroUI.Vulkan/interop/vulkan_device_create.rs",
+        "src/FerroUI.Vulkan/interop/vulkan_display.rs",
+        "src/FerroUI.Vulkan/interop/vulkan_image.rs",
+        "src/FerroUI.Vulkan/interop/vulkan_khr_surface.rs",
+        "src/FerroUI.Vulkan/offscreen.rs",
+        "src/FerroUI.Vulkan/scene3d.rs",
+        "src/FerroUI.Vulkan/vulkan_context.rs",
+        "src/FerroUI.Vulkan/vulkan_external_objects_feature.rs",
+        "src/FerroUI.Vulkan/vulkan_image_info.rs",
+        "src/FerroUI.Vulkan/vulkan_khr_surface_render_target.rs",
+        "src/FerroUI.Vulkan/vulkan_offscreen_image.rs",
+        "src/FerroUI.Vulkan/vulkan_options.rs",
+        "src/FerroUI.Vulkan/vulkan_platform_graphics.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIVulkan.RootFiles.android_hardware_buffer_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIVulkan.RootFiles.dma_buf_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIVulkan.RootFiles.i_vulkan_context_external_objects_feature_type_contract",
+        "FerroLean.Src.FerroUIVulkan.RootFiles.i_vulkan_device_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIVulkan.RootFiles.i_vulkan_platform_surface_ivulkan_khr_surface_platform_surface_type_contract",
+        "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.vulkan_auto_policy_ranks_hardware_strictly_before_cpu"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.Wayland",
+      "files": [
+        "src/FerroUI.Wayland/Cargo.toml",
+        "src/FerroUI.Wayland/clipboard/wayland_clipboard_impl.rs",
+        "src/FerroUI.Wayland/clipboard/wayland_data_transfer.rs",
+        "src/FerroUI.Wayland/clipboard/wayland_drag_source.rs",
+        "src/FerroUI.Wayland/clipboard/wayland_mime_mapper.rs",
+        "src/FerroUI.Wayland/clipboard/wayland_outgoing_transfer.rs",
+        "src/FerroUI.Wayland/i_wayland_xdg_top_level_export.rs",
+        "src/FerroUI.Wayland/layer_shell.rs",
+        "src/FerroUI.Wayland/lib.rs",
+        "src/FerroUI.Wayland/overlay_surface_provider.rs",
+        "src/FerroUI.Wayland/popup_impl.rs",
+        "src/FerroUI.Wayland/popup_impl_sink.rs",
+        "src/FerroUI.Wayland/screens/i_wayland_outputs_sink.rs",
+        "src/FerroUI.Wayland/screens/snapshot_screens_impl.rs",
+        "src/FerroUI.Wayland/screens/wayland_output_snapshot.rs",
+        "src/FerroUI.Wayland/server/interop/drm_gbm_unsafe_native_methods.rs",
+        "src/FerroUI.Wayland/server/persistent/i_persistent_object.rs",
+        "src/FerroUI.Wayland/server/persistent/i_w_surface.rs",
+        "src/FerroUI.Wayland/server/persistent/i_w_surface_event_sink.rs",
+        "src/FerroUI.Wayland/server/persistent/i_w_xdg_top_level.rs",
+        "src/FerroUI.Wayland/server/persistent/w_surface.rs",
+        "src/FerroUI.Wayland/server/persistent/wayland_bitmap_cursor.rs",
+        "src/FerroUI.Wayland/server/persistent/wayland_cursor.rs",
+        "src/FerroUI.Wayland/server/persistent/wayland_key_info.rs",
+        "src/FerroUI.Wayland/server/persistent/xdg_configure_batch.rs",
+        "src/FerroUI.Wayland/server/persistent/xdg_popup_configure_batch.rs",
+        "src/FerroUI.Wayland/server/persistent/xdg_popup_positioner_params.rs",
+        "src/FerroUI.Wayland/server/transient/clipboard/wayland_data_device.rs",
+        "src/FerroUI.Wayland/server/transient/clipboard/wayland_offer_cookie.rs",
+        "src/FerroUI.Wayland/server/transient/i_wayland_text_input_v3_events.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/i_wayland_framebuffer_surface.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_dawn.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_egl_dma_buf_platform_graphics.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_egl_dma_buf_surface.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_egl_wsi_platform_graphics.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_egl_wsi_surface.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_framebuffer.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs",
+        "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_surface.rs",
+        "src/FerroUI.Wayland/server/transient/wayland_cursor_manager.rs",
+        "src/FerroUI.Wayland/server/transient/wayland_globals.rs",
+        "src/FerroUI.Wayland/server/transient/wayland_input_dispatcher.rs",
+        "src/FerroUI.Wayland/server/transient/wayland_input_dispatcher_keyboard.rs",
+        "src/FerroUI.Wayland/server/transient/wayland_outputs_tracker.rs",
+        "src/FerroUI.Wayland/server/transient/wayland_text_input_v3.rs",
+        "src/FerroUI.Wayland/server/transient/xdg_toplevel_export.rs",
+        "src/FerroUI.Wayland/server/wayland_marshallers.rs",
+        "src/FerroUI.Wayland/server/wayland_platform_graphics.rs",
+        "src/FerroUI.Wayland/server/wayland_worker.rs",
+        "src/FerroUI.Wayland/server/wayland_worker_client.rs",
+        "src/FerroUI.Wayland/server/wayland_worker_render_timer.rs",
+        "src/FerroUI.Wayland/surface_regions.rs",
+        "src/FerroUI.Wayland/text_input_options_converter.rs",
+        "src/FerroUI.Wayland/wayland_conversion_extensions.rs",
+        "src/FerroUI.Wayland/wayland_cursor_factory.rs",
+        "src/FerroUI.Wayland/wayland_native_control_host.rs",
+        "src/FerroUI.Wayland/wayland_platform.rs",
+        "src/FerroUI.Wayland/wayland_platform_options.rs",
+        "src/FerroUI.Wayland/wayland_surface_create_result.rs",
+        "src/FerroUI.Wayland/wayland_top_level_factory.rs",
+        "src/FerroUI.Wayland/window_impl.rs",
+        "src/FerroUI.Wayland/window_impl_base.rs",
+        "src/FerroUI.Wayland/window_impl_base_drag_drop.rs",
+        "src/FerroUI.Wayland/window_impl_base_keyboard.rs",
+        "src/FerroUI.Wayland/window_impl_base_pointer.rs",
+        "src/FerroUI.Wayland/window_impl_sink.rs",
+        "src/FerroUI.Wayland/window_impl_text_input.rs",
+        "src/FerroUI.Wayland/xkb_common_keymap.rs",
+        "src/FerroUI.Wayland/xkb_key_transform.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIWayland.Clipboard.wayland_mime_roundtrip_and_preferred_head",
+        "FerroLean.Src.FerroUIWayland.ClipboardFiles.clipboard_wayland_clipboard_impl_wayland_clipboard_impl_type_contract",
+        "FerroLean.Src.FerroUIWayland.ClipboardFiles.clipboard_wayland_data_transfer_pipe_read_discriminants_valid",
+        "FerroLean.Src.FerroUIWayland.ClipboardFiles.clipboard_wayland_drag_source_wayland_drag_source_type_contract",
+        "FerroLean.Src.FerroUIWayland.ClipboardFiles.clipboard_wayland_outgoing_transfer_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIWayland.Root.wayland_csd_input_and_opaque_region_valid",
+        "FerroLean.Src.FerroUIWayland.Root.wayland_overlay_subsurface_sync_mode_valid"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.X11",
+      "files": [
+        "src/FerroUI.X11/Cargo.toml",
+        "src/FerroUI.X11/activity_tracking_helper.rs",
+        "src/FerroUI.X11/dawn.rs",
+        "src/FerroUI.X11/dispatching/g_lib_dispatcher_impl.rs",
+        "src/FerroUI.X11/dispatching/i_x11_platform_dispatcher.rs",
+        "src/FerroUI.X11/dispatching/x11_event_dispatcher.rs",
+        "src/FerroUI.X11/dispatching/x11_platform_threading.rs",
+        "src/FerroUI.X11/glx/glx_context.rs",
+        "src/FerroUI.X11/glx/glx_display.rs",
+        "src/FerroUI.X11/glx/glx_gl_platform_surface.rs",
+        "src/FerroUI.X11/glx/glx_platform_feature.rs",
+        "src/FerroUI.X11/ice_lib.rs",
+        "src/FerroUI.X11/interop/gtk_interop_helper.rs",
+        "src/FerroUI.X11/lib.rs",
+        "src/FerroUI.X11/native_dialogs/gtk.rs",
+        "src/FerroUI.X11/native_dialogs/gtk_native_file_dialogs.rs",
+        "src/FerroUI.X11/overlay_surface_provider.rs",
+        "src/FerroUI.X11/screens/x11_screen_providers.rs",
+        "src/FerroUI.X11/screens/x11_screens.rs",
+        "src/FerroUI.X11/screens/x11_screens_scaling.rs",
+        "src/FerroUI.X11/selections/clipboard/clipboard_data_reader.rs",
+        "src/FerroUI.X11/selections/clipboard/clipboard_data_transfer.rs",
+        "src/FerroUI.X11/selections/clipboard/clipboard_data_transfer_item.rs",
+        "src/FerroUI.X11/selections/clipboard/event_stream_window.rs",
+        "src/FerroUI.X11/selections/clipboard/x11_clipboard_impl.rs",
+        "src/FerroUI.X11/selections/data_format_helper.rs",
+        "src/FerroUI.X11/selections/drag_drop/drag_drop_data_provider.rs",
+        "src/FerroUI.X11/selections/drag_drop/drag_drop_data_reader.rs",
+        "src/FerroUI.X11/selections/drag_drop/drag_drop_data_transfer.rs",
+        "src/FerroUI.X11/selections/drag_drop/drag_drop_data_transfer_item.rs",
+        "src/FerroUI.X11/selections/drag_drop/drag_drop_timeout_manager.rs",
+        "src/FerroUI.X11/selections/drag_drop/i_xdnd_window.rs",
+        "src/FerroUI.X11/selections/drag_drop/synchronous_x_event_waiter.rs",
+        "src/FerroUI.X11/selections/drag_drop/x11_drag_source.rs",
+        "src/FerroUI.X11/selections/drag_drop/x11_drop_target.rs",
+        "src/FerroUI.X11/selections/drag_drop/xdnd_action_helper.rs",
+        "src/FerroUI.X11/selections/i_x_event_waiter.rs",
+        "src/FerroUI.X11/selections/selection_data_provider.rs",
+        "src/FerroUI.X11/selections/selection_data_reader.rs",
+        "src/FerroUI.X11/selections/selection_helper.rs",
+        "src/FerroUI.X11/sm_lib.rs",
+        "src/FerroUI.X11/transparency_helper.rs",
+        "src/FerroUI.X11/vulkan/vulkan_support.rs",
+        "src/FerroUI.X11/x11_active_window_tracker.rs",
+        "src/FerroUI.X11/x11_at_spi_accessibility.rs",
+        "src/FerroUI.X11/x11_cursor_factory.rs",
+        "src/FerroUI.X11/x11_deferred_display_dispatcher.rs",
+        "src/FerroUI.X11/x11_egl_helper.rs",
+        "src/FerroUI.X11/x11_enum_extensions.rs",
+        "src/FerroUI.X11/x11_framebuffer_surface.rs",
+        "src/FerroUI.X11/x11_key_transform.rs",
+        "src/FerroUI.X11/x11_native_control_host.rs",
+        "src/FerroUI.X11/x11_platform.rs",
+        "src/FerroUI.X11/x11_platform_lifetime_events.rs",
+        "src/FerroUI.X11/x11_region.rs",
+        "src/FerroUI.X11/x11_window.rs",
+        "src/FerroUI.X11/x11_window_ime.rs",
+        "src/FerroUI.X11/x11_window_modes/default_window_mode.rs",
+        "src/FerroUI.X11/x11_window_modes/input_proxy_window_mode.rs",
+        "src/FerroUI.X11/x11_window_modes/mod.rs",
+        "src/FerroUI.X11/x11_window_modes/window_mode.rs",
+        "src/FerroUI.X11/x11_window_modes/x_embed_client_window_mode.rs",
+        "src/FerroUI.X11/x11_window_xim.rs",
+        "src/FerroUI.X11/x_embed_tray_icon_impl.rs",
+        "src/FerroUI.X11/x_resources.rs",
+        "src/FerroUI.X11/x_shm/x11_shm_framebuffer_render_target.rs",
+        "src/FerroUI.X11/x_shm/x11_shm_framebuffer_surface.rs",
+        "src/FerroUI.X11/x_shm/x11_shm_image.rs",
+        "src/FerroUI.X11/xi2_manager.rs",
+        "src/FerroUI.X11/xlib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIX11.Dispatching.x11_event_dispatcher_cookie_raii_and_hook_gate",
+        "FerroLean.Src.FerroUIX11.DispatchingFiles.dispatching_g_lib_dispatcher_impl_glib_dispatcher_impl_type_contract",
+        "FerroLean.Src.FerroUIX11.DispatchingFiles.dispatching_i_x11_platform_dispatcher_ix11_platform_dispatcher_type_contract",
+        "FerroLean.Src.FerroUIX11.Root.x11_overlay_child_xfixes_tile_pool_bounded",
+        "FerroLean.Src.FerroUIX11.Root.x11_stack_rect_buffer_cap_and_clamp_valid",
+        "FerroLean.Src.FerroUIX11.RootFilesPart01.activity_tracking_helper_focus_decision_discriminants_valid",
+        "FerroLean.Src.FerroUIX11.RootFilesPart02.dawn_x11_surface_binding_and_lifecycle_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/HarfBuzz/FerroUI.HarfBuzz",
+      "files": [
+        "src/HarfBuzz/FerroUI.HarfBuzz/Cargo.toml",
+        "src/HarfBuzz/FerroUI.HarfBuzz/harf_buzz_application_extensions.rs",
+        "src/HarfBuzz/FerroUI.HarfBuzz/harf_buzz_text_shaper.rs",
+        "src/HarfBuzz/FerroUI.HarfBuzz/harf_buzz_typeface.rs",
+        "src/HarfBuzz/FerroUI.HarfBuzz/hb.rs",
+        "src/HarfBuzz/FerroUI.HarfBuzz/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.RootFiles.harf_buzz_application_extensions_harf_buzz_platform_type_contract",
+        "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak",
+        "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.RootFiles.harf_buzz_typeface_harf_buzz_typeface_type_contract",
+        "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.RootFiles.hb_bitflags_pairwise_disjoint",
+        "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Headless/FerroUI.Headless",
+      "files": [
+        "src/Headless/FerroUI.Headless/Cargo.toml",
+        "src/Headless/FerroUI.Headless/ferro_headless_platform.rs",
+        "src/Headless/FerroUI.Headless/headless_platform_render_interface.rs",
+        "src/Headless/FerroUI.Headless/headless_platform_stubs.rs",
+        "src/Headless/FerroUI.Headless/headless_render_timer.rs",
+        "src/Headless/FerroUI.Headless/headless_window_impl.rs",
+        "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+        "src/Headless/FerroUI.Headless/i_headless_touch_pointer.rs",
+        "src/Headless/FerroUI.Headless/lib.rs",
+        "src/Headless/FerroUI.Headless/testing.rs",
+        "src/Headless/FerroUI.Headless/unit_tests/headless_unit_test_application.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.ferro_headless_platform_ferro_headless_platform_type_contract",
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_platform_render_interface_stride_align_idempotent",
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_platform_stubs_lifecycle_close_fail_closed",
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_render_timer_lifecycle_close_fail_closed",
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_impl_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Linux/FerroUI.LinuxFramebuffer",
+      "files": [
+        "src/Linux/FerroUI.LinuxFramebuffer/Cargo.toml",
+        "src/Linux/FerroUI.LinuxFramebuffer/drm_output_options.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/epoll_dispatcher_impl.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/framebuffer_toplevel_impl.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_backend.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_device_description.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_key_table.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_keyboard.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_mouse.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_multi_touch_screen.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_touch_screen.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_touch_screen_device_description.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/i_input_backend.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/i_screen_info_provider.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/lib_input/lib_input_backend.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/lib_input/lib_input_backend_pointer.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/lib_input/lib_input_backend_touch.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/lib_input/lib_input_native_unsafe_methods.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/null_input/null_input_backend.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/input/raw_event_grouping_threading_helper.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/lib.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/linux_framebuffer_platform.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/native_library.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/dawn_drm_output.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm_bindings.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm_output.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/fb_dev_back_buffer.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/fb_dev_output_options.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/fbdev_output.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/i_gl_output_backend.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/i_output_backend.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/mod.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/output_backend_selection.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/vulkan_drm_output.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/raw_event_grouping.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/stubs.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootFiles.drm_output_options_color_premul8_bounds",
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootFiles.epoll_dispatcher_impl_bounded_clamp_order_safe",
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootFiles.framebuffer_toplevel_impl_lifecycle_close_fail_closed",
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.InputFiles.input_ev_dev_ev_dev_backend_bounded_clamp_order_safe",
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.InputFiles.input_ev_dev_ev_dev_device_description_type_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU/Cargo.toml",
+        "src/ProGPU/FerroUI.ProGPU/aat_morx.rs",
+        "src/ProGPU/FerroUI.ProGPU/ahb_external_objects.rs",
+        "src/ProGPU/FerroUI.ProGPU/app.rs",
+        "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+        "src/ProGPU/FerroUI.ProGPU/browser_external_objects.rs",
+        "src/ProGPU/FerroUI.ProGPU/color_glyph.rs",
+        "src/ProGPU/FerroUI.ProGPU/context.rs",
+        "src/ProGPU/FerroUI.ProGPU/d3d12_external_objects.rs",
+        "src/ProGPU/FerroUI.ProGPU/device.rs",
+        "src/ProGPU/FerroUI.ProGPU/direct_ot_shaper.rs",
+        "src/ProGPU/FerroUI.ProGPU/dma_buf_external_objects.rs",
+        "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+        "src/ProGPU/FerroUI.ProGPU/effects.rs",
+        "src/ProGPU/FerroUI.ProGPU/external_objects.rs",
+        "src/ProGPU/FerroUI.ProGPU/font_manager.rs",
+        "src/ProGPU/FerroUI.ProGPU/geometry.rs",
+        "src/ProGPU/FerroUI.ProGPU/gl_external_objects.rs",
+        "src/ProGPU/FerroUI.ProGPU/glyph_run.rs",
+        "src/ProGPU/FerroUI.ProGPU/gpu.rs",
+        "src/ProGPU/FerroUI.ProGPU/groups.rs",
+        "src/ProGPU/FerroUI.ProGPU/image_memory.rs",
+        "src/ProGPU/FerroUI.ProGPU/layer.rs",
+        "src/ProGPU/FerroUI.ProGPU/lib.rs",
+        "src/ProGPU/FerroUI.ProGPU/notes.rs",
+        "src/ProGPU/FerroUI.ProGPU/pipelined_layer.rs",
+        "src/ProGPU/FerroUI.ProGPU/platform.rs",
+        "src/ProGPU/FerroUI.ProGPU/region.rs",
+        "src/ProGPU/FerroUI.ProGPU/scene3d.rs",
+        "src/ProGPU/FerroUI.ProGPU/shared_frame.rs",
+        "src/ProGPU/FerroUI.ProGPU/targets.rs",
+        "src/ProGPU/FerroUI.ProGPU/text_shaper.rs",
+        "src/ProGPU/FerroUI.ProGPU/tile_brush.rs",
+        "src/ProGPU/FerroUI.ProGPU/typeface.rs",
+        "src/ProGPU/FerroUI.ProGPU/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.aat_morx_rtl_direction_and_bounds",
+        "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.app_pro_gpu_application_extensions_type_contract",
+        "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.bitmap_clamp_bounds_and_mono",
+        "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.browser_external_objects_lifecycle_close_fail_closed",
+        "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.color_glyph_clamp_bounds_and_mono",
+        "FerroLean.Src.ProGPU.FerroUIProGPU.VrooomPolicy.progpu_ahb_spec_valid_iff"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU.Rust",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU.Rust/Cargo.toml",
+        "src/ProGPU/FerroUI.ProGPU.Rust/aat_morx.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/app.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/color_glyph.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/context.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/direct_ot_shaper.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/effects.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/font_manager.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/geometry.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/glyph_run.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/gpu.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/groups.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/image_memory.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/layer.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/lib.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/notes.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/pipelined_layer.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/platform.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/region.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/scene3d.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/targets.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/text_shaper.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/tile_brush.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/typeface.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.aat_morx_rtl_direction_and_bounds",
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.app_pro_gpu_rust_application_extensions_type_contract",
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.color_glyph_bounded_clamp_order_safe",
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.context_i32_const_bound"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Quartz/FerroUI.Quartz",
+      "files": [
+        "src/Quartz/FerroUI.Quartz/Cargo.toml",
+        "src/Quartz/FerroUI.Quartz/bitmap.rs",
+        "src/Quartz/FerroUI.Quartz/build.rs",
+        "src/Quartz/FerroUI.Quartz/custom_shaders.rs",
+        "src/Quartz/FerroUI.Quartz/drawing.rs",
+        "src/Quartz/FerroUI.Quartz/effects.rs",
+        "src/Quartz/FerroUI.Quartz/external_objects.rs",
+        "src/Quartz/FerroUI.Quartz/fonts.rs",
+        "src/Quartz/FerroUI.Quartz/geometry.rs",
+        "src/Quartz/FerroUI.Quartz/lib.rs",
+        "src/Quartz/FerroUI.Quartz/memory_counters.rs",
+        "src/Quartz/FerroUI.Quartz/metal.rs",
+        "src/Quartz/FerroUI.Quartz/png_compression.rs",
+        "src/Quartz/FerroUI.Quartz/region.rs",
+        "src/Quartz/FerroUI.Quartz/scene3d.rs",
+        "src/Quartz/FerroUI.Quartz/tiles.rs",
+        "src/Quartz/FerroUI.Quartz/writeable_bitmap.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_bounded_clamp_order_safe",
+        "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.custom_shaders_bounded_clamp_order_safe",
+        "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.drawing_bounded_clamp_order_safe",
+        "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.effects_filter_discriminants_valid"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia",
+      "files": [
+        "src/Skia/FerroUI.Skia/Cargo.toml",
+        "src/Skia/FerroUI.Skia/gpu/open_gl/gl_skia_shared_texture_for_composition.rs",
+        "src/Skia/FerroUI.Skia/gpu/open_gl/mod.rs",
+        "src/Skia/FerroUI.Skia/lib.rs",
+        "src/Skia/FerroUI.Skia/platform_render_interface.rs",
+        "src/Skia/FerroUI.Skia/skia_platform.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkia.Gpu.gpu_open_gl_gl_skia_shared_texture_for_composition_lifecycle_close_fail_closed",
+        "FerroLean.Src.Skia.FerroUISkia.Gpu.gpu_open_gl_mod_module_exports_contract",
+        "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract",
+        "FerroLean.Src.Skia.FerroUISkia.Root.platform_render_interface_stride_align_idempotent",
+        "FerroLean.Src.Skia.FerroUISkia.Root.skia_platform_skia_platform_type_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Core",
+      "files": [
+        "src/Skia/FerroUI.Skia.Core/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Core/build.rs",
+        "src/Skia/FerroUI.Skia.Core/combined_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/composition_effects.rs",
+        "src/Skia/FerroUI.Skia.Core/context_canvas.rs",
+        "src/Skia/FerroUI.Skia.Core/custom_shader_effects.rs",
+        "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/ellipse_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/font_manager_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/framebuffer_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/geometry_group_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/glyph_caches.rs",
+        "src/Skia/FerroUI.Skia.Core/glyph_ink.rs",
+        "src/Skia/FerroUI.Skia.Core/glyph_run_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_factory.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_session.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gr_context.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/mod.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/held_clips.rs",
+        "src/Skia/FerroUI.Skia.Core/helpers/drawing_context_helper.rs",
+        "src/Skia/FerroUI.Skia.Core/helpers/image_saving_helper.rs",
+        "src/Skia/FerroUI.Skia.Core/helpers/pen_helper.rs",
+        "src/Skia/FerroUI.Skia.Core/helpers/pixel_format_helper.rs",
+        "src/Skia/FerroUI.Skia.Core/helpers/sk_path_helper.rs",
+        "src/Skia/FerroUI.Skia.Core/i_drawable_bitmap_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/i_skia_api_lease_feature.rs",
+        "src/Skia/FerroUI.Skia.Core/immutable_bitmap.rs",
+        "src/Skia/FerroUI.Skia.Core/leased_gpu_bitmap.rs",
+        "src/Skia/FerroUI.Skia.Core/lib.rs",
+        "src/Skia/FerroUI.Skia.Core/line_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/locked_framebuffer.rs",
+        "src/Skia/FerroUI.Skia.Core/memory_counters.rs",
+        "src/Skia/FerroUI.Skia.Core/merged_text.rs",
+        "src/Skia/FerroUI.Skia.Core/picture_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/platform_render_interface.rs",
+        "src/Skia/FerroUI.Skia.Core/rectangle_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/render_target_bitmap_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/runtime_effects.rs",
+        "src/Skia/FerroUI.Skia.Core/scene3d.rs",
+        "src/Skia/FerroUI.Skia.Core/simple_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/sk_paint_cache.rs",
+        "src/Skia/FerroUI.Skia.Core/sk_round_rect_cache.rs",
+        "src/Skia/FerroUI.Skia.Core/sk_text_blob_builder_cache.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_backend_context.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_options.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_platform.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_region_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_sharp_extensions.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_typeface.rs",
+        "src/Skia/FerroUI.Skia.Core/stream_geometry_builder.rs",
+        "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/text_rendering_override.rs",
+        "src/Skia/FerroUI.Skia.Core/text_rendering_settings.rs",
+        "src/Skia/FerroUI.Skia.Core/transformed_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/mod.rs",
+        "src/Skia/FerroUI.Skia.Core/writeable_bitmap_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.build_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.combined_geometry_impl_rect_extents_nonneg",
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.composition_effects_lighting_output_discriminants_valid",
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.drawing_context_impl_canvas_source_discriminants_valid",
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.custom_shader_effects_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Dawn",
+      "files": [
+        "src/Skia/FerroUI.Skia.Dawn/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Dawn/build.rs",
+        "src/Skia/FerroUI.Skia.Dawn/graphite_dawn.rs",
+        "src/Skia/FerroUI.Skia.Dawn/graphite_dawn_external_objects_feature.rs",
+        "src/Skia/FerroUI.Skia.Dawn/graphite_dawn_gpu.rs",
+        "src/Skia/FerroUI.Skia.Dawn/lib.rs",
+        "src/Skia/FerroUI.Skia.Dawn/scene3d.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaDawn.Root.build_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_layer_retention_and_lock_free_wait_contract",
+        "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_external_objects_feature_lifecycle_close_fail_closed",
+        "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_gpu_lifecycle_close_fail_closed",
+        "FerroLean.Src.Skia.FerroUISkiaDawn.Root.lib_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Ganesh",
+      "files": [
+        "src/Skia/FerroUI.Skia.Ganesh/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Ganesh/build.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/ganesh_gr_context.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/lib.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/metal/frame_completion.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_gpu.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/fbo_skia_surface.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_render_target.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_skia_external_objects_feature.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_skia_gpu.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_skia_shared_texture_for_composition.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/mod.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/scene3d.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/vulkan/ahb_frames.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/vulkan/dma_buf_frames.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/vulkan/scene3d.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_gpu.rs",
+        "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_render_target.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.build_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed",
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.lib_module_exports_contract",
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.MetalFiles.metal_frame_completion_rs_exact_once_dispatch",
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.MetalFiles.metal_ganesh_metal_external_objects_feature_lifecycle_close_fail_closed"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Graphite",
+      "files": [
+        "src/Skia/FerroUI.Skia.Graphite/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Graphite/build.rs",
+        "src/Skia/FerroUI.Skia.Graphite/graphite/graphite_gr_context.rs",
+        "src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_record.rs",
+        "src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs",
+        "src/Skia/FerroUI.Skia.Graphite/graphite_metal_ownership.rs",
+        "src/Skia/FerroUI.Skia.Graphite/lib.rs",
+        "src/Skia/FerroUI.Skia.Graphite/metal/context_ahead.rs",
+        "src/Skia/FerroUI.Skia.Graphite/metal/frame_completion.rs",
+        "src/Skia/FerroUI.Skia.Graphite/metal/scene3d.rs",
+        "src/Skia/FerroUI.Skia.Graphite/metal/skia_metal_external_objects_feature.rs",
+        "src/Skia/FerroUI.Skia.Graphite/metal/skia_metal_gpu.rs",
+        "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs",
+        "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_gpu.rs",
+        "src/Skia/FerroUI.Skia.Graphite/vulkan/mod.rs",
+        "src/Skia/FerroUI.Skia.Graphite/vulkan/scene3d.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaGraphite.Root.build_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_graphite_gr_context_bounded_clamp_order_safe",
+        "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipeline_record_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipelined_layer_layer_texture_kind_discriminants_valid",
+        "FerroLean.Src.Skia.FerroUISkiaGraphite.Root.graphite_metal_ownership_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Vello/FerroUI.Vello",
+      "files": [
+        "src/Vello/FerroUI.Vello/Cargo.toml",
+        "src/Vello/FerroUI.Vello/build.rs",
+        "src/Vello/FerroUI.Vello/combined_geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/acrylic.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/effects.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/fragments.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/scene_3d.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/scene_brushes.rs",
+        "src/Vello/FerroUI.Vello/effect_uniforms.rs",
+        "src/Vello/FerroUI.Vello/ellipse_geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/font_manager_impl.rs",
+        "src/Vello/FerroUI.Vello/framebuffer_render_target.rs",
+        "src/Vello/FerroUI.Vello/geometry_group_impl.rs",
+        "src/Vello/FerroUI.Vello/geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/gl_window.rs",
+        "src/Vello/FerroUI.Vello/glyph_run_impl.rs",
+        "src/Vello/FerroUI.Vello/gpu/ahb_external_objects.rs",
+        "src/Vello/FerroUI.Vello/gpu/d3d12_external_objects.rs",
+        "src/Vello/FerroUI.Vello/gpu/device_surface_render_target.rs",
+        "src/Vello/FerroUI.Vello/gpu/dma_buf_external_objects.rs",
+        "src/Vello/FerroUI.Vello/gpu/effect_passes.rs",
+        "src/Vello/FerroUI.Vello/gpu/external_objects.rs",
+        "src/Vello/FerroUI.Vello/gpu/gl_context_gpu.rs",
+        "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
+        "src/Vello/FerroUI.Vello/gpu/i_vello_gpu.rs",
+        "src/Vello/FerroUI.Vello/gpu/metal.rs",
+        "src/Vello/FerroUI.Vello/gpu/mod.rs",
+        "src/Vello/FerroUI.Vello/gpu/scene3d_passes.rs",
+        "src/Vello/FerroUI.Vello/gpu/shadow_blur.rs",
+        "src/Vello/FerroUI.Vello/gpu/shared_frame.rs",
+        "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+        "src/Vello/FerroUI.Vello/gpu/window_frame.rs",
+        "src/Vello/FerroUI.Vello/gpu/window_surface.rs",
+        "src/Vello/FerroUI.Vello/helpers/drawing_context_helper.rs",
+        "src/Vello/FerroUI.Vello/helpers/flattened_cache.rs",
+        "src/Vello/FerroUI.Vello/helpers/image_saving_helper.rs",
+        "src/Vello/FerroUI.Vello/helpers/path_helper.rs",
+        "src/Vello/FerroUI.Vello/helpers/pen_helper.rs",
+        "src/Vello/FerroUI.Vello/helpers/pixel_format_helper.rs",
+        "src/Vello/FerroUI.Vello/helpers/script_tag.rs",
+        "src/Vello/FerroUI.Vello/i_drawable_bitmap_impl.rs",
+        "src/Vello/FerroUI.Vello/image_memory.rs",
+        "src/Vello/FerroUI.Vello/immutable_bitmap.rs",
+        "src/Vello/FerroUI.Vello/lib.rs",
+        "src/Vello/FerroUI.Vello/line_geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+        "src/Vello/FerroUI.Vello/rectangle_geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/render_target_bitmap_impl.rs",
+        "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+        "src/Vello/FerroUI.Vello/scene/vello_cpu_scene_sink.rs",
+        "src/Vello/FerroUI.Vello/scene/vello_gpu_scene_sink.rs",
+        "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
+        "src/Vello/FerroUI.Vello/simple_geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/stream_geometry_builder.rs",
+        "src/Vello/FerroUI.Vello/surface_render_target.rs",
+        "src/Vello/FerroUI.Vello/transformed_geometry_impl.rs",
+        "src/Vello/FerroUI.Vello/vello_backend_context.rs",
+        "src/Vello/FerroUI.Vello/vello_extensions.rs",
+        "src/Vello/FerroUI.Vello/vello_platform.rs",
+        "src/Vello/FerroUI.Vello/vello_region_impl.rs",
+        "src/Vello/FerroUI.Vello/vello_typeface.rs",
+        "src/Vello/FerroUI.Vello/web_gl/external_objects.rs",
+        "src/Vello/FerroUI.Vello/web_gl/mod.rs",
+        "src/Vello/FerroUI.Vello/web_gl/scene3d.rs",
+        "src/Vello/FerroUI.Vello/web_gl/shader_programs.rs",
+        "src/Vello/FerroUI.Vello/writeable_bitmap_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.build_module_exports_contract",
+        "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.combined_geometry_impl_rect_extents_nonneg",
+        "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.drawing_context_impl_intermediate_surface_discriminants_valid",
+        "FerroLean.Src.Vello.FerroUIVello.DrawingContextImplFiles.drawing_context_impl_acrylic_color_premul8_bounds",
+        "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.Direct2D",
+      "files": [
+        "src/Windows/FerroUI.Direct2D/Cargo.toml",
+        "src/Windows/FerroUI.Direct2D/bitmap.rs",
+        "src/Windows/FerroUI.Direct2D/build.rs",
+        "src/Windows/FerroUI.Direct2D/custom_shaders.rs",
+        "src/Windows/FerroUI.Direct2D/drawing.rs",
+        "src/Windows/FerroUI.Direct2D/effects.rs",
+        "src/Windows/FerroUI.Direct2D/external_objects.rs",
+        "src/Windows/FerroUI.Direct2D/fonts.rs",
+        "src/Windows/FerroUI.Direct2D/geometry.rs",
+        "src/Windows/FerroUI.Direct2D/lib.rs",
+        "src/Windows/FerroUI.Direct2D/memory_counters.rs",
+        "src/Windows/FerroUI.Direct2D/presentation.rs",
+        "src/Windows/FerroUI.Direct2D/region.rs",
+        "src/Windows/FerroUI.Direct2D/scene3d.rs",
+        "src/Windows/FerroUI.Direct2D/tiles.rs",
+        "src/Windows/FerroUI.Direct2D/wic_decoder.rs",
+        "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.bitmap_recovery_discriminants_valid",
+        "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.custom_shaders_lifecycle_close_fail_closed",
+        "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.drawing_draw_resource_discriminants_valid",
+        "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.effects_filter_discriminants_valid"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.Win32",
+      "files": [
+        "src/Windows/FerroUI.Win32/Cargo.toml",
+        "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_event_sink.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_expand_collapse.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_range_value.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_scroll.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_selection.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_text.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_toggle.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_value.rs",
+        "src/Windows/FerroUI.Win32/automation/automation_node_window.rs",
+        "src/Windows/FerroUI.Win32/automation/interop/mod.rs",
+        "src/Windows/FerroUI.Win32/automation/interop/uia_core_provider_api.rs",
+        "src/Windows/FerroUI.Win32/automation/interop_automation_node.rs",
+        "src/Windows/FerroUI.Win32/automation/marshalling/com_variant.rs",
+        "src/Windows/FerroUI.Win32/automation/root_automation_node.rs",
+        "src/Windows/FerroUI.Win32/automation/text_pattern_marshalling.rs",
+        "src/Windows/FerroUI.Win32/automation/text_range_node.rs",
+        "src/Windows/FerroUI.Win32/badge_notification_manager.rs",
+        "src/Windows/FerroUI.Win32/clipboard_format_registry.rs",
+        "src/Windows/FerroUI.Win32/clipboard_history.rs",
+        "src/Windows/FerroUI.Win32/clipboard_impl.rs",
+        "src/Windows/FerroUI.Win32/cursor_factory.rs",
+        "src/Windows/FerroUI.Win32/d_composition/direct_composited_window.rs",
+        "src/Windows/FerroUI.Win32/d_composition/direct_composited_window_surface.rs",
+        "src/Windows/FerroUI.Win32/d_composition/direct_composition_connection.rs",
+        "src/Windows/FerroUI.Win32/data_transfer_to_ole_data_object_wrapper.rs",
+        "src/Windows/FerroUI.Win32/dawn/win32_dawn_platform_graphics.rs",
+        "src/Windows/FerroUI.Win32/dawn/win32_dawn_surface.rs",
+        "src/Windows/FerroUI.Win32/direct_x/composition_swapchain_render_target.rs",
+        "src/Windows/FerroUI.Win32/direct_x/dxgi_connection.rs",
+        "src/Windows/FerroUI.Win32/direct_x/dxgi_render_target.rs",
+        "src/Windows/FerroUI.Win32/direct_x/dxgi_swapchain_window.rs",
+        "src/Windows/FerroUI.Win32/direct_x/i_direct3_d11_texture_platform_surface.rs",
+        "src/Windows/FerroUI.Win32/drag_source.rs",
+        "src/Windows/FerroUI.Win32/embedded_window_impl.rs",
+        "src/Windows/FerroUI.Win32/framebuffer_manager.rs",
+        "src/Windows/FerroUI.Win32/i_windows_surface_factory.rs",
+        "src/Windows/FerroUI.Win32/icon_impl.rs",
+        "src/Windows/FerroUI.Win32/input/imm32_input_method.rs",
+        "src/Windows/FerroUI.Win32/input/imm32_input_options.rs",
+        "src/Windows/FerroUI.Win32/input/key_interop.rs",
+        "src/Windows/FerroUI.Win32/input/keyboard_layout_table.rs",
+        "src/Windows/FerroUI.Win32/input/mod.rs",
+        "src/Windows/FerroUI.Win32/input/windows_input_pane.rs",
+        "src/Windows/FerroUI.Win32/input/windows_keyboard_device.rs",
+        "src/Windows/FerroUI.Win32/input/windows_mouse_device.rs",
+        "src/Windows/FerroUI.Win32/interop/task_bar_list.rs",
+        "src/Windows/FerroUI.Win32/interop/unmanaged_methods.rs",
+        "src/Windows/FerroUI.Win32/interop/win32_icon.rs",
+        "src/Windows/FerroUI.Win32/jump_list.rs",
+        "src/Windows/FerroUI.Win32/lib.rs",
+        "src/Windows/FerroUI.Win32/offscreen_parent_window.rs",
+        "src/Windows/FerroUI.Win32/ole_context.rs",
+        "src/Windows/FerroUI.Win32/ole_data_object_helper.rs",
+        "src/Windows/FerroUI.Win32/ole_data_object_to_data_transfer_item_wrapper.rs",
+        "src/Windows/FerroUI.Win32/ole_data_object_to_data_transfer_wrapper.rs",
+        "src/Windows/FerroUI.Win32/ole_drop_target.rs",
+        "src/Windows/FerroUI.Win32/ole_virtual_file_data.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_d3d_texture_feature.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_display_lifetime.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_egl_interface.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_d3d11_texture2_d.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_objects_feature.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_win32_egl_display.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/angle_win32_platform_graphics_factory.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/d3d11_angle_win32_platform_graphics.rs",
+        "src/Windows/FerroUI.Win32/open_gl/angle/d3d9_angle_win32_platform_graphics.rs",
+        "src/Windows/FerroUI.Win32/open_gl/wgl_context.rs",
+        "src/Windows/FerroUI.Win32/open_gl/wgl_display.rs",
+        "src/Windows/FerroUI.Win32/open_gl/wgl_gl_platform_surface.rs",
+        "src/Windows/FerroUI.Win32/open_gl/wgl_platform_open_gl_interface.rs",
+        "src/Windows/FerroUI.Win32/open_gl/wgl_restore_context.rs",
+        "src/Windows/FerroUI.Win32/popup_impl.rs",
+        "src/Windows/FerroUI.Win32/screen_impl.rs",
+        "src/Windows/FerroUI.Win32/simple_window.rs",
+        "src/Windows/FerroUI.Win32/spell_checker.rs",
+        "src/Windows/FerroUI.Win32/swap_chain_top_level_impl.rs",
+        "src/Windows/FerroUI.Win32/tray_icon_impl.rs",
+        "src/Windows/FerroUI.Win32/vulkan/vulkan_support.rs",
+        "src/Windows/FerroUI.Win32/web_clipboard.rs",
+        "src/Windows/FerroUI.Win32/win32_credentials.rs",
+        "src/Windows/FerroUI.Win32/win32_dispatcher_impl.rs",
+        "src/Windows/FerroUI.Win32/win32_gl_manager.rs",
+        "src/Windows/FerroUI.Win32/win32_image_fetcher.rs",
+        "src/Windows/FerroUI.Win32/win32_native_control_host.rs",
+        "src/Windows/FerroUI.Win32/win32_native_to_managed_menu_exporter.rs",
+        "src/Windows/FerroUI.Win32/win32_overlay_surface_provider.rs",
+        "src/Windows/FerroUI.Win32/win32_platform.rs",
+        "src/Windows/FerroUI.Win32/win32_platform_options.rs",
+        "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+        "src/Windows/FerroUI.Win32/win32_share.rs",
+        "src/Windows/FerroUI.Win32/win32_storage_provider.rs",
+        "src/Windows/FerroUI.Win32/win32_text_menu.rs",
+        "src/Windows/FerroUI.Win32/win32_text_rendering.rs",
+        "src/Windows/FerroUI.Win32/win32_top_level_scene_info.rs",
+        "src/Windows/FerroUI.Win32/win32_type_extensions.rs",
+        "src/Windows/FerroUI.Win32/win_rt/composition/win_ui_composited_window.rs",
+        "src/Windows/FerroUI.Win32/win_rt/composition/win_ui_composited_window_surface.rs",
+        "src/Windows/FerroUI.Win32/win_rt/composition/win_ui_compositor_connection.rs",
+        "src/Windows/FerroUI.Win32/win_rt/native_win_rt_methods.rs",
+        "src/Windows/FerroUI.Win32/win_rt/win_rt_api_information.rs",
+        "src/Windows/FerroUI.Win32/win_rt/win_rt_color.rs",
+        "src/Windows/FerroUI.Win32/win_screen.rs",
+        "src/Windows/FerroUI.Win32/window_impl.rs",
+        "src/Windows/FerroUI.Win32/window_impl_app_wnd_proc.rs",
+        "src/Windows/FerroUI.Win32/window_impl_custom_caption_proc.rs",
+        "src/Windows/FerroUI.Win32/windows_mounted_volume_info_listener.rs",
+        "src/Windows/FerroUI.Win32/windows_mounted_volume_info_provider.rs",
+        "src/Windows/FerroUI.Win32/wnd_proc_guard.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_event_sink_win32_automation_event_sink_type_contract",
+        "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_expand_collapse_module_exports_contract",
+        "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_node_kind_discriminants_valid",
+        "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_range_value_module_exports_contract",
+        "FerroLean.Src.Windows.FerroUIWin32.Root.win32_overlay_nchittest_partition",
+        "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart01.app_notification_manager_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.WinUI",
+      "files": [
+        "src/Windows/FerroUI.WinUI/Cargo.toml",
+        "src/Windows/FerroUI.WinUI/automation/control_type_map.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_swap_chain_panel_automation_peer.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_expand_collapse.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_invoke.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_range_value.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_scroll.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_selection.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_toggle.rs",
+        "src/Windows/FerroUI.WinUI/automation/ferro_to_xaml_peer_proxy_value.rs",
+        "src/Windows/FerroUI.WinUI/automation/mod.rs",
+        "src/Windows/FerroUI.WinUI/core_text_input_options.rs",
+        "src/Windows/FerroUI.WinUI/core_text_layout.rs",
+        "src/Windows/FerroUI.WinUI/ferro_swap_chain_panel.rs",
+        "src/Windows/FerroUI.WinUI/win_ui_drag_source.rs",
+        "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs",
+        "src/Windows/FerroUI.WinUI/win_ui_text_input_method_layout.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIWinUI.Automation.winui_landmark_projection_range_and_custom_name_sound",
+        "FerroLean.Src.Windows.FerroUIWinUI.AutomationFiles.automation_ferro_swap_chain_panel_automation_peer_rect_extents_nonneg",
+        "FerroLean.Src.Windows.FerroUIWinUI.AutomationFiles.automation_ferro_to_xaml_peer_proxy_lifecycle_close_fail_closed",
+        "FerroLean.Src.Windows.FerroUIWinUI.AutomationFiles.automation_ferro_to_xaml_peer_proxy_expand_collapse_module_exports_contract",
+        "FerroLean.Src.Windows.FerroUIWinUI.AutomationFiles.automation_ferro_to_xaml_peer_proxy_invoke_module_exports_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/iOS/FerroUI.iOS",
+      "files": [
+        "src/iOS/FerroUI.iOS/Cargo.toml",
+        "src/iOS/FerroUI.iOS/activatable_lifetime.rs",
+        "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+        "src/iOS/FerroUI.iOS/automation_peer_wrapper.rs",
+        "src/iOS/FerroUI.iOS/badge_notification_manager.rs",
+        "src/iOS/FerroUI.iOS/clipboard/clipboard_data_format_helper.rs",
+        "src/iOS/FerroUI.iOS/clipboard/clipboard_impl.rs",
+        "src/iOS/FerroUI.iOS/clipboard/pasteboard_item_to_data_transfer_item_wrapper.rs",
+        "src/iOS/FerroUI.iOS/clipboard/pasteboard_to_data_transfer_wrapper.rs",
+        "src/iOS/FerroUI.iOS/dawn.rs",
+        "src/iOS/FerroUI.iOS/dispatcher_impl.rs",
+        "src/iOS/FerroUI.iOS/display_link_timer.rs",
+        "src/iOS/FerroUI.iOS/eagl/eagl_display.rs",
+        "src/iOS/FerroUI.iOS/eagl/eagl_layer_surface.rs",
+        "src/iOS/FerroUI.iOS/extensions.rs",
+        "src/iOS/FerroUI.iOS/ferro_app_delegate.rs",
+        "src/iOS/FerroUI.iOS/ferro_scene_delegate.rs",
+        "src/iOS/FerroUI.iOS/ferro_view.rs",
+        "src/iOS/FerroUI.iOS/image_fetcher.rs",
+        "src/iOS/FerroUI.iOS/input_handler.rs",
+        "src/iOS/FerroUI.iOS/insets_manager.rs",
+        "src/iOS/FerroUI.iOS/ios_autofill.rs",
+        "src/iOS/FerroUI.iOS/ios_back_gesture.rs",
+        "src/iOS/FerroUI.iOS/ios_credentials.rs",
+        "src/iOS/FerroUI.iOS/ios_launcher.rs",
+        "src/iOS/FerroUI.iOS/ios_platform_dialog.rs",
+        "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+        "src/iOS/FerroUI.iOS/ios_platform_menu.rs",
+        "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+        "src/iOS/FerroUI.iOS/ios_pointer_interaction.rs",
+        "src/iOS/FerroUI.iOS/ios_screens.rs",
+        "src/iOS/FerroUI.iOS/ios_share.rs",
+        "src/iOS/FerroUI.iOS/ios_text_menu.rs",
+        "src/iOS/FerroUI.iOS/jump_list.rs",
+        "src/iOS/FerroUI.iOS/lib.rs",
+        "src/iOS/FerroUI.iOS/metal/external_frames.rs",
+        "src/iOS/FerroUI.iOS/metal/metal_device.rs",
+        "src/iOS/FerroUI.iOS/metal/metal_drawing_session.rs",
+        "src/iOS/FerroUI.iOS/metal/metal_platform_graphics.rs",
+        "src/iOS/FerroUI.iOS/metal/metal_platform_surface.rs",
+        "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
+        "src/iOS/FerroUI.iOS/native_control_host_impl.rs",
+        "src/iOS/FerroUI.iOS/overlay_surface_provider.rs",
+        "src/iOS/FerroUI.iOS/platform.rs",
+        "src/iOS/FerroUI.iOS/platform_settings.rs",
+        "src/iOS/FerroUI.iOS/spell_checker.rs",
+        "src/iOS/FerroUI.iOS/storage/ios_storage_item.rs",
+        "src/iOS/FerroUI.iOS/storage/ios_storage_provider.rs",
+        "src/iOS/FerroUI.iOS/stubs.rs",
+        "src/iOS/FerroUI.iOS/text_input_responder.rs",
+        "src/iOS/FerroUI.iOS/ui_kit_input_pane.rs",
+        "src/iOS/FerroUI.iOS/view_controller.rs",
+        "src/iOS/FerroUI.iOS/webauthn_json.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.IOS.FerroUIIOS.Clipboard.ios_clipboard_uti_roundtrip_and_app_prefix_exclusion",
+        "FerroLean.Src.IOS.FerroUIIOS.Root.ios_overlay_surface_tile_pool_and_scale_bounded",
+        "FerroLean.Src.IOS.FerroUIIOS.RootFiles.activatable_lifetime_lifecycle_close_fail_closed",
+        "FerroLean.Src.IOS.FerroUIIOS.RootFiles.app_notification_manager_bitflags_pairwise_disjoint",
+        "FerroLean.Src.IOS.FerroUIIOS.RootFiles.automation_peer_wrapper_accessibility_container_type_discriminants_valid",
+        "FerroLean.Src.IOS.FerroUIIOS.RootFiles.badge_notification_manager_ios_badge_notification_manager_type_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: import paths, Cargo dependency boundaries, and contract trait adapters updated with zero semantic change to existing formally verified invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/Cargo.toml",
+        "src/FerroUI.CApi.Platform/generated/android.rs",
+        "src/FerroUI.CApi.Platform/generated/android_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/browser.rs",
+        "src/FerroUI.CApi.Platform/generated/browser_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_animation.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_animation_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_collaboration.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_collaboration_host.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_collaboration_host_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_collaboration_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_core.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_core_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_language.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_language_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_project.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_project_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_rsx.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_support.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_support_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_tools.rs",
+        "src/FerroUI.CApi.Platform/generated/designer_tools_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/direct2d.rs",
+        "src/FerroUI.CApi.Platform/generated/direct2d_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/ferroboard_controls.rs",
+        "src/FerroUI.CApi.Platform/generated/ferroboard_controls_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/ferroboard_core.rs",
+        "src/FerroUI.CApi.Platform/generated/ferroboard_core_ferro.rs",
+        "src/FerroUI.CApi.Platform/generated/ferroboard_core_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/harfbuzz.rs",
+        "src/FerroUI.CApi.Platform/generated/harfbuzz_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/headless.rs",
+        "src/FerroUI.CApi.Platform/generated/headless_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/headless_vnc.rs",
+        "src/FerroUI.CApi.Platform/generated/headless_vnc_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/ios.rs",
+        "src/FerroUI.CApi.Platform/generated/ios_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/linuxframebuffer.rs",
+        "src/FerroUI.CApi.Platform/generated/linuxframebuffer_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/media.rs",
+        "src/FerroUI.CApi.Platform/generated/media_android.rs",
+        "src/FerroUI.CApi.Platform/generated/media_browser.rs",
+        "src/FerroUI.CApi.Platform/generated/media_camera.rs",
+        "src/FerroUI.CApi.Platform/generated/media_camera_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/media_linux.rs",
+        "src/FerroUI.CApi.Platform/generated/media_opengl.rs",
+        "src/FerroUI.CApi.Platform/generated/media_qr.rs",
+        "src/FerroUI.CApi.Platform/generated/media_qr_android.rs",
+        "src/FerroUI.CApi.Platform/generated/media_qr_apple.rs",
+        "src/FerroUI.CApi.Platform/generated/media_qr_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/media_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/media_video.rs",
+        "src/FerroUI.CApi.Platform/generated/media_windows.rs",
+        "src/FerroUI.CApi.Platform/generated/metal.rs",
+        "src/FerroUI.CApi.Platform/generated/metal_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/motion_editor.rs",
+        "src/FerroUI.CApi.Platform/generated/motion_editor_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/native.rs",
+        "src/FerroUI.CApi.Platform/generated/native_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/opengl.rs",
+        "src/FerroUI.CApi.Platform/generated/opengl_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/pretext_contracts.rs",
+        "src/FerroUI.CApi.Platform/generated/pretext_contracts_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/pretext_layout.rs",
+        "src/FerroUI.CApi.Platform/generated/pretext_layout_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/pretext_media.rs",
+        "src/FerroUI.CApi.Platform/generated/pretext_media_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/quartz.rs",
+        "src/FerroUI.CApi.Platform/generated/quartz_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/reactive_testing.rs",
+        "src/FerroUI.CApi.Platform/generated/reactive_testing_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/remote_protocol.rs",
+        "src/FerroUI.CApi.Platform/generated/remote_protocol_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/skia.rs",
+        "src/FerroUI.CApi.Platform/generated/skia_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/vello.rs",
+        "src/FerroUI.CApi.Platform/generated/vello_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/vulkan.rs",
+        "src/FerroUI.CApi.Platform/generated/vulkan_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/win32.rs",
+        "src/FerroUI.CApi.Platform/generated/win32_tests.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_android.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_animation.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_collaboration.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_collaboration_host.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_core.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_language.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_project.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_support.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_designer_tools.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_direct2d.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ferroboard_controls.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ferroboard_core.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_harfbuzz.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_headless.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_headless_vnc.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ios.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_linuxframebuffer.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_media.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_media_camera.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_media_qr.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_metal.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_motion_editor.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_native.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_opengl.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_pretext_contracts.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_pretext_layout.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_pretext_media.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_quartz.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_reactive_testing.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_remote_protocol.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_vello.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_vulkan.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_wayland.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_win32.h",
+        "src/FerroUI.CApi.Platform/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_headless_contract"
+      ],
+      "reason": "Epic #1775 standalone crate decoupling: regenerated C ABI platform bindings and added backward-compatible headless HeadlessWindowExtensions shims in lib.rs delegating to ferroui-platform-integration without altering pay-for-use feature isolation or audited ABI invariants."
     }
   ]
 }

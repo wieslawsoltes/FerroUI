@@ -15,4 +15,8 @@ pub(crate) use invalidation_aware_surface_view::SurfaceProperties;
 #[cfg(all(target_os = "android", any(feature = "vulkan", feature = "dawn")))]
 pub(crate) use invalidation_aware_surface_view::SurfaceViewHandle;
 #[cfg(target_os = "android")]
-pub use top_level_impl::TopLevelImpl;
+pub use top_level_impl::{
+    clear_android_extra_feature_providers, register_android_extra_feature_provider,
+    register_android_move_focus_next_hook, register_android_redraw_needed_async_hook, AndroidExtraFeatureProvider,
+    AndroidMoveFocusNextHook, AndroidRedrawNeededAsyncHook, TopLevelImpl,
+};

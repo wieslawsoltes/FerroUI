@@ -16,12 +16,12 @@ use crate::screens::wayland_output_snapshot::WaylandOutputId;
 use crate::server::wayland_marshallers::UiThreadRef;
 #[cfg(target_os = "linux")]
 use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
-use ferroui_base::input::raw::RawPointerEventType;
+use ferroui_windowing_contracts::input::raw::RawPointerEventType;
 #[cfg(target_os = "linux")]
-use ferroui_base::input::DragDropEffects;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Point, Vector};
+use ferroui_windowing_contracts::input::DragDropEffects;
+use ferroui_windowing_contracts::input::RawInputModifiers;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_geometry::{Point, Vector};
 use std::any::Any;
 use std::rc::Rc;
 use std::sync::Arc;

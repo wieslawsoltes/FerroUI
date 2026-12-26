@@ -28,14 +28,14 @@ use crate::gpu::window_frame::WindowFrames;
 use crate::gpu::{IVelloGpu, VelloWgpuDevice, VelloWgpuDeviceError};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, INativePlatformHandleSurface, IPlatformGraphicsContext, IRenderTarget,
     PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties,
     RenderTargetSceneInfo,
 };
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::{PixelSize, RenderTargetNotReadyError};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -337,7 +337,7 @@ impl IVelloGpu for VelloSurfaceGpu {
 
     /// The import of the frames of producers, on a device that has it (#575).
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn std::any::Any>> {
-        use ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature;
+        use ferroui_rendering_contracts::platform::IExternalObjectsRenderInterfaceContextFeature;
         if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
             let feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature> = self.external_objects.clone()?;
             return Some(Rc::new(feature));
@@ -636,7 +636,7 @@ impl IRenderTarget for VelloSurfaceRenderTarget {
 #[cfg(test)]
 mod tests {
     use super::scene_fits_window;
-    use ferroui_base::PixelSize;
+    use ferroui_rendering_contracts::PixelSize;
 
     #[test]
     fn a_scene_fits_a_window_of_its_size_up_to_a_pixel_of_rounding() {

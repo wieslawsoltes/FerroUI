@@ -1,12 +1,7 @@
 use crate::automation::peers::AutomationPeer;
 use ferroui_base::Ref;
 
-/// The error of [`IValueProvider::set_value`]: what the setter throws in the
-/// original, which is any exception (an [`ElementNotEnabledError`](crate::automation::ElementNotEnabledError)
-/// for an element that is not enabled, an [`AutomationError`](crate::automation::AutomationError)
-/// for a call the state of the element refuses, a format error for text a
-/// peer cannot parse, ...). Inspect it with `downcast_ref`.
-pub type ProviderError = Box<dyn std::error::Error + Send + Sync>;
+pub use ferroui_accessibility_contracts::ProviderError;
 
 /// Exposes methods and properties to support access by a UI Automation client to controls
 /// that have an intrinsic value not spanning a range and that can be represented as a string.

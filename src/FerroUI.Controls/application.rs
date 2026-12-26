@@ -287,6 +287,9 @@ impl Application {
     /// Registers `application` with the current service locator as the
     /// application returned by [`current`](Self::current).
     pub fn bind_current(application: Ref<Application>) {
+        ferroui_base::platform::register_application_name_provider(|| {
+            Application::current().and_then(|app| app.name())
+        });
         FerroLocator::current_mutable().bind_to_self(Rc::new(application));
     }
 
@@ -789,6 +792,8 @@ impl IResourceHost for ApplicationHost {
 
     fn notify_hosted_resources_changed(&self, e: ResourcesChangedEventArgs) {
         self.clear_resource_caches();
+        #[cfg(feature = "language-binding")]
+        ferroui_base::controls::resource_answers_changed();
         for (_, handler) in self.resources_changed.snapshot().iter() {
             handler(&e);
         }

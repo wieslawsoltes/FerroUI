@@ -2,11 +2,11 @@
 
 use crate::frn_string::FrnString;
 use crate::interop::*;
-use ferroui_base::input::platform::ClipboardError;
-use ferroui_base::input::raw::{RawDragEventType, RawKeyEventType, RawPointerEventType};
-use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers, StandardCursorType};
-use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Size};
-use ferroui_controls::{WindowDecorations, WindowResizeReason, WindowState};
+use ferroui_windowing_contracts::input::platform::ClipboardError;
+use ferroui_windowing_contracts::input::raw::{RawDragEventType, RawKeyEventType, RawPointerEventType};
+use ferroui_windowing_contracts::input::{Key, PhysicalKey, RawInputModifiers, StandardCursorType};
+use ferroui_geometry::{PixelPoint, PixelRect, Point, Rect, Size};
+use ferroui_windowing_contracts::{WindowDecorations, WindowResizeReason, WindowState};
 use ferroui_microcom::{ComPtr, HResult};
 
 pub(crate) fn to_ferro_point(pt: FrnPoint) -> Point {
@@ -196,7 +196,7 @@ mod tests {
 
     #[test]
     fn failed_clipboard_calls_become_platform_errors() {
-        use ferroui_base::input::platform::ClipboardErrorKind;
+        use ferroui_windowing_contracts::input::platform::ClipboardErrorKind;
 
         assert_eq!(Ok(3), Ok::<i32, HResult>(3).clipboard_check());
 

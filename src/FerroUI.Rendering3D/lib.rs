@@ -1,5 +1,5 @@
 //! The renderer of FerroUI's 3D scenes (#608, `docs/porting/media3d.md`): what every backend
-//! shares to draw the [`Scene3DSnapshot`](ferroui_base::rendering::scene3d::Scene3DSnapshot) of a
+//! shares to draw the [`Scene3DSnapshot`](ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot) of a
 //! `Viewport3D`.
 //!
 //! - [`cpu`]: the CPU reference rasterizer, deterministic and in safe Rust: the reference of the
@@ -46,8 +46,8 @@ mod test_scenes;
 pub use cpu::{CpuRasterizer, CpuRenderOptions, Scene3DImage};
 pub use output_cache::Scene3DOutputCache;
 
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::{PixelSize, Rect};
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::{PixelSize, Rect};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// The scenes drawn by the CPU reference on a GPU surface.

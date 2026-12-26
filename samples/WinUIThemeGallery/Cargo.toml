@@ -67,6 +67,7 @@ ferroui-winui = { workspace = true }
 ferroui-win32 = { workspace = true, features = ["angle"] }
 ferroui-skia = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "win32"] }
 ferroui-microcom = { workspace = true }
 # The end of a run that does not end. The functions of the window and of its capture
 # (`compare/window_capture.rs`) are declared by the host itself, as the desktop catalog declares

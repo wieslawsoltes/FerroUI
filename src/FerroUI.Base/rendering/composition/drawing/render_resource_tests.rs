@@ -2,6 +2,7 @@
 //! render-resource tests of the brush, pen, geometry and transform classes,
 //! and end-to-end tests through recorded render data.
 
+use crate::media::CompositionResourceExt;
 use super::*;
 use crate::media::imaging::Bitmap;
 use crate::media::immutable::{ImmutableDashStyle, ImmutableSolidColorBrush, ImmutableTransform};

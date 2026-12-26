@@ -29,6 +29,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_android::AndroidOverscrollEffect` with the value `value`.
+    pub fn android_overscroll_effect_from(value: i32) -> Outcome<::ferroui_android::AndroidOverscrollEffect> {
+        match value {
+            0 => Ok(::ferroui_android::AndroidOverscrollEffect::None),
+            1 => Ok(::ferroui_android::AndroidOverscrollEffect::Glow),
+            2 => Ok(::ferroui_android::AndroidOverscrollEffect::Stretch),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_android::AndroidOverscrollEffect`.
+    pub fn android_overscroll_effect_to(value: ::ferroui_android::AndroidOverscrollEffect) -> i32 {
+        match value {
+            ::ferroui_android::AndroidOverscrollEffect::None => 0,
+            ::ferroui_android::AndroidOverscrollEffect::Glow => 1,
+            ::ferroui_android::AndroidOverscrollEffect::Stretch => 2,
+        }
+    }
+
     /// The member of `ferroui_android::AndroidRenderingMode` with the value `value`.
     pub fn android_rendering_mode_from(value: i32) -> Outcome<::ferroui_android::AndroidRenderingMode> {
         match value {
@@ -694,6 +713,59 @@ pub unsafe extern "C" fn ferro_android_overlay_surface_provider_should_intercept
     })
 }
 
+/// Calls `ferroui_android::KeyboardShortcut::new` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_shortcut_new(label: *const c_char, label_length: i64, gesture: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let gesture = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(gesture)?;
+        let result = ::ferroui_android::KeyboardShortcut::new(label.to_owned(), gesture);
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_android::KeyboardShortcut>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::KeyboardShortcut::new` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_shortcut_new_by_value(label: *const c_char, label_length: i64, gesture: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let result = ::ferroui_android::KeyboardShortcut::new(label.to_owned(), gesture.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_android::KeyboardShortcut>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::KeyboardShortcut::encode` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_shortcut_encode(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::KeyboardShortcut, _>(this, |receiver| {
+            let result = ::ferroui_android::KeyboardShortcut::encode(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::platform::AndroidPlatformSettings::scrolling_info` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_platform_settings_scrolling_info(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::platform::AndroidPlatformSettings, _>(this, |receiver| {
+            let result = ::ferroui_android::platform::AndroidPlatformSettings::scrolling_info(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_android::AndroidScrollingInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_android::platform::AndroidScreen::display_id` (generated; see `include/ferroui_android.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_android_screen_display_id(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -716,28 +788,6 @@ pub unsafe extern "C" fn ferro_android_system_navigation_manager_impl_new(naviga
         let navigation_service = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_android::IActivityNavigationService>(navigation_service)?;
         let result = ::ferroui_android::platform::AndroidSystemNavigationManagerImpl::new(navigation_service);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_android::platform::AndroidSystemNavigationManagerImpl>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_android::platform::AndroidKeyboardDevice::instance` (generated; see `include/ferroui_android.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_android_keyboard_device_instance(out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_android::platform::AndroidKeyboardDevice::instance();
-        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::input::IKeyboardDevice>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_android::platform::AndroidKeyboardDevice::new` (generated; see `include/ferroui_android.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_android_keyboard_device_new(out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_android::platform::AndroidKeyboardDevice::new();
-        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IKeyboardDevice>(result));
         Ok(())
     })
 }
@@ -765,13 +815,30 @@ pub unsafe extern "C" fn ferro_android_rendering_mode_to_string(this: i32, buffe
     })
 }
 
-/// Calls `ferroui_android::ApplicationLifetime::new` (generated; see `include/ferroui_android.h`). Any thread.
+/// Calls `ferroui_android::FerroAccessHelper::set_root_node` (generated; see `include/ferroui_android.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_application_lifetime_new(out: *mut FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_ferro_access_helper_set_root_node(this: FerroHandle, root_node: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let root_node = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::automation::IAccessibilityNode>(root_node)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::FerroAccessHelper, _>(this, |receiver| {
+            ::ferroui_android::FerroAccessHelper::set_root_node(receiver, root_node);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::FerroAccessHelper::get_or_create_node_info_providers_from_node` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_access_helper_get_or_create_node_info_providers_from_node(this: FerroHandle, node: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_android::ApplicationLifetime::new();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_android::ApplicationLifetime>(result));
+        let node = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::automation::IAccessibilityNode>(node)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_android::FerroAccessHelper, _>(this, |receiver| {
+            let result = ::ferroui_android::FerroAccessHelper::get_or_create_node_info_providers_from_node(receiver, &node);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }

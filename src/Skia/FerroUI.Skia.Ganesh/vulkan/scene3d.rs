@@ -2,11 +2,11 @@
 
 use super::sk_image_info;
 use crate::GaneshGrContext;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
 #[cfg(target_os = "linux")]
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 #[cfg(target_os = "linux")]
 use ferroui_render3d::brush::{DeviceBitmap, MaterialBrush};
 use ferroui_render3d::brush::scene_texture_inputs;
@@ -63,7 +63,7 @@ struct ContextScenes {
     clock: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CONTEXTS: RefCell<Vec<ContextScenes>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -172,7 +172,7 @@ fn scene_frames(scene: &Scene3DSnapshot, context_id: u64) -> Vec<Arc<SharedBitma
     let mut frames: Vec<Arc<SharedBitmapImpl>> = Vec::new();
     for model in &scene.models {
         for layer in model.front.iter().chain(&model.back) {
-            let brush = MaterialBrush::of_with(layer.brush.as_ref(), ferroui_base::Rect::default(), &sampling);
+            let brush = MaterialBrush::of_with(layer.brush.as_ref(), ferroui_rendering_contracts::Rect::default(), &sampling);
             let bitmap = brush.texture().and_then(|texture| texture.bitmap()).filter(|&bitmap| is_frame(&**bitmap));
             if let Some(bitmap) = bitmap {
                 if !frames.iter().any(|known| Arc::ptr_eq(known, bitmap)) {

@@ -12,7 +12,7 @@
 
 use crate::frn_string::to_c_string;
 use crate::interop::*;
-use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
+use ferroui_rendering_contracts::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
 use ferroui_microcom::{ComPtr, HResult, RawHResult};
 use std::ffi::{c_char, c_void, CStr};
 

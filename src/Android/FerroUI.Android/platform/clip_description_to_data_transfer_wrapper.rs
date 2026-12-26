@@ -3,10 +3,10 @@
 use super::android_data_format_helper::AndroidDataFormatHelper;
 use super::clip_data_to_data_transfer_wrapper::description_mime_types;
 use crate::interop::java::JavaRef;
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 use std::rc::Rc;
 
 /// The formats of a drag that has not dropped. The system gives the data of

@@ -1,0 +1,27 @@
+[package]
+name = "standalone-window-wgpu"
+description = "Standalone sample: opens a ferroui-window OS window and renders with wgpu via raw-window-handle 0.6 (zero ferroui-base, zero ferroui-controls, zero FerroUI renderer)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "standalone-window-wgpu"
+path = "main.rs"
+
+[features]
+default = ["native", "headless"]
+native = ["ferroui-window/native"]
+headless = ["ferroui-window/headless"]
+
+[dependencies]
+ferroui-window = { workspace = true, features = ["raw-window-handle"] }
+wgpu.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+wgpu = { workspace = true, features = ["vulkan", "gles"] }
+
+[target.'cfg(windows)'.dependencies]
+wgpu = { workspace = true, features = ["dx12", "gles"] }

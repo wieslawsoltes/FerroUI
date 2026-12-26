@@ -1,7 +1,7 @@
 //! Writable inputs retain their declared CPU format. A private premultiplied GPU
 //! image is refreshed only when a lock commits changes; drawing never reads it back.
 use crate::{bitmap::Bitmap, ffi};
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::imaging::{BitmapEncoderOptions, BitmapMemory},
     platform::*,
     PixelSize, Vector,

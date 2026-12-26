@@ -14,7 +14,7 @@ use std::rc::{Rc, Weak};
 
 /// The noise texture of the materials of WinUI (`NoiseAsset_256X256_PNG`),
 /// 256 by 256 pixels.
-pub const NOISE_ASSET_PNG: &[u8] = include_bytes!("assets/noise_asset_256x256_png.png");
+pub use ferroui_rendering_contracts::media::NOISE_ASSET_PNG;
 
 type PolicyHandler = Rc<dyn Fn(bool)>;
 

@@ -73,15 +73,40 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
                 .map(|warning| format!("{}: {warning}", api.info.ident)),
         );
     }
-    // `ferroui-geometry` was extracted out of `ferroui-base` with full `pub use` re-exports
-    // (Track 7 / #1775). Fold its items into `ferroui_base` so every `FerroBase*` geometry C ABI
-    // function keeps its area, header, and stable ID.
-    if let (Some(geom_idx), Some(base_idx)) = (
-        workspace.crate_index("ferroui_geometry"),
-        workspace.crate_index("ferroui_base"),
-    ) {
-        let geom_items = std::mem::take(&mut items[geom_idx]);
-        items[base_idx].extend(geom_items);
+    // Layer 0-1 contract crates extracted out of `ferroui-base` and `ferroui-controls` with full
+    // `pub use` re-exports (Track 7 / Epic #1775). Fold re-exported items back into their parent
+    // crate so every `FerroBase*` and `FerroControls*` C ABI function keeps its area, header, and
+    // stable ID without exposing standalone-only items that the parent crate does not re-export.
+    let base_idx = workspace.crate_index("ferroui_base");
+    let controls_idx = workspace.crate_index("ferroui_controls");
+    for sub_ident in [
+        "ferroui_platform_core",
+        "ferroui_geometry",
+        "ferroui_graphics_contracts",
+        "ferroui_rendering_contracts",
+        "ferroui_windowing_contracts",
+        "ferroui_accessibility_contracts",
+    ] {
+        let Some(sub_idx) = workspace.crate_index(sub_ident) else {
+            continue;
+        };
+        let extracted = std::mem::take(&mut items[sub_idx]);
+        let mut keep = Vec::new();
+        for entry in extracted {
+            if entry.1.path.starts_with("ferroui_base::") {
+                if let Some(target) = base_idx {
+                    items[target].push(entry);
+                    continue;
+                }
+            } else if entry.1.path.starts_with("ferroui_controls::") {
+                if let Some(target) = controls_idx {
+                    items[target].push(entry);
+                    continue;
+                }
+            }
+            keep.push(entry);
+        }
+        items[sub_idx] = keep;
     }
     // The typed functions of the areas (#2096): their files, and the status of what they cover.
     let hand_written = hand_written_names(root, &workspace, &items);

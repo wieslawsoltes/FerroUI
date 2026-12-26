@@ -6,8 +6,8 @@ use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, Saved, MOST_CANVASES};
 use crate::merged_text::{MergedText, TextToMerge, MOST_GLYPHS, MOST_GLYPHS_AT_ONCE};
 use crate::skia_sharp_extensions::to_sk_matrix44;
-use ferroui_base::media::{RenderOptions, TextOptions};
-use ferroui_base::{Matrix, Point, Rect, RoundedRect};
+use ferroui_rendering_contracts::media::{RenderOptions, TextOptions};
+use ferroui_rendering_contracts::{Matrix, Point, Rect, RoundedRect};
 use skia_safe as sk;
 use std::ptr::NonNull;
 use std::rc::Rc;
@@ -404,7 +404,7 @@ impl ContextCanvas {
         };
         if self.stale & 1 != 0 {
             self.stale &= !1;
-            ferroui_base::perf_count!(RenderCanvasTransformsApplied);
+            ferroui_rendering_contracts::perf_count!(RenderCanvasTransformsApplied);
             let matrix = match (&self.pending_transform, &self.device) {
                 (Some(transform), _) => to_sk_matrix44(self.post_transform.map_or(*transform, |post| *transform * post)),
                 (None, Some(device)) => device.matrix(),
@@ -430,14 +430,14 @@ impl ContextCanvas {
     #[inline]
     pub(crate) fn draw(&mut self, reach: &Reach, fill: Option<&RoundedRect>, mut draw: impl FnMut(&sk::Canvas)) {
         if let Some(canvas) = self.direct() {
-            ferroui_base::perf_count!(SkiaCanvasDraws);
+            ferroui_rendering_contracts::perf_count!(SkiaCanvasDraws);
             return draw(canvas);
         }
         let mut bands = self.begin_draw(reach);
         while bands != 0 {
             let index = bands.trailing_zeros() as usize;
             bands &= bands - 1;
-            ferroui_base::perf_count!(SkiaCanvasDraws);
+            ferroui_rendering_contracts::perf_count!(SkiaCanvasDraws);
             draw(self.prepared(index, reach.pixels.as_ref(), fill));
         }
     }
@@ -501,7 +501,7 @@ impl ContextCanvas {
         }
         if self.stale & bit != 0 {
             self.stale &= !bit;
-            ferroui_base::perf_count!(RenderCanvasTransformsApplied);
+            ferroui_rendering_contracts::perf_count!(RenderCanvasTransformsApplied);
             canvas.set_matrix(&device.matrix());
         }
         canvas
@@ -521,7 +521,7 @@ impl ContextCanvas {
     ) {
         let options = GlyphRunImpl::resolve_text_options(options, render_options);
         if let Some(canvas) = self.direct() {
-            ferroui_base::perf_count!(SkiaCanvasDraws);
+            ferroui_rendering_contracts::perf_count!(SkiaCanvasDraws);
             let paint = match &mut paint {
                 TextPaint::Solid(fill, kept) => kept.set(*fill),
                 TextPaint::Paint(paint) => &**paint,
@@ -555,7 +555,7 @@ impl ContextCanvas {
             if merged.as_ref().is_some_and(|text| self.merge(index, text)) {
                 continue;
             }
-            ferroui_base::perf_count!(SkiaCanvasDraws);
+            ferroui_rendering_contracts::perf_count!(SkiaCanvasDraws);
             let paint = match &mut paint {
                 TextPaint::Solid(fill, kept) => kept.set(*fill),
                 TextPaint::Paint(paint) => &**paint,
@@ -653,8 +653,8 @@ impl ContextCanvas {
 
     /// Clips what is drawn until the matching [`pop`](Self::pop). `transform` is the one of the context.
     pub(crate) fn push_clip(&mut self, shape: ClipShape, transform: Matrix) {
-        if ferroui_base::diagnostics::perf_counters::ENABLED {
-            use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
+        if ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
+            use ferroui_rendering_contracts::diagnostics::perf_counters::{add, PerfCounter};
             add(PerfCounter::SkiaClipsPushed, self.source.canvases() as u64);
         }
         if self.holds() {
@@ -668,7 +668,7 @@ impl ContextCanvas {
         let is_rounded = shape.is_rounded_element();
         let matrix = matches!(shape, ClipShape::Coverage { .. }).then(|| self.device().matrix());
         let apply = |canvas: &sk::Canvas| {
-            ferroui_base::perf_count!(SkiaClipsApplied);
+            ferroui_rendering_contracts::perf_count!(SkiaClipsApplied);
             canvas.save();
             shape.apply(canvas, || matrix.clone().unwrap_or_default());
         };

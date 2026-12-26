@@ -701,6 +701,25 @@ mod imp {
             self.root.borrow().clone()
         }
 
+        /// Returns the UI-agnostic accessibility root node exposed by the panel's
+        /// `ITopLevelImpl` (falling back to the embedded root peer adapter).
+        pub(crate) fn accessibility_root_node(
+            &self,
+        ) -> Option<Rc<dyn ferroui_accessibility_contracts::IAccessibilityNode>> {
+            if let Some(root) = self
+                .top_level_impl
+                .borrow()
+                .as_ref()
+                .and_then(|tl| tl.accessibility_root())
+                .and_then(|cb| cb())
+            {
+                return Some(root);
+            }
+            let root = self.root.borrow().clone()?;
+            let peer = ferroui_controls::automation::peers::ControlAutomationPeer::create_peer_for_element(&root);
+            Some(ferroui_controls::automation::accessibility_node_for_peer(&peer))
+        }
+
         /// Whether a swap chain has been set on the panel: the first frame
         /// was given a render target. A diagnostic of the port, which the
         /// smoke run of the sample reads.
@@ -765,11 +784,22 @@ mod imp {
 
             let text_input_method = {
                 let input_impl = Rc::downgrade(&top_level_impl);
-                let root_impl = Rc::downgrade(&top_level_impl);
+                let panel_for_root = self.this.clone();
                 WinUITextInputMethod::new(
                     self.this.clone(),
-                    Box::new(move || input_impl.upgrade().and_then(|top_level| top_level.input())),
-                    Box::new(move || root_impl.upgrade().and_then(|top_level| top_level.input_root())),
+                    Box::new(move || {
+                        let top_level = input_impl.upgrade()?;
+                        let cb = top_level.input()?;
+                        let window_id = top_level.window_id();
+                        Some(Rc::new(move |args: Rc<dyn IRawInputEventArgs>| {
+                            ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*cb, window_id, &args);
+                        }) as Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>)
+                    }),
+                    Box::new(move || {
+                        panel_for_root
+                            .upgrade()
+                            .and_then(|panel| panel.root.borrow().as_ref().map(|root| root.input_root()))
+                    }),
                     Box::new(|| FerroLocator::current().get_service::<dyn IKeyboardDevice>()),
                 )
             };
@@ -879,7 +909,13 @@ mod imp {
         /// panel is loaded.
         fn input(&self) -> Option<(Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>, Rc<dyn IInputRoot>)> {
             let top_level_impl = self.top_level_impl.borrow().clone()?;
-            Some((top_level_impl.input()?, top_level_impl.input_root()?))
+            let cb = top_level_impl.input()?;
+            let window_id = top_level_impl.window_id();
+            let adapted: Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)> = Rc::new(move |args| {
+                ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*cb, window_id, &args);
+            });
+            let input_root = self.root.borrow().as_ref()?.input_root();
+            Some((adapted, input_root))
         }
 
         fn get_pointer_device(&self, e: &IPointerRoutedEventArgs) -> PointerDevice {

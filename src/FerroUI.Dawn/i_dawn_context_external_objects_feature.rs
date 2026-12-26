@@ -1,19 +1,19 @@
 use crate::{DawnError, DawnTextureInfo};
-use ferroui_base::platform::{IPlatformHandle, PlatformGraphicsExternalImageProperties};
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::platform::{IPlatformHandle, PlatformGraphicsExternalImageProperties};
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 use std::any::Any;
 use std::ffi::c_void;
 use std::rc::Rc;
 
 /// Additional Dawn external memory and fence handle type identifiers beyond the constants in
-/// `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes` and
+/// `ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes` and
 /// `KnownPlatformGraphicsExternalSemaphoreHandleTypes`.
 pub struct DawnExternalHandleTypes;
 
 impl DawnExternalHandleTypes {
     /// Android `AHardwareBuffer*` imported via `SharedTextureMemoryAHardwareBufferDescriptor`.
     pub const ANDROID_HARDWARE_BUFFER: &'static str =
-        ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;
+        ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;
     /// POSIX sync file descriptor (`sync_file` / DMA-BUF fence) imported via
     /// `SharedFenceSyncFDDescriptor`.
     pub const SYNC_FD: &'static str = "SyncFileDescriptor";

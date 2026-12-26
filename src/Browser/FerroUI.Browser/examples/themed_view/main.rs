@@ -28,6 +28,9 @@
 
 #![cfg_attr(target_os = "emscripten", no_main)]
 
+#[cfg(target_arch = "wasm32")]
+mod app {
+
 use ferroui_base::input::platform::ClipboardExtensions;
 use ferroui_base::input::{DataTransferExtensions, DragDrop, DragDropEffects};
 use ferroui_base::layout::HorizontalAlignment;
@@ -48,8 +51,10 @@ use ferroui_browser::interop::canvas_helper::{
 use ferroui_browser::interop::{navigation_helper, thread_proxy};
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics, RenderWorker};
 use ferroui_browser::{
-    BrowserAccessibility, BrowserAppBuilder, BrowserNavigationHistory, BrowserPlatformOptions, BrowserRenderer,
-    BrowserRenderingMode, FerroView,
+    BrowserAccessibility, BrowserNavigationHistory, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode,
+};
+use ferroui_platform_integration::browser::{
+    BrowserAccessibilityExt, BrowserAppBuilder, BrowserRendererExt, FerroView,
 };
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Button, CheckBox, Control, ListBox,
@@ -730,10 +735,10 @@ fn parse_args(query: &str) -> BrowserPlatformOptions {
     // The Vello backend, in a module that has it. A module without it keeps
     // Skia and says so: the page asked for something that is not there.
     if let Some(renderer) = query_value(query, "Renderer").as_deref().and_then(BrowserRenderer::parse) {
-        if renderer.is_available() {
+        if renderer.is_available() && (renderer != BrowserRenderer::ProGpu || cfg!(feature = "progpu")) {
             options.renderer = renderer;
         } else {
-            eprintln!("themed_view: ?Renderer={} is not in this module (built without the feature `vello`); Skia draws", renderer.name());
+            eprintln!("themed_view: ?Renderer={} is not in this module; Skia draws", renderer.name());
         }
     }
     // A module built with threads renders on a render thread unless the page
@@ -750,8 +755,8 @@ fn parse_args(query: &str) -> BrowserPlatformOptions {
 pub fn run_main(query: &str) {
     #[cfg(feature = "progpu")]
     {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        ferroui_browser::register_progpu_renderer(|builder| builder.use_progpu());
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
+        ferroui_platform_integration::browser::register_progpu_renderer(|builder| builder.use_progpu());
     }
     let options = parse_args(query);
     THEME_VARIANT.with(|variant| *variant.borrow_mut() = query_value(query, "ThemeVariant"));
@@ -770,6 +775,8 @@ pub fn run_main(query: &str) {
         std::mem::forget(subscription);
     }
 }
+
+} // mod app
 
 /// The example only does something in a web page; elsewhere it builds so
 /// that the workspace checks cover it.

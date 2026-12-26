@@ -7,7 +7,7 @@ use ferroui_base::{
     threading::Dispatcher,
 };
 use ferroui_controls::{Application, Button, StackPanel, TextBlock, Window};
-use ferroui_headless::FerroHeadlessPlatformExtensions;
+use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
 use futures_util::FutureExt;
 use std::{
     pin::Pin,
@@ -23,9 +23,9 @@ fn dialog_button(value: i64) -> crate::compat::ContentDialogButton {
     }
 }
 fn native(test: impl FnOnce() + Send + 'static) {
-    ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+    ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
         ferroui_controls::AppBuilder::configure::<Application>()
-            .use_headless(ferroui_headless::FerroHeadlessPlatformOptions::default())
+            .use_headless(ferroui_platform_integration::headless::FerroHeadlessPlatformOptions::default())
     })
     .dispatch(
         move || {

@@ -1,9 +1,9 @@
 use crate::helpers::script_tag::script_tag;
 use crate::vello_typeface::VelloTypeface;
-use ferroui_base::media::text_formatting::unicode::{Codepoint, Script};
-use ferroui_base::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
-use ferroui_base::platform::IFontManagerImpl;
-use ferroui_base::utilities::{current_ui_locale, Locale};
+use ferroui_rendering_contracts::media::text_formatting::unicode::{Codepoint, Script};
+use ferroui_rendering_contracts::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
+use ferroui_rendering_contracts::platform::IFontManagerImpl;
+use ferroui_rendering_contracts::utilities::{current_ui_locale, Locale};
 use fontique::{
     Collection, CollectionOptions, FallbackKey, FamilyId, FamilyInfo, FontInfo, GenericFamily, Language, SourceCache,
     SourceCacheOptions,

@@ -9,7 +9,7 @@ use crate::interop::java::{
     call_boolean, call_static_boolean, call_void, new_object, JavaClass, JavaObject, JavaValue,
 };
 use crate::interop::natives::MAIN_LOOPER_BRIDGE;
-use ferroui_base::threading::{
+use ferroui_platform_core::threading::{
     DispatcherImplEvent, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing,
     IDispatcherImplWithPendingInput, IDispatcherSignal,
 };
@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static IS_UI_THREAD: Cell<Option<bool>> = const { Cell::new(None) };
     static INSTANCE: RefCell<Weak<AndroidDispatcherImpl>> = const { RefCell::new(Weak::new()) };
 }

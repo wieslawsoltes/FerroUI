@@ -58,14 +58,14 @@ use crate::dbus_call_queue::{DBusCallError, DBusCallQueue};
 use crate::dbus_helper::DBusHelper;
 use crate::signal_watch::watch_stream;
 use crate::ui_thread_object::UiThreadHandle;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::notifications::{
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
     AppNotificationPriority, AppNotificationScenario, AppNotificationSoundEvent, AppNotificationTextBox,
     IAppNotificationManagerImpl,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::{Rc, Weak};
@@ -730,7 +730,7 @@ impl DBusAppNotificationManager {
 
     /// Registers the service of the session bus as the notification service of the application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_app_notification_manager_impl(Self::new());
+        ferroui_windowing_contracts::platform::notifications::register_app_notification_manager_impl(Self::new());
     }
 
     async fn server(&self, connection: &Connection) -> zbus::Result<NotificationsProxy<'static>> {
@@ -797,8 +797,7 @@ impl DBusAppNotificationManager {
         if !self.app_name.is_empty() {
             return self.app_name.clone();
         }
-        ferroui_controls::Application::current()
-            .and_then(|application| application.name())
+        ferroui_platform_core::application_name()
             .filter(|name| !name.trim().is_empty())
             .unwrap_or_else(default_app_name)
     }
@@ -1221,8 +1220,8 @@ fn activation_args(target: ActionTarget, reply: Option<String>) -> Option<AppNot
 
 /// Opens `uri` with the launcher of the system.
 fn open_uri(uri: &str) {
-    use ferroui_base::platform::storage::file_io::BclLauncher;
-    use ferroui_base::platform::storage::ILauncher;
+    use ferroui_windowing_contracts::storage::file_io::BclLauncher;
+    use ferroui_windowing_contracts::storage::ILauncher;
     let Ok(url) = url::Url::parse(uri) else { return };
     let launch = BclLauncher::new().launch_uri_async(&url);
     spawn(async move {

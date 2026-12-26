@@ -37,7 +37,7 @@ vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]
 vello-gpu = ["vello", "ferroui-desktop/vello-gpu"]
 theme = ["dep:ferroui-themes-winui"]
 quartz-metal = ["desktop", "ferroui-desktop/quartz-metal", "dep:ferroui-native"]
-capture = ["dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "theme"]
+capture = ["dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui-platform-integration/harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz", "theme"]
 
 [dependencies]
 ferroui-media.workspace = true
@@ -73,6 +73,7 @@ ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }

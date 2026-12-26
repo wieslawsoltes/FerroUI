@@ -223,7 +223,7 @@ use document_files::{DocumentFiles, GroupDocuments};
 pub use export_plan::ExportPlan;
 mod diagnostics;
 #[cfg(feature = "shader-effects")]
-pub mod shader_effects;
+pub use ferroui_rendering_contracts::shader_effects;
 // The model, the scanner and the export are the crate the framework crates scan themselves
 // with (`ferroui-build-scan`, which links nothing of the framework); they are exported
 // here under the names they had in this crate.

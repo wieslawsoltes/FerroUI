@@ -490,7 +490,7 @@ fn backstage_retemplate_detaches_back_handler_and_releases_acyclic_native_graph(
 fn backstage_raw_keyboard_navigation_wraps_footer_and_preserves_page_arrows() {
     crate::group_tests::run(|| {
         use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let b = RibbonBackstage::new();
         let a = item("a", true);
         let footer = item("footer", false);

@@ -1,37 +1,10 @@
 use super::raw_input_event_args::raw_input_event_args;
-use super::RawInputEventArgs;
+use super::{RawInputEventArgs, RawPointerEventType, RawPointerPoint};
 use crate::input::{IInputDevice, IInputRoot, InputElement, IntermediatePoints, RawInputModifiers};
-use crate::{Point, Rect, Ref, Size};
+use crate::{Point, Ref};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-
-/// The kinds of raw pointer events.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum RawPointerEventType {
-    LeaveWindow,
-    LeftButtonDown,
-    LeftButtonUp,
-    RightButtonDown,
-    RightButtonUp,
-    MiddleButtonDown,
-    MiddleButtonUp,
-    XButton1Down,
-    XButton1Up,
-    XButton2Down,
-    XButton2Up,
-    Move,
-    Wheel,
-    NonClientLeftButtonDown,
-    TouchBegin,
-    TouchUpdate,
-    TouchEnd,
-    TouchCancel,
-    Magnify,
-    Rotate,
-    Swipe,
-    CancelCapture,
-}
 
 /// The result of input hit testing a raw pointer event: the element under
 /// the pointer and its first enabled ancestor (or itself).
@@ -61,7 +34,8 @@ impl RawPointerEventArgs {
         position: Point,
         input_modifiers: RawInputModifiers,
     ) -> Self {
-        let point = RawPointerPoint { position, ..RawPointerPoint::new() };
+        let mut point = RawPointerPoint::new();
+        point.position = position;
         Self::with_point(device, timestamp, root, type_, point, input_modifiers)
     }
 
@@ -173,40 +147,5 @@ impl RawPointerEventArgs {
     ) {
         let old = self.input_hit_test_result.replace((element, first_enabled_ancestor));
         drop(old);
-    }
-}
-
-/// The position and pen state of a raw pointer event.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RawPointerPoint {
-    /// Pointer position, in client DIPs.
-    pub position: Point,
-    pub twist: f32,
-    pub pressure: f32,
-    pub x_tilt: f32,
-    pub y_tilt: f32,
-    contact_rect: Option<Rect>,
-}
-
-impl Default for RawPointerPoint {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl RawPointerPoint {
-    /// Creates a raw pointer point at the origin with default pressure.
-    pub fn new() -> Self {
-        Self { position: Point::default(), twist: 0.0, pressure: 0.5, x_tilt: 0.0, y_tilt: 0.0, contact_rect: None }
-    }
-
-    /// The contact rectangle of the pointer; an empty rectangle at the
-    /// pointer position unless set.
-    pub fn contact_rect(&self) -> Rect {
-        self.contact_rect.unwrap_or_else(|| Rect::from_position_size(self.position, Size::default()))
-    }
-
-    pub fn set_contact_rect(&mut self, value: Rect) {
-        self.contact_rect = Some(value);
     }
 }

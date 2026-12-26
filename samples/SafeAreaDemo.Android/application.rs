@@ -35,15 +35,16 @@
 //! The warnings and errors of the framework go to the log of the system under the same tag.
 
 #[cfg(target_os = "android")]
-ferroui_android::android_application!(application::build);
+ferroui_platform_integration::android_application!(application::build);
 
 #[cfg(target_os = "android")]
 mod application {
     use ferroui_android::log::{self, LogPriority};
-    use ferroui_android::{AndroidApplicationExtensions, FerroActivity};
+    use ferroui_android::FerroActivity;
     use ferroui_base::logging::LogEventLevel;
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_controls::AppBuilder;
+    use ferroui_platform_integration::android::{AndroidApplicationExtensions, FerroViewExt};
     use safe_area_demo::view_models::MainViewModel;
     use safe_area_demo::views::MainView;
     use safe_area_demo::{smoke, App};

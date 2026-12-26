@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::IInlineHost;
 use crate::{Border, Control};
 use crate::primitives::TemplatedControl;

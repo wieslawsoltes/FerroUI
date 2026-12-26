@@ -1,16 +1,21 @@
 use super::presentation_source_layout::LayoutDiagnosticBridge;
 use super::renderer_factory::{create_renderer, ITopLevelRenderer};
 use crate::platform::ITopLevelImpl;
-use ferroui_base::input::{Cursor, FocusManager, IInputManager, IInputRoot, InputElement, PointerOverPreProcessor};
+use ferroui_base::input::raw::{InputDeviceId, InputDeviceKind, PlatformRawInputEvent};
+use ferroui_base::input::{
+    Cursor, FocusManager, IInputDevice, IInputManager, IInputRoot, InputElement, PointerOverPreProcessor,
+};
 use ferroui_base::layout::{LayoutHelper, LayoutManager};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::{IDisposable, IObserver, Subscription};
+use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IHitTester, IPresentationSource, IRenderer};
 use ferroui_base::{
     FerroLocator, IFerroDependencyResolver, LocatorExtensions, PixelPoint, Point, Ref, Size, Visual, WeakRef,
 };
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 /// Connects the root visual of a top-level to its platform implementation,
@@ -21,6 +26,7 @@ pub struct PresentationSource {
     pub(super) pointer_over_pre_processor: RefCell<Option<Rc<PointerOverPreProcessor>>>,
     pointer_over_pre_processor_subscription: RefCell<Option<Subscription>>,
     pub(super) input_manager: Option<Rc<dyn IInputManager>>,
+    pub(super) input_devices: RefCell<HashMap<(InputDeviceKind, InputDeviceId), Rc<dyn IInputDevice>>>,
     focus_manager: Rc<FocusManager>,
     root_visual: RefCell<Option<Ref<InputElement>>>,
     pub(super) focus_root: WeakRef<InputElement>,
@@ -69,6 +75,7 @@ impl PresentationSource {
                 pointer_over_pre_processor: RefCell::new(None),
                 pointer_over_pre_processor_subscription: RefCell::new(None),
                 input_manager,
+                input_devices: RefCell::new(HashMap::new()),
                 focus_manager: FocusManager::new(),
                 root_visual: RefCell::new(None),
                 focus_root: default_focus_visual.downgrade(),
@@ -87,13 +94,34 @@ impl PresentationSource {
             }
         });
 
-        platform_impl.set_input_root(source.clone());
         let weak = Rc::downgrade(&source);
-        platform_impl.set_input(Some(Rc::new(move |e| {
+        platform_impl.set_input(Some(Rc::new(move |e: Rc<PlatformRawInputEvent>| {
             if let Some(source) = weak.upgrade() {
-                source.handle_input(e);
+                source.handle_platform_input(&e);
             }
         })));
+        let weak = Rc::downgrade(&source);
+        platform_impl.set_chrome_hit_test(Some(Rc::new(move |point| {
+            weak.upgrade().and_then(|source| source.hit_test_chrome_element(point))
+        })));
+        if let Some(win32_opts) = (&*platform_impl as &dyn ferroui_base::platform::IOptionalFeatureProvider)
+            .try_get::<dyn crate::platform::IWin32OptionsTopLevelImpl>()
+        {
+            let weak = Rc::downgrade(&source);
+            win32_opts.set_non_client_hit_test(Some(Rc::new(move |point| {
+                let source = weak.upgrade()?;
+                let root = source.root_visual()?;
+                let visual = root.get_visual_at_filtered(point, &|x: &ferroui_base::Visual| {
+                    if let Some(ie) = x.downcast_ref::<ferroui_base::input::InputElement>() {
+                        if !ie.is_hit_test_visible() || !ie.is_effectively_visible() {
+                            return false;
+                        }
+                    }
+                    true
+                })?;
+                Some(crate::platform::Win32Properties::get_non_client_hit_test_result(&visual) as i32)
+            })));
+        }
 
         source.render_scaling.set(LayoutHelper::validate_scaling(platform_impl.render_scaling()));
         let weak = Rc::downgrade(&source);
@@ -113,7 +141,11 @@ impl PresentationSource {
                 Subscription::new(input_manager.pre_process().subscribe(pointer_over_pre_processor))
             });
 
-        let renderer = create_renderer(source.clone(), platform_impl.compositor(), platform_impl.render_surfaces());
+        let compositor = (&*platform_impl as &dyn ferroui_base::platform::IOptionalFeatureProvider)
+            .try_get::<Compositor>()
+            .or_else(|| dependency_resolver.get_service::<Compositor>())
+            .or_else(Compositor::try_get_default_compositor);
+        let renderer = create_renderer(source.clone(), compositor, platform_impl.render_surfaces());
         let weak = Rc::downgrade(&source);
         *source.scene_invalidated_subscription.borrow_mut() = Some(Subscription::new(renderer.scene_invalidated(Rc::new(move |e| {
             if let Some(source) = weak.upgrade() {
@@ -193,6 +225,13 @@ impl PresentationSource {
     pub fn dispose(&self) {
         if let Some(platform_impl) = self.platform_impl() {
             platform_impl.set_input(None);
+            platform_impl.set_chrome_hit_test(None);
+            platform_impl.set_accessibility_root(None);
+            if let Some(win32_opts) = (&*platform_impl as &dyn ferroui_base::platform::IOptionalFeatureProvider)
+                .try_get::<dyn crate::platform::IWin32OptionsTopLevelImpl>()
+            {
+                win32_opts.set_non_client_hit_test(None);
+            }
         }
         if let Some(subscription) = self.scaling_changed_subscription.borrow_mut().take() {
             subscription.dispose();
@@ -346,5 +385,9 @@ impl IPresentationSource for PresentationSource {
 
     fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
         PresentationSource::point_to_client(self, point)
+    }
+
+    fn platform_top_level_impl(&self) -> Option<Rc<dyn ITopLevelImpl>> {
+        PresentationSource::platform_impl(self)
     }
 }

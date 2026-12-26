@@ -243,7 +243,7 @@ fn standard_grid_flyout_receives_raw_keys_in_overlay_and_separate_roots() {
         threading::{CancellationToken, Dispatcher},
     };
     use ferroui_controls::{AppBuilder, Application, Flyout};
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
         HeadlessWindowExtensions,
     };

@@ -4228,7 +4228,7 @@ extern fn osprey_ffi_null() -> Ptr
 
 // ---- enumerations ----------------------------------------------------------------------------
 
-// Declares how a control should included in different views of the automation tree.
+// Determines how an element is exposed in the UI Automation tree.
 type AccessibilityView = AccessibilityViewDefault | AccessibilityViewRaw | AccessibilityViewControl | AccessibilityViewContent
 // accessibilityViewName(value: AccessibilityView) -> string: the name of a member, which the ABI sets by name.
 fn accessibilityViewName(value) = match value {
@@ -4304,7 +4304,7 @@ fn autoCompleteFilterModeName(value) = match value {
     AutoCompleteFilterModeCustom => "Custom"
 }
 
-// The control type an automation peer reports for its element.
+// The control type / role an accessibility node reports for its element.
 type AutomationControlType = AutomationControlTypeNone | AutomationControlTypeButton | AutomationControlTypeCalendar | AutomationControlTypeCheckBox | AutomationControlTypeComboBox | AutomationControlTypeComboBoxItem | AutomationControlTypeEdit | AutomationControlTypeHyperlink | AutomationControlTypeImage | AutomationControlTypeListItem | AutomationControlTypeList | AutomationControlTypeMenu | AutomationControlTypeMenuBar | AutomationControlTypeMenuItem | AutomationControlTypeProgressBar | AutomationControlTypeRadioButton | AutomationControlTypeScrollBar | AutomationControlTypeSlider | AutomationControlTypeSpinner | AutomationControlTypeStatusBar | AutomationControlTypeTab | AutomationControlTypeTabItem | AutomationControlTypeText | AutomationControlTypeToolBar | AutomationControlTypeToolTip | AutomationControlTypeTree | AutomationControlTypeTreeItem | AutomationControlTypeCustom | AutomationControlTypeGroup | AutomationControlTypeThumb | AutomationControlTypeDataGrid | AutomationControlTypeDataItem | AutomationControlTypeDocument | AutomationControlTypeSplitButton | AutomationControlTypeWindow | AutomationControlTypePane | AutomationControlTypeHeader | AutomationControlTypeHeaderItem | AutomationControlTypeTable | AutomationControlTypeTitleBar | AutomationControlTypeSeparator | AutomationControlTypeExpander | AutomationControlTypeScrollViewer
 // automationControlTypeName(value: AutomationControlType) -> string: the name of a member, which the ABI sets by name.
 fn automationControlTypeName(value) = match value {
@@ -4353,7 +4353,7 @@ fn automationControlTypeName(value) = match value {
     AutomationControlTypeScrollViewer => "ScrollViewer"
 }
 
-// The landmark type an automation peer reports for its element.
+// The landmark type an accessibility node reports for its element.
 type AutomationLandmarkType = AutomationLandmarkTypeBanner | AutomationLandmarkTypeComplementary | AutomationLandmarkTypeContentInfo | AutomationLandmarkTypeRegion | AutomationLandmarkTypeForm | AutomationLandmarkTypeMain | AutomationLandmarkTypeNavigation | AutomationLandmarkTypeSearch | AutomationLandmarkTypeCustom
 // automationLandmarkTypeName(value: AutomationLandmarkType) -> string: the name of a member, which the ABI sets by name.
 fn automationLandmarkTypeName(value) = match value {
@@ -4368,7 +4368,7 @@ fn automationLandmarkTypeName(value) = match value {
     AutomationLandmarkTypeCustom => "Custom"
 }
 
-// Describes the notification characteristics of a particular live region
+// Describes the notification characteristics of a particular live region.
 type AutomationLiveSetting = AutomationLiveSettingOff | AutomationLiveSettingPolite | AutomationLiveSettingAssertive
 // automationLiveSettingName(value: AutomationLiveSetting) -> string: the name of a member, which the ABI sets by name.
 fn automationLiveSettingName(value) = match value {
@@ -4540,7 +4540,7 @@ fn containerSizingName(value) = match value {
     ContainerSizingWidthAndHeight => "WidthAndHeight"
 }
 
-// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+// Identifies a button on a content/platform alert dialog.
 type ContentDialogButton = ContentDialogButtonNone | ContentDialogButtonPrimary | ContentDialogButtonSecondary | ContentDialogButtonClose
 // contentDialogButtonName(value: ContentDialogButton) -> string: the name of a member, which the ABI sets by name.
 fn contentDialogButtonName(value) = match value {
@@ -4975,7 +4975,7 @@ fn inputScopeNameValueName(value) = match value {
     InputScopeNameValueChatWithoutEmoji => "ChatWithoutEmoji"
 }
 
-// This enum offers different ways of evaluating the IsOffscreen AutomationProperty
+// Controls how an accessibility element determines whether it is offscreen.
 type IsOffscreenBehavior = IsOffscreenBehaviorDefault | IsOffscreenBehaviorOnscreen | IsOffscreenBehaviorOffscreen | IsOffscreenBehaviorFromClip
 // isOffscreenBehaviorName(value: IsOffscreenBehavior) -> string: the name of a member, which the ABI sets by name.
 fn isOffscreenBehaviorName(value) = match value {
@@ -5333,7 +5333,7 @@ fn markerTypeName(value) = match value {
     MarkerTypeDevanagariNumeric => "DevanagariNumeric"
 }
 
-// Defines how a menu item or a native menu item reacts to clicks.
+// Defines how a menu item can be toggled.
 type MenuItemToggleType = MenuItemToggleTypeNone | MenuItemToggleTypeCheckBox | MenuItemToggleTypeRadio
 // menuItemToggleTypeName(value: MenuItemToggleType) -> string: the name of a member, which the ABI sets by name.
 fn menuItemToggleTypeName(value) = match value {

@@ -1,5 +1,5 @@
 use crate::{DesignerSession, animation_integration_tests::attach_preview};
-use ferroui_base::media::{RotateTransform, TransformGroup, TranslateTransform};
+use ferroui_base::media::{MediaObjectExt, RotateTransform, TransformGroup, TranslateTransform};
 use ferroui_controls::{
     ContentControl,
     testing::{TestServices, UnitTestApplication},

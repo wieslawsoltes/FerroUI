@@ -1135,7 +1135,7 @@ pub unsafe extern "C" fn ferro_execute_command_on_key_behavior_base_gesture(obje
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase>(object)?;
         let result = ::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::gesture(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -4194,7 +4194,7 @@ pub unsafe extern "C" fn ferro_key_down_trigger_gesture(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyDownTrigger>(object)?;
         let result = ::ferroui_xaml_interactions_custom::KeyDownTrigger::gesture(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -4253,7 +4253,7 @@ pub unsafe extern "C" fn ferro_key_gesture_trigger_gesture(object: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyGestureTrigger>(object)?;
         let result = ::ferroui_xaml_interactions_custom::KeyGestureTrigger::gesture(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -4358,7 +4358,7 @@ pub unsafe extern "C" fn ferro_key_trigger_gesture(object: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyTrigger>(object)?;
         let result = ::ferroui_xaml_interactions_custom::KeyTrigger::gesture(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -4463,7 +4463,7 @@ pub unsafe extern "C" fn ferro_key_up_trigger_gesture(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyUpTrigger>(object)?;
         let result = ::ferroui_xaml_interactions_custom::KeyUpTrigger::gesture(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -11276,7 +11276,7 @@ pub unsafe extern "C" fn ferro_show_on_key_down_behavior_gesture(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::gesture(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }

@@ -8,18 +8,43 @@ use crate::ferro_access_helper::{FerroAccessHelper, JavaAccessibilityHost, TopLe
 use crate::interop::java::{call_int, call_long, call_void, new_object, JavaClass, JavaObject, JavaValue};
 use crate::interop::natives::{next_handle, FERRO_ACCESS_HELPER, FERRO_VIEW};
 use crate::platform::skia_platform::TopLevelImpl;
-use ferroui_base::{BoxedValue, PixelPoint, Ref};
-use ferroui_controls::automation::peers::ControlAutomationPeer;
-use ferroui_controls::embedding::EmbeddableControlRoot;
-use ferroui_controls::Control;
-use ferroui_controls::platform::ITopLevelImpl;
-use ferroui_controls::TopLevel;
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::PixelPoint;
+use ferroui_platform_core::BoxedValue;
+use ferroui_windowing_contracts::platform::ITopLevelImpl;
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
-ferroui_base::ferro_thread_local! {
+/// Optional UI host attached to a [`FerroView`] (e.g. `EmbeddableControlRoot` registered by
+/// `ferroui-platform-integration::android`).
+///
+/// Standalone `ferroui-android` consumers do not need to register a view host; they can interact
+/// with [`FerroView::top_level_impl`] directly.
+pub trait IAndroidViewHost: Any {
+    fn invalidate_measure(&self);
+    fn start_rendering(&self);
+    fn stop_rendering(&self);
+    fn content(&self) -> Option<BoxedValue>;
+    fn set_content(&self, value: Option<BoxedValue>);
+    fn dispose(&self);
+    fn as_any(&self) -> &dyn Any;
+}
+
+/// Factory invoked when a [`FerroView`] is created to attach an optional UI view host and
+/// root accessibility node.
+pub type AndroidViewHostFactory =
+    Rc<dyn Fn(&Rc<TopLevelImpl>) -> (Rc<dyn IAndroidViewHost>, Option<Rc<dyn IAccessibilityNode>>)>;
+
+ferroui_platform_core::ferro_thread_local! {
     static VIEWS: RefCell<HashMap<i64, Rc<FerroView>>> = RefCell::new(HashMap::new());
+    static VIEW_HOST_FACTORY: RefCell<Option<AndroidViewHostFactory>> = const { RefCell::new(None) };
+}
+
+/// Registers (or clears) the view host factory used by [`FerroView`] when created.
+pub fn register_android_view_host_factory(factory: Option<AndroidViewHostFactory>) {
+    VIEW_HOST_FACTORY.with(|slot| *slot.borrow_mut() = factory);
 }
 
 /// `View.VISIBLE`.
@@ -28,7 +53,7 @@ const VISIBLE: i32 = 0;
 pub struct FerroView {
     handle: i64,
     java: JavaObject,
-    root: RefCell<Option<Ref<EmbeddableControlRoot>>>,
+    host: RefCell<Option<Rc<dyn IAndroidViewHost>>>,
     view: Rc<TopLevelImpl>,
     access_helper: Rc<FerroAccessHelper>,
 
@@ -86,16 +111,20 @@ impl FerroView {
             call_void(&java, "addView", "(Landroid/view/View;)V", &[JavaValue::Object(Some(&surface_view))]);
         }
 
-        let top_level_impl: Rc<dyn ITopLevelImpl> = view.clone();
-        let root = EmbeddableControlRoot::with_impl(top_level_impl);
-        root.prepare();
+        let (host, root_node) = VIEW_HOST_FACTORY
+            .with(|slot| slot.borrow().clone())
+            .map(|factory| {
+                let (host, root_node) = factory(&view);
+                (Some(host), root_node)
+            })
+            .unwrap_or((None, None));
 
         // The transparent background and the first configuration follow in the constructor
         // of the Java view, once this function has returned the number of the object.
 
         let handle = next_handle();
 
-        // The access helper of the view, over the automation peer of the top-level, and its
+        // The access helper of the view, over the accessibility root of the top-level, and its
         // Java side as the accessibility delegate of the Java view.
         let java_access_helper = new_object(
             &JavaClass::find(FERRO_ACCESS_HELPER),
@@ -106,8 +135,9 @@ impl FerroView {
         let access_helper = FerroAccessHelper::new(
             Rc::new(TopLevelAccessView::new(Rc::downgrade(&view))),
             Rc::new(JavaAccessibilityHost::new(java_access_helper.clone())),
-            ControlAutomationPeer::create_peer_for_element(&root),
+            root_node,
         );
+        view.set_access_helper(Rc::downgrade(&access_helper));
         call_void(
             &java,
             "setAccessibilityDelegate",
@@ -118,7 +148,7 @@ impl FerroView {
         let this = Rc::new(FerroView {
             handle,
             java,
-            root: RefCell::new(Some(root)),
+            host: RefCell::new(host),
             view,
             access_helper,
             is_rendering: Cell::new(false),
@@ -152,9 +182,9 @@ impl FerroView {
         if call_int(&self.java, "getVisibility", "()I", &[]) == VISIBLE {
             self.on_visibility_changed(true);
 
-            let root = self.root.borrow().clone();
-            if let Some(root) = root {
-                root.invalidate_measure();
+            let host = self.host.borrow().clone();
+            if let Some(host) = host {
+                host.invalidate_measure();
             }
             call_void(&self.java, "invalidate", "()V", &[]);
         }
@@ -170,39 +200,37 @@ impl FerroView {
         &self.java
     }
 
-    pub(crate) fn top_level_impl(&self) -> &Rc<TopLevelImpl> {
+    /// The platform top-level implementation backing this view.
+    pub fn top_level_impl(&self) -> &Rc<TopLevelImpl> {
         &self.view
     }
 
-    pub(crate) fn access_helper(&self) -> &Rc<FerroAccessHelper> {
+    /// The attached UI view host, if a host factory was registered.
+    pub fn view_host(&self) -> Option<Rc<dyn IAndroidViewHost>> {
+        self.host.borrow().clone()
+    }
+
+    /// The accessibility helper backing this view.
+    pub fn access_helper(&self) -> &Rc<FerroAccessHelper> {
         &self.access_helper
     }
 
-    /// The number of the virtual view that stands for a control in the
-    /// accessibility tree of the view: what the node provider of the Java
-    /// view (`View.getAccessibilityNodeProvider`) is asked for the node of
-    /// the control with. An addition of the port, for an application that
-    /// tests itself.
-    pub fn accessibility_virtual_view_id(&self, control: &Control) -> i32 {
-        self.access_helper
-            .get_or_create_node_info_providers_from_peer(&ControlAutomationPeer::create_peer_for_element(control))
-    }
-
-    /// The top-level of the view; `None` once the view is disposed.
-    pub fn top_level(&self) -> Option<Ref<TopLevel>> {
-        self.root.borrow().clone().map(|root| root.upcast())
+    /// The number of the virtual view that stands for an accessibility node in the
+    /// accessibility tree of the view.
+    pub fn accessibility_virtual_view_id_for_node(&self, node: &Rc<dyn IAccessibilityNode>) -> i32 {
+        self.access_helper.get_or_create_node_info_providers_from_node(node)
     }
 
     /// The content of the view.
     pub fn content(&self) -> Option<BoxedValue> {
-        self.root.borrow().as_ref().and_then(|root| root.content())
+        self.host.borrow().as_ref().and_then(|host| host.content())
     }
 
     /// Sets the content of the view.
     pub fn set_content(&self, value: Option<BoxedValue>) {
-        let root = self.root.borrow().clone();
-        if let Some(root) = root {
-            root.set_content(value);
+        let host = self.host.borrow().clone();
+        if let Some(host) = host {
+            host.set_content(value);
         }
     }
 
@@ -211,33 +239,36 @@ impl FerroView {
     pub fn dispose(&self) {
         self.on_visibility_changed(false);
         self.surface_created.set(false);
-        let root = self.root.borrow_mut().take();
-        if let Some(root) = root {
-            root.dispose();
+        let host = self.host.borrow_mut().take();
+        if let Some(host) = host {
+            host.dispose();
+        } else {
+            ferroui_platform_core::IDisposable::dispose(&*self.view);
         }
         let removed = VIEWS.with(|views| views.borrow_mut().remove(&self.handle));
         drop(removed);
     }
 
     pub(crate) fn on_visibility_changed(&self, is_visible: bool) {
-        let root = self.root.borrow().clone();
-        let Some(root) = root else {
-            return;
-        };
+        let host = self.host.borrow().clone();
         if !self.surface_created.get() {
             return;
         }
 
         if is_visible && !self.is_rendering.get() {
             self.is_rendering.set(true);
-            root.start_rendering();
+            if let Some(host) = host {
+                host.start_rendering();
+            }
 
             if let Some(insets_manager) = self.view.insets_manager() {
                 insets_manager.apply_status_bar_state();
             }
         } else if !is_visible && self.is_rendering.get() {
             self.is_rendering.set(false);
-            root.stop_rendering();
+            if let Some(host) = host {
+                host.stop_rendering();
+            }
         }
     }
 

@@ -1,5 +1,5 @@
 use crate::interop::{dom_helper, JsObject};
-use ferroui_controls::platform::{INativeControlHostDestroyableControlHandle, IPlatformHandle};
+use ferroui_windowing_contracts::platform::{INativeControlHostDestroyableControlHandle, IPlatformHandle};
 use std::any::Any;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicIsize, Ordering};

@@ -20,9 +20,9 @@ use crate::browser_top_level_impl::BrowserTopLevelImpl;
 use crate::interop::completion_helper::{await_promise, PromiseError};
 use crate::interop::{share_helper, JsObject};
 use crate::storage::JsStorageFile;
-use ferroui_base::input::{DataPackage, LocalBoxFuture};
-use ferroui_base::platform::storage::IStorageItem;
-use ferroui_base::platform::{IShareImpl, ShareError, ShareRequest, ShareResult};
+use ferroui_windowing_contracts::input::{DataPackage, LocalBoxFuture};
+use ferroui_windowing_contracts::storage::IStorageItem;
+use ferroui_windowing_contracts::platform::{IShareImpl, ShareError, ShareRequest, ShareResult};
 use std::rc::Rc;
 
 /// What a package gives `navigator.share`.

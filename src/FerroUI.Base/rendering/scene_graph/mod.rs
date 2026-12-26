@@ -14,6 +14,10 @@ pub(crate) mod scene_graph_test_support;
 #[cfg(test)]
 mod draw_operation_tests;
 #[cfg(test)]
+pub(crate) use draw_operation_tests::{
+    test_brush_render_resource, test_pen_render_resource, test_transform_render_resource,
+};
+#[cfg(test)]
 mod render_data_resources_tests;
 #[cfg(test)]
 mod render_data_stream_bounds_tests;

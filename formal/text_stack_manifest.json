@@ -2,49 +2,37 @@
   "schemaVersion": 1,
   "unitCount": 48,
   "implementationCount": 19,
-  "totalSourceFiles": 888,
+  "totalSourceFiles": 834,
   "units": [
     {
       "path": "src/Android/FerroUI.Android/platform/input/text",
       "implementation": "platformIme",
       "fileCount": 5,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.utf16_surrogate_bijection"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_codepoint_module_contract"
     },
     {
       "path": "src/Browser/FerroUI.Browser/text_input",
       "implementation": "platformIme",
-      "fileCount": 6,
+      "fileCount": 5,
       "primaryLaw": "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"
     },
     {
       "path": "src/FerroUI.Base/input/text_input",
       "implementation": "coreFormatting",
-      "fileCount": 15,
+      "fileCount": 10,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"
-    },
-    {
-      "path": "src/FerroUI.Base/media/fonts",
-      "implementation": "coreFormatting",
-      "fileCount": 83,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"
     },
     {
       "path": "src/FerroUI.Base/media/text_formatting",
       "implementation": "coreFormatting",
-      "fileCount": 77,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"
-    },
-    {
-      "path": "src/FerroUI.Base/media/text_formatting/unicode",
-      "implementation": "coreFormatting",
-      "fileCount": 54,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.bidi_x9_removes_boundary_neutral"
+      "fileCount": 66,
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_shaped_buffer_module_contract"
     },
     {
       "path": "src/FerroUI.Base/media/text_types",
       "implementation": "coreFormatting",
-      "fileCount": 69,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.character_hit_boundary_equiv"
+      "fileCount": 24,
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_character_hit_module_contract"
     },
     {
       "path": "src/FerroUI.Controls/documents",
@@ -116,7 +104,7 @@
       "path": "src/FerroUI.Fonts.Inter",
       "implementation": "webFonts",
       "fileCount": 5,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart02.media_fonts_font_collection_base_module_contract"
     },
     {
       "path": "src/FerroUI.Fonts.Web",
@@ -170,13 +158,25 @@
       "path": "src/FerroUI.Media3D/text.rs",
       "implementation": "specializedText",
       "fileCount": 1,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.char_offset_end_of_string_total"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart07.media_text_formatting_unicode_utf16_utils_module_contract"
     },
     {
       "path": "src/FerroUI.Native/text_input",
       "implementation": "platformIme",
       "fileCount": 3,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"
+    },
+    {
+      "path": "src/FerroUI.Rendering.Contracts/media/fonts",
+      "implementation": "coreFormatting",
+      "fileCount": 83,
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart02.media_fonts_font_collection_base_module_contract"
+    },
+    {
+      "path": "src/FerroUI.Rendering.Contracts/media/text_formatting/unicode",
+      "implementation": "coreFormatting",
+      "fileCount": 54,
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_bidi_algorithm_module_contract"
     },
     {
       "path": "src/FerroUI.Svg/text_layout.rs",
@@ -212,7 +212,7 @@
       "path": "src/Headless/FerroUI.Headless/text_stubs",
       "implementation": "backendHeadless",
       "fileCount": 2,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart02.zero_glyph_split_conserves_len"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_shaped_buffer_module_contract"
     },
     {
       "path": "src/Pretext/FerroUI.Pretext",
@@ -236,7 +236,7 @@
       "path": "src/Pretext/FerroUI.Pretext.Media",
       "implementation": "pretext",
       "fileCount": 5,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.bidi_l2_reverse_involutive"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_bidi_algorithm_module_contract"
     },
     {
       "path": "src/ProGPU/FerroUI.ProGPU.Rust/text",
@@ -259,7 +259,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Core/text",
       "implementation": "backendSkia",
-      "fileCount": 42,
+      "fileCount": 41,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {
@@ -290,7 +290,7 @@
       "path": "src/iOS/FerroUI.iOS/text_input_responder.rs",
       "implementation": "platformIme",
       "fileCount": 1,
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.utf16_surrogate_bijection"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_codepoint_module_contract"
     }
   ]
 }

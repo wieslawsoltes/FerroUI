@@ -1,6 +1,6 @@
 //! Optional WGSL -> MSL adapter. No wgpu device or CPU canvas is involved.
 use crate::{bitmap::Bitmap, ffi};
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::effects::{ImmutableCustomEffect, ShaderUniformType, ShaderUniformValue},
     Rect,
 };
@@ -10,7 +10,7 @@ struct Module {
     offsets: Vec<u32>,
     size: usize,
 }
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static MODULES: RefCell<HashMap<TypeId, Result<Rc<Module>, String>>> = RefCell::new(HashMap::new());
 }
 fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
@@ -235,7 +235,7 @@ pub(crate) fn apply(surface: ffi::Ptr, effect: &ImmutableCustomEffect, area: Rec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::media::effects::library::*;
+    use ferroui_rendering_contracts::media::effects::library::*;
     #[test]
     fn all_library_shader_programs_compile_to_native_metal_pipelines() {
         let effects = [

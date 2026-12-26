@@ -5,10 +5,9 @@ use super::lib_input_backend::{LibInputEvent, LibInputState};
 use super::lib_input_native_unsafe_methods::lib_input_pointer_axis_source::*;
 use crate::input::ev_dev::EvDevRawEvent;
 use crate::native_unsafe_methods::ev_key;
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::{Point, Size, Vector};
+use ferroui_geometry::{Point, Size, Vector};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_windowing_contracts::input::{RawInputModifiers, RawPointerEventType};
 
 const POINTER: &str = "LinuxFramebuffer/Input/LibInput/Pointer";
 
@@ -88,7 +87,7 @@ mod tests {
     use super::super::lib_input_backend::{calibration_matrix, is_pointer_event, is_touch_event};
     use super::super::lib_input_native_unsafe_methods::lib_input_event_type::*;
     use super::*;
-    use ferroui_base::platform::SurfaceOrientation;
+    use ferroui_geometry::SurfaceOrientation;
 
     fn map(state: &mut LibInputState, ev: LibInputEvent) -> Vec<EvDevRawEvent> {
         let mut out = Vec::new();

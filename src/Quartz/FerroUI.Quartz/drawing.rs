@@ -4,7 +4,7 @@ use crate::{
     fonts::{NativeFont, Typeface},
     geometry::{self, Geometry},
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{imaging::BitmapBlendingMode, *},
     platform::*,
     Matrix, PixelSize, Point, Rect, RoundedRect, Vector,
@@ -695,7 +695,7 @@ impl DrawingContext {
             {
                 if let Some(bitmap) = image.source().and_then(|s| s.get_bitmap()) {
                     let source_size = bitmap.pixel_size().to_size_with_dpi(bitmap.dpi().x);
-                    let calc = ferroui_base::rendering::utilities::TileBrushCalculator::from_brush(
+                    let calc = ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator::from_brush(
                         image,
                         source_size,
                         bounds.size(),
@@ -1411,14 +1411,14 @@ impl IDrawingContextImpl for DrawingContext {
     fn prefers_primitive_batches(&self) -> bool {
         cfg!(feature = "metal")
     }
-    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_rendering_contracts::rendering::UiPrimitiveBatch<'_>]) {
         #[cfg(not(feature = "metal"))]
         {
-            ferroui_base::rendering::replay_primitive_batches_default(self, batches);
+            ferroui_rendering_contracts::rendering::replay_primitive_batches_default(self, batches);
         }
         #[cfg(feature = "metal")]
         {
-            use ferroui_base::rendering::{
+            use ferroui_rendering_contracts::rendering::{
                 rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
             };
             if batches.is_empty() {
@@ -1474,7 +1474,7 @@ impl IDrawingContextImpl for DrawingContext {
                                 }
                             } else {
                                 let single = [*quad];
-                                ferroui_base::rendering::replay_primitive_batches_default(
+                                ferroui_rendering_contracts::rendering::replay_primitive_batches_default(
                                     self,
                                     &[UiPrimitiveBatch::Quads(&single)],
                                 );
@@ -1498,7 +1498,7 @@ impl IDrawingContextImpl for DrawingContext {
                         if current_transform != saved_transform {
                             self.set_transform(saved_transform);
                         }
-                        ferroui_base::rendering::replay_primitive_batches_default(self, &[single]);
+                        ferroui_rendering_contracts::rendering::replay_primitive_batches_default(self, &[single]);
                         current_transform = self.transform();
                     }
                 }
@@ -1559,7 +1559,7 @@ impl Drop for DrawingContext {
 
 #[cfg(feature = "media3d")]
 impl IDrawingContextImplWithScene3D for DrawingContext {
-    fn draw_scene_3d(&mut self, frame: &ferroui_base::rendering::scene3d::Scene3DFrame) -> bool {
+    fn draw_scene_3d(&mut self, frame: &ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame) -> bool {
         let bounds = frame.bounds;
         if !bounds.width.is_finite()
             || !bounds.height.is_finite()
@@ -1594,9 +1594,9 @@ impl IDrawingContextImplWithScene3D for DrawingContext {
 /// Text glyph images in its atlas and unhinted text (`None`) as outlines; passing the unspecified
 /// mode through drew every text that asked for nothing as outlines flattened on the processor.
 #[cfg(feature = "metal")]
-fn native_hinting(mode: ferroui_base::media::TextHintingMode) -> i32 {
+fn native_hinting(mode: ferroui_rendering_contracts::media::TextHintingMode) -> i32 {
     match mode {
-        ferroui_base::media::TextHintingMode::Unspecified => ferroui_base::media::TextHintingMode::Strong as i32,
+        ferroui_rendering_contracts::media::TextHintingMode::Unspecified => ferroui_rendering_contracts::media::TextHintingMode::Strong as i32,
         mode => mode as i32,
     }
 }

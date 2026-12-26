@@ -1,4 +1,4 @@
-use ferroui_base::media::text_formatting::unicode::Script;
+use ferroui_rendering_contracts::media::text_formatting::unicode::Script;
 
 /// The four letter codes of ISO 15924 of the scripts of the base library,
 /// in the order of their numbers: the base library has the table

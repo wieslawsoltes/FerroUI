@@ -9,11 +9,11 @@
 use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::ISkiaGrContext;
 use ferroui_skia_core::leased_gpu_bitmap::LeasedGpuBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
     IPlatformRenderInterfaceImportedSemaphore, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
 use ferroui_vulkan::ash::vk::{self as ash_vk, Handle};
@@ -189,9 +189,9 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
     /// # Panics
     /// Always: frames are shared, not copied.
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            return ferroui_base::platform::refused_bitmap(),
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -203,9 +203,9 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            return ferroui_base::platform::refused_bitmap(),
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -219,9 +219,9 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            return ferroui_base::platform::refused_bitmap(),
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -229,9 +229,9 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
     /// # Panics
     /// Always: frames are shared ([`acquire_shared_bitmap`](Self::acquire_shared_bitmap)).
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            return ferroui_base::platform::refused_bitmap(),
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }

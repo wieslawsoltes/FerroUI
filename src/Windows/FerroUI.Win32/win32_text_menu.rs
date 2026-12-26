@@ -20,8 +20,8 @@
 // Without the menu the plain data has no caller but the tests.
 #![cfg_attr(not(feature = "text-menu"), allow(dead_code))]
 
-use ferroui_base::platform::{TextMenuCommand, TextMenuCommands};
-use ferroui_base::Rect;
+use ferroui_geometry::Rect;
+use ferroui_windowing_contracts::platform::{TextMenuCommand, TextMenuCommands};
 
 /// The messages an edit control runs for the items of its context menu: the item identifiers of
 /// its menu resource.
@@ -169,20 +169,31 @@ pub(crate) fn menu_placement(anchor: Rect, scaling: f64) -> MenuPlacement {
 pub(crate) use native::Win32TextMenu;
 
 #[cfg(all(windows, feature = "text-menu"))]
+pub use native::register_text_menu_resource_lookup;
+
+#[cfg(all(windows, feature = "text-menu"))]
 mod native {
     use super::{command_for_id, menu_entries, menu_placement, menu_titles, MenuEntry, EDIT_MENU_ITEMS};
     use crate::window_impl::WindowImpl;
-    use ferroui_base::controls::ResourceKey;
-    use ferroui_base::platform::{ITextMenuImpl, TextMenuRequest};
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_base::Rect;
-    use ferroui_controls::platform::ITopLevelImpl;
+    use ferroui_geometry::Rect;
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_windowing_contracts::platform::{ITextMenuImpl, ITopLevelImpl, TextMenuRequest};
     use std::cell::{Cell, RefCell};
     use std::rc::{Rc, Weak};
     use windows_sys::Win32::Foundation::{POINT, RECT};
     use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging as wm;
+
+    type ResourceLookup = Rc<dyn Fn(&str) -> Option<String>>;
+
+    ferroui_platform_core::ferro_thread_local! {
+        static TEXT_MENU_RESOURCE_LOOKUP: RefCell<Option<ResourceLookup>> = const { RefCell::new(None) };
+    }
+
+    pub fn register_text_menu_resource_lookup(lookup: Option<ResourceLookup>) {
+        TEXT_MENU_RESOURCE_LOOKUP.with(|slot| *slot.borrow_mut() = lookup);
+    }
 
     /// The identifier of the edit control's context menu among the menu resources of
     /// `user32.dll`.
@@ -215,11 +226,8 @@ mod native {
                 unsafe { wm::GetMenuStringW(resource, id, buffer.as_mut_ptr(), buffer.len() as i32, wm::MF_BYCOMMAND) };
             (length > 0).then(|| String::from_utf16_lossy(&buffer[..length as usize]))
         };
-        let framework = |key: &str| {
-            let application = ferroui_controls::Application::current()?;
-            let value = application.try_get_resource(&ResourceKey::from(key), None).flatten()?;
-            value.downcast_ref::<String>().cloned()
-        };
+        let lookup = TEXT_MENU_RESOURCE_LOOKUP.with(|slot| slot.borrow().clone());
+        let framework = |key: &str| lookup.as_ref().and_then(|f| f(key));
         let titles = menu_titles(system, framework);
         if !resource.is_null() {
             // SAFETY: the menu loaded above, not shown.

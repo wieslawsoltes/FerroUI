@@ -1,6 +1,6 @@
 //! One UI owner for unit tests, using the pinned framework's actual isolation/session machinery.
 use ferroui_controls::{AppBuilder, Application};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use ferroui_system::threading::CancellationToken;

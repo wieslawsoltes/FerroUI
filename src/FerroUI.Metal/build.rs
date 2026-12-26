@@ -2,7 +2,7 @@ use std::env;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    if env::var("CARGO_CFG_TARGET_VENDOR").as_deref() != Ok("apple") {
+    if env::var("CARGO_CFG_TARGET_VENDOR").as_deref() != Ok("apple") || env::var_os("DOCS_RS").is_some() {
         return;
     }
     println!("cargo:rerun-if-changed=shader_libraries.m");

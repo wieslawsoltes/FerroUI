@@ -107,7 +107,7 @@ platform-menu = ["ferroui-desktop?/platform-menu"]
 # application class of `ferroui-android` loads it and sets the platform up; the host then calls
 # `ferro_app_init_hosted` and shows content in a `FerroView` it creates (`ferro_view_create` with
 # `FERRO_VIEW_ANDROID`).
-android = ["desktop", "dep:ferroui-android"]
+android = ["desktop", "dep:ferroui-android", "dep:ferroui-platform-integration", "ferroui-platform-integration/android-skia"]
 # `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 37): the headless platform,
 # Skia on the CPU and the embedded Inter family. In the full library (a default feature); the by-use and
 # per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
@@ -117,7 +117,7 @@ android = ["desktop", "dep:ferroui-android"]
 # (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
 # shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
 # (section 34); it brings both.
-headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
+headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
 # `ferro_window_capture_png` for a shown window on the platform of the operating system (#2257,
 # docs/c-abi.md, section 37.11): the frame read back from the renderer that drew it, on the GPU of a
 # GPU backend (`CompositionTarget::capture_frame`, the feature `frame-capture` of `ferroui-base`). In
@@ -161,11 +161,11 @@ compiled-markup = ["dep:ferroui-markup-xaml"]
 # The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
 # The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
 # application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
-ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]
+ios = ["desktop", "dep:ferroui-ios", "dep:ferroui-platform-integration", "ferroui-platform-integration/ios-skia", "dep:objc2"]
 # The host-driven mode in the browser (#2113, section 30): the platform of `ferroui-browser` set up
 # without a view, embedded Inter fonts as the default font family (since browsers expose no system
 # fonts to WASM; #2371), and views (`FERRO_VIEW_BROWSER`) over elements of the page.
-browser = ["desktop", "dep:ferroui-browser", "dep:ferroui-fonts-inter"]
+browser = ["desktop", "dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser-skia", "dep:ferroui-fonts-inter"]
 # `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.
@@ -192,7 +192,8 @@ ferroui-diagnostics = { workspace = true, optional = true }
 # `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the
 # embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 37).
 ferroui-headless = { workspace = true, optional = true }
-ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["app-builder", "opengl", "metal", "vulkan-interop"] }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["opengl", "metal", "vulkan-interop"] }
+ferroui-platform-integration = { workspace = true, optional = true, features = ["skia"] }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
@@ -210,15 +211,15 @@ ferroui-x11 = { workspace = true, optional = true }
 
 # The host-driven mode on iOS (feature `ios`).
 [target.'cfg(target_os = "ios")'.dependencies]
-ferroui-ios = { workspace = true, optional = true, features = ["skia"] }
+ferroui-ios = { workspace = true, optional = true }
 objc2 = { version = "=0.6.5", optional = true }
 
 # The host-driven mode in the browser (feature `browser`).
 [target.'cfg(target_family = "wasm")'.dependencies]
-ferroui-browser = { workspace = true, optional = true, features = ["skia"] }
+ferroui-browser = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android = { workspace = true, optional = true, features = ["skia"] }
+ferroui-android = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The C header is generated from the sources of this crate (`include/ferroui.h`); a unit test
@@ -235,6 +236,7 @@ serde_json = { workspace = true }
 ferroui-base = { workspace = true, features = ["full-reflection", "testing"] }
 # The memory benchmark runs on the headless platform with its drawing that draws nothing: no renderer.
 ferroui-headless = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["headless", "headless-harfbuzz"] }
 
 # The cost of a call through the ABI against the same operation in Rust (docs/c-abi.md, section 8).
 [[bench]]

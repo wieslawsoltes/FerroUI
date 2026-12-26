@@ -2,8 +2,8 @@
 
 use super::i_wayland_outputs_sink::IWaylandOutputsSink;
 use super::wayland_output_snapshot::{WaylandOutputId, WaylandOutputSnapshot, WaylandOutputsSnapshot};
-use ferroui_base::PixelRect;
-use ferroui_controls::platform::{
+use ferroui_geometry::PixelRect;
+use ferroui_windowing_contracts::platform::{
     IPlatformHandle, IScreenImpl, ITopLevelImpl, PlatformScreen, Screen, ScreenHelper, ScreensBase, ScreensBaseImpl,
     ScreensBaseImplExt,
 };
