@@ -695,7 +695,7 @@ unsafe extern "C" fn hear_data(data: *mut c_void, number: i32, _: i32, flags: i3
 }
 
 /// .NET finds the objects 61 and 62 equal.
-unsafe extern "C" fn are_a_pair(one: *const Form, other: *const Form, _: crate::managed::ObjectData, _: i32) -> bool {
+unsafe extern "C" fn are_a_pair(one: *const Form, other: *const Form, _: crate::managed_object::ObjectData, _: i32) -> bool {
     // SAFETY: both live through the call.
     let pair = unsafe { [(*one).serial, (*other).serial] };
     pair == [61, 62] || pair == [62, 61]
