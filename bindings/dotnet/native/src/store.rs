@@ -314,8 +314,8 @@ pub(crate) fn goes_back(this: &FerroObject, own: &'static FerroProperty, back: B
     match back {
         Back::Goes(net) => Some(net).filter(|net| is_of_net(this) || has_own(this, net.as_property())),
         Back::Over(net) => {
-            // Most elements have no value of .NET there, which is quick to see.
-            let is_over = this.is_set(net.as_property()) && this.value_is_overridden(own) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
+            // Most values are no current ones, which is quick to see. Whether an element has any value of a property is a search among all of its styles.
+            let is_over = this.value_is_overridden(own) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
             is_over.then_some(net)
         }
         Back::Open if is_of_net(this) => {
