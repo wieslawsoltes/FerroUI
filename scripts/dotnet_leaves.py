@@ -151,6 +151,7 @@ REEXPORTED_CRATES = {
         "FerroUI.Rendering.Contracts",
         "FerroUI.Accessibility.Contracts",
         "FerroUI.Windowing.Contracts",
+        "FerroUI.Compositor",
         "FerroUI.Markup.Syntax",
     ),
     "ferroui_controls": (

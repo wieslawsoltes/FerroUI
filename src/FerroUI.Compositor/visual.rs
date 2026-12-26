@@ -477,9 +477,9 @@ impl CompositionVisual {
 
     /// How the content of the visual intersects a geometry in its own
     /// coordinates.
-    pub fn hit_test_geometry<G: IHitTestGeometry + ?Sized>(&self, geometry: &G) -> IntersectionResult {
+    pub fn hit_test_geometry(&self, geometry: &dyn IHitTestGeometry) -> IntersectionResult {
         match &self.kind {
-            CompositionVisualKind::DrawList(data) => data.hit_test_geometry(&geometry),
+            CompositionVisualKind::DrawList(data) => data.hit_test_geometry(geometry),
             _ => IntersectionResult::Intersects,
         }
     }

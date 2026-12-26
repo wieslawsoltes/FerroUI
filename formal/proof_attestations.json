@@ -4138,6 +4138,19 @@
         "FerroLean.Src.FerroUIRender.ModuleFiles.text_module_contract"
       ],
       "reason": "Extended standalone ADR-1 Layer 3 ferroui-render facade with standalone Bitmap, Geometry, and TextLayoutMetrics/ShapedRun APIs while preserving zero UI crate dependencies."
+    },
+    {
+      "unit": "src/tools/FerroUI.CApi.Generator",
+      "files": [
+        "src/tools/FerroUI.CApi.Generator/api.rs",
+        "src/tools/FerroUI.CApi.Generator/facts.rs",
+        "src/tools/FerroUI.CApi.Generator/model.rs",
+        "src/tools/FerroUI.CApi.Generator/shims.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"
+      ],
+      "reason": "Registered standalone ferroui-compositor in extracted crate folding tables, skipped cfg-gated cross-crate reexports, and avoided external-crate wrapper self-cycles in is_plain_data to preserve zero-break C ABI compatibility."
     }
   ]
 }

@@ -167,7 +167,7 @@ impl DrawListData {
         if let Some(custom) = custom {
             return custom;
         }
-        draw_list.map_or(IntersectionResult::Empty, |draw_list| draw_list.hit_test_geometry(&geometry))
+        draw_list.map_or(IntersectionResult::Empty, |draw_list| draw_list.hit_test_geometry(geometry))
     }
 }
 

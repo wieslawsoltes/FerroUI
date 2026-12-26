@@ -226,10 +226,19 @@ impl Workspace {
             workspace.public_paths(index);
         }
         workspace.alias_extracted_reexports(&[
+            // Propagate Layer 0-1 items re-exported through `ferroui_compositor` first so
+            // 2-hop re-exports into `ferroui_base::rendering::composition::*` keep their
+            // canonical `ferroui_base::` C ABI paths and stable IDs.
+            ("ferroui_geometry", "ferroui_compositor"),
+            ("ferroui_platform_core", "ferroui_compositor"),
+            ("ferroui_graphics_contracts", "ferroui_compositor"),
+            ("ferroui_rendering_contracts", "ferroui_compositor"),
+            ("ferroui_windowing_contracts", "ferroui_compositor"),
             ("ferroui_geometry", "ferroui_base"),
             ("ferroui_platform_core", "ferroui_base"),
             ("ferroui_graphics_contracts", "ferroui_base"),
             ("ferroui_rendering_contracts", "ferroui_base"),
+            ("ferroui_compositor", "ferroui_base"),
             ("ferroui_accessibility_contracts", "ferroui_controls"),
             // `ferroui_windowing_contracts` holds types extracted from both `ferroui_controls`
             // and `ferroui_base`. Run `ferroui_controls` first and `ferroui_base` second so
@@ -601,21 +610,27 @@ impl Workspace {
                         Some(Target::Def(k, d)) if k == krate => {
                             found.push((d, format!("{prefix}::{name}"), conditions))
                         }
-                        Some(Target::Def(k, d)) => reexports.push((
-                            format!("{prefix}::{name}"),
-                            self.crates[k].defs[d].def_path.clone(),
-                        )),
+                        Some(Target::Def(k, d)) => {
+                            if conditions.is_empty() {
+                                reexports.push((
+                                    format!("{prefix}::{name}"),
+                                    self.crates[k].defs[d].def_path.clone(),
+                                ));
+                            }
+                        }
                         Some(Target::Module(k, m)) if k == krate => {
                             queue.push_back((m, format!("{prefix}::{name}"), conditions))
                         }
                         Some(Target::Module(k, m)) => {
-                            let target = &self.crates[k];
-                            if !target.code.modules[m].hidden {
-                                let path = std::iter::once(target.info.ident.clone())
-                                    .chain(target.code.modules[m].path.iter().cloned())
-                                    .collect::<Vec<_>>()
-                                    .join("::");
-                                reexports.push((format!("{prefix}::{name}"), path));
+                            if conditions.is_empty() {
+                                let target = &self.crates[k];
+                                if !target.code.modules[m].hidden {
+                                    let path = std::iter::once(target.info.ident.clone())
+                                        .chain(target.code.modules[m].path.iter().cloned())
+                                        .collect::<Vec<_>>()
+                                        .join("::");
+                                    reexports.push((format!("{prefix}::{name}"), path));
+                                }
                             }
                         }
                         _ => {}

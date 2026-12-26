@@ -4917,6 +4917,7 @@ fn collect_types(
                 "ferroui_graphics_contracts",
                 "ferroui_rendering_contracts",
                 "ferroui_windowing_contracts",
+                "ferroui_compositor",
             ] {
                 if let Some(idx) = workspace.crate_index(sub) {
                     crate_indices.push(idx);
@@ -5054,6 +5055,7 @@ fn collect_types(
             ("ferroui_platform_core", "base"),
             ("ferroui_graphics_contracts", "base"),
             ("ferroui_rendering_contracts", "base"),
+            ("ferroui_compositor", "base"),
             ("ferroui_accessibility_contracts", "controls"),
             ("ferroui_windowing_contracts", ""),
             ("ferroui_system", "system"),
@@ -5069,6 +5071,7 @@ fn collect_types(
                 | "ferroui_platform_core"
                 | "ferroui_graphics_contracts"
                 | "ferroui_rendering_contracts"
+                | "ferroui_compositor"
                 | "ferroui_accessibility_contracts"
                 | "ferroui_windowing_contracts"
         );
@@ -5225,6 +5228,7 @@ fn values_of_no_thread(workspace: &Workspace, items: &[Vec<(i64, ApiItem)>], typ
         "ferroui_rendering_contracts",
         "ferroui_windowing_contracts",
         "ferroui_accessibility_contracts",
+        "ferroui_compositor",
         "ferroui_controls",
     ]
     .into_iter()
@@ -5284,14 +5288,25 @@ fn is_plain_data<'a>(
                 };
                 // Two types of one name in other crates: which one is meant is not known here,
                 // unless resolved uniquely within the same crate or extracted contract family.
+                let is_external_qualified = path.path.segments.len() >= 2
+                    && !matches!(
+                        path.path.segments.first().map(|s| s.ident.to_string()).as_deref(),
+                        Some("crate" | "self" | "super")
+                    );
                 let known = declared.get(name.as_str()).map_or(&[][..], Vec::as_slice);
-                let mut own = known.iter().filter(|(of, _)| *of == krate);
-                let own_choice = match (own.next(), own.next()) {
-                    (Some(one), None) => Some(*one),
-                    _ => None,
+                let own_choice = if is_external_qualified {
+                    None
+                } else {
+                    let mut own = known.iter().filter(|(of, _)| *of == krate);
+                    match (own.next(), own.next()) {
+                        (Some(one), None) => Some(*one),
+                        _ => None,
+                    }
                 };
                 let family_choice = if own_choice.is_none() && base_family.contains(&krate) {
-                    let mut fam = known.iter().filter(|(of, _)| base_family.contains(of));
+                    let mut fam = known.iter().filter(|(of, _)| {
+                        base_family.contains(of) && (!is_external_qualified || *of != krate)
+                    });
                     match (fam.next(), fam.next()) {
                         (Some(one), None) => Some(*one),
                         _ => None,
@@ -5363,6 +5378,7 @@ fn by_value_structs(
                 "ferroui_graphics_contracts",
                 "ferroui_rendering_contracts",
                 "ferroui_windowing_contracts",
+                "ferroui_compositor",
             ] {
                 if let Some(idx) = workspace.crate_index(sub) {
                     crate_indices.push(idx);

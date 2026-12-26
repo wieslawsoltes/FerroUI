@@ -36,12 +36,12 @@ impl ThemeShadowTheme {
     /// that is or inherits `HighContrast` (the high contrast variant of the
     /// WinUI theme) is high contrast, one that is or inherits `Dark` is
     /// dark, anything else light.
-    pub fn of_variant<T: IThemeShadowVariant>(variant: Option<&T>) -> ThemeShadowTheme {
+    pub fn of_variant(variant: Option<&dyn IThemeShadowVariant>) -> ThemeShadowTheme {
         variant.map_or(ThemeShadowTheme::Light, IThemeShadowVariant::to_theme_shadow_theme)
     }
 
     /// The theme of `element`.
-    pub fn of<T: IThemeShadowElement + ?Sized>(element: &T) -> ThemeShadowTheme {
+    pub fn of(element: &dyn IThemeShadowElement) -> ThemeShadowTheme {
         element.theme_shadow_theme()
     }
 }

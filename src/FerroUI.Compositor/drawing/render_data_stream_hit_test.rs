@@ -44,7 +44,7 @@ impl HitTestVisitor {
         }
     }
 
-    pub fn for_geometry<G: IHitTestGeometry>(geometry: G) -> Self {
+    pub fn for_geometry(geometry: &dyn IHitTestGeometry) -> Self {
         Self {
             current_geometry: geometry.hit_test_geometry_impl(),
             saved_geometries: Some(Vec::new()),
@@ -333,7 +333,7 @@ impl RenderDataStream {
     }
 
     /// How the recorded content intersects a geometry.
-    pub fn hit_test_geometry<G: IHitTestGeometry + ?Sized>(&self, geometry: &G) -> IntersectionResult {
+    pub fn hit_test_geometry(&self, geometry: &dyn IHitTestGeometry) -> IntersectionResult {
         let mut visitor = HitTestVisitor::for_geometry(geometry);
         self.visit(&mut visitor);
         visitor.hit_result

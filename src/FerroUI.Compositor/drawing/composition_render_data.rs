@@ -134,7 +134,7 @@ impl CompositionRenderData {
     }
 
     /// How the drawn content intersects a geometry.
-    pub fn hit_test_geometry<G: IHitTestGeometry + ?Sized>(&self, geometry: &G) -> IntersectionResult {
+    pub fn hit_test_geometry(&self, geometry: &dyn IHitTestGeometry) -> IntersectionResult {
         self.stream.borrow().hit_test_geometry(geometry)
     }
 }

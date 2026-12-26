@@ -54,7 +54,7 @@ impl CompositionPath {
 
     /// The path of `geometry`, as it is now; `None` when the geometry has no
     /// platform geometry.
-    pub fn from_geometry<G: IHitTestGeometry + ?Sized>(geometry: &G) -> Option<CompositionPath> {
+    pub fn from_geometry(geometry: &dyn IHitTestGeometry) -> Option<CompositionPath> {
         geometry.hit_test_geometry_impl().map(CompositionPath::new)
     }
 

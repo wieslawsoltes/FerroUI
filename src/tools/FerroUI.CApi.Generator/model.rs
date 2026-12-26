@@ -86,6 +86,7 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
         "ferroui_rendering_contracts",
         "ferroui_windowing_contracts",
         "ferroui_accessibility_contracts",
+        "ferroui_compositor",
     ] {
         let Some(sub_idx) = workspace.crate_index(sub_ident) else {
             continue;

@@ -315,12 +315,12 @@ impl IThemeShadowVariant for ThemeVariant {
 
 impl IThemeShadowElement for Visual {
     fn theme_shadow_theme(&self) -> ThemeShadowTheme {
-        ThemeShadowTheme::of_variant(self.actual_theme_variant().as_ref())
+        ThemeShadowTheme::of_variant(self.actual_theme_variant().as_ref().map(|v| v as &dyn IThemeShadowVariant))
     }
 }
 
 impl IThemeShadowElement for Ref<Visual> {
     fn theme_shadow_theme(&self) -> ThemeShadowTheme {
-        ThemeShadowTheme::of_variant(self.actual_theme_variant().as_ref())
+        ThemeShadowTheme::of_variant(self.actual_theme_variant().as_ref().map(|v| v as &dyn IThemeShadowVariant))
     }
 }

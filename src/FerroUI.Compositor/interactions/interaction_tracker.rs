@@ -595,17 +595,16 @@ pub struct CompositionInteractionSourceCollection {
 impl CompositionInteractionSourceCollection {
     /// Adds a source: its input drives the tracker from now on. Adding a
     /// source twice does nothing.
-    pub fn add<S: ICompositionInteractionSource + 'static>(&self, source: Rc<S>) {
-        let source_dyn: Rc<dyn ICompositionInteractionSource> = source;
-        if self.items.borrow().iter().any(|s| std::ptr::addr_eq(Rc::as_ptr(s), Rc::as_ptr(&source_dyn))) {
+    pub fn add(&self, source: Rc<dyn ICompositionInteractionSource>) {
+        if self.items.borrow().iter().any(|s| std::ptr::addr_eq(Rc::as_ptr(s), Rc::as_ptr(&source))) {
             return;
         }
-        self.items.borrow_mut().push(source_dyn.clone());
-        source_dyn.attach_tracker(&self.tracker);
+        self.items.borrow_mut().push(source.clone());
+        source.attach_tracker(&self.tracker);
     }
 
     /// Removes a source.
-    pub fn remove<S: ICompositionInteractionSource + 'static>(&self, source: &Rc<S>) {
+    pub fn remove(&self, source: &Rc<dyn ICompositionInteractionSource>) {
         let target_ptr = Rc::as_ptr(source) as *const ();
         let removed = {
             let mut items = self.items.borrow_mut();

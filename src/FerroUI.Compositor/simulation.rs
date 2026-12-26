@@ -331,7 +331,7 @@ impl SimulationVisualPatch {
     ///   live shader. Clearing restores the visual's styled effect.
     ///
     /// Returns `true` if the visual currently has a backing [`CompositionVisual`].
-    pub fn apply_to_visual<V: ISimulationVisual + ?Sized>(&self, visual: &V) -> bool {
+    pub fn apply_to_visual(&self, visual: &dyn ISimulationVisual) -> bool {
         let Some(comp) = visual.simulation_composition_visual() else {
             return false;
         };
@@ -697,7 +697,7 @@ impl<'a> CompositionSimulationContext<'a> {
 
     /// Applies `patch` to a UI-tree visual implementing [`ISimulationVisual`].
     #[inline]
-    pub fn apply_visual<V: ISimulationVisual + ?Sized>(&mut self, visual: &V, patch: &SimulationVisualPatch) -> bool {
+    pub fn apply_visual(&mut self, visual: &dyn ISimulationVisual, patch: &SimulationVisualPatch) -> bool {
         if patch.apply_to_visual(visual) {
             self.applied_updates += 1;
             true

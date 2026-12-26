@@ -157,7 +157,8 @@ pub use skew_transform::SkewTransform;
 pub use solid_color_brush::SolidColorBrush;
 pub use stream_geometry::{StreamGeometry, StreamGeometryImpl, StreamGeometryImplExt, StreamGeometryVTable};
 pub use theme_shadow::{
-    DropShadowRecipe, Shadow, ThemeShadow, ThemeShadowError, ThemeShadowTheme, UIElementWeakCollection,
+    DropShadowRecipe, IThemeShadowElement, IThemeShadowVariant, Shadow, ThemeShadow, ThemeShadowError,
+    ThemeShadowTheme, UIElementWeakCollection,
 };
 pub use transform::{Transform, TransformImpl, TransformImplExt, TransformVTable};
 pub use transform_group::{TransformGroup, Transforms};

@@ -23,6 +23,7 @@ pub const FACT_CRATES: &[(&str, &str)] = &[
     ("src/FerroUI.Graphics.Contracts", "ferroui_base"),
     ("src/FerroUI.Rendering.Contracts", "ferroui_base"),
     ("src/FerroUI.Windowing.Contracts", "ferroui_base"),
+    ("src/FerroUI.Compositor", "ferroui_base"),
     ("src/FerroUI.Controls", "ferroui_controls"),
     ("src/FerroUI.Accessibility.Contracts", "ferroui_controls"),
 ];

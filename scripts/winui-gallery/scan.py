@@ -519,6 +519,7 @@ CONTRACT_CRATES = (
     "src/FerroUI.Rendering.Contracts",
     "src/FerroUI.Windowing.Contracts",
     "src/FerroUI.Accessibility.Contracts",
+    "src/FerroUI.Compositor",
 )
 
 
