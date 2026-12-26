@@ -2042,6 +2042,91 @@ fn a_style_with_other_setters_gives_them_to_the_next_element() {
     }
 }
 
+/// A style without setters, and what gives it the first one.
+type Late = (Ref<Style>, Box<dyn Fn()>);
+
+fn first_setter_of_its_own() -> Late {
+    let style = Style::with_selector(Selectors::of_type::<Class1>());
+    (style.clone(), Box::new(move || style.add_setter(foo_setter("Late"))))
+}
+
+/// The setters are in another language: a style is asked for them once, and tells of a change when it was asked.
+#[cfg(feature = "language-binding")]
+fn first_setter_of_a_source() -> Late {
+    thread_local!(static HAS_ANY: Cell<bool> = const { Cell::new(false) });
+    fn connect(style: &StyleBase, was_asked: &Rc<Cell<bool>>) {
+        let was_asked = was_asked.clone();
+        let source = move |style: &StyleBase| {
+            was_asked.set(true);
+            if HAS_ANY.get() {
+                style.add_setter(foo_setter("Late"));
+            }
+        };
+        style.set_known_setters_source(Rc::new(source), |_| HAS_ANY.get());
+    }
+    HAS_ANY.set(false);
+    let (style, was_asked) = (Style::with_selector(Selectors::of_type::<Class1>()), Rc::new(Cell::new(false)));
+    connect(&style, &was_asked);
+    let give = {
+        let style = style.clone();
+        move || {
+            HAS_ANY.set(true);
+            if was_asked.replace(false) {
+                style.clear_setters();
+                style.clear_animations();
+                connect(&style, &was_asked);
+            }
+        }
+    };
+    (style, Box::new(give))
+}
+
+/// A style that is in a tree gets its first setter. The list of setters tells no element, so each keeps what it has and gets the value when it looks for its
+/// styles the next time: one that looked before the style came, one that came after it, and a new one at once.
+#[test]
+fn a_first_setter_that_comes_later_is_for_who_looks_from_then_on() {
+    let kinds: &[fn() -> Late] = &[
+        first_setter_of_its_own,
+        #[cfg(feature = "language-binding")]
+        first_setter_of_a_source,
+    ];
+    for (at, kind) in kinds.iter().enumerate() {
+        for (shares, one_comes_between) in [(false, false), (false, true), (true, false), (true, true)] {
+            use_new_engine(shares);
+            let (root, panel) = (TestRoot::new(), TestPanel::new());
+            set_child(&root, &panel);
+            let come = || {
+                let one = Class1::new();
+                panel.add_child(&one);
+                one
+            };
+            let all = |elements: &[Ref<Class1>], value: &str, when: &str| {
+                for (place, one) in elements.iter().enumerate() {
+                    one.apply_styling();
+                    assert_eq!(one.foo(), value, "{when}, element {place}, kind {at}, shares {shares}, one between {one_comes_between}");
+                }
+            };
+            root.styles().add(foo_style(Selectors::of_type::<Class1>(), "Foo"));
+            let mut elements = vec![come()];
+            let (style, give) = kind();
+            root.styles().add(style);
+            if one_comes_between {
+                elements.push(come());
+            }
+            all(&elements, "Foo", "without a setter");
+            give();
+            all(&elements, "Foo", "with the setter");
+            elements.push(come());
+            all(&elements[elements.len() - 1..], "Late", "a new one");
+            // They look again for another style, which none of them has.
+            root.styles().add(foo_style(Selectors::of_type::<Class1>().class("nobody"), "Nobody"));
+            all(&elements, "Late", "after another look");
+            root.styles().remove_at(1);
+            all(&elements, "Foo", "without the style");
+        }
+    }
+}
+
 #[test]
 fn a_setter_that_becomes_a_binding_is_instanced_for_each_element() {
     let setter = foo_setter("Plain");
