@@ -505,7 +505,7 @@ FerroUI formats, measures and draws text. .NET describes the characters and the 
 
 ### Dispatcher
 
-A job of .NET stays in .NET. It has a turn in the queue of FerroUI, and runs when that comes. Each priority has a word with the number of its turns, and a job is one more there, without a call; FerroUI gives those that came since a place in its queue when it looks at it. While the next one is a turn of the same priority again, .NET runs it at once.
+A job of .NET stays in .NET. It has a turn in the queue of FerroUI, and runs when that comes. Each priority has a word with the number of its turns, and a job is one more there, without a call; FerroUI gives those that came since a place in its queue when it looks at it. While the next one is a turn again, .NET runs it at once, and says its priority where that is another one.
 
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** any thread. **Kept alive by:** the process.
 - **Form:** a turn in the queue of FerroUI for each job; the turns of a priority between two jobs of FerroUI are one item with a number, in an atomic word for each priority.

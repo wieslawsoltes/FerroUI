@@ -7,7 +7,7 @@
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
-use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
+use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_priority, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
 use crate::records::{ferro_avalonia_record_blocks, Record};
@@ -460,13 +460,6 @@ pub mod answers {
 pub mod turns {
     use super::*;
 
-    /// The highest priority a job waits with. A turn FerroUI has not looked at yet is in the first of the two words until it is in the second.
-    #[inline]
-    pub unsafe fn highest(places: &JobPlaces) -> i32 {
-        let arrived: u32 = (*places.arrived).load(Ordering::Acquire);
-        places.first + 31 - (arrived | (*places.waiting).load(Ordering::Acquire)).max(1_u32).leading_zeros() as i32
-    }
-
     /// Gives a job its turn, behind all that was queued with its priority before: it is one more in the number of them, and the platform is asked to call unless
     /// somebody has since it last did. FerroUI has a place for the turns of a priority when it has looked at the queue, and is told of those without one. Any
     /// thread.
@@ -490,17 +483,34 @@ pub mod turns {
     }
 
     /// Takes the turn after the one that runs, whose job runs at once then, a turn less for FerroUI: where it is the next thing FerroUI has to do, nothing but the
-    /// last job has happened since, and no timer is due.
-    pub unsafe fn next(places: &JobPlaces, priority: i32) -> bool {
-        let turns: &AtomicU32 = &*places.turns.add((priority - places.first) as usize);
-        let mut seen = turns.load(Ordering::Acquire);
-        while seen & 0x9fff_ffff > 0x8000_0000_u32 && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority && !is_timer_due(places) {
-            if turns.compare_exchange(seen, seen - 1 | 0x4000_0000, Ordering::AcqRel, Ordering::Acquire).is_ok() {
-                return true;
-            }
-            seen = turns.load(Ordering::Acquire);
+    /// last job has happened since, and no timer is due. The answer is its priority, which FerroUI hears where it is another one than that of the last job, or
+    /// `first` where no turn follows.
+    pub unsafe fn next(places: &JobPlaces, priority: i32) -> i32 {
+        if (*places.goes_on).load(Ordering::Relaxed) == 0 {
+            return places.first;
         }
-        false
+        // A turn FerroUI has not looked at yet is in the first of the two words until it is in the second.
+        let mut left: u32 = (*places.arrived).load(Ordering::Acquire) | (*places.waiting).load(Ordering::Acquire);
+        while left != 0 {
+            let at: i32 = 31 - left.leading_zeros() as i32;
+            let turns: &AtomicU32 = &*places.turns.add(at as usize);
+            let seen: u32 = turns.load(Ordering::Acquire);
+            // What waits with this priority is a job of FerroUI, or behind one.
+            if seen & 0x8000_0000 == 0 && (*places.waiting).load(Ordering::Acquire) & 1_u32 << at != 0 {
+                return places.first;
+            }
+            if seen & 0x1fff_ffff == 0 {
+                left = left ^ 1_u32 << at;
+            } else if at < (*places.lowest).load(Ordering::Relaxed) as i32 || is_timer_due(places) {
+                return places.first;
+            } else if turns.compare_exchange(seen, if seen & 0x2000_0000 == 0 { seen - 1 } else { seen - 1 | 0x4000_0000 }, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                if places.first + at != priority {
+                    ferro_avalonia_jobs_priority(places.first + at);
+                }
+                return places.first + at;
+            }
+        }
+        places.first
     }
 
     /// Whether a timer is due since the turn began. FerroUI says once for a row how long that takes, by its clock.

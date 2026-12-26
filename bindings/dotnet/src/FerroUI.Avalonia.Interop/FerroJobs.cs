@@ -58,7 +58,7 @@ public abstract unsafe partial class FerroJobs
             Ask(what, value);
             if (_isUiThread) FerroCulture.Send();
             if (_run.Until.IsCancellationRequested || _run.How > FerroRun.Loop && IsEnding) return 1;
-            if (what == FerroAsk.Tick || !FerroTurns.Next(in _places, (int)value)) return 0;
+            if (what == FerroAsk.Tick || (value = FerroTurns.Next(in _places, (int)value)) < Lowest) return 0;
         }
     }
 }
