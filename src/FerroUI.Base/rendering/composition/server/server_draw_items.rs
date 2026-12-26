@@ -99,6 +99,16 @@ fn moved((x, y): (f64, f64), transform: Matrix) -> Matrix {
     }
 }
 
+/// Clips `canvas`, whose transform is that of an item, to the clip of the item.
+fn push_clip(clip: &ItemClip, canvas: &mut dyn IDrawingContextImpl) {
+    let rect = Rect::new(0.0, 0.0, clip.size.0, clip.size.1);
+    if clip.corners == CornerRadius::default() {
+        canvas.push_clip(rect);
+    } else {
+        canvas.push_clip_rounded(RoundedRect::from_corner_radius(rect, clip.corners));
+    }
+}
+
 /// The clip of an item, which cuts its drawing and the items of the visuals under its own.
 struct ServerItemClip {
     clip: ItemClip,
@@ -350,19 +360,10 @@ impl ServerDrawItem {
         moved(self.at(items), holder)
     }
 
-    /// Clips `canvas`, whose transform is that of the item, to the clip of the item, if it has
-    /// one. Whether it has.
-    fn push_clip(&self, canvas: &mut dyn IDrawingContextImpl) -> bool {
-        self.clip.with(|clip| {
-            let Some(ItemClip { size: (width, height), corners }) = clip.map(|clip| clip.clip) else { return false };
-            let rect = Rect::new(0.0, 0.0, width, height);
-            if corners == CornerRadius::default() {
-                canvas.push_clip(rect);
-            } else {
-                canvas.push_clip_rounded(RoundedRect::from_corner_radius(rect, corners));
-            }
-            true
-        })
+    /// The clip of the item, if it has one, and how many of the items after it that cuts.
+    #[inline]
+    fn own_clip(&self) -> Option<(ItemClip, u32)> {
+        self.clip.with(|clip| clip.map(|clip| (clip.clip, clip.below.get())))
     }
 
     pub fn data(&self) -> Option<Rc<ServerCompositionRenderData>> {
@@ -932,6 +933,7 @@ impl ServerDrawItems {
         let mut moved = false;
         // The items whose clips are pushed now, from the outermost.
         let mut open: SmallVec<[u32; 8]> = SmallVec::new();
+        let mut innermost = NO_SCOPE;
         let (mut drawn, mut cuts) = (0u32, 0u32);
         let mut next = range.start.min(range.end);
         // The items before this one are of a block that meets both.
@@ -961,22 +963,24 @@ impl ServerDrawItems {
                 crate::perf_count!(RenderItemsDrawn);
                 drawn = drawn.saturating_add(1);
                 // The clip of an item that cuts others is pushed for them all.
-                let clips_others = item.below() != 0;
+                let clip_and_below = item.own_clip();
+                let clips_others = clip_and_below.is_some_and(|(_, below)| below != 0);
+                let own_clip = clip_and_below.filter(|_| !clips_others).map(|(clip, _)| clip);
                 let scope = if clips_others { index as u32 } else { item.scope.get() };
-                if open.last().copied().unwrap_or(NO_SCOPE) != scope {
+                if innermost != scope {
                     if let Some(acc) = batch_accumulator.as_deref_mut().filter(|acc| !acc.is_empty()) {
                         acc.flush_to(canvas);
                     }
                     Self::change_scope(&items, &mut open, scope, canvas, transform);
-                    moved = true;
+                    (innermost, moved) = (scope, true);
                 }
                 let item_transform = item.transform(&items, transform);
-                let has_corners = !clips_others
-                    && item.clip.with(|clip| clip.is_some_and(|clip| clip.clip.corners != CornerRadius::default()));
 
-                if use_batches && !has_corners && item.fragment.get().is_none() {
-                    let item_clip = item.clip().filter(|_| !clips_others);
-                    let item_clip = item_clip.map(|(width, height)| Rect::new(0.0, 0.0, width, height));
+                if use_batches
+                    && own_clip.is_none_or(|clip| clip.corners == CornerRadius::default())
+                    && !item.fragment.is_some()
+                {
+                    let item_clip = own_clip.map(|clip| Rect::new(0.0, 0.0, clip.size.0, clip.size.1));
                     if let Some(acc) = batch_accumulator.as_deref_mut() {
                         let batched = data
                             .with_stream(|stream| acc.try_accumulate_stream(stream, item_transform, item_clip, clip))
@@ -992,13 +996,15 @@ impl ServerDrawItems {
 
                 let draw = |canvas: &mut dyn IDrawingContextImpl| {
                     canvas.set_transform(item_transform);
-                    let is_clipped = !clips_others && item.push_clip(canvas);
+                    if let Some(clip) = &own_clip {
+                        push_clip(clip, canvas);
+                    }
                     super::unchanged_drawings::replay(
                         item.changed.get(),
                         || data.recorded_bytes(),
                         || draw_with_fragment(&data, &item.fragment, canvas),
                     );
-                    if is_clipped {
+                    if own_clip.is_some() {
                         canvas.pop_clip();
                     }
                 };
@@ -1050,7 +1056,9 @@ impl ServerDrawItems {
         for index in &open[pushed..] {
             let item = &items[*index as usize];
             canvas.set_transform(item.transform(items, transform));
-            item.push_clip(canvas);
+            if let Some((clip, _)) = item.own_clip() {
+                push_clip(&clip, canvas);
+            }
         }
     }
 
