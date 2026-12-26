@@ -278,7 +278,7 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
 
-    /// <summary>Adds what is called of an element: the assembly that has their class sets it when it is loaded.</summary>
+    /// <summary>Adds what is called of an element: the assembly that has their class sets it before its first object. FerroUI gets none until then.</summary>
     public static delegate*<FerroManagedCallbacks*, void> Elements;
 
     public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;

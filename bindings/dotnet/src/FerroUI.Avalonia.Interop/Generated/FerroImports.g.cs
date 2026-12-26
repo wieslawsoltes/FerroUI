@@ -1116,7 +1116,8 @@ public unsafe partial struct TimerNote
     /// <summary>The time between two ticks in units of 100 nanoseconds, below 0 for a timer that has
     /// ended.</summary>
     public long Ticks;
-    /// <summary>What the clock of the platform showed when that time began.</summary>
+    /// <summary>What the clock of the dispatcher showed when that time began
+    /// (<c>ferro_avalonia_jobs_now</c>, or that of a platform of .NET).</summary>
     public long Since;
     public int Priority;
     /// <summary>1 where the timer began again: a tick that waits is none any more.</summary>
@@ -3763,8 +3764,8 @@ public static unsafe partial class FerroImports
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
     /// text block or of a span, 8 the commands a command bar shows and 9 those in its overflow, 10 the
     /// popups that are open in a window, 11 the pages of a navigation page and 12 those over all, 13 the
-    /// columns of a table view), and returns how many the list has. It reads, and calls nobody; UI thread
-    /// only.</summary>
+    /// columns of a table view, 15 the items FerroUI put into a control or a menu itself), and returns how
+    /// many the list has. It reads, and calls nobody; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_children")]
     [SuppressGCTransition]
     public static partial int TreeChildren(void* @object, int which, int from, TreeChild* children, int room);
@@ -4710,6 +4711,15 @@ public static unsafe partial class FerroImports
     /// runs. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_until")]
     public static partial long JobsUntil(void* jobs);
+
+    /// <summary>What the clock of the dispatcher shows, in milliseconds: .NET notes with it when a timer was
+    /// started. The platform is one of FerroUI, whose clock is that of the system: a leaf calls nobody.
+    /// Where the platform is an object of .NET, .NET asks that itself (<c>IDispatcherImpl.Now</c>), and this
+    /// function would call it: a build with debug assertions ends there (<c>for_call</c>). The thread of the
+    /// dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_now")]
+    [SuppressGCTransition]
+    public static partial long JobsNow(void* jobs);
 
     /// <summary>The turn .NET goes on with has another priority than the last one: what its job starts in
     /// FerroUI goes on with this one. When FerroUI has the thread again it goes on as before. The thread of

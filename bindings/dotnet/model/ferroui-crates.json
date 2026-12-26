@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
   "total_public_types": 13150,
-  "total_public_functions": 75702,
+  "total_public_functions": 75704,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -945,9 +945,9 @@
         "values-on-any-thread"
       ],
       "rs_files": 1858,
-      "source_lines": 540676,
+      "source_lines": 540980,
       "public_type_count": 2579,
-      "public_fn_count": 5521,
+      "public_fn_count": 5520,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -2235,9 +2235,9 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 451727,
+      "source_lines": 451760,
       "public_type_count": 1154,
-      "public_fn_count": 4997,
+      "public_fn_count": 5000,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -5301,7 +5301,7 @@
         "styled-value"
       ],
       "rs_files": 24,
-      "source_lines": 7474,
+      "source_lines": 7475,
       "public_type_count": 26,
       "public_fn_count": 163,
       "sample_types": [
@@ -7468,7 +7468,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 44,
-      "source_lines": 11165,
+      "source_lines": 11168,
       "public_type_count": 58,
       "public_fn_count": 278,
       "sample_types": [
@@ -9787,7 +9787,7 @@
         "printing"
       ],
       "rs_files": 74,
-      "source_lines": 27709,
+      "source_lines": 27802,
       "public_type_count": 66,
       "public_fn_count": 192,
       "sample_types": [
@@ -9995,7 +9995,7 @@
         "vulkan"
       ],
       "rs_files": 32,
-      "source_lines": 16162,
+      "source_lines": 16161,
       "public_type_count": 33,
       "public_fn_count": 64,
       "sample_types": [
@@ -10421,7 +10421,7 @@
         "url"
       ],
       "rs_files": 44,
-      "source_lines": 9008,
+      "source_lines": 9270,
       "public_type_count": 71,
       "public_fn_count": 164,
       "sample_types": [
@@ -12373,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "12329efdb154c404"
+  "catalog_fingerprint": "ec29755a9d47292d"
 }

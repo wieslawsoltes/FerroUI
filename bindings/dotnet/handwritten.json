@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7924,
+    "lines": 7923,
     "imports": 0,
     "unsafe": 79
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4753,
+      "lines": 4736,
       "imports": 0,
       "unsafe": 48
     },
@@ -51,7 +51,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1295,
+      "lines": 1311,
       "imports": 0,
       "unsafe": 17
     }

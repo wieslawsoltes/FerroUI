@@ -8,9 +8,8 @@ using Avalonia.Collections;
 
 namespace Avalonia.Controls
 {
-    public partial class ItemCollection
+    public partial class ItemCollection : ItemsSourceView, IList
     {
-        private Mode _mode;
         public new object? this[int index] { get => base[index]; set => WritableSource[index] = value; }
 
         public bool IsReadOnly => _mode == Mode.ItemsSource;

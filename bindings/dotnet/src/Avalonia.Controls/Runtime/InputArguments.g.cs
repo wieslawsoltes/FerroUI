@@ -16,13 +16,16 @@ namespace Avalonia.Controls
 {
     internal static unsafe class InputArgumentsOfControls
     {
-        [ModuleInitializer]
-        internal static void Register()
+        /// <summary>The assembly below gets what it needs of this one: before the first object of a class of this assembly, before an event with arguments of this assembly is there, and
+        /// before markup or a theme gives an object. All of these call `Give`.</summary>
+        static InputArgumentsOfControls()
         {
-            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
             InputArguments.Above = &Of;
             InputArguments.In = typeof(InputArgumentsOfControls);
+            global::FerroUI.Avalonia.Generated.Avalonia_Controls_Classes.Add();
         }
+
+        internal static void Give() { }
 
         // `FerroCoercers`, for the types of this assembly.
         [Kind18] internal sealed class Kind18 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_grid_length(); }

@@ -4,7 +4,7 @@
   "official": {
     "Avalonia.Base": 1180,
     "Avalonia.Browser": 2,
-    "Avalonia.Controls": 584,
+    "Avalonia.Controls": 585,
     "Avalonia.Controls.ColorPicker": 11,
     "Avalonia.DesignerSupport": 6,
     "Avalonia.Dialogs": 7,
@@ -289,6 +289,12 @@
     {
       "lines": 19,
       "because": "A binding that stops keeps what reads its source for when it starts again with the same one"
+    },
+    {
+      "official": {
+        "Avalonia.Controls": 1
+      },
+      "because": "The field with the mode of an item collection moved from the lines taken from the original's file to those the generator writes: the list of its items is FerroUI's now"
     }
   ]
 }

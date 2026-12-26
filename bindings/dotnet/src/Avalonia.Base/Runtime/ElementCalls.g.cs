@@ -176,16 +176,15 @@ namespace Avalonia
     /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>
     internal static unsafe class ElementReceivers
     {
-#pragma warning disable CA2255 // FerroUI gets them before the first object
-        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package. The dispatcher hears of FerroUI before an application calls anything.</summary>
-        [ModuleInitializer]
-        internal static void Give()
+        /// <summary>Before the first object of .NET, and before anything else here that has FerroUI begin: FerroUI gets the functions with its thread, of which the dispatcher hears then.</summary>
+        static ElementReceivers()
         {
-            FerroClasses.IsOwn = OwnAssemblies.Contains;
             Elements = &Fill;
             FerroNative.WhenStarted(Threading.Dispatcher.UseFerro);
         }
-#pragma warning restore CA2255
+
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
 
         private static void Fill(FerroManagedCallbacks* calls)
         {

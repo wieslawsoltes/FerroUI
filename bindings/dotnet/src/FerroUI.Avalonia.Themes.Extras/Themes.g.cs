@@ -8,7 +8,11 @@ namespace FerroUI.Avalonia.Themes
     /// <summary>FerroUI native WinUI 3 theme (`ferroui-themes-winui`).</summary>
     public sealed class WinUITheme : global::Avalonia.Styling.Styles
     {
-        static WinUITheme() => _ = FerroThemes.WinUI;
+        static WinUITheme()
+        {
+            _ = FerroThemes.WinUI;
+            global::Avalonia.Controls.InputArgumentsOfControls.Give();
+        }
 
         public WinUITheme(IServiceProvider? sp = null) { }
     }
@@ -19,7 +23,11 @@ namespace FerroUI.Avalonia.Themes
     /// <summary>FerroUI native Material Design theme (`ferroui-themes-material`).</summary>
     public sealed class MaterialTheme : global::Avalonia.Styling.Styles
     {
-        static MaterialTheme() => _ = FerroThemes.Material;
+        static MaterialTheme()
+        {
+            _ = FerroThemes.Material;
+            global::Avalonia.Controls.InputArgumentsOfControls.Give();
+        }
 
         public MaterialTheme(IServiceProvider? sp = null) { }
     }
@@ -30,7 +38,11 @@ namespace FerroUI.Avalonia.Themes
     /// <summary>FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`).</summary>
     public sealed class MacOSTheme : global::Avalonia.Styling.Styles
     {
-        static MacOSTheme() => _ = FerroThemes.MacOS;
+        static MacOSTheme()
+        {
+            _ = FerroThemes.MacOS;
+            global::Avalonia.Controls.InputArgumentsOfControls.Give();
+        }
 
         public MacOSTheme(IServiceProvider? sp = null) { }
     }

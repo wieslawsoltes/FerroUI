@@ -329,16 +329,19 @@ pub fn known_inlines(block: &TextBlock) -> Option<crate::documents::InlineCollec
 }
 
 /// The list of the items a control has itself, as those a theme gives it: `None` where it has none yet, and where it shows an items source. A leaf reads it, and makes nothing.
+#[doc(hidden)]
 pub fn known_items(control: &ItemsControl) -> Option<Rc<FerroList<Option<BoxedValue>>>> {
     control.items().known_list()
 }
 
 /// That of a menu, as [`known_items`].
+#[doc(hidden)]
 pub fn known_items_of_menu(menu: &MenuFlyout) -> Option<Rc<FerroList<Option<BoxedValue>>>> {
     menu.known_items().known_list()
 }
 
 /// That of a menu for the first who asks for it: the items of a document that wait for a reader are made then. `None` only where the menu shows an items source.
+#[doc(hidden)]
 pub fn items_of_menu(menu: &MenuFlyout) -> Option<Rc<FerroList<Option<BoxedValue>>>> {
     let items = menu.items();
     (!items.is_read_only()).then(|| items.writable_source())

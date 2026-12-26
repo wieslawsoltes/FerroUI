@@ -332,13 +332,15 @@ public static unsafe class FerroSlots
         FerroChanges.Note(record, shown);
     }
 
-    /// <summary>The place of the object a slot has, where another one may take it: nobody else has a copy,
-    /// and nothing came with the object (<c>Place</c> in <c>managed_object.rs</c>). Null where
-    /// not.</summary>
-    public static FerroObjectForm* PlaceAt(nint target, int slot)
+    /// <summary>The place of the object a slot has for a property, where another one may take it: nobody
+    /// else has a copy, and nothing came with the object (<c>Place</c> in <c>managed_object.rs</c>). Null
+    /// where not, and where the slot is not that of the property any more: the comparison of two values,
+    /// which came since it was looked for, may be code of an application.</summary>
+    public static FerroObjectForm* PlaceAt(nint target, int slot, uint id)
     {
+        var isThere = (uint)*(ushort*)(target + s_ids + (nint)slot * 2) == id;
         var place = *(FerroObjectForm**)At(target, slot);
-        return !IsLent(target, slot) && place != null && *(ulong*)(place + 1) == 1 ? place : null;
+        return isThere && !IsLent(target, slot) && place != null && *(ulong*)(place + 1) == 1 ? place : null;
     }
 }
 
@@ -537,8 +539,10 @@ public static unsafe class FerroTimers
     /// <summary>How many timers have room among the notes.</summary>
     public const uint Room = 16;
 
-    /// <summary>Notes what a timer is from now on, behind the others. Of one that is there already only this
-    /// counts, and that it began. The thread of the dispatcher only.</summary>
+    /// <summary>Notes what a timer is from now on. Of one that is there already only this counts, and that
+    /// it began: one that begins is behind the others, and another one keeps its place, as FerroUI takes the
+    /// notes in this order and timers tick in the order they began. The thread of the dispatcher
+    /// only.</summary>
     public static void Note(in JobPlaces places, long number, int priority, long ticks, long since, bool begins)
     {
         TimerNotes* notes = places.Timers;
@@ -550,7 +554,7 @@ public static unsafe class FerroTimers
         while (at < count && (all + (nint)at)->Number != number) at = at + 1;
         uint begun = begins || at < count && (all + (nint)at)->Begins != 0 ? 1u : 0u;
         notes->Count = at == count ? count + 1 : count;
-        while (at + 1 < count)
+        while (begins && at + 1 < count)
         {
             *(all + (nint)at) = *(all + ((nint)at + 1));
             at = at + 1;

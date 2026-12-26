@@ -329,7 +329,7 @@ namespace FerroUI.Avalonia.Generated
         [MaskedTextBox_] internal sealed class MaskedTextBox_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_masked_text_box(); ferro_avalonia_class_text_box(); } public override object? Make() => new global::Avalonia.Controls.MaskedTextBox(); }
         [Menu_] internal sealed class Menu_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_menu(); ferro_avalonia_class_items_control(); ferro_avalonia_class_selecting_items_control(); } public override object? Make() => new global::Avalonia.Controls.Menu(); }
         [MenuBase_] internal sealed class MenuBase_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_menu_base(); ferro_avalonia_class_items_control(); ferro_avalonia_class_selecting_items_control(); } }
-        [MenuFlyout_] internal sealed class MenuFlyout_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_menu_flyout(); ferro_avalonia_class_flyout_base(); ferro_avalonia_class_popup_flyout_base(); } public override object? Make() => new global::Avalonia.Controls.MenuFlyout(); }
+        [MenuFlyout_] internal sealed class MenuFlyout_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_menu_flyout(); ferro_avalonia_class_flyout_base(); ferro_avalonia_class_popup_flyout_base(); ferro_avalonia_class_menu_flyout(); } public override object? Make() => new global::Avalonia.Controls.MenuFlyout(); }
         [MenuFlyoutPresenter_] internal sealed class MenuFlyoutPresenter_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_menu_flyout_presenter(); ferro_avalonia_class_items_control(); ferro_avalonia_class_selecting_items_control(); } public override object? Make() => new global::Avalonia.Controls.MenuFlyoutPresenter(); }
         [MenuItem_] internal sealed class MenuItem_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_menu_item(); ferro_avalonia_class_items_control(); ferro_avalonia_class_selecting_items_control(); } public override object? Make() => new global::Avalonia.Controls.MenuItem(); }
         [MenuItemAutomationPeer_] internal sealed class MenuItemAutomationPeer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_menu_item_automation_peer(); }
@@ -702,6 +702,7 @@ namespace FerroUI.Avalonia.Generated
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_grid();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_items_control();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_items_presenter();
+        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_menu_flyout();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_multi_page();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_native_menu();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void ferro_avalonia_class_navigation_page();
@@ -742,7 +743,6 @@ namespace FerroUI.Avalonia.Generated
 {
     internal static unsafe class Avalonia_Controls_Classes
     {
-        [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Add()
         {
             
