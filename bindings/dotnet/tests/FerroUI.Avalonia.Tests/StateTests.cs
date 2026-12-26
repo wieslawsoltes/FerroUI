@@ -1460,17 +1460,26 @@ internal static partial class Program
         Assert(orphan.Parent is null && orphan.GetVisualParent() is null && !orphan.GetVisualAncestors().Any(), "A parent that is gone is above nobody");
 
         // Another thread is refused, however often it asks, and leaves nothing in the element.
-        var (asked, refused) = (new Border(), 0);
+        var (asked, refused) = (new Border(), new List<string>());
         places[0].Children.Add(asked);
         var asking = new System.Threading.Thread(() =>
         {
-            for (int i = 0; i < 6; i++) try { _ = i % 2 == 0 ? asked.Parent : asked.GetVisualParent(); } catch (InvalidOperationException) { refused++; }
+            object? Ask(int what) => what switch
+            {
+                0 => asked.Parent,
+                1 => asked.GetVisualParent(),
+                2 => asked.CalculateDistanceFromAncestor(places[0]),
+                3 => asked.FindCommonVisualAncestor(places[0]),
+                4 => places[0].FindDescendantOfType<Border>(),
+                _ => places[0].GetVisualDescendants().Count(),
+            };
+            for (int i = 0; i < 18; i++) try { Ask(i % 6); } catch (InvalidOperationException error) { refused.Add(error.Message); }
         });
         asking.Start();
         asking.Join();
         places[0].Children.Remove(asked);
         places[1].Children.Add(asked);
-        Assert(refused == 6 && asked.Parent == places[1] && asked.GetVisualParent() == places[1], $"Another thread asked, and {refused} of 6 times was refused");
+        Assert(refused.Count == 18 && refused.Distinct().Count() == 1 && asked.Parent == places[1] && asked.GetVisualParent() == places[1], $"Another thread is refused each time in the same words: {refused.Count} of 18, {string.Join(", ", refused.Distinct())}");
 
         static IEnumerable<Visual> Below(Branch branch)
         {
