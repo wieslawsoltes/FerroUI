@@ -210,6 +210,7 @@ internal static partial class Program
         Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);
         Run("173. What a Job Finds That Follows at Once", TestWhatAJobFinds);
         Run("174. The Known Colors", TestKnownColors);
+        Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

@@ -268,7 +268,7 @@ namespace Avalonia
             // `managed_object.rs`), unless somebody there hears that at once. A record has room for one property.
             bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.Place.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.Place.OwnId));
             var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
-            if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
+            if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at, property.Slot.Id) is var place && place == null) return false;
             ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Known(brush) : 0;
             if (!_held.Replace(place, value, WeakHandle, beside)) return false;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.Place.OwnId << 16 : 0));

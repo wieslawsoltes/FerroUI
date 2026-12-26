@@ -352,11 +352,13 @@ pub mod slots {
         changes::note(record, shown);
     }
 
-    /// The place of the object a slot has, where another one may take it: nobody else has a copy, and nothing came with the object (`Place` in
-    /// `managed_object.rs`). Null where not.
-    pub unsafe fn place_at(target: *const FerroObject, slot: i32) -> *mut Form {
+    /// The place of the object a slot has for a property, where another one may take it: nobody else has a copy, and nothing came with the object (`Place`
+    /// in `managed_object.rs`). Null where not, and where the slot is not that of the property any more: the comparison of two values, which
+    /// came since it was looked for, may be code of an application.
+    pub unsafe fn place_at(target: *const FerroObject, slot: i32, id: u32) -> *mut Form {
+        let is_there = u32::from(target.byte_add(LAYOUT.ids as usize + slot as usize * 2).cast::<u16>().read()) == id;
         let place = at(target, slot).cast::<*mut Form>().read();
-        if !is_lent(target, slot) && !place.is_null() && place.add(1).cast::<u64>().read() == 1 { place } else { std::ptr::null_mut() }
+        if is_there && !is_lent(target, slot) && !place.is_null() && place.add(1).cast::<u64>().read() == 1 { place } else { std::ptr::null_mut() }
     }
 }
 

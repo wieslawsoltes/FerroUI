@@ -715,6 +715,53 @@ internal static partial class Program
         Assert(item.Tag is null, "a value .NET takes away is not there");
     }
 
+    /// <summary>A structure of an application that does something when it is compared.</summary>
+    private readonly struct DoesWhenCompared(int number) : IEquatable<DoesWhenCompared>
+    {
+        public static Action? Next;
+        public readonly int Number = number;
+
+        public bool Equals(DoesWhenCompared other)
+        {
+            (var next, Next) = (Next, null);
+            next?.Invoke();
+            return Number == other.Number;
+        }
+
+        public override bool Equals(object? other) => other is DoesWhenCompared one && Equals(one);
+        public override int GetHashCode() => Number;
+    }
+
+    /// <summary>A value is compared with the one before when it is given, which may be code of an application. What that takes away or gives moves the other values, and none of them is
+    /// written over by the one that is given.</summary>
+    private static void TestAComparisonMovesOtherValues()
+    {
+        var compared = AvaloniaProperty.RegisterAttached<Others, Control, DoesWhenCompared>("Compared");
+        var kept = AvaloniaProperty.RegisterAttached<Others, Control, object?>("KeptBeside");
+        foreach (var (beside, value) in new (AvaloniaProperty, object)[] { (kept, "kept"), (Layoutable.WidthProperty, 12.0) })
+        {
+            foreach (var (isCleared, isGiven, isHeard) in new[] { (true, false, false), (true, true, false), (false, true, false), (true, false, true), (true, true, true), (false, true, true) })
+            {
+                var border = new Border();
+                border.SetValue(compared, new DoesWhenCompared(1));
+                border.SetValue(beside, value);
+                object? told = null;
+                if (isHeard) border.PropertyChanged += (_, e) => { if (e.Property == compared) told = e.NewValue; };
+                DoesWhenCompared.Next = () =>
+                {
+                    if (isCleared) border.ClearValue(compared);
+                    if (isGiven) border.SetValue(compared, new DoesWhenCompared(9));
+                };
+                border.SetValue(compared, new DoesWhenCompared(2));
+                Assert(DoesWhenCompared.Next is null && border.GetValue(compared).Number == 2, $"The two values are compared, and the one that is given stands, not {border.GetValue(compared).Number}");
+                Assert(!isHeard || told is DoesWhenCompared { Number: 2 }, $"The last change that is told is the one to the value there is, not {told}");
+                Assert(Equals(border.GetValue(beside), value), $"{beside.Name} is {border.GetValue(beside)}, not {value}");
+                border.SetValue(compared, new DoesWhenCompared(3));
+                Assert(border.GetValue(compared).Number == 3 && Equals(border.GetValue(beside), value), $"{beside.Name} stays {value} beside {border.GetValue(compared).Number}");
+            }
+        }
+    }
+
     /// <summary>Brings what it has back when it is finalized.</summary>
     private sealed class BringsBack(object what)
     {
