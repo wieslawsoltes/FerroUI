@@ -666,6 +666,8 @@ pub struct DrawingContextImpl {
     solid_fill: KeptPaint<SolidFillState>,
     /// The paint of the undashed solid strokes.
     solid_stroke: KeptPaint<SolidStrokeState>,
+    /// The paint of every other draw, reset, between two of them; there is none before the first.
+    other_paint: Option<sk::Paint>,
     box_shadow_paint: Option<sk::Paint>,
     session: Option<Rc<dyn ISkiaGpuRenderSession>>,
     leased: Rc<Cell<bool>>,
@@ -754,6 +756,7 @@ impl DrawingContextImpl {
             gpu: create_info.gpu,
             solid_fill: KeptPaint::new(SkPaintCache::get()),
             solid_stroke: KeptPaint::new(SkPaintCache::get()),
+            other_paint: None,
             box_shadow_paint: Some(SkPaintCache::get()),
             session: create_info.current_session,
             leased: Rc::new(Cell::new(false)),
@@ -969,7 +972,14 @@ impl DrawingContextImpl {
     /// Pushes a clip under the transform of the context.
     #[inline]
     fn push_clip_shape(&mut self, shape: ClipShape) {
-        let transform = self.transform();
+        let read;
+        let transform = match self.current_transform.get_mut() {
+            ContextTransform::Known(transform) => &*transform,
+            _ => {
+                read = self.transform();
+                &read
+            }
+        };
         self.canvas.push_clip(shape, transform);
     }
 
@@ -1862,7 +1872,8 @@ impl DrawingContextImpl {
 
     /// Configures a reset paint for a pen of `brush` that is not an undashed solid one.
     fn create_pen_paint(&mut self, pen: &dyn IPen, brush: &dyn IBrush, target_rect: Rect) -> PaintWrapper {
-        let mut rv = self.create_paint(SkPaintCache::get(), brush, target_rect);
+        let paint = self.take_paint();
+        let mut rv = self.create_paint(paint, brush, target_rect);
         let paint = rv.paint_mut();
 
         paint.set_stroke(true);
@@ -1884,6 +1895,28 @@ impl DrawingContextImpl {
         rv
     }
 
+    /// A reset paint, for a draw that is no solid fill and no solid stroke: the one the draw before it gave back.
+    #[inline]
+    fn take_paint(&mut self) -> sk::Paint {
+        self.other_paint.take().unwrap_or_else(SkPaintCache::get)
+    }
+
+    /// The draw with `paint` is done: the paint waits, reset, for the next draw.
+    #[inline]
+    fn give_back(&mut self, paint: PaintWrapper) {
+        if let Some(other) = self.other_paint.replace(paint.reset()) {
+            SkPaintCache::return_item(other);
+        }
+    }
+
+    /// The draw with `paint` is done.
+    #[inline]
+    fn release(&mut self, paint: DrawPaint) {
+        if let DrawPaint::Own(paint) = paint {
+            self.give_back(paint);
+        }
+    }
+
     /// The canvas of the context, for the tests of what waits for it.
     #[cfg(test)]
     pub(crate) fn context_canvas_for_tests(&mut self) -> &mut ContextCanvas {
@@ -1896,13 +1929,15 @@ impl DrawingContextImpl {
     pub(crate) fn reset_kept_paints_for_tests(&mut self) {
         self.solid_fill = KeptPaint::new(sk::Paint::default());
         self.solid_stroke = KeptPaint::new(sk::Paint::default());
+        self.other_paint = None;
     }
 
     /// What a fill with `brush` is painted with: a solid one with the kept paint, which is given the values that
     /// differ from those of the solid fill before.
     fn create_fill(&mut self, brush: &dyn IBrush, target_rect: Rect) -> DrawPaint {
         let Some(solid) = brush.as_solid_color_brush() else {
-            return DrawPaint::Own(self.create_paint(SkPaintCache::get(), brush, target_rect));
+            let paint = self.take_paint();
+            return DrawPaint::Own(self.create_paint(paint, brush, target_rect));
         };
         let wanted = self.solid_state(brush, solid.color());
         self.solid_fill.set(wanted);
@@ -2092,7 +2127,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             self.canvas.draw(&reach, None, |c| {
                 c.draw_line(sp1, sp2, stroke.paint(&self.solid_stroke));
             });
-            stroke.release();
+            self.release(stroke);
         }
     }
 
@@ -2108,7 +2143,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             self.canvas.draw(&reach, None, |c| {
                 c.draw_path(&fill_path, fill.paint(&self.solid_fill));
             });
-            fill.release();
+            self.release(fill);
         }
 
         if let (Some(pen), Some(stroke_path)) = (pen, geometry_impl.stroke_path()) {
@@ -2117,7 +2152,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                 self.canvas.draw(&reach, None, |c| {
                     c.draw_path(&stroke_path, stroke.paint(&self.solid_stroke));
                 });
-                stroke.release();
+                self.release(stroke);
             }
         }
     }
@@ -2149,7 +2184,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let has_shadows = box_shadows.count() > 0;
         // Four equal corners and no shadow: Skia's call for a rectangle with one pair of radii.
         let uniform = if is_rounded && !has_shadows { uniform_radii(&rc, &rect) } else { None };
-        let need_round_rect = uniform.is_none() && (is_rounded || box_shadows.has_inset_shadows());
+        let need_round_rect = uniform.is_none() && (is_rounded || (has_shadows && box_shadows.has_inset_shadows()));
         let sk_round_rect = if need_round_rect { Some(sk_round_rect(&rc, &rect)) } else { None };
 
         let cur_xform = self.transform();
@@ -2247,7 +2282,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     c.draw_rect(rc, fill.paint(&self.solid_fill));
                 }),
             };
-            fill.release();
+            self.release(fill);
         }
 
         for box_shadow in box_shadows.iter() {
@@ -2311,7 +2346,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                         c.draw_rect(rc, stroke.paint(&self.solid_stroke));
                     }),
                 };
-                stroke.release();
+                self.release(stroke);
             }
         }
     }
@@ -2336,7 +2371,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             self.canvas.draw(&reach, None, |c| {
                 c.draw_region(&r.region(), fill.paint(&self.solid_fill));
             });
-            fill.release();
+            self.release(fill);
         }
 
         if let Some(pen) = pen {
@@ -2345,7 +2380,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                 self.canvas.draw(&reach, None, |c| {
                     c.draw_region(&r.region(), stroke.paint(&self.solid_stroke));
                 });
-                stroke.release();
+                self.release(stroke);
             }
         }
     }
@@ -2365,7 +2400,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             self.canvas.draw(&reach, None, |c| {
                 c.draw_oval(rc, fill.paint(&self.solid_fill));
             });
-            fill.release();
+            self.release(fill);
         }
 
         if let Some(pen) = pen {
@@ -2374,7 +2409,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                 self.canvas.draw(&reach, None, |c| {
                     c.draw_oval(rc, stroke.paint(&self.solid_stroke));
                 });
-                stroke.release();
+                self.release(stroke);
             }
         }
     }
@@ -2397,7 +2432,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let paint = match foreground.as_solid_color_brush() {
             Some(solid) => TextPaint::Solid(self.solid_state(foreground, solid.color()), &mut self.solid_fill),
             None => {
-                let wrapper = self.create_paint(SkPaintCache::get(), foreground, glyph_run.bounds());
+                let paint = self.take_paint();
+                let wrapper = self.create_paint(paint, foreground, glyph_run.bounds());
                 TextPaint::Paint(own.insert(wrapper).paint())
             }
         };
@@ -2424,7 +2460,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         );
 
         if let Some(own) = own {
-            own.release();
+            self.give_back(own);
         }
     }
 
@@ -2583,7 +2619,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // The content of the layer takes the multiply opacity when it is drawn, so the mask must
         // not apply it a second time.
         let content_opacity = std::mem::replace(&mut self.current_opacity, 1.0);
-        let mut mask_paint = self.create_paint(SkPaintCache::get(), mask, bounds);
+        let paint = self.take_paint();
+        let mut mask_paint = self.create_paint(paint, mask, bounds);
         self.set_current_opacity(content_opacity);
 
         // Mask paints are a plain color or a shader, so DstIn applies the mask straight to the
@@ -2603,7 +2640,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             canvas.draw_paint(paint_wrapper.paint());
         });
 
-        paint_wrapper.release();
+        self.give_back(paint_wrapper);
 
         self.restore_canvas();
     }
@@ -2879,7 +2916,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                                 );
                             });
                         }
-                        fill.release();
+                        self.release(fill);
                         if item.local_clip.is_some() {
                             self.pop_clip();
                         }
@@ -3001,6 +3038,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // Return leased paints.
         SkPaintCache::return_reset(std::mem::take(&mut self.solid_fill.paint));
         SkPaintCache::return_reset(std::mem::take(&mut self.solid_stroke.paint));
+        if let Some(paint) = self.other_paint.take() {
+            SkPaintCache::return_item(paint);
+        }
         if let Some(paint) = self.box_shadow_paint.take() {
             SkPaintCache::return_reset(paint);
         }
@@ -3754,7 +3794,8 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContextImpl {
 
         let rc = to_sk_rect(rect.rect);
 
-        let fill = self.create_acrylic_paint(SkPaintCache::get(), material);
+        let paint = self.take_paint();
+        let fill = self.create_acrylic_paint(paint, material);
         let reach = self.fill_reach(rect.rect);
         let rrect = rect.is_rounded().then(|| sk_round_rect(&rc, &rect));
         self.canvas.draw(&reach, None, |canvas| {
@@ -3764,7 +3805,7 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContextImpl {
             };
         });
 
-        fill.release();
+        self.give_back(fill);
     }
 }
 
@@ -3922,14 +3963,6 @@ impl DrawPaint {
             Self::Own(paint) => paint.paint(),
         }
     }
-
-    /// The draw is done.
-    #[inline]
-    fn release(self) {
-        if let Self::Own(paint) = self {
-            paint.release();
-        }
-    }
 }
 
 impl SolidState for SolidFillState {
@@ -4035,15 +4068,15 @@ impl PaintWrapper {
         }
     }
 
-    /// Gives the paint back to the cache, reset, and runs the disposables.
-    pub fn release(mut self) {
+    /// Ends what lived as long as the paint, and hands the paint back, reset.
+    fn reset(mut self) -> sk::Paint {
         self.paint.reset();
-        for disposable in
-            [self.disposable1.take(), self.disposable2.take(), self.disposable3.take()].into_iter().flatten()
-        {
-            disposable();
+        for disposable in [&mut self.disposable1, &mut self.disposable2, &mut self.disposable3] {
+            if let Some(disposable) = disposable.take() {
+                disposable();
+            }
         }
-        SkPaintCache::return_item(self.paint);
+        self.paint
     }
 }
 
