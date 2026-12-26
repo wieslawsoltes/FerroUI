@@ -93,7 +93,7 @@ def today : List Life := [
       ⟨1, 2, .dispatcher, "FerroUI forgets it, the number is free", .ui, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩] },
   { kind := .template, title := "Template of .NET", holders := "the .NET object by a counted handle, the controls that have it", bytes := "8 of its weak handle for ever"
     stages := [⟨"used", true⟩, ⟨"only controls have it, and build nothing", true⟩, gone]
-    turns := [⟨0, 1, .collector, "the finalizer gives the handle back", .any, interop "FerroElementBridge" "TemplateId"⟩,
+    turns := [⟨0, 1, .collector, "a look after a collection finds the object gone", .any, native "managed_owned" "settle"⟩,
       ⟨1, 2, .asked, "the last control lets go; its weak handle waits for the next object", .ui, native "managed" "ManagedTemplate"⟩] },
   { kind := .binding, title := "Binding expression", holders := "its target, as long as the store has its source", bytes := "not counted"
     stages := [⟨"runs", true⟩, ⟨"nobody refers to it", false⟩, gone]
@@ -105,12 +105,12 @@ def today : List Life := [
       ⟨1, 2, .atOnce, "freed with the last element that has them", .ui, some ⟨"src/FerroUI.Base/property_store/value_store.rs", "remove_frames_where"⟩⟩] },
   { kind := .text, title := "Formatted text", holders := "its .NET object", bytes := "not counted"
     stages := [⟨"held", true⟩, ⟨"given back to its thread", false⟩, gone]
-    turns := [⟨0, 1, .collector, "the finalizer gives the handle back", .any, interop "FerroBound" "FerroOwned"⟩,
+    turns := [⟨0, 1, .collector, "a look after a collection finds the object gone", .any, native "managed_owned" "settle"⟩,
       ⟨1, 2, .dispatcher, "released", .ui, some ⟨"src/FerroUI.CApi.Base/opaque.rs", "give_back"⟩⟩] },
   { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroBound" "Release"⟩,
-      ⟨0, 1, .collector, "or the finalizer queues the handle", .any, interop "FerroBound" "FerroOwned"⟩,
+      ⟨0, 1, .collector, "or a look after a collection finds the object gone", .any, native "managed_owned" "settle"⟩,
       ⟨1, 2, .dispatcher, "released; drawings keep the pixels they show", .ui, native "managed_released" "take_back"⟩] },
   { kind := .drawing, title := "Context of a drawing", holders := "the call of Render", bytes := "not counted"
     stages := [⟨"the call runs", true⟩, ⟨"the call is over", false⟩, gone]

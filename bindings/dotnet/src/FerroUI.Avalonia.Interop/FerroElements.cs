@@ -14,12 +14,20 @@ public static unsafe class FerroElements
     public static nint Add(nint weak, ulong handle) => (nint)FerroImports.ElementsAdd(handle, weak);
 
     /// <summary>Objects that were made ready, of which the first ones have a weak handle, have one each. How many had none. No object is made before its handle is
-    /// from here or from <see cref="Add"/>, so there is a look after every collection from the first one on.</summary>
+    /// from here, from <see cref="Own"/> or from <see cref="Add"/>, so there is a look after every collection from the first one on.</summary>
     public static int Fill(FerroMade* made, int count)
     {
         int known = count;
         while (known > 0 && made[known - 1].Record->Data == null) made[--known].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
         return count - known;
+    }
+
+    /// <summary>An object that is no element owns a handle from now on: its place, for <see cref="FerroOwners.Give"/> (<c>managed_owned.rs</c>).</summary>
+    public static ulong Own(object owner, ulong handle)
+    {
+        var place = FerroOwners.Take(FerroNative.IsUiThread);
+        if (place->Weak == 0) place->Weak = GCHandle.ToIntPtr(FerroWeak.For(owner)); else { var weak = GCHandle.FromIntPtr(place->Weak); weak.Target = owner; }
+        return FerroOwners.Hold(place, handle);
     }
 
     /// <summary>Nobody refers to one, so its finalizer runs after each collection that looked at its generation.</summary>
@@ -38,15 +46,16 @@ public static unsafe class FerroElements
     private static void Look(bool isFull)
     {
         int count;
-        var element = FerroImports.ElementsLook(isFull, &count);
-        for (var end = element + count; element < end; element++)
-        {
-            // Before the object: who takes one sets the class after it.
-            if (element->Record != null && Volatile.Read(ref element->Record->Class) == 0) continue;
-            nint found = GCHandle.FromIntPtr(element->Peer).Target is not { } target ? 2 : !isFull && GC.GetGeneration(target) >= GC.MaxGeneration ? 1 : 0;
-            element->Record = (FerroRecord*)((nint)element->Record | found);
-            (GCHandle.FromIntPtr(element->Peer).Target as IFerroHolder)?.Forget();
-        }
+        // Some at a time: each call gives back what those among the ones before have owned that are gone.
+        while (FerroImports.ElementsLook(isFull, &count) is var element && count > 0)
+            for (var end = element + count; element < end; element++)
+            {
+                // Before the object: who takes one sets the class after it.
+                if (element->Record != null && Volatile.Read(ref element->Record->Class) == 0) continue;
+                nint found = GCHandle.FromIntPtr(element->Peer).Target is not { } target ? 2 : !isFull && GC.GetGeneration(target) >= GC.MaxGeneration ? 1 : 0;
+                element->Record = (FerroRecord*)((nint)element->Record | found);
+                (GCHandle.FromIntPtr(element->Peer).Target as IFerroHolder)?.Forget();
+            }
         if (FerroImports.ElementsLooked(isFull, GC.GetTotalMemory(false), GC.CollectionCount(1))) GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
     }
 

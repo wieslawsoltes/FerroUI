@@ -61380,6 +61380,12 @@
       "law": "FerroLean.Bindings.DotNet.ListsLooked.nobody_is_lost"
     },
     {
+      "id": "dotnet.object_of_an_element.a_place_in_its_turn",
+      "file": "bindings/dotnet/native/src/managed_owned.rs",
+      "pattern": "if place\\.turn\\.compare_exchange\\(turn, turn \\+ 1, Ordering::Acquire, Ordering::Relaxed\\)\\.is_ok\\(\\) \\{\\s*released\\.push\\(free\\[place\\.side\\(\\)\\]\\.put\\(place\\)\\);",
+      "law": "FerroLean.Bindings.DotNet.OwnersByTurn.each_turn_is_released_once"
+    },
+    {
       "id": "dotnet.object_of_an_element.look",
       "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroElements.cs",
       "pattern": "Class\\) == 0\\) continue;\\s*nint found = GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 : !isFull && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration \\? 1 : 0;",

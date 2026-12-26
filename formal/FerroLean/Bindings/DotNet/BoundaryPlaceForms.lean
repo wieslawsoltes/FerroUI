@@ -24,6 +24,7 @@ import FerroLean.Bindings.DotNet.MenuHandlers
 import FerroLean.Bindings.DotNet.ObjectPlaceResults
 import FerroLean.Bindings.DotNet.OneTreeLaws
 import FerroLean.Bindings.DotNet.OperationLaws
+import FerroLean.Bindings.DotNet.OwnersByTurn
 import FerroLean.Bindings.DotNet.PathTexts
 import FerroLean.Bindings.DotNet.PeerTables
 import FerroLean.Bindings.DotNet.PicturesOfCards

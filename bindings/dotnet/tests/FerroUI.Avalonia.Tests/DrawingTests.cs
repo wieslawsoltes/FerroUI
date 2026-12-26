@@ -458,6 +458,95 @@ internal static partial class Program
         Assert(Refuses<ObjectDisposedException>(() => shown.Lock()), "A bitmap that has gone is locked");
     }
 
+    /// <summary>What an object of .NET owns in FerroUI beside elements, a bitmap or a text, is given back once: by the first of the threads that release it, or
+    /// after the collection that took the memory of the object, and no object gets what was another one's.</summary>
+    private static void TestOwnedOnce()
+    {
+        static WriteableBitmap New(int width) => new(new PixelSize(width, 1), new Vector(96, 96), PixelFormats.Bgra8888, AlphaFormat.Premul);
+        static int WidthOf(WriteableBitmap bitmap)
+        {
+            try { using var held = bitmap.Lock(); return held.Size.Width; }
+            catch (ObjectDisposedException) { return 0; }
+        }
+
+        // Two threads release the same bitmaps and one reads them, while this one makes others in their places.
+        const int Count = 256;
+        for (int round = 0; round < 40; round++)
+        {
+            var bitmaps = Enumerable.Range(1, Count).Select(New).ToArray();
+            using var start = new Barrier(4);
+            int read = 0, wrong = 0;
+            void Release() { start.SignalAndWait(); foreach (var one in bitmaps) one.Dispose(); }
+            void Read()
+            {
+                start.SignalAndWait();
+                for (int i = 0; i < Count; i++) if (WidthOf(bitmaps[i]) is not 0 and var width) { read++; if (width != i + 1) wrong++; }
+            }
+            var threads = new Action[] { Release, Release, Read }.Select(static run => new Thread(() => run())).ToArray();
+            foreach (var thread in threads) thread.Start();
+            start.SignalAndWait();
+            var others = Enumerable.Range(1, Count).Select(static i => New(1000 + i)).ToArray();
+            foreach (var thread in threads) thread.Join();
+            Assert(wrong == 0 && bitmaps.All(static one => WidthOf(one) == 0), $"{wrong} of {read} bitmaps that were read are other ones, or were not released");
+            Assert(others.Select(WidthOf).SequenceEqual(Enumerable.Range(1001, Count)), "A bitmap was released with another one");
+            foreach (var one in others) one.Dispose();
+        }
+
+        // The finalizer of an object brings a bitmap back that nothing else had: it is as it was.
+        BringsBack.Back.Clear();
+        Leave();
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            _ = Enumerable.Range(1, Count).Select(static i => New(1000 + i)).ToArray();
+        }
+        var back = BringsBack.Back.Cast<WriteableBitmap>().Select(WidthOf).Order().ToArray();
+        Assert(back.SequenceEqual(Enumerable.Range(1, Count)), $"{back.Length} bitmaps are back, {back.Count(static width => width != 0)} of them as they were");
+        foreach (WriteableBitmap one in BringsBack.Back) one.Dispose();
+        BringsBack.Back.Clear();
+
+        // Objects that are made and dropped while no job runs: bitmaps of another thread, and texts of this one, which has the fonts. The young generation holds all
+        // of them, so there is a collection after every step, and nobody waits for any but the last: what one step made is gone before the next but one ends.
+        Exception? failure = null;
+        var other = new Thread(() =>
+        {
+            try { Drops("bitmaps of a thread", static i => New(1 + i % 16)); }
+            catch (Exception e) { failure = e; }
+        });
+        other.Start();
+        other.Join();
+        Assert(failure == null, $"{failure}");
+        Drops("texts", static _ => new global::Avalonia.Media.TextFormatting.TextLayout("text", Typeface.Default, 12, Brushes.Black));
+
+        static void Drops(string what, Func<int, object> make)
+        {
+            const int Step = 10_000;
+            long before = Owned(), most = 0;
+            for (int i = 1; i <= 10 * Step; i++)
+            {
+                _ = make(i);
+                if (i % 1000 == 0) most = Math.Max(most, Owned() - before);
+                if (i % Step == 0) GC.Collect(0);
+            }
+            GC.WaitForPendingFinalizers();
+            // What belongs to a thread goes when that makes its next one.
+            _ = make(0);
+            long left = Owned() - before;
+            Assert(most <= 2 * Step && left <= 16, $"Of {10 * Step} {what} {most} were there at once, and {left} are left");
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Leave() { for (int i = 1; i <= Count; i++) _ = new BringsBack(New(i)); }
+
+        // The values objects of .NET own that belong to this thread or to none, as `ferro_avalonia_alive` counts them: the last of its numbers.
+        static unsafe long Owned()
+        {
+            long* numbers = stackalloc long[32];
+            return numbers[Alive(numbers, 32) - 1];
+        }
+    }
+
     /// <summary>What an operation of an application draws, with the calls of its context and on the canvas it leases.</summary>
     private static void TestOperations()
     {

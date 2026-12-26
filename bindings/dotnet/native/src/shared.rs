@@ -9,6 +9,8 @@
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
 use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_priority, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
+use crate::managed_owned::{ferro_avalonia_owner_free, ferro_avalonia_owner_give, ferro_avalonia_owner_place, ferro_avalonia_owner_places, OwnerPlace, OwnerRoom};
+use crate::managed_released::ferro_avalonia_release_later;
 use crate::managed_resources::ResourceAnswers;
 use crate::members_bitmaps::{ferro_avalonia_pixels_give, ferro_avalonia_pixels_wait};
 use crate::records::{ferro_avalonia_record_blocks, Record};
@@ -634,5 +636,60 @@ pub mod signals {
     pub unsafe fn write(table: *const FerroSignalTable, slot: i64, bits: u64) {
         AtomicU64::from_ptr((*table).values.add(slot as usize)).store(bits, Ordering::Release);
         AtomicU64::from_ptr((*table).dirty.add((slot >> 6) as usize)).fetch_or(1_u64 << (slot & 63), Ordering::AcqRel);
+    }
+}
+
+/// The places of the objects that own a handle (`managed_owned.rs`).
+pub mod owners {
+    use super::*;
+
+    /// A bit that is in no handle: no table has so many places. With it an object has a handle that a record names which is not drawn yet.
+    pub const IN_RECORD: u64 = 1_u64 << 31;
+    /// Another one: nobody has the handle any more but that record, and it is released when that is drawn.
+    pub const IS_LAST: u64 = 1_u64 << 30;
+
+    /// A free place. The thread of the interface has places of its own.
+    pub unsafe fn take(is_ui_thread: bool) -> *const OwnerPlace {
+        if !is_ui_thread {
+            return ferro_avalonia_owner_place();
+        }
+        let free: *const AtomicU64 = ferro_avalonia_owner_free();
+        let first: u64 = (*free).load(Ordering::Relaxed);
+        let place: *const OwnerPlace = if first == 0 { ferro_avalonia_owner_places() } else { first as usize as *const OwnerPlace };
+        (*free).store((*place).handle.get(), Ordering::Relaxed);
+        place
+    }
+
+    /// The room of a place: it starts at a multiple of its size.
+    unsafe fn room_of(place: *const OwnerPlace) -> *const OwnerRoom {
+        (place as u64 & !0xfff_u64) as usize as *const OwnerRoom
+    }
+
+    /// An object has the place from now on, whose weak handle is there and stands for it: the address of the place, for [`give`].
+    pub unsafe fn hold(place: *const OwnerPlace, handle: u64) -> u64 {
+        (*place).handle.set(handle);
+        (*place).turn.store((*place).turn.load(Ordering::Relaxed) + 1, Ordering::Release);
+        (*room_of(place)).is_new.store(1, Ordering::Release);
+        place as u64
+    }
+
+    /// The object lets go of its handle, which is released, and its place is free. Only who took the place from the object may call this, before the memory of
+    /// that goes.
+    pub unsafe fn give(address: u64, is_ui_thread: bool) {
+        ferro_avalonia_release_later(freed(address, is_ui_thread), 0);
+    }
+
+    /// The handle that was in a place, which is free from now on.
+    unsafe fn freed(address: u64, is_ui_thread: bool) -> u64 {
+        let place: *const OwnerPlace = address as usize as *const OwnerPlace;
+        if !is_ui_thread || (*room_of(place)).is_of_ui_thread.get() == 0 {
+            return ferro_avalonia_owner_give(place);
+        }
+        let handle: u64 = (*place).handle.get();
+        (*place).turn.store((*place).turn.load(Ordering::Relaxed) + 1, Ordering::Release);
+        let free: *const AtomicU64 = ferro_avalonia_owner_free();
+        (*place).handle.set((*free).load(Ordering::Relaxed));
+        (*free).store(address, Ordering::Relaxed);
+        handle
     }
 }
