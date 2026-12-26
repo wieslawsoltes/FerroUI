@@ -39,6 +39,66 @@ struct RouteItem {
     handled_events_too: bool,
 }
 
+impl RouteItem {
+    #[inline]
+    fn marker(target: Ref<Interactive>) -> Self {
+        Self { target, handler: None, routes: RoutingStrategies::empty(), handled_events_too: false }
+    }
+}
+
+/// Releases what is on a route, one item after the other, the element before its handler, and leaves the list empty.
+///
+/// As `Vec::clear`, but for what an item without a handler costs. Where a panic would have to be cleaned up after, the compiler ends each item in a function
+/// of its own or copies it first, so that the clean-up finds the rest of it. Here the clean-up finds the rest by its address.
+fn let_go(route: &mut Vec<RouteItem>) {
+    /// The items that are not released yet.
+    struct Rest {
+        next: *mut RouteItem,
+        end: *mut RouteItem,
+    }
+    impl Drop for Rest {
+        #[inline]
+        fn drop(&mut self) {
+            while self.next != self.end {
+                let item = self.next;
+                // SAFETY: the items up to the end are there, and each is released once: it is not of the rest any more.
+                unsafe {
+                    self.next = item.add(1);
+                    std::ptr::drop_in_place(item);
+                }
+            }
+        }
+    }
+    /// The handler of the item whose element is being released.
+    struct HandlerOf(*mut RouteItem);
+    impl Drop for HandlerOf {
+        #[inline]
+        fn drop(&mut self) {
+            // SAFETY: the handler is released here alone, and once.
+            unsafe {
+                let handler = &raw mut (*self.0).handler;
+                if (*handler).is_some() {
+                    std::ptr::drop_in_place(handler);
+                }
+            }
+        }
+    }
+
+    let items = route.as_mut_ptr_range();
+    // SAFETY: nothing of the items is in the list from here on, so nobody else releases them, and what is released as they go cannot come to the list.
+    unsafe { route.set_len(0) };
+    let mut rest = Rest { next: items.start, end: items.end };
+    while rest.next != rest.end {
+        let item = rest.next;
+        // SAFETY: as above; the element and the handler are all that an item has to release.
+        unsafe {
+            rest.next = item.add(1);
+            let _handler = HandlerOf(item);
+            std::ptr::drop_in_place(&raw mut (*item).target);
+        }
+    }
+}
+
 /// The number of route lists kept for reuse. Raises nest (a handler raising
 /// another event), so more than one list can be in use at a time.
 const POOL_SIZE: usize = 8;
@@ -67,7 +127,7 @@ fn rent() -> Vec<RouteItem> {
 fn give_back(mut route: Vec<RouteItem>) {
     // Dropping the items releases element references and can therefore run
     // arbitrary drop code: do it before touching the pool.
-    route.clear();
+    let_go(&mut route);
     if route.capacity() > 256 {
         route.shrink_to(64);
     }
@@ -135,12 +195,14 @@ impl EventRoute {
     /// Adds a class handler to the route: a marker that makes the class
     /// handlers of the event run for `target`.
     pub fn add_class_handler(&mut self, target: &Ref<Interactive>) {
-        self.route.get_or_insert_with(rent).push(RouteItem {
-            target: target.clone(),
-            handler: None,
-            routes: RoutingStrategies::empty(),
-            handled_events_too: false,
-        });
+        self.add_marker(target.clone());
+    }
+
+    /// As [`add_class_handler`](Self::add_class_handler), with a handle that is given away. It is written where it stays: a push would make the item first, as it
+    /// may have to find room.
+    #[inline(always)]
+    pub(crate) fn add_marker(&mut self, target: Ref<Interactive>) {
+        self.route.get_or_insert_with(rent).extend(std::iter::once_with(|| RouteItem::marker(target)));
     }
 
     /// Raises an event along the route.
@@ -190,7 +252,7 @@ impl EventRoute {
         let state = e.as_routed_event_args();
         state.set_source(&target);
         state.set_route(RoutingStrategies::DIRECT);
-        let marker = RouteItem { target, handler: None, routes: RoutingStrategies::empty(), handled_events_too: false };
+        let marker = RouteItem::marker(target);
         Self::raise_along(event, RoutingStrategies::empty(), std::slice::from_ref(&marker), RoutingStrategies::DIRECT, e, state);
         event.invoke_route_finished(e);
     }
@@ -220,14 +282,14 @@ impl EventRoute {
             return;
         }
 
-        let count = route.len();
+        // Past either end of the route there is no entry.
+        let (mut index, step) = if route_strategy == RoutingStrategies::TUNNEL { (route.len().wrapping_sub(1), usize::MAX) } else { (0, 1) };
         let mut last_target: Option<&Ref<Interactive>> = None;
 
-        for step in 0..count {
+        while let Some(entry) = route.get(index) {
+            index = index.wrapping_add(step);
             #[cfg(test)]
             VISITED.set(VISITED.get() + 1);
-            let index = if route_strategy == RoutingStrategies::TUNNEL { count - 1 - step } else { step };
-            let entry = &route[index];
 
             // If we've got to a new control then call any `raised` listeners
             // (the class handlers).

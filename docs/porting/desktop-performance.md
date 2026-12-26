@@ -12406,3 +12406,15 @@ What is released, and in which order, is as before.
 Instructions, on an M1, together with the two steps after this one, main / before / after, as it ships, three turns: Border 477 / 502 / 464, TextBlock 502 / 527 / 489, Button 1,339 / 490 / 452, StackPanel 1,238 / 1,305 / 1,238. In a test program, which unwinds, main / after: 564 / 506, 592 / 533, 1,444 / 502 and 1,355 / 1,300.
 
 Tests: `what_an_object_has_is_released_once_when_it_ends`, `a_list_that_ends_releases_each_handler_once`.
+
+### 9.r8-controls-19 The places of an event's route end in the loop over them
+
+In a program that unwinds a panic has to find what is left of a place of the route that ends. The compiler made the end of a place a function for that, and it was called for every element on the way, those that heard nothing too. Every test program unwinds, whatever its profile says, and the gate of the benchmarks is one; a program that ships aborts and has the end in place either way. So a line of the gate and the same line in a program that ships are two measurements.
+
+The places end in the loop now (`let_go`, `event_route.rs`). Taking each out of the list to end it there was not enough: the clean-up finds a value in memory, so each place was copied to the stack first, which costs as much as the call. The loop keeps the address of the place whose handler is still to be released and that of the next one, and the clean-up starts there.
+
+The place that marks an element is written where it stays, in the loop of the walk up, and takes the handle of that walk (`EventRoute::add_marker`). An element without handlers of its own is passed without a call (`Interactive::add_own_handlers`), and whether two targets are one is asked by their address (`Ref::ptr_eq`).
+
+Not counted yet in this form. The form before it, on an M1, in a test program, main / after, instructions: a class handler of another class 3,720 / 3,859, a class handler 4,872 / 4,499, a handler of each element 4,800 / 4,626, nobody listens 213 / 194.
+
+Tests: `a_route_that_ends_releases_each_place_once`.

@@ -1562,7 +1562,8 @@ impl<T: ObjectType> Ref<T> {
     /// Whether two handles refer to the same object.
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &Ref<U>) -> bool {
-        std::ptr::addr_eq(Rc::as_ptr(&self.ptr), Rc::as_ptr(&other.ptr))
+        // Each object is alone in its allocation. Where in it the object is, only its table says, and there are two to ask.
+        Rc::ptr_eq(&self.ptr, &other.ptr)
     }
 
     /// Whether the object has more than `known` strong handles: for a binding that asks whether
