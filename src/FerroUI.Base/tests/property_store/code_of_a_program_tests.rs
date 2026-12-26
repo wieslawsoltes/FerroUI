@@ -444,7 +444,7 @@ fn an_effective_value_is_not_written_by_its_comparison() {
         let other = number(&format!("{name}Beside"));
         let item = Class1::new();
         item.set_value(property, value(1));
-        item.with_value(property, |_| ());
+        super::value_of_its_own_memory_tests::moved_out(&item, property);
         assert!(!item.values().has_inline_slot(property), "{name}");
         let changed = item.clone();
         at_next(At::Comparison, move || changed.set_value(property, value(9)));

@@ -28,12 +28,17 @@ fn stored<T: StyledValue>(item: &FerroObject, property: &'static StyledProperty<
     stored.expect("the property has a value of its own memory")
 }
 
-/// An object whose property has a value in a slot, or, after a read that lends it, in an effective value.
+/// Moves the value of a property out of its slot into an effective value, as whoever has more to say of it than what it is does.
+pub(super) fn moved_out(item: &FerroObject, property: &'static FerroProperty) {
+    assert!(item.values().get_or_promote_effective_value(item, property).is_some());
+}
+
+/// An object whose property has a value in a slot, or in an effective value.
 fn written<T: StyledValue>(property: &'static StyledProperty<T>, value: T, has_slot: bool) -> Ref<Class1> {
     let item = Class1::new();
     item.set_value(property, value);
     if !has_slot {
-        item.with_value(property, |_| ());
+        moved_out(&item, property);
     }
     assert_eq!(item.values().has_inline_slot(property), has_slot);
     item
