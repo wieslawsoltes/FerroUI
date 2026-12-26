@@ -12416,6 +12416,23 @@ Counted before this commit, M3, `dist`, the least of three runs, instructions fo
 
 The types that state nothing keep the price of the repair: a brush, a counted value and a type of a program ask the generation of the store once, or lend their slot.
 
+### 9.r8-motion-27 A value of its own memory takes the place of the one before
+
+The values of the types few properties have (`styled_value!(shared ...)`: lists, tuples, `Box`, `Arc` and about sixty types of the libraries) are kept as one pointer to a `StoredShared`, the value on the heap beside the number of those who have it. The store has one copy of its code for all of them. A write made that memory first, in
+`into_storage`, and compared then. With a list of two numbers an allocation with its release is about 430 instructions, and there were two pairs for an equal list: that of the list, which its writer makes, and that of the store.
+
+`StyledValue::into_storage_unless` gives the value to the store before it has memory (`UnboxedShared`: the same form, a head and the value, in the memory of who writes it). `ValueStore::write_in_place` looks for the value of the property, in its slot or in its effective value, and, where the property is the only one that has it:
+
+- one more takes the value before and compares the two. Then it asks the generation of the store, as for every value whose comparison may be code of a program (section 9.r8-motion-23). An effective value is lent while it is compared, as before, so that code cannot write it;
+- exchanges the two values in their memory. An equal value takes the place as well: two values that are equal need not be the same, and a read after a write gives the one that was written;
+- tells the change if they differ. Who is told has the new value through the one more that has it, and the value before from the memory of the writer. A write from there finds that one more has the value, and gets memory of its own.
+
+In every other case the value is given back and moves into memory of its own, by one function for all types. Such are the first value of a property, a value under an animation, one with a base value of its own and one that is coerced. A property that is checked asks its check with the value where it is, once. A value in a box (`set_value_untyped`, a binding, .NET) takes the same way after the clone out of its box.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / the third round / the fourth round: a list over another one 1,137 / 1,301 / 1,318, over an equal one 578 / 1,024 / 1,041. It compiles with its tests; its own count and its tests have not run yet.
+
+`value_of_its_own_memory_tests.rs` holds that the place stays the same for each kind of value, that a value somebody else has is not touched, that both values stay what they are while who is told of them writes the property again, and that each value is released once. The tests of section 9.r8-motion-23 have a list as one of their kinds.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

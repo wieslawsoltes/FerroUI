@@ -1,3 +1,4 @@
+use super::value_store::{of_shared, own_shared};
 use super::{entry_ptr_eq, FixedValueEntry, IValueEntry};
 use crate::data::{BindingPriority, BindingValueType};
 use crate::ferro_property::value_equals;
@@ -6,6 +7,7 @@ use crate::utilities::OptionCell;
 use crate::{BoxedValue, EnumValue, FerroObject, FerroProperty, StyledPropertyMetadata, StyledValue};
 use std::any::{Any, TypeId};
 use ferroui_system::cell::RefCell;
+use ferroui_system::{StoredShared, UnboxedShared};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -1261,6 +1263,43 @@ impl<T: StyledValue> EffectiveValue<T> {
         let mut out = None;
         codec.copy_value(value, &mut out);
         out
+    }
+
+    /// The value, if a local one can take its place ([`write_in_place`](Self::write_in_place)): nobody else has it, it is its own base value, no animation is
+    /// over it, and nothing coerces it. One more has it then.
+    pub(super) fn own_shared(&self) -> Option<StoredShared> {
+        let state = &self.state;
+        let is_plain = self.uncommon.is_none()
+            && state.base_is_value.get()
+            && state.priority.get() >= BindingPriority::LocalValue
+            && state.base_priority.get() >= BindingPriority::LocalValue;
+        if is_plain { own_shared(&*self.value.borrow()) } else { None }
+    }
+
+    /// [`take_local_value_and_raise`](Self::take_local_value_and_raise) for a value without memory of its own (`ValueStore::write_in_place`): whether it took
+    /// the place of the value there. That one is lent while the two are compared, as in every write of an effective value.
+    #[inline(never)]
+    pub(super) fn write_in_place(&self, owner: &FerroObject, value: &mut UnboxedShared<'_>) -> bool {
+        let Some(held) = self.own_shared() else { return false };
+        let lent = self.value.borrow();
+        let Some(is_equal) = value.is_equal_to(&held) else { return false };
+        drop(lent);
+        if held.owners() != 2 {
+            return false;
+        }
+        owner.values().advance_value_generation();
+        // SAFETY: they were compared, and nobody has the value but this one and `held`.
+        unsafe { value.swap(&held) };
+        drop(held);
+        self.state.is_overriden_current_value.set(false);
+        self.state.is_coerced_default_value.set(false);
+        self.state.priority.set(BindingPriority::LocalValue);
+        self.state.base_priority.set(BindingPriority::LocalValue);
+        if !is_equal {
+            // SAFETY: who is told is lent the value before, and keeps none.
+            self.notify_value_changed(owner, of_shared(unsafe { value.as_stored() }));
+        }
+        true
     }
 
     fn set_and_raise_core(

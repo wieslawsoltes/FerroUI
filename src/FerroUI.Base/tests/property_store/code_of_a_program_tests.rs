@@ -1,6 +1,7 @@
 //! The clone and the comparison of a value may be code of a program, which writes and clears what it likes while the store is at work with the value. What is
 //! written is in the slot of its property then and in no other, and nothing is released under the code that runs.
 
+use crate::data::BindingPriority;
 use crate::media::{IBrush, ITransform};
 use crate::styling::test_support::Class1;
 use crate::*;
@@ -253,6 +254,8 @@ fn a_value_is_written_into_its_own_slot_whatever_its_comparison_does() {
     check("ComparedMayBeNone", At::Comparison, IsWrittenOver, |number| Some(plain::<1>(number)));
     check("ComparedShared", At::Comparison, IsWrittenOver, |number| Rc::new(plain::<1>(number)));
     check("ComparedList", At::Comparison, IsWrittenOver, |number| vec![plain::<1>(number)]);
+    check("ComparedListOfOwned", At::Comparison, IsWrittenOver, |number| vec![owned::<1>(number)]);
+    check("ComparedMayBeNoList", At::Comparison, IsWrittenOver, |number| (number != 0).then(|| vec![plain::<1>(number)]));
     check("ComparedBrush", At::Comparison, IsWrittenOver, |number| (number != 0).then(|| Rc::new(OfAProgram(number)) as Rc<dyn IBrush>));
     check("ComparedOwned", At::Comparison, IsRefused, owned::<1>);
     check("ComparedManyOwned", At::Comparison, IsRefused, owned::<3>);
@@ -358,8 +361,17 @@ fn a_value_is_not_written_into_the_slot_of_another_property() {
     }
 }
 
-/// A comparison that does the same each time it runs: it clears the property, or changes another one. The write is made once more over what the first one did,
-/// and an equal value is told to nobody.
+/// Writes a local value, or one that is in a box, as markup and a binding give it.
+fn write<T: StyledValue>(item: &FerroObject, property: &'static StyledProperty<T>, value: T, is_boxed: bool) {
+    if is_boxed {
+        assert!(item.set_value_untyped(property.as_property(), &value, BindingPriority::LocalValue).is_none());
+    } else {
+        item.set_value(property, value);
+    }
+}
+
+/// A comparison that does the same each time it runs: it clears the property, writes it, or changes another one. The write is made once more over what the
+/// first one did, and an equal value is told to nobody.
 #[test]
 fn a_write_stands_over_a_comparison_that_changes_the_object_each_time() {
     fn each_time(does: Rc<dyn Fn()>) {
@@ -368,31 +380,83 @@ fn a_write_stands_over_a_comparison_that_changes_the_object_each_time() {
             each_time(does);
         });
     }
-    let property = FerroProperty::register::<Class1, _>("ChangedByEachComparison", plain::<1>(0));
-    let count = number("ComparedSoOften");
-    for (clears_itself, written) in [(true, 2), (false, 2), (false, 1)] {
+    fn check<T: StyledValue + Debug>(name: &str, is_boxed: bool, value: impl Fn(u32) -> T + Copy + 'static) {
+        let property = FerroProperty::register::<Class1, _>(name, value(0));
+        let count = number(&format!("{name}SoOften"));
+        for (clears_itself, written) in [(true, 2), (false, 2), (false, 1)] {
+            let item = Class1::new();
+            item.set_value(property, value(1));
+            let heard = Rc::new(RefCell::new(Vec::new()));
+            let (hears, changed) = (heard.clone(), item.clone());
+            let _subscription = property.changed().subscribe(move |e| hears.borrow_mut().push(e.get_old_and_new_value::<T>()));
+            each_time(Rc::new(move || {
+                if clears_itself {
+                    changed.clear_value(property);
+                } else {
+                    changed.set_value(count, changed.get_value(count) + 1.0);
+                }
+            }));
+            write(&item, property, value(written), is_boxed);
+            NEXT.with(|next| next.borrow_mut().take());
+            assert_eq!(item.get_value(property), value(written), "{name}, clears itself {clears_itself}");
+            let told = match (clears_itself, written) {
+                (true, _) => vec![(value(1), value(0)), (value(0), value(2))],
+                (false, 2) => vec![(value(1), value(2))],
+                _ => vec![],
+            };
+            assert_eq!(heard.take(), told, "{name}, clears itself {clears_itself}, {written} is written");
+            assert!(item.get_value(count) >= f64::from(u32::from(!clears_itself)), "{name}: the comparison ran");
+        }
+    }
+    check("ChangedByEachComparison", false, plain::<1>);
+    check("ChangedByEachComparisonOfABox", true, plain::<1>);
+    check("ChangedByEachComparisonOfAList", false, |number| vec![plain::<1>(number)]);
+    check("ChangedByEachComparisonOfABoxedList", true, |number| vec![plain::<1>(number)]);
+}
+
+/// A value that is equal to the one before, whose comparison writes a third one: that one is told, and then the one that is written.
+#[test]
+fn an_equal_value_stands_over_what_its_comparison_writes() {
+    fn check<T: StyledValue + Debug>(name: &str, is_boxed: bool, value: impl Fn(u32) -> T + Copy + 'static) {
+        let property = FerroProperty::register::<Class1, _>(name, value(0));
         let item = Class1::new();
-        item.set_value(property, plain(1));
+        item.set_value(property, value(1));
         let heard = Rc::new(RefCell::new(Vec::new()));
         let (hears, changed) = (heard.clone(), item.clone());
-        let _subscription = property.changed().subscribe(move |e| hears.borrow_mut().push(e.get_old_and_new_value::<Plain<1>>()));
-        each_time(Rc::new(move || {
-            if clears_itself {
-                changed.clear_value(property);
-            } else {
-                changed.set_value(count, changed.get_value(count) + 1.0);
-            }
-        }));
-        item.set_value(property, plain(written));
-        NEXT.with(|next| next.borrow_mut().take());
-        assert_eq!(item.get_value(property), plain(written), "clears itself {clears_itself}");
-        let told = match (clears_itself, written) {
-            (true, _) => vec![(plain(1), plain(0)), (plain(0), plain(2))],
-            (false, 2) => vec![(plain(1), plain(2))],
-            _ => vec![],
-        };
-        assert_eq!(heard.take(), told, "clears itself {clears_itself}, {written} is written");
+        let _subscription = property.changed().subscribe(move |e| hears.borrow_mut().push(e.get_old_and_new_value::<T>()));
+        at_next(At::Comparison, move || changed.set_value(property, value(9)));
+        write(&item, property, value(1), is_boxed);
+        assert_eq!(item.get_value(property), value(1), "{name}");
+        assert_eq!(heard.take(), [(value(1), value(9)), (value(9), value(1))], "{name}");
     }
+    check("EqualButWritten", false, plain::<1>);
+    check("EqualListButWritten", false, |number| vec![plain::<1>(number)]);
+    check("EqualBoxedListButWritten", true, |number| vec![plain::<1>(number)]);
+    check("EqualOptionalListButWritten", false, |number| Some(vec![owned::<3>(number)]));
+}
+
+/// A value that is in no slot is lent while it is compared: that code cannot write it, and what it does with another property counts.
+#[test]
+fn an_effective_value_is_not_written_by_its_comparison() {
+    fn check<T: StyledValue + Debug>(name: &str, value: impl Fn(u32) -> T + Copy + 'static) {
+        let property = FerroProperty::register::<Class1, _>(name, value(0));
+        let other = number(&format!("{name}Beside"));
+        let item = Class1::new();
+        item.set_value(property, value(1));
+        item.with_value(property, |_| ());
+        assert!(!item.values().has_inline_slot(property), "{name}");
+        let changed = item.clone();
+        at_next(At::Comparison, move || changed.set_value(property, value(9)));
+        assert!(catch_unwind(AssertUnwindSafe(|| item.set_value(property, value(2)))).is_err(), "{name}");
+        assert_eq!(item.get_value(property), value(1), "{name}");
+        let changed = item.clone();
+        at_next(At::Comparison, move || changed.set_value(other, 5.0));
+        item.set_value(property, value(2));
+        assert_eq!((item.get_value(property), item.get_value(other)), (value(2), 5.0), "{name}");
+    }
+    check("LentWhileCompared", owned::<1>);
+    check("ListLentWhileCompared", |number| vec![plain::<1>(number)]);
+    check("OwnedListLentWhileCompared", |number| vec![owned::<1>(number)]);
 }
 
 /// Who hears the change of a value that is set to an equal one hears nothing, and otherwise the value before and the new one, whatever the type is kept as.

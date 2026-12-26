@@ -30,6 +30,7 @@ use crate::{
 };
 use std::any::Any;
 use ferroui_system::cell::RefCell;
+use ferroui_system::{StoredShared, UnboxedShared};
 use std::cell::{Cell, OnceCell, UnsafeCell};
 use std::mem::MaybeUninit;
 use std::rc::{Rc, Weak};
@@ -339,6 +340,28 @@ impl StoreLayout {
             holder: (store + std::mem::offset_of!(ValueStore, inheritance_ancestor)) as u32,
         }
     }
+}
+
+/// The shared value that a stored value is, or that it has if it is an optional one, unless somebody else has it: one more has it then. Which type of value
+/// it is is decided when the function is compiled.
+#[inline(always)]
+pub(super) fn own_shared<S: 'static>(stored: &S) -> Option<StoredShared> {
+    let stored: &dyn Any = stored;
+    let shared = stored.downcast_ref::<StoredShared>().or_else(|| stored.downcast_ref::<Option<StoredShared>>()?.as_ref())?;
+    (shared.owners() == 1).then(|| shared.clone())
+}
+
+/// The stored value that is, or has, the shared one ([`own_shared`]).
+#[inline(always)]
+pub(super) fn of_shared<S: 'static>(shared: StoredShared) -> S {
+    let mut stored = None::<S>;
+    let place: &mut dyn Any = &mut stored;
+    if let Some(place) = place.downcast_mut::<Option<StoredShared>>() {
+        *place = Some(shared);
+    } else if let Some(place) = place.downcast_mut::<Option<Option<StoredShared>>>() {
+        *place = Some(Some(shared));
+    }
+    ferroui_system::expected!(stored, "a storage type of shared values")
 }
 
 #[cold]
@@ -1786,6 +1809,76 @@ impl ValueStore {
         notify_inline_value_changed::<S>(owner, prop, &previous, &told, BindingPriority::LocalValue);
         drop(told);
         drop(previous);
+    }
+
+    /// Writes a local value that the store keeps as a [`StoredShared`] and that has no memory of its own yet: it takes the place of the value the property
+    /// has, if nobody else has that one. So an equal value costs the comparison, and neither an equal nor another one is brought to the heap. Gives the value
+    /// back where it is to have memory of its own: the property has no value yet, or somebody else has the one there is, as who is told of it while it is
+    /// written again.
+    ///
+    /// What code of a program does while it runs counts as it does for each other value ([`change_slot`](Self::change_slot)): one more has the value that is
+    /// there while it is compared, and nothing is written into the slot if the store has changed then.
+    #[inline(never)]
+    pub(crate) fn write_in_place<'a, S: StyledValue>(
+        &self,
+        owner: &FerroObject,
+        property: &'static StoredProperty<S>,
+        mut value: UnboxedShared<'a>,
+        may_be_refused: bool,
+    ) -> Option<UnboxedShared<'a>> {
+        let prop = property.as_property();
+        if self.bloom_mask.get() & bloom_bit(prop.id()) == 0 {
+            return Some(value);
+        }
+        if may_be_refused && property.is_checked() {
+            // A value that goes the other way is checked there.
+            let has_place = match self.find_inline_index(prop.id()) {
+                Some(idx) => self.own_shared::<S>(idx).is_some(),
+                None => self.get_rare_effective_value(prop).is_some_and(|effective| cast_effective_value::<S>(&*effective).own_shared().is_some()),
+            };
+            if !has_place {
+                return Some(value);
+            }
+            // SAFETY: a check is lent the value, and keeps none.
+            if !property.is_valid(&of_shared(unsafe { value.as_stored() })) {
+                prop.value_not_valid();
+                return None;
+            }
+        }
+        self.value_changes(owner);
+        let Some(idx) = self.find_inline_index(prop.id()) else {
+            let Some(effective) = self.get_rare_effective_value(prop) else { return Some(value) };
+            return if cast_effective_value::<S>(&*effective).write_in_place(owner, &mut value) { None } else { Some(value) };
+        };
+        let Some(held) = self.own_shared::<S>(idx) else { return Some(value) };
+        let generation = self.value_generation();
+        let Some(is_equal) = value.is_equal_to(&held) else { return Some(value) };
+        if self.value_generation() != generation || held.owners() != 2 {
+            return Some(value);
+        }
+        self.advance_value_generation();
+        // SAFETY: a short look, and the slot at `idx` is that of the property still.
+        if meta_borrow_count(unsafe { *(&*self.inline_meta.get()).get_unchecked(idx) }) != 0 {
+            slot_is_borrowed();
+        }
+        // SAFETY: they were compared, and nobody has the value but the slot and `held`.
+        unsafe { value.swap(&held) };
+        if !is_equal {
+            // SAFETY: who is told is lent the value before, and keeps none.
+            let previous = of_shared::<S>(unsafe { value.as_stored() });
+            notify_inline_value_changed::<S>(owner, prop, &previous, &of_shared(held), BindingPriority::LocalValue);
+        }
+        None
+    }
+
+    /// The value in the slot at `idx`, if nobody has it but the slot: one more has it then.
+    #[inline(always)]
+    fn own_shared<S: StyledValue>(&self, idx: usize) -> Option<StoredShared> {
+        // SAFETY: the slot at `idx` holds an initialized `S`, which is looked at without a call to others.
+        let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
+        let place = if fits_inline_payload::<S>() { std::ptr::from_ref(&payload).cast() } else { soa_arena_ptr::<S>(payload) };
+        // SAFETY: as above.
+        own_shared(unsafe { &*place })
     }
 
     /// Puts a value into the slot at `idx` and gives the one that was there.

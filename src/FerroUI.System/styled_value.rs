@@ -18,9 +18,11 @@
 //! What hands out a member as a value of its type, or converts between a member and its numeric
 //! value, reads that table with code that every enumeration shares.
 
+use std::alloc::Layout;
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::marker::PhantomData;
+use std::mem::{ManuallyDrop, MaybeUninit};
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -123,6 +125,15 @@ pub trait StyledValue: Clone + PartialEq + 'static {
 
     /// The value as the property store keeps it.
     fn into_storage(self) -> Self::Storage;
+
+    /// [`into_storage`](Self::into_storage) for a value that is written now. One that the store keeps as a [`StoredShared`] is given to `write` first, where
+    /// it is, which gives it back if it needs memory of its own. `None` if `write` took it.
+    #[doc(hidden)]
+    #[inline(always)]
+    fn into_storage_unless(self, write: impl for<'a> FnOnce(UnboxedShared<'a>) -> Option<UnboxedShared<'a>>) -> Option<Self::Storage> {
+        let _ = write;
+        Some(self.into_storage())
+    }
 
     /// The value a stored value stands for. `storage` was made by
     /// [`into_storage`](Self::into_storage) of a value of this type.
@@ -332,6 +343,14 @@ macro_rules! __shared_storage {
         #[inline]
         fn into_storage(self) -> $crate::StoredShared {
             $crate::StoredShared::new(self)
+        }
+
+        #[inline]
+        fn into_storage_unless(
+            self,
+            write: impl for<'a> FnOnce($crate::UnboxedShared<'a>) -> ::core::option::Option<$crate::UnboxedShared<'a>>,
+        ) -> ::core::option::Option<$crate::StoredShared> {
+            $crate::StoredShared::new_unless(self, write)
         }
 
         #[inline]
@@ -562,8 +581,8 @@ impl StyledValue for EnumValue {
 /// ([`styled_value!`](crate::styled_value) with `shared`): one word for a value of any of them, so that the
 /// store is compiled once for all.
 ///
-/// The value is on the heap with the number of those who have it. Nobody writes it: a copy is the same value,
-/// and a read borrows it.
+/// The value is on the heap with the number of those who have it. A copy is the same value, and a read borrows it. Nobody writes it, but for the store
+/// that is the only one who has it ([`UnboxedShared::swap`]).
 pub struct StoredShared(NonNull<SharedHead>);
 
 #[repr(C)]
@@ -583,8 +602,10 @@ struct SharedForm {
     type_id: fn() -> TypeId,
     /// Whether two values of the type are equal.
     equals: unsafe fn(NonNull<SharedHead>, NonNull<SharedHead>) -> bool,
-    /// Frees a value nobody has any more.
-    release: unsafe fn(NonNull<SharedHead>),
+    /// Drops a value nobody has any more, and leaves its memory.
+    drop_value: unsafe fn(NonNull<SharedHead>),
+    /// The memory of a value with its head.
+    layout: Layout,
 }
 
 impl SharedForm {
@@ -597,11 +618,17 @@ impl SharedForm {
         }
         /// # Safety
         /// The head is that of a `SharedValue<T>`, which nobody has.
-        unsafe fn release<T>(this: NonNull<SharedHead>) {
-            // SAFETY: the caller's; `StoredShared::new` made it as a box.
-            drop(unsafe { Box::from_raw(this.cast::<SharedValue<T>>().as_ptr()) });
+        unsafe fn drop_value<T>(this: NonNull<SharedHead>) {
+            // SAFETY: the caller's.
+            unsafe { std::ptr::drop_in_place(&raw mut (*this.cast::<SharedValue<T>>().as_ptr()).value) };
         }
-        Self { type_id: TypeId::of::<T>, equals: equals::<T>, release: release::<T> }
+        Self { type_id: TypeId::of::<T>, equals: equals::<T>, drop_value: drop_value::<T>, layout: Layout::new::<SharedValue<T>>() }
+    }
+
+    /// Whether both are the form of one type, which may have more than one.
+    #[inline]
+    fn is_of_type_of(&'static self, other: &'static Self) -> bool {
+        std::ptr::eq(self, other) || (self.type_id)() == (other.type_id)()
     }
 }
 
@@ -614,10 +641,30 @@ impl StoredShared {
         Self(NonNull::from(Box::leak(Box::new(SharedValue { head, value }))).cast())
     }
 
+    /// The stored form of a value that is written now, unless `write` takes the value ([`StyledValue::into_storage_unless`]).
+    #[doc(hidden)]
+    #[inline]
+    pub fn new_unless<T: PartialEq + 'static>(
+        value: T,
+        write: impl for<'a> FnOnce(UnboxedShared<'a>) -> Option<UnboxedShared<'a>>,
+    ) -> Option<Self> {
+        let head = SharedHead { owners: Cell::new(1), form: const { &SharedForm::of::<T>() } };
+        // Who has the unboxed value drops it.
+        let mut place = MaybeUninit::new(SharedValue { head, value });
+        write(UnboxedShared { head: NonNull::from(&mut place).cast(), place: PhantomData }).map(UnboxedShared::into_shared)
+    }
+
     #[inline]
     fn head(&self) -> &SharedHead {
         // SAFETY: the value lives as long as somebody has it.
         unsafe { self.0.as_ref() }
+    }
+
+    /// How many have the value.
+    #[doc(hidden)]
+    #[inline]
+    pub fn owners(&self) -> usize {
+        self.head().owners.get()
     }
 
     /// The value, which is one of the type `T`: the store gives a property the values it was given.
@@ -666,19 +713,113 @@ impl Drop for StoredShared {
         let left = head.owners.get() - 1;
         head.owners.set(left);
         if left == 0 {
-            let release = head.form.release;
             // SAFETY: nobody else has the value.
-            unsafe { release(self.0) };
+            unsafe { free(self.0) };
         }
     }
+}
+
+/// Drops a value nobody has any more, and frees its memory.
+///
+/// # Safety
+/// The head is that of a [`StoredShared`] that nobody uses after it.
+#[inline(never)]
+unsafe fn free(head: NonNull<SharedHead>) {
+    struct Memory(NonNull<SharedHead>, Layout);
+    impl Drop for Memory {
+        fn drop(&mut self) {
+            // SAFETY: the memory was made with this layout, by a box or by `UnboxedShared::into_shared`.
+            unsafe { std::alloc::dealloc(self.0.as_ptr().cast(), self.1) };
+        }
+    }
+    // SAFETY: the caller's.
+    let form = unsafe { head.as_ref() }.form;
+    // The memory is freed as well if the drop of the value panics.
+    let _memory = Memory(head, form.layout);
+    // SAFETY: the caller's.
+    unsafe { (form.drop_value)(head) };
 }
 
 impl PartialEq for StoredShared {
     #[inline(never)]
     fn eq(&self, other: &Self) -> bool {
-        let (form, others) = (self.head().form, other.head().form);
+        let form = self.head().form;
         // SAFETY: both values are of the type the form is of.
-        (form.type_id)() == (others.type_id)() && unsafe { (form.equals)(self.0, other.0) }
+        form.is_of_type_of(other.head().form) && unsafe { (form.equals)(self.0, other.0) }
+    }
+}
+
+/// A value on its way into the store, in the form of a [`StoredShared`] but still in the memory of who writes it. It gets memory of its own only where it
+/// needs some ([`into_shared`](Self::into_shared)): the store puts it in the place of the value before otherwise ([`swap`](Self::swap)).
+#[doc(hidden)]
+pub struct UnboxedShared<'a> {
+    head: NonNull<SharedHead>,
+    place: PhantomData<&'a mut ()>,
+}
+
+impl UnboxedShared<'_> {
+    #[inline]
+    fn form(&self) -> &'static SharedForm {
+        // SAFETY: the value is there as long as `self`.
+        unsafe { self.head.as_ref() }.form
+    }
+
+    /// The value in memory of its own.
+    #[inline(never)]
+    pub fn into_shared(self) -> StoredShared {
+        let layout = self.form().layout;
+        // SAFETY: the layout is not that of nothing: a head is in it.
+        let Some(block) = NonNull::new(unsafe { std::alloc::alloc(layout) }) else { std::alloc::handle_alloc_error(layout) };
+        // The value moves there, so it is not dropped here.
+        let from = ManuallyDrop::new(self).head;
+        // SAFETY: a value with its head is in the one place, and the other one is as large.
+        unsafe { from.cast::<u8>().copy_to_nonoverlapping(block, layout.size()) };
+        StoredShared(block.cast())
+    }
+
+    /// Whether the value that is `stored` equals this one; `None` if it is of another type.
+    #[inline]
+    pub fn is_equal_to(&self, stored: &StoredShared) -> Option<bool> {
+        let form = stored.head().form;
+        // SAFETY: both values are of the type the form is of.
+        form.is_of_type_of(self.form()).then(|| unsafe { (form.equals)(stored.0, self.head) })
+    }
+
+    /// Puts the value in the place of the one that is `stored`, which this one is then.
+    ///
+    /// # Safety
+    /// Both are of one type ([`is_equal_to`](Self::is_equal_to)), and nobody reads the value that is `stored` while this runs.
+    #[inline]
+    pub unsafe fn swap(&mut self, stored: &StoredShared) {
+        debug_assert!(self.form().is_of_type_of(stored.head().form));
+        let words = (self.form().layout.size() - size_of::<SharedHead>()) / size_of::<usize>();
+        // What is behind a head: the value, and before it what its alignment leaves free. The size is a multiple of the alignment, which is that of a word at
+        // least.
+        // SAFETY: the values are as large, and are not one: this one has no owner that the store knows.
+        unsafe {
+            let [this, other] = [self.head, stored.0].map(|head| head.add(1).cast::<MaybeUninit<usize>>().as_ptr());
+            std::ptr::swap_nonoverlapping(this, other, words);
+        }
+    }
+
+    /// The value as the store has one, to lend it to who is told of it: one more has it as long as that is there.
+    ///
+    /// # Safety
+    /// What it gives is dropped before `self`, and so are its clones.
+    #[inline]
+    pub unsafe fn as_stored(&self) -> StoredShared {
+        // The value has itself, so that no drop of a clone finds that nobody has it.
+        StoredShared::clone(&ManuallyDrop::new(StoredShared(self.head)))
+    }
+}
+
+impl Drop for UnboxedShared<'_> {
+    #[inline]
+    fn drop(&mut self) {
+        // SAFETY: the value is there.
+        debug_assert!(unsafe { self.head.as_ref() }.owners.get() == 1, "a value is lent no longer than it is there");
+        // SAFETY: as above, and nobody uses it after it.
+        unsafe { (self.form().drop_value)(self.head) };
     }
 }
 
@@ -1005,6 +1146,14 @@ impl<T: StyledValue> StyledValue for Option<T> {
     #[inline]
     fn into_storage(self) -> Option<T::Storage> {
         self.map(T::into_storage)
+    }
+
+    #[inline(always)]
+    fn into_storage_unless(self, write: impl for<'a> FnOnce(UnboxedShared<'a>) -> Option<UnboxedShared<'a>>) -> Option<Self::Storage> {
+        match self {
+            Some(value) => value.into_storage_unless(write).map(Some),
+            None => Some(None),
+        }
     }
 
     #[inline]

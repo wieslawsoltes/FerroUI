@@ -1116,7 +1116,8 @@ impl FerroObject {
     /// Sets a property value with local value priority.
     #[inline]
     pub fn set_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
-        let (property, value) = (property.stored(), value.into_storage());
+        let property = property.stored();
+        let Some(value) = value.into_storage_unless(|value| self.values.write_in_place(self, property, value, true)) else { return };
         match value_marker(&value) {
             Some(ValueMarker::Unset) => self.values.clear_value(self, property.as_property()),
             Some(ValueMarker::DoNothing) => {}
