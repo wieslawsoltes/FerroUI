@@ -1507,8 +1507,8 @@ makes.
   - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
 - **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
   - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 3 bits of `draw_item_flags: Cell<u8>` that were free).
-  - Promotes a subtree when as much as its surface costs was replayed a second time, a small one after 8 frames and a large one after 2 (section 9.r8-frame-1; section 9.155 says what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction, never of a surface the last frame drew from, and 120-frame idle expiry.
-  - Makes the surface with the pixels of the window at the place of the visual, draws a visual that moves from it between the pixels and once more when it rests (section 9.r8-frame-7), immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
+  - Promotes a subtree when as much as the last frame drew of it was replayed a second time, 256 drawings at least: a small one after 8 frames and a large one after 2 (sections 9.r8-frame-1 and 9.r8-frame-11; section 9.155 says what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction, never of a surface the last frame drew from, and 120-frame idle expiry.
+  - Makes the surface with the pixels of the window at the place of the visual, and draws into it what is seen of the visual, in blocks of an eighth of each side, when it is seen (section 9.r8-frame-11). Draws a visual that moves from it between the pixels, and once more when it rests (section 9.r8-frame-7): one of more than 256 drawings in the window, and into a surface of that place only when more frames need it there, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
 - **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
 
 | Scene | Bands | `OFF` FPS / p95 / CPU / RSS | `KeptSurfacePool` FPS / p95 / CPU / RSS | Delta |
@@ -11824,6 +11824,67 @@ Test: `a_value_of_the_type_of_the_target_asks_for_no_culture` counts the culture
 | `TypedBindingSetup.setup_reflection_two_way` | 2,609,050 | 2,487,809 | 2,441,071 | 1.07x |
 
 A two way binding of a template still costs more than on main. That part is not in this change.
+
+### 9.r8-frame-11 A surface gets what is seen of its visual, when it is seen
+
+A visual that stays the same is drawn into a surface, and later frames draw that (section 9.r8-frame-1). The surface was made at once and with the whole visual. A card of `patchwork` slides into the window over some twenty
+frames. When it was promoted, all of its drawings were replayed in one frame, those outside of the window too: 31.6 to 34.3 million instructions and 2.8 to 7.1 ms of the render thread on an Apple M1. Without the bands that was one long
+frame for each card (30 of 240 frames longer than twice the middle one before the first repair, 1 to 2 after it, none on `main`).
+
+**In parts.** A surface has the size of the visual, and holds the part of it that was seen. What comes into sight is drawn into it then, clipped at whole pixels, and nothing is drawn into it twice. The parts are blocks of an eighth of each side,
+16 pixels at least, so that a card that slides by one pixel a frame does not open its surface in each of them. A surface is made when as much as the last frame drew of the visual was drawn a second time, 256 drawings at least, so a part that
+comes in slowly gets one as soon as a whole one. The memory of a surface and its limits are the same.
+
+A visual with an effect somewhere below it is drawn into its surface at once: a blur or a shadow of a layer reads what is beside it, and the edge of a part would cut that.
+
+**Between two pixels.** A visual that rests between two pixels was drawn again into its surface as a whole, after 100 ms at one place (section 9.r8-frame-7). Up to 256 drawings that is still so. A visual with more is drawn once in the window, exactly,
+and keeps the surface it moved with, which is right again when it moves by whole pixels or goes on. Something small that changes above it, a caret or a spinner, would draw what is under it in each of its frames. So it gets an
+exact surface when more than three frames need it at that place: the one it came in, the one that draws it exactly, and one other. Only the blocks that are needed are drawn into that. Where something moves over the visual while it comes to
+rest, as one card over another in `patchwork`, that is so at once, and it is drawn once and not in the window first.
+
+**At the border of a part.** With Graphite one pixel differs by 3 of 255 from a surface that was drawn at once, where a box with a shadow and round corners ends exactly where a part begins. A clip keeps the shadow out of the box, and takes a trace
+of it from the pixel beside the beginning of a corner; where all that is drawn begins with that pixel, the clip does not reach it and is left out. A window that is drawn again from that pixel on shows the same (`check_a_card_in_parts`). The test has this case, and passes on Graphite with and without `language-binding`.
+
+What it gives:
+
+`patchwork_tier_17` on Metal without a pace, 240 frames, an Apple M1, six runs in turns (four on the processor), the middle one with the lowest and the highest. `main` is `71f1be7c4a`, "before" the same state as "now" without this change:
+
+| | `main` | Before | Now |
+|---|---:|---:|---:|
+| No band threads: middle frame, ms | 35.22 | 9.30 | 9.29 |
+| 95 of 100 frames within | 44.60 (44.22 to 47.14) | 13.12 (12.76 to 13.49) | 12.81 (12.57 to 13.08) |
+| 99 of 100 | 49.72 | 18.01 | 18.86 |
+| Three band threads: middle frame, ms | 15.24 | 3.50 | 3.43 |
+| 95 of 100 frames within | 21.66 (21.48 to 22.07) | 5.50 (5.13 to 5.84) | 4.72 (4.54 to 5.11) |
+| 99 of 100 | 24.03 | 8.13 | 5.81 |
+| On the processor: 95 of 100 | 45.04 | 23.12 | 23.16 |
+
+**Each frame against the same frame of `main`.** The middle of the runs for each of the 240 frame numbers: none is slower than on `main`, in none of the three lines, and the smallest factor of a single frame is 1.72.
+
+| | `main` | Before | Now |
+|---|---:|---:|---:|
+| Frame numbers slower than on `main`: no bands, three bands, processor | | 0, 0, 0 | 0, 0, 0 |
+| Longest frame, ms: no bands | 56.0 | 18.7 | 18.5 |
+| Three bands | 28.1 | 7.0 | 8.6 |
+| On the processor | 47.9 | 25.1 | 25.0 |
+| Frames longer than twice the middle one of the same side: no bands | 0 | 2 (1 to 2) | 3.5 (2 to 4) |
+| Three bands | 0 (0 to 1) | 3.5 (2 to 4) | 2 (1 to 3) |
+| On the processor | 0 | 0 | 0 |
+
+One column is not better than before: with three band threads the longest frame is 8.6 ms, before 7.0 (`main` 28.1), though the 95th and 99th of 100 are shorter.
+
+The last three lines count against the middle frame of each side, which is 3.8 and 4.4 times as fast as that of `main`: a frame is counted from 18.6 ms on here and from 70 on `main` without bands, from 7.4 and from 30.5 with three. The frames that are
+left are single ones, no two of them follow each other, and each is faster than on `main`: a card that comes to rest between two pixels under another one is drawn for that place once, in one frame (numbers 39 to 41, 103, 168 and 231, 18 to 20 ms;
+30 to 42 on `main`), and the UI thread builds a card for the first time (number 56 with bands, 7.2 ms; 12.8 on `main`).
+
+On an Apple M3 the render thread draws `patchwork` with 0.96 times the instructions of before; the passes are 2.11 for a frame (2.02 before, 5.51 on `main`), the command buffers 1.99 (1.99, 2.02). No other of the 23 scenes rises by more than the runs differ.
+A small change in each frame over a large panel that rests between two pixels, render thread, instructions of a frame: 138 854 on `main`, 70 855 before and 70 328 now without a surface, 361 909, 357 222 and 355 063 on Metal, with the same passes.
+
+Tests: `a_card_that_slides_into_sight_is_drawn_part_by_part`, `what_is_not_seen_of_a_card_is_not_drawn_into_its_surface`, `a_card_with_an_effect_is_drawn_into_its_surface_at_once`,
+`a_large_card_that_rests_between_the_pixels_is_drawn_once_and_keeps_its_surface`, `a_small_change_over_a_large_card_that_rests_between_the_pixels_does_not_draw_it_in_each_frame`, `a_large_card_that_comes_to_rest_under_something_that_moves_is_drawn_once`. `check_a_card_in_parts` of `window_histories` compares a surface
+that got its content in parts with one that was drawn at once and with the visual itself: at whole and fractional places, at scales of 1, 1.25 and 2, from above and from the side, with a shadow and a text over the border of two parts, with
+and without a blur, on the software renderer, Ganesh and Graphite. The model of `tree_history_tests` knows surfaces that are drawn on over what they have.
+The operation `over a panel that rests between pixels` counts the small change.
 
 ### 9.r8-frame-12 A lighter frame at 60 Hz runs on slower cores, and that is not lateness
 

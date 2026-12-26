@@ -1708,6 +1708,26 @@ operations! {
         around.children().add(&canvas);
         Stage::new(&around, move |_, time| Canvas::set_left(&canvas, (time % 50) as f64))
     };
+    over_a_panel_between_pixels: "over a panel that rests between pixels", PAIR, Change, 2, 60, |_, size| {
+        // Something small, as a caret, changes over a panel that has moved and came to rest between two pixels of the window.
+        let (canvas, _boxes) = boxes(size);
+        let way = TranslateTransform::new();
+        canvas.set_render_transform(Some(way.clone().into()));
+        let caret = Border::new();
+        caret.set_width(2.0);
+        caret.set_height(16.0);
+        Canvas::set_left(&caret, 301.0);
+        Canvas::set_top(&caret, 3.0);
+        let around = Canvas::new();
+        around.children().add(&canvas);
+        around.children().add(&caret);
+        Stage::new(&around, move |_, time| {
+            if time <= 5 {
+                way.set_x(if time < 5 { time as f64 } else { 4.5 });
+            }
+            caret.set_background(Some(fresh(time)));
+        })
+    };
     a_pile: "a pile", PAIR, Whole, 1, 60, |_, size| {
         // Translucent boxes that all lie over one another, one of which is changed.
         let canvas = Canvas::new();
