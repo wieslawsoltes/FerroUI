@@ -197,6 +197,7 @@ internal static partial class Program
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
         Run("159. What the Elements of Many Trees Hear", static () => Assert(GivenAtRandom.Differs() is null, $"In the tree {GivenAtRandom.Differs()}"));
         Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
+        Run("162. Elements Are Measured in the Order in Which They Changed", static () => Assert(GivenHeights.Say() == GivenHeights.Expected, $"The panels say {GivenHeights.Say()}"));
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
 
         Console.WriteLine("========================================================================");

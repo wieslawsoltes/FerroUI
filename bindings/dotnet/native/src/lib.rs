@@ -309,6 +309,7 @@ mod tests {
         shared_tests::what_dotnet_does_in_the_memory_is_what_ferroui_has();
         shared_tests::a_place_is_for_another_object_where_nobody_else_has_it();
         shared_tests::what_waits_is_noted_once();
+        shared_tests::what_waits_is_given_in_the_order_it_was_written();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();

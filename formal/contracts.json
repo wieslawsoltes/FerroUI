@@ -62065,7 +62065,7 @@
     {
       "id": "dotnet.sets_of_changes.one_after_the_other",
       "file": "bindings/dotnet/native/src/changes.rs",
-      "pattern": "let Some\\(place\\) = changes\\.count\\.get\\(\\)\\.checked_sub\\(1\\)(?: else \\{ break \\};| \\{)\\s*changes\\.count\\.set\\(place\\);",
+      "pattern": "let is_last = place \\+ 1 == count;\\s*changes\\.taken\\.set\\(if is_last \\{ 0 \\} else \\{ place \\+ 1 \\}\\);\\s*if is_last \\{\\s*changes\\.count\\.set\\(0\\);",
       "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
