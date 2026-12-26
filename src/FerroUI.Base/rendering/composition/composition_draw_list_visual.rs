@@ -1,4 +1,4 @@
-use super::composition_draw_item::{CompositionDrawItem, DrawItemList, ReplacedItems};
+use super::composition_draw_item::{CompositionDrawItem, DrawItemList, ReplacedEntries};
 use super::drawing::CompositionRenderData;
 use super::generated::{
     CompositionContainerVisualProps, CompositionExperimentalAcrylicVisualHooks,
@@ -330,11 +330,15 @@ impl CompositionDrawListVisual {
         self.data().items.get_or_init(Default::default)
     }
 
-    /// Has other drawings in ranges of the list of [`set_draw_items`](Self::set_draw_items), and the rest of it as it is.
-    pub(crate) fn set_draw_item_ranges(&self, edits: Vec<ReplacedItems>) {
-        if self.draw_items().is_some_and(|list| list.set_ranges(&self.0, edits, self.0.children().count())) {
+    /// Shows other drawings and other child visuals in ranges of what [`set_draw_items`](Self::set_draw_items) and the list of its children have, and the rest
+    /// of it as it is.
+    pub(crate) fn replace_entries(&self, mut edits: Vec<ReplacedEntries>) {
+        if self.draw_items().is_some_and(|list| list.set_ranges(&self.0, &mut edits)) {
             self.0.register_for_serialization();
         }
+        edits.retain(|edit| !edit.visuals_before.is_empty() || !edit.visuals.is_empty());
+        let children: Vec<_> = edits.into_iter().map(|edit| (edit.visuals_before, edit.visuals)).collect();
+        self.0.children().replace_ranges(children, usize::MAX);
     }
 
     /// Has the drawings the visual shows for some neighbours of the visual tree in the order of `items`, which are all of theirs. `false` where

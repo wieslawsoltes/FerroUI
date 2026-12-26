@@ -162,6 +162,8 @@ enum Change {
     Round(u32),
     /// The visual `.0` is drawn again.
     Invalidate(u32),
+    /// The visual `.0` is asked for a composition visual of its own.
+    Ask(u32),
     /// What changed since the last batch is a batch of its own: the next frame has more than one.
     Commit,
     /// A hit test before the next frame.
@@ -589,6 +591,7 @@ impl Scene {
                 tile.invalidate_visual();
             }
             Change::Invalidate(index) => self.at(index).invalidate_visual(),
+            Change::Ask(index) => drop(self.at(index).materialize_composition_visual()),
             Change::HitBefore(x, y) => {
                 let point = Point::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
                 self.s.renderer.hit_test(point, &self.s.root, None);
@@ -905,6 +908,7 @@ fn history(kind: Kind, random: &mut Dice, frames: usize) -> Vec<Change> {
                 21 => Change::Reparent(a, b, c, d),
                 22 => Change::Replace(a, b),
                 23 if kind.z_index => Change::ZIndex(a, random.below(3) as i32 - 1),
+                23 if kind.layers != 0 && !kind.moves => Change::Ask(a),
                 24 if kind.layers != 0 => Change::Opacity(a),
                 26 if kind.layers != 0 => Change::Translate(a, random.below(9) as i32 - 4, random.below(3) as i32 * 7),
                 27 if kind.round => Change::Round(a),
@@ -1066,6 +1070,16 @@ fn many_children_in_any_history_are_shown_and_hit_as_the_visuals_are() {
 fn many_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are() {
     for kept in [false, true] {
         assert_histories(Kind { visuals: 110, parents: 2, layers: 1, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept }, 25, 40);
+    }
+}
+
+/// Many children of a few visuals, some of which have a composition visual or get one of their own later, with one or without one below them: what comes, leaves
+/// or shows something else is listed again by itself, between drawings and composition visuals that stay (docs/porting/desktop-performance.md, section 9.r8-frame-17).
+#[test]
+fn many_children_that_get_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are() {
+    for (visuals, parents, layers) in [(150, 2, 3), (180, 12, 8), (24, 9, 9)] {
+        let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: false, round: false, moves: false, placed: false, kept: false };
+        assert_histories(kind, 40, 40);
     }
 }
 

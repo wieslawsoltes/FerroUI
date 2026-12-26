@@ -760,9 +760,11 @@ impl CompositingRenderer {
                 ancestor = above.visual_parent();
             }
         }
+        let holder = visual.note_shown_apart();
+        debug_assert!(holder == ancestor, "the visual above that has a composition visual is another one");
         let mut sets = self.sets.borrow_mut();
-        if let Some(ancestor) = &ancestor {
-            sets.add(VisualSet::ChildrenFirst, ancestor);
+        if let Some(holder) = &holder {
+            sets.add_told(VisualSet::ChildrenFirst, holder);
         }
         // The children of the visuals whose drawing changed are synchronized anyway.
         if !sets.contains(VisualSet::Dirty, visual) {
@@ -899,13 +901,13 @@ impl CompositingRenderer {
     /// what it then sets on it (an `Offset` an animation starts from) is not written over by
     /// the next pass, which has nothing of the visual to forward.
     fn place_materialized(&self, visual: &Visual) {
-        let ancestor = visual.nearest_composition_ancestor();
+        let ancestor = visual.note_shown_apart();
         // Read before the offsets are settled, which forgets it.
         let seen = visual.was_seen_without_composition_visual();
         {
             let mut sets = self.sets.borrow_mut();
             if let Some(ancestor) = &ancestor {
-                sets.add(VisualSet::ChildrenFirst, ancestor);
+                sets.add_told(VisualSet::ChildrenFirst, ancestor);
             }
             sets.add(VisualSet::RecalculateChildren, visual);
             if visual.is_deferred_offscreen() {
@@ -920,7 +922,7 @@ impl CompositingRenderer {
             visual.synchronize_composition_properties();
             visual.settle_composition_offsets();
             if let Some(ancestor) = &ancestor {
-                ancestor.synchronize_composition_child_visuals();
+                ancestor.update_composition_children();
             }
             visual.synchronize_composition_child_visuals();
         }
@@ -1351,13 +1353,15 @@ impl CompositingRenderer {
                 visual.synchronize_composition_properties();
                 visual.settle_composition_offsets();
             }
+            let holders: Vec<Option<Ref<Visual>>> = late.iter().map(|visual| visual.note_shown_apart()).collect();
             // Each list is made once, however many of them it shows.
             let mut listed: rustc_hash::FxHashSet<*const Visual> = rustc_hash::FxHashSet::default();
-            for visual in late {
-                for lists in visual.nearest_composition_ancestor().into_iter().chain([visual]) {
-                    if listed.insert(&*lists) {
-                        lists.synchronize_composition_child_visuals();
-                    }
+            for (visual, holder) in late.into_iter().zip(holders) {
+                if let Some(holder) = holder.filter(|holder| listed.insert(&**holder)) {
+                    holder.update_composition_children();
+                }
+                if listed.insert(&*visual) {
+                    visual.synchronize_composition_child_visuals();
                 }
             }
         }

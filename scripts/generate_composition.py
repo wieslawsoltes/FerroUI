@@ -1295,6 +1295,7 @@ class Generator:
         if base_kind != "none" or cl.properties:
             raise SystemExit("list class %s: base classes and properties are not supported" % name)
         unit.use(
+            "std::ops::Range",
             "std::rc::Rc",
             COMPOSITION + "::ICompositionObject",
             COMPOSITION + "::ICompositionObjectHost",
@@ -1413,14 +1414,23 @@ class Generator:
         HOOKS::on_replace(host, &old, &value);
     }
 
-    /// `items` as a list, or `None` where they are the items there are, in this order: no list is made then.
-    pub fn unless_same(&self, items: impl IntoIterator<Item = Rc<ITEM>>) -> Option<Vec<Rc<ITEM>>> {
-        self.list.unless_same(items)
+    /// The index of an item that is the one at `from` or after it.
+    #[doc(hidden)]
+    pub fn index_from(&self, from: usize, item: &Rc<ITEM>) -> Option<usize> {
+        self.list.index_from(from, item)
     }
 
-    /// Puts `items` in place of those there are. No hook hears of it: the caller knows who comes and who leaves.
-    pub fn replace_all(&self, HOST, items: Vec<Rc<ITEM>>) {
-        self.list.replace_all(host, items);
+    /// The part of the list that is another one where the list is to be `items`, with what comes there. `None` where they are the items there are.
+    #[doc(hidden)]
+    pub fn what_differs(&self, items: impl IntoIterator<Item = Rc<ITEM>>) -> Option<(Range<usize>, Vec<Rc<ITEM>>)> {
+        self.list.what_differs(items)
+    }
+
+    /// Puts other items in place of ranges of the list, which are in its order and apart from one another, and returns those that were there. No hook hears
+    /// of it: the caller knows who comes and who leaves.
+    #[doc(hidden)]
+    pub fn replace_ranges(&self, HOST, edits: Vec<(Range<usize>, Vec<Rc<ITEM>>)>) -> Vec<Rc<ITEM>> {
+        self.list.replace_ranges(host, edits)
     }
 
     /// Writes the changes of the object: the list, then the base class.
@@ -1585,6 +1595,8 @@ class Generator:
         unit.emit()
         unit.emit("    /// Reads the changes of the object: the base class first, then the")
         unit.emit("    /// changed-fields mask and the changed members of this class.")
+        if cl.is_list:
+            unit.emit("    /// Returns the range of the list that is another one, and how many items are there now.")
         uses_host = base_kind in ("generated", "manual") or has_changed or cl.is_list
         uses_reader = uses_host
         uses_time = base_kind in ("generated", "manual") or any(p.animated for p in props)
@@ -1593,11 +1605,13 @@ class Generator:
         unit.emit("        %shost: &dyn %s," % ("" if uses_host else "_", hooks))
         unit.emit("        %sreader: &mut BatchStreamReader<'_>," % ("" if uses_reader else "_"))
         unit.emit("        %scommitted_at: Duration," % ("" if uses_time else "_"))
-        unit.emit("    ) {")
+        unit.emit("    ) -> Option<(Range<usize>, usize)> {" if cl.is_list else "    ) {")
         if needs_compositor:
             unit.emit("        let compositor = host.server_compositor();")
         if cl.is_list:
-            unit.emit("        self.list.deserialize_changes_core(reader, compositor.as_ref());")
+            if has_changed or base_kind in ("generated", "manual"):
+                raise SystemExit("list class %s: base classes and properties are not supported" % name)
+            unit.emit("        self.list.deserialize_changes_core(reader, compositor.as_ref())")
         if base_kind == "generated":
             unit.emit("        self.base.deserialize_changes_core(host, reader, committed_at);")
         elif base_kind == "manual":

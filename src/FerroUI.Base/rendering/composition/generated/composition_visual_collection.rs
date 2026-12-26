@@ -13,6 +13,7 @@ use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::ServerListProxyHelper;
 use std::any::Any;
 use std::any::TypeId;
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -124,14 +125,23 @@ impl<TItem: ICompositionObject + ?Sized> CompositionVisualCollectionProps<TItem>
         CompositionVisualCollectionHooks::on_replace(host, &old, &value);
     }
 
-    /// `items` as a list, or `None` where they are the items there are, in this order: no list is made then.
-    pub fn unless_same(&self, items: impl IntoIterator<Item = Rc<TItem>>) -> Option<Vec<Rc<TItem>>> {
-        self.list.unless_same(items)
+    /// The index of an item that is the one at `from` or after it.
+    #[doc(hidden)]
+    pub fn index_from(&self, from: usize, item: &Rc<TItem>) -> Option<usize> {
+        self.list.index_from(from, item)
     }
 
-    /// Puts `items` in place of those there are. No hook hears of it: the caller knows who comes and who leaves.
-    pub fn replace_all(&self, host: &dyn CompositionVisualCollectionHooks<TItem>, items: Vec<Rc<TItem>>) {
-        self.list.replace_all(host, items);
+    /// The part of the list that is another one where the list is to be `items`, with what comes there. `None` where they are the items there are.
+    #[doc(hidden)]
+    pub fn what_differs(&self, items: impl IntoIterator<Item = Rc<TItem>>) -> Option<(Range<usize>, Vec<Rc<TItem>>)> {
+        self.list.what_differs(items)
+    }
+
+    /// Puts other items in place of ranges of the list, which are in its order and apart from one another, and returns those that were there. No hook hears
+    /// of it: the caller knows who comes and who leaves.
+    #[doc(hidden)]
+    pub fn replace_ranges(&self, host: &dyn CompositionVisualCollectionHooks<TItem>, edits: Vec<(Range<usize>, Vec<Rc<TItem>>)>) -> Vec<Rc<TItem>> {
+        self.list.replace_ranges(host, edits)
     }
 
     /// Writes the changes of the object: the list, then the base class.
@@ -181,13 +191,14 @@ impl ServerCompositionVisualCollectionProps {
 
     /// Reads the changes of the object: the base class first, then the
     /// changed-fields mask and the changed members of this class.
+    /// Returns the range of the list that is another one, and how many items are there now.
     pub fn deserialize_changes_core(
         &self,
         host: &dyn ServerCompositionVisualCollectionHooks,
         reader: &mut BatchStreamReader<'_>,
         _committed_at: Duration,
-    ) {
+    ) -> Option<(Range<usize>, usize)> {
         let compositor = host.server_compositor();
-        self.list.deserialize_changes_core(reader, compositor.as_ref());
+        self.list.deserialize_changes_core(reader, compositor.as_ref())
     }
 }

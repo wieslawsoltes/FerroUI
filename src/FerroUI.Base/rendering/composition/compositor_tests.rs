@@ -6217,7 +6217,7 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
     for (index, (tile, item)) in tiles.iter().zip(&items).enumerate().filter(|(index, _)| ![3, 9].contains(index)) {
         assert!(Rc::ptr_eq(item, &item_of(tile)), "the item of the tile {index} is another one");
     }
-    // One that gets a composition visual is an entry of another kind: all is listed.
+    // One that gets a composition visual is an entry of another kind.
     tiles[100].composition_visual().expect("in a tree");
     s.run_jobs();
     assert_shows_what_is_below(&s, &panel);
@@ -6229,6 +6229,89 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
         children.add(tile(302).upcast());
         children.insert(0, tile(303).upcast());
     }) <= 4);
+}
+
+/// One of 100 children that gets a composition visual of its own, or leaves with it and comes back, is the only one that is listed and that the render thread
+/// is told of; so it is where one below it gets it, where the others have one too, and for its shadow (section 9.r8-frame-17, not from upstream).
+#[test]
+fn composition_work_of_a_child_that_gets_a_visual_of_its_own_is_its_own() {
+    use super::transport::ITEMS_WRITTEN_FOR_TESTS;
+    use crate::visual::LISTED_FOR_TESTS;
+
+    const CHILDREN: usize = 100;
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::new();
+    panel.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+    // Rows, with something to focus in each of them.
+    let part = |index: usize| TestBorder::filled((index % 10) as f64 * 2.0, 1.0, 1.0, 1.0);
+    let rows: Vec<_> = (0..CHILDREN).map(|index| TestBorder::filled((index % 20) as f64 * 20.0, (index / 20) as f64 * 10.0, 18.0, 8.0)).collect();
+    let parts: Vec<_> = rows.iter().enumerate().map(|(index, row)| {
+        let parts = [part(index), part(index + 1)];
+        parts.iter().for_each(|part| row.add(part));
+        parts
+    }).collect();
+    let children = panel.visual_children();
+    children.add_range(rows.iter().map(|row| row.clone().upcast()));
+    s.canvas.add(&panel);
+    s.run_jobs();
+    // The panel shows them.
+    own(&panel);
+    s.run_jobs();
+
+    // How many visuals are looked at to list what changed, and how many child visuals the render thread is told.
+    fn own(visual: &Visual) -> Rc<super::CompositionVisual> {
+        (*visual.composition_visual().expect("in a tree")).clone()
+    }
+    let of_change = |change: &dyn Fn()| {
+        LISTED_FOR_TESTS.set(0);
+        ITEMS_WRITTEN_FOR_TESTS.set(0);
+        change();
+        s.run_jobs();
+        let work = (LISTED_FOR_TESTS.get(), ITEMS_WRITTEN_FOR_TESTS.get());
+        assert_shows_what_is_below(&s, &panel);
+        work
+    };
+    let is_few = |work: (usize, usize)| assert!(work.0 <= 6 && work.1 <= 2, "{work:?}");
+    // The render thread is told of one range of the list: from where a child was to where it is.
+    let is_from_here_to_there = |work: (usize, usize)| assert!(work.0 <= 6 && work.1 <= 8, "{work:?}");
+    let leave = |row: usize| assert!(children.remove(&rows[row].clone().upcast()));
+    let come = |row: usize, at: usize| children.insert(at, rows[row].clone().upcast());
+
+    // The first one of all, and then others before, after and beside it.
+    for row in [50, 0, 99, 51, 49, 20] {
+        is_few(of_change(&|| drop(own(&rows[row]))));
+    }
+    // One below a child, and then the other one.
+    for part in [&parts[30][1], &parts[30][0], &parts[31][0], &parts[98][1]] {
+        is_few(of_change(&|| drop(own(part))));
+    }
+    // They leave with it and come back: where they were, somewhere else, and in one frame.
+    for (row, at) in [(50, 50), (0, 0), (99, 99), (30, 30), (51, 7), (20, 80)] {
+        is_few(of_change(&|| leave(row)));
+        is_few(of_change(&|| come(row, at)));
+    }
+    is_from_here_to_there(of_change(&|| {
+        leave(49);
+        come(49, 3);
+    }));
+    is_from_here_to_there(of_change(&|| {
+        leave(31);
+        come(31, 60);
+    }));
+    // One that gets it and leaves before a frame, with what it drew.
+    is_few(of_change(&|| {
+        own(&rows[70]);
+        leave(70);
+    }));
+    is_few(of_change(&|| come(70, 70)));
+
+    // All of them have one.
+    rows.iter().for_each(|row| drop(own(row)));
+    s.run_jobs();
+    for (row, at) in [(50, 50), (0, 99), (99, 1), (30, 30)] {
+        is_few(of_change(&|| leave(row)));
+        is_few(of_change(&|| come(row, at)));
+    }
 }
 
 /// A hidden visual lets go of a drawing that holds a brush, and the list it was in keeps what the others show (section 9.134).

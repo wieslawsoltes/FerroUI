@@ -11,13 +11,21 @@ use std::rc::{Rc, Weak};
 
 type ChildVisuals = Rc<Vec<Rc<ServerCompositionVisual>>>;
 
+/// A list of child visuals that was read.
+struct ChangedChildren {
+    /// The ones from the number `first` on that were there, and how many are there now; the others of the list are the ones they were.
+    first: usize,
+    before: Vec<Rc<ServerCompositionVisual>>,
+    count: usize,
+    now: ChildVisuals,
+}
+
 /// What the batch that is being read changed.
 #[derive(Default)]
 pub(super) struct ChangedOrders {
     /// The visuals that show other items, or have other items between their child visuals.
     holders: RefCell<Vec<Weak<ServerCompositionVisual>>>,
-    /// The lists of child visuals that were read, as they were and as they are.
-    children: RefCell<Vec<(ChildVisuals, ChildVisuals)>>,
+    children: RefCell<Vec<ChangedChildren>>,
 }
 
 impl ChangedOrders {
@@ -25,17 +33,19 @@ impl ChangedOrders {
         self.holders.borrow_mut().push(holder.weak());
     }
 
-    pub(super) fn children_changed(&self, before: ChildVisuals, now: ChildVisuals) {
-        // One that comes or goes is drawn again itself, and nothing stays in such a list.
-        if !before.is_empty() && !now.is_empty() {
-            self.children.borrow_mut().push((before, now));
+    /// In place of `before`, which began at the number `first`, there are `count` others in the list `now`.
+    pub(super) fn children_changed(&self, first: usize, before: Vec<Rc<ServerCompositionVisual>>, count: usize, now: ChildVisuals) {
+        // One that comes or goes is drawn again itself, and nothing stays in a list that has none before or after it.
+        if !now.is_empty() && now.len() - count + before.len() != 0 {
+            self.children.borrow_mut().push(ChangedChildren { first, before, count, now });
         }
     }
 
     /// The batch is read to its end.
     pub(super) fn settle(&self) {
-        for (before, now) in self.children.borrow_mut().drain(..) {
-            let Some(order) = ChildOrder::between(&before, &now, |child| Rc::as_ptr(child) as usize) else { continue };
+        for ChangedChildren { first, before, count, now } in self.children.borrow_mut().drain(..) {
+            let (part, after) = (&now[first..first + count], now.len() - first - count);
+            let Some(order) = ChildOrder::between(first, &before, part, after, |child| Rc::as_ptr(child) as usize) else { continue };
             // Its child visuals have their parents by now.
             let Some(holder) = now[0].parent() else { continue };
             let has_items_between = holder.draw_items().is_some_and(|items| items.are_between_children());
@@ -80,8 +90,9 @@ type Few = SmallVec<[u32; 4]>;
 const MOST_PASSED: usize = 1024;
 
 impl ChildOrder {
-    /// `None` where both lists are the same. `key` says who a child visual is.
-    pub(super) fn between<T>(before: &[T], now: &[T], key: impl Fn(&T) -> usize) -> Option<ChildOrder> {
+    /// Of two lists that have `start` child visuals before `before` and `now`, and `after` child visuals after them, in common. `None` where both lists are
+    /// the same. `key` says who a child visual is.
+    pub(super) fn between<T>(start: usize, before: &[T], now: &[T], after: usize, key: impl Fn(&T) -> usize) -> Option<ChildOrder> {
         let is_same = |(before, now): &(&T, &T)| key(before) == key(now);
         let first = before.iter().zip(now).take_while(is_same).count();
         if first == before.len() && first == now.len() {
@@ -94,12 +105,13 @@ impl ChildOrder {
         // Where one of the two is empty, child visuals came or left, and none that stays is in another place.
         let Places { between, moved, moved_from } = if first < end_before && first < end {
             let (before, now) = (&before[first..end_before], &now[first..end]);
-            side_by_side(before, now, first, &key).unwrap_or_else(|| from_table(before, now, first, &key))
+            side_by_side(before, now, start + first, &key).unwrap_or_else(|| from_table(before, now, start + first, &key))
         } else {
             Places::default()
         };
-        let last = ((end_before as u32, end as u32), last as u32);
-        Some(ChildOrder { first: first as u32, between, last: last.0, count_last: last.1, moved, moved_from })
+        let number = |place: usize| (start + place) as u32;
+        let count_last = (last + after) as u32;
+        Some(ChildOrder { first: number(first), between, last: (number(end_before), number(end)), count_last, moved, moved_from })
     }
 
     /// The pairs of child visuals, by their numbers now, that are painted in the other order than before, those of one after each other: what both of the two
@@ -342,7 +354,14 @@ mod tests {
                 }
             }
             pairs.sort_unstable();
-            let order = ChildOrder::between(&before, &now, |id| *id);
+            // Any part of what is the same at both ends may be left out.
+            let same = before.iter().zip(&now).take_while(|(one, other)| one == other).count();
+            let start = next(same + 1);
+            let left = before.len().min(now.len()) - start;
+            let same = before.iter().rev().zip(now.iter().rev()).take(left).take_while(|(one, other)| one == other).count();
+            let after = next(same + 1);
+            let part = |list: &[usize]| list[start..list.len() - after].to_vec();
+            let order = ChildOrder::between(start, &part(&before), &part(&now), after, |id| *id);
             let passed = order.map_or(Vec::new(), |order| order.passed().expect("they are few"));
             let mut passed: Vec<(usize, usize)> = passed
                 .into_iter()
@@ -361,6 +380,6 @@ mod tests {
     fn the_pairs_of_a_list_that_is_turned_around_are_not_looked_for() {
         let before: Vec<usize> = (0..5000).collect();
         let now: Vec<usize> = (0..5000).rev().collect();
-        assert!(ChildOrder::between(&before, &now, |id| *id).expect("another order").passed().is_none());
+        assert!(ChildOrder::between(0, &before, &now, 0, |id| *id).expect("another order").passed().is_none());
     }
 }

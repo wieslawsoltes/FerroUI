@@ -246,6 +246,48 @@ fn a_child_that_leaves_and_comes_back_in_one_batch_is_drawn_again_where_it_goes(
     }
 }
 
+/// Children that are put in, taken out and replaced one by one, as often as it may be before a batch: the render thread, which is told of one range of the list, has the list there is.
+#[test]
+fn a_list_that_is_changed_child_by_child_is_the_one_the_render_thread_has() {
+    let lists = Lists::new();
+    let list = lists.parents[0].children();
+    let mut dice = Dice(77);
+    let mut now: Vec<usize> = Vec::new();
+    for round in 0..500 {
+        for _ in 0..dice.below(6) {
+            let (child, place) = (dice.below(CHILDREN), dice.below(now.len() + 1));
+            match now.iter().position(|one| *one == child) {
+                None if dice.below(3) == 0 && place < now.len() => {
+                    list.set(place, lists.children[child].clone());
+                    now[place] = child;
+                }
+                None => {
+                    list.insert(place, lists.children[child].clone());
+                    now.insert(place, child);
+                }
+                Some(at) => {
+                    match dice.below(2) {
+                        0 => list.remove_at(at),
+                        _ => assert!(list.remove(&lists.children[child])),
+                    }
+                    now.remove(at);
+                }
+            }
+        }
+        if dice.below(40) == 0 {
+            list.clear();
+            now.clear();
+        }
+        if dice.below(4) == 0 {
+            // The list as it is, put at once.
+            now.reverse();
+            list.set_all(now.iter().map(|child| lists.children[*child].clone()), 0);
+        }
+        assert_eq!(now, lists.frame(false).children[0], "round {round}");
+    }
+    list.clear();
+}
+
 /// A visual that is taken out of the tree and put in again in one change of the children, and one that goes to another visual, have composition visuals where they are now, and none that is
 /// left has a parent or a root.
 #[test]

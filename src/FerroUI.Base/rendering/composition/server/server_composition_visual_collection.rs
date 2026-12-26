@@ -8,6 +8,7 @@ use std::any::{Any, TypeId};
 #[cfg(test)]
 use std::cell::Cell;
 use std::cell::RefCell;
+use std::ops::Range;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -198,6 +199,37 @@ impl ServerCompositionVisualCollection {
         }
     }
 
+    /// There are `count` other children in place of those that were at `range`: the table has their rows, and those after them know where they are.
+    fn change_table(&self, range: Range<usize>, count: usize) {
+        let children = self.typed.borrow();
+        let mut table = self.table.borrow_mut();
+        if !table.current || children.len() < TABLE_FROM {
+            drop((children, table));
+            return self.read_table();
+        }
+        let new = &children[range.start..range.start + count];
+        let ends = if count == range.len() { range.end } else { children.len() };
+        for (index, child) in children.iter().enumerate().take(ends).skip(range.start) {
+            child.set_index_in_parent(index);
+        }
+        let first = range.start >> CHUNK_SHIFT;
+        table.bounds.splice(range.clone(), new.iter().map(|child| child.transformed_sub_tree_bounds().unwrap_or(NOWHERE)));
+        table.dirty.splice(range, new.iter().map(|child| child.update_pass_comes_here()));
+        // The chunks that have other children than before.
+        let table = &mut *table;
+        let chunks = children.len().div_ceil(CHUNK_SIZE);
+        table.chunk_bounds.resize(chunks, NOWHERE);
+        table.chunk_bounds_dirty.resize(chunks, false);
+        table.dirty_bits.resize(chunks, 0);
+        for chunk in first..ends.div_ceil(CHUNK_SIZE) {
+            table.chunk_bounds_dirty[chunk] = true;
+            table.any_chunk_bounds_dirty = true;
+            let start = chunk << CHUNK_SHIFT;
+            let dirty = &table.dirty[start..(start + CHUNK_SIZE).min(children.len())];
+            table.dirty_bits[chunk] = dirty.iter().enumerate().fold(0, |bits, (at, dirty)| bits | u64::from(*dirty) << at);
+        }
+    }
+
     /// Writes the row of `child` in the table. Nothing is written without a table, and a child
     /// that is not where it says ends the table.
     fn with_row(&self, child: &ServerCompositionVisual, write: impl FnOnce(&mut ChildrenTable, usize)) {
@@ -365,17 +397,18 @@ impl_animated_server_object!(ServerCompositionVisualCollection, object);
 
 impl IServerObject for ServerCompositionVisualCollection {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
-        self.props.deserialize_changes_core(self, reader, committed_at);
-        let now = Rc::new(self.props.list().items::<ServerCompositionVisual>());
-        let before = self.typed.replace(now.clone());
+        let Some((range, count)) = self.props.deserialize_changes_core(self, reader, committed_at) else { return };
         // No update pass came here since children passed others in the list before (a second batch of the frame, a holder that is not visible): the numbers are of
         // that list, and each of these children is drawn again itself.
         for pairs in self.take_passed().chunk_by(|a, b| a.0 == b.0) {
-            before[pairs[0].0 as usize].order_changed();
+            let child = self.typed.borrow()[pairs[0].0 as usize].clone();
+            child.order_changed();
         }
-        self.read_table();
+        let new = self.props.list().items_of::<ServerCompositionVisual>(range.start..range.start + count);
+        let before: Vec<_> = Rc::make_mut(&mut *self.typed.borrow_mut()).splice(range.clone(), new).collect();
+        self.change_table(range.clone(), count);
         if let Some(compositor) = self.object.compositor() {
-            compositor.orders.children_changed(before, now);
+            compositor.orders.children_changed(range.start, before, count, self.list());
         }
     }
 
