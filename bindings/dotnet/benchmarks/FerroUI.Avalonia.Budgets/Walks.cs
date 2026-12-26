@@ -114,8 +114,11 @@ internal static partial class Operations
     /// <summary>All operations, some of which are in more than one group.</summary>
     public static Operation[] Every => [.. new[] { All, Styles, s_walks, s_uses, s_media }.SelectMany(static group => group).DistinctBy(static one => one.Name)];
 
+    /// <summary>Whether the program draws with Skia: it does the operations that need that then, and no others.</summary>
+    public static bool IsDrawn { get; set; }
+
     /// <summary>Those with a text in their name, which is the whole name where the text ends with <c>$</c>.</summary>
-    public static Operation[] Find(string? text) => [.. Every.Where(one => text is null || one.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && one.Name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase))];
+    public static Operation[] Find(string? text) => [.. Every.Where(one => one.IsDrawn == IsDrawn && (text is null || one.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && one.Name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase)))];
 
     private static readonly Operation[] s_walks =
     [

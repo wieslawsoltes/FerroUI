@@ -185,13 +185,14 @@ def placesOf : Area → Places
   | .peers => {
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "Generated/FerroSharedCode.g" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
         base "AvaloniaObject" "Make", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
-        native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle", native "managed_collected" "ferro_avalonia_elements_looked"]
+        native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle", native "managed_collected" "ferro_avalonia_elements_looked", native "managed_owned" "OwnerPlace", interop "FerroBound" "FerroOwned"]
       tests := ["TestBuiltPartsLive", "TestPeersAndWalks"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
         ``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
         ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
         ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move,
         ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection, ``FinalizerOwner.a_look_gives_back_what_its_collection_took,
+        ``OwnersByTurn.each_turn_is_released_once, ``OwnersByTurn.a_look_takes_only_what_it_saw, ``OwnersByTurn.without_the_turn_the_next_object_loses_its_handle,
         ``ListsLooked.nobody_is_lost, ``ListsLooked.given_back_once, ``ListsLooked.without_what_came_meanwhile_one_is_lost,
         ``PeerTables.a_number_is_one_member, ``PeerTables.a_table_written_twice_answers_for_another, ``PeerTables.an_override_reaches_the_platform,
         ``PeerTables.what_is_not_overridden_is_of_ferroui, ``PeerTables.a_peer_without_an_object_is_of_ferroui, ``PeerTables.the_table_of_the_object_never_ends,
@@ -199,7 +200,7 @@ def placesOf : Area → Places
         ``PeerTables.a_second_subscription_tells_twice, ``ValuesByPlace.an_object_has_its_own_class]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
       contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer", "look", "a_base_is_of_the_class", "a_change_of_net_is_marked", "one_place_for_who_is_told",
-        "a_number_for_one_class", "a_list_is_taken_whole", "what_came_meanwhile_stays"] }
+        "a_number_for_one_class", "a_list_is_taken_whole", "what_came_meanwhile_stays", "a_place_in_its_turn"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound", native "members_lifetime" "ended", native "members_lifetime" "hear_said"]
       tests := ["TestNativeCapabilities"], laws := [``EndedTexts.all_texts_come], contracts := ["fingerprint", "a_zero_after_each_argument", "arguments_end_with_a_zero"] }

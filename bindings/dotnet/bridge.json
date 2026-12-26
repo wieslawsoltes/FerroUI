@@ -3758,6 +3758,7 @@
     "bindings/dotnet/native/src/managed_paths.rs": [],
     "bindings/dotnet/native/src/managed_elements.rs": [],
     "bindings/dotnet/native/src/managed_collected.rs": [],
+    "bindings/dotnet/native/src/managed_owned.rs": [],
     "bindings/dotnet/native/src/managed_mixins.rs": [],
     "bindings/dotnet/native/src/managed_markup.rs": [],
     "bindings/dotnet/native/src/managed_automation.rs": [],

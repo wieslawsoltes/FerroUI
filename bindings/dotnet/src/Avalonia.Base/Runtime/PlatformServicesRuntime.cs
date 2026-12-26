@@ -15,30 +15,24 @@ namespace Avalonia.Platform.Storage
         internal static IStorageItem Found(string found) => FerroFiles.Find(found[0] == (char)FerroFound.Folder ? FerroStorage.Folder : FerroStorage.File, found[1..])!;
     }
 
-    /// <summary>Waits for what an application or FerroUI gives.</summary>
+    /// <summary>Waits for what an application or FerroUI gives, and answers with it or with why there is none.</summary>
     internal static class FerroGiven
     {
-        internal static async void Read(Input.IAsyncDataTransferItem of, int format, long question)
+        internal static void Read(Input.IAsyncDataTransferItem of, int format, long question) => Answer(question, async () =>
         {
-            try
-            {
-                var value = await of.TryGetRawAsync(of.Formats[format]);
-                var path = (value as IStorageItem)?.TryGetLocalPath();
-                Input.FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Media.Imaging.Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Media.Imaging.Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
-            }
-            catch (Exception e) { Input.FerroData.Answer(question, e); }
-        }
+            var value = await of.TryGetRawAsync(of.Formats[format]);
+            var path = (value as IStorageItem)?.TryGetLocalPath();
+            Input.FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Media.Imaging.Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Media.Imaging.Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
+        });
 
         /// <summary>Has the clipboard of an application do what FerroUI asks.</summary>
-        internal static async void Ask(Input.Platform.IClipboard of, FerroAsks asked, Input.IAsyncDataTransfer? data, long question)
+        internal static void Ask(Input.Platform.IClipboard of, FerroAsks asked, Input.IAsyncDataTransfer? data, long question) => Answer(question, async () =>
         {
-            try
-            {
-                await (asked switch { FerroAsks.Clear => of.ClearAsync(), FerroAsks.SetData => of.SetDataAsync(data), FerroAsks.Flush => of.FlushAsync(), _ => Task.CompletedTask });
-                Input.FerroData.Answer(question, asked == FerroAsks.TryGetData ? await of.TryGetDataAsync() : asked == FerroAsks.TryGetInProcessData ? await of.TryGetInProcessDataAsync() : null);
-            }
-            catch (Exception e) { Input.FerroData.Answer(question, e); }
-        }
+            await (asked switch { FerroAsks.Clear => of.ClearAsync(), FerroAsks.SetData => of.SetDataAsync(data), FerroAsks.Flush => of.FlushAsync(), _ => Task.CompletedTask });
+            Input.FerroData.Answer(question, asked == FerroAsks.TryGetData ? await of.TryGetDataAsync() : asked == FerroAsks.TryGetInProcessData ? await of.TryGetInProcessDataAsync() : null);
+        });
+
+        private static async void Answer(long question, Func<Task> how) { try { await how(); } catch (Exception e) { Input.FerroData.Answer(question, e); } }
     }
 
     /// <summary>Asks FerroUI: of a window, or of data by its number.</summary>

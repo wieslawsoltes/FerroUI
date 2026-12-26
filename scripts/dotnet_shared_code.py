@@ -497,7 +497,7 @@ class Writer:
     def say_as(self, value: tuple, kind: str) -> tuple:
         if value[0] == "field" and value[1] == ("name", [getattr(self, "layout", ("", ""))[1]]) and kind == "usize":
             return self.place(value[2], True), WHOLE
-        return f"({SIZES[kind]}){self.within(value, UNARY)}", UNARY
+        return f"({self.kind(kind)}){self.within(value, UNARY)}", UNARY
 
     def place(self, field: str, is_place: bool) -> str:
         """A part of where the objects have theirs, which is a constant to the compiler of .NET once it is known."""
@@ -538,6 +538,8 @@ class Writer:
             return "Environment.TickCount64", WHOLE
         if name == "check":
             return f"FerroNative.Check({self.given(values)})", WHOLE
+        if path[0] == "gc":
+            return f"GC.{pascal}({self.given(values)})", WHOLE
         if name in ("null", "null_mut"):
             return "null", WHOLE
         if name == "from" and path[0] in SIZES:
@@ -564,6 +566,8 @@ class Writer:
             return f"Volatile.Read(ref {self.said(value)[0]})", WHOLE
         if name == "store":
             return f"Volatile.Write(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
+        if name == "swap":
+            return f"Interlocked.Exchange(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
         if name == "fetch_or":
             return f"Interlocked.Or(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
         if name in ("is_ok", "is_err") and value[0] == "method" and value[2] == "compare_exchange":

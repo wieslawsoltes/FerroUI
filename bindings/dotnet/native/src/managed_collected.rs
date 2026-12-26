@@ -5,8 +5,11 @@
 //! After a collection .NET looks over one list ([`ferro_avalonia_elements_look`]), says of each element what it found, and what FerroUI has for those
 //! that are gone goes back with one call ([`ferro_avalonia_elements_looked`]). This is also where it is decided when the collector is asked to come:
 //! it sees only the small object of .NET in front of an element, and would let many wait that nobody shows any more.
+//!
+//! The objects that own a handle of something else have their places in `managed_owned`. The same look goes over them, before it comes to the elements.
 
 use crate::managed::Made;
+use crate::managed_owned::look;
 use crate::managed_released::{put_down, Released};
 use crate::records::{Record, LEFT, MOST};
 use ferroui_base::FerroObject;
@@ -30,12 +33,14 @@ struct Elements {
     seen: Vec<Released>,
     /// How many were in no tree after the last full collection, as somebody holds them.
     held: i32,
+    /// .NET has got the elements of this look, which ends with the next call.
+    are_given: bool,
     /// The collections of more than the newest objects by the last look.
     collections: i32,
     is_full_asked: bool,
 }
 
-static ELEMENTS: Mutex<Elements> = Mutex::new(Elements { young: Vec::new(), old: Vec::new(), seen: Vec::new(), held: 0, collections: 0, is_full_asked: false });
+static ELEMENTS: Mutex<Elements> = Mutex::new(Elements { young: Vec::new(), old: Vec::new(), seen: Vec::new(), held: 0, are_given: false, collections: 0, is_full_asked: false });
 
 fn elements() -> MutexGuard<'static, Elements> {
     ELEMENTS.lock().unwrap_or_else(PoisonError::into_inner)
@@ -93,22 +98,25 @@ pub(crate) fn let_go(weak: *mut c_void) {
     }
 }
 
-/// The elements a collection may have taken, of which `count` says how many: .NET looks at each and adds to the address of its record 1 for one only a
-/// full collection takes from now on, and 2 for one whose object is gone. They stay there until [`ferro_avalonia_elements_looked`]. On the thread of
-/// the finalizers.
+/// The next ones a collection may have taken, of which `count` says how many, 0 at the end: .NET looks at each and adds to the address of its record 1 for one
+/// only a full collection takes from now on, and 2 for one whose object is gone. First come the places of [`look`], some at a time, and then all elements,
+/// which stay there until [`ferro_avalonia_elements_looked`]. On the thread of the finalizers.
 ///
 /// # Safety
 /// `count` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_elements_look(is_full: bool, count: *mut i32) -> *mut Released {
-    let Elements { young, old, seen, .. } = &mut *elements();
-    let list = if is_full { old } else { young };
-    // Nothing is left of the look before, unless that did not end.
-    list.append(seen);
-    std::mem::swap(list, seen);
+    let are_given = std::mem::take(&mut elements().are_given);
+    let mut next: *mut [Released] = &mut [];
+    if !are_given {
+        next = look(is_full);
+        if next.is_empty() {
+            next = elements().look(is_full);
+        }
+    }
     // SAFETY: the caller's.
-    unsafe { count.write(seen.len() as i32) };
-    seen.as_mut_ptr()
+    unsafe { count.write(next.len() as i32) };
+    next.cast()
 }
 
 /// .NET has looked at the elements it was given: what FerroUI has for those that are gone goes back. Whether .NET asks for a full collection now, which
@@ -149,6 +157,16 @@ pub extern "C" fn ferro_avalonia_elements_looked(is_full: bool, memory: i64, col
 }
 
 impl Elements {
+    fn look(&mut self, is_full: bool) -> *mut [Released] {
+        let Self { young, old, seen, are_given, .. } = self;
+        let list = if is_full { old } else { young };
+        // Nothing is left of the look before, unless that did not end.
+        list.append(seen);
+        std::mem::swap(list, seen);
+        *are_given = !seen.is_empty();
+        &raw mut seen[..]
+    }
+
     /// After a look, with the count of all: the collector is asked where those that left their trees take a third of the memory it looks after, and are an
     /// eighth of all there are. A collection looks at every object, so more of them may wait where there are more. The pressure of memory the runtime has
     /// for this does not say when it comes: it leaves five times as long as the last full collection took between two, in which tens of thousands leave.
@@ -176,16 +194,17 @@ pub(crate) mod tests {
     use crate::records::{alive, record_of};
     use ferroui_capi::FERRO_OK;
 
-    /// One look as .NET does it: `found` says what it finds of each. The handles of those in the list.
+    /// The look of .NET over the elements: `found` says what it finds of each. The handles of those in the list.
     pub(crate) fn look(is_full: bool, found: &dyn Fn(&Released) -> usize) -> Vec<FerroHandle> {
-        let mut count = 0;
+        let seen = elements().look(is_full);
         // SAFETY: the list has so many, until the look ends.
-        let seen = unsafe { std::slice::from_raw_parts_mut(ferro_avalonia_elements_look(is_full, &mut count), count as usize) };
+        let seen = unsafe { &mut *seen };
         for one in seen.iter_mut() {
             let found = found(one);
             one.record = one.record.map_addr(|record| record | found);
         }
         let seen = seen.iter().map(|one| one.handle).collect::<Vec<_>>();
+        elements().are_given = false;
         assert!(!ferro_avalonia_elements_looked(is_full, i64::MAX, 0));
         seen
     }

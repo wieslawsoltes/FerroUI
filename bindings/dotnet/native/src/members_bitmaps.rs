@@ -4,8 +4,8 @@
 //!
 //! .NET has a handle of the bitmap and nothing else of it. When it is released the bitmap goes, and stays only where it is shown.
 
-use crate::backend::with_renderer;
 use crate::custom_draw::begin_drawing;
+use crate::managed_owned::has_pixels;
 use crate::managed_released::ferro_avalonia_release_later;
 use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, JpegBitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap};
 use ferroui_base::media::IImage;
@@ -32,19 +32,44 @@ struct ManagedBitmap {
 
 enum Pixels {
     Fixed(Bitmap),
-    Writeable(WriteableBitmap),
+    /// With the bytes the collector of .NET is told of ([`told`]).
+    Writeable(WriteableBitmap, i64),
     Target(RenderTargetBitmap),
+}
+
+/// The bytes of a new bitmap from which on the collector of .NET is told of them. Smaller ones are not worth the time it takes for each.
+const LARGE: i64 = 1 << 16;
+
+/// The bytes the collector of .NET is told of for a bitmap to write into that was made with a size and a format: those of the official packages, which have the
+/// pixels twice where the renderer does not know the format. 0 for a small one.
+fn told(bitmap: &WriteableBitmap, size: PixelSize, format: Option<PixelFormat>) -> i64 {
+    // No format has more than 8 bytes for a pixel, and nearly every bitmap of a program is a small one.
+    if i64::from(size.width) * i64::from(size.height) < LARGE / 8 {
+        return 0;
+    }
+    let of_pixel = |format: Option<PixelFormat>| format.map_or(4, |format| (i64::from(format.bits_per_pixel()) + 7) / 8);
+    let of_all = |row: i64| row.saturating_mul(i64::from(size.height));
+    let width = i64::from(size.width);
+    if of_all(width * of_pixel(format).max(4)) < LARGE {
+        return 0;
+    }
+    let (own, shown) = (bitmap.format(), Bitmap::format(bitmap));
+    let own = if own == shown { 0 } else { of_all((width * of_pixel(own) + 3) / 4 * 4) };
+    of_all(width * of_pixel(shown)).saturating_add(own)
 }
 
 impl ManagedBitmap {
     fn new(pixels: Pixels, is_transcoded: bool) -> Self {
+        if let Pixels::Writeable(_, bytes @ 1..) = pixels {
+            has_pixels(bytes);
+        }
         Self { pixels, is_transcoded, shown: AtomicU64::new(0), place: OnceLock::new() }
     }
 
     fn bitmap(&self) -> &Bitmap {
         match &self.pixels {
             Pixels::Fixed(bitmap) => bitmap,
-            Pixels::Writeable(bitmap) => bitmap,
+            Pixels::Writeable(bitmap, _) => bitmap,
             Pixels::Target(bitmap) => bitmap,
         }
     }
@@ -78,6 +103,9 @@ impl Drop for ManagedBitmap {
             place.release(|| Box::new(Bitmap::from_ref(self.bitmap().platform_impl())));
         }
         ferro_avalonia_release_later(*self.shown.get_mut(), 0);
+        if let Pixels::Writeable(_, bytes @ 1..) = self.pixels {
+            has_pixels(-bytes);
+        }
     }
 }
 
@@ -99,7 +127,7 @@ pub(crate) fn bitmap_of(bitmap: FerroHandle) -> Option<Bitmap> {
 /// (`ferroui_capi::images`), which a `Bitmap` of .NET can not be made of.
 #[cfg(feature = "headless")]
 pub(crate) fn issue_writeable(bitmap: WriteableBitmap) -> FerroHandle {
-    opaque::insert_value(ManagedBitmap::new(Pixels::Writeable(bitmap), false))
+    opaque::insert_value(ManagedBitmap::new(Pixels::Writeable(bitmap, 0), false))
 }
 
 /// [`made_with_size`] for a bitmap whose size nobody asks for yet.
@@ -111,8 +139,8 @@ unsafe fn made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<(Pixels, bo
     unsafe { made_with_size(out, std::ptr::null_mut(), make) }
 }
 
-/// Writes the handle and the size of a new bitmap, which a thread without a renderer gets one for. .NET keeps the size: it never changes, and is
-/// asked for with nearly every bitmap.
+/// Writes the handle and the size of a new bitmap whose picture says how large it is ([`has_size`] is for the others). .NET keeps the size: it never changes, and
+/// is asked for with nearly every bitmap.
 ///
 /// # Safety
 /// `out` can be written, and `size` too where it is not null.
@@ -120,7 +148,6 @@ unsafe fn made_with_size(out: *mut FerroHandle, size: *mut FerroBasePixelSize, m
     shim::run(|| {
         // SAFETY: the caller's.
         let (out, size) = unsafe { (shim::out(out)?, shim::optional_out(size)) };
-        with_renderer();
         let before = refusal::count();
         let (pixels, is_transcoded) = make()?;
         // What was refused leaves no bitmap, which nobody would release: the call says why.
@@ -172,6 +199,17 @@ fn row_of(format: PixelFormat, width: i32) -> i64 {
     (i64::from(width) * i64::from(format.bits_per_pixel()) + 7) / 8
 }
 
+/// Writes the size of a bitmap that is made with it: every renderer makes the size it is asked for, and .NET has it without a look at the bitmap.
+///
+/// # Safety
+/// `size` is null or can be written.
+unsafe fn has_size(size: *mut FerroBasePixelSize, asked: PixelSize) {
+    // SAFETY: the caller's.
+    if let Some(size) = unsafe { shim::optional_out(size) } {
+        size.set(FerroBasePixelSize::from_rust(&asked));
+    }
+}
+
 /// The pixels of .NET at an address: `size.height` rows `stride` bytes apart.
 ///
 /// # Safety
@@ -216,8 +254,9 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_new_pixels(
 ) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
-        made_with_size(out, own_pixel_size, || {
+        made(out, || {
             let (format, alpha_format, size) = (format.into_rust()?, enums::alpha_format_from(alpha_format)?, size.into_rust()?);
+            has_size(own_pixel_size, size);
             let bitmap = Bitmap::from_pixels(format, alpha_format, pixels_at(data, format, size, stride)?, size, dpi.into_rust()?, stride);
             Ok((Pixels::Fixed(bitmap), !platform::render_interface().is_supported_bitmap_pixel_format(format)))
         })
@@ -308,7 +347,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_format(this: FerroHandle, out: *m
     shim::run(|| {
         // SAFETY: the caller's.
         let (out, present) = unsafe { (shim::out(out)?, shim::out(present)?) };
-        let format = with(this, |known| Ok(if let Pixels::Writeable(bitmap) = &known.pixels { bitmap.format() } else { known.bitmap().format() }))?;
+        let format = with(this, |known| Ok(if let Pixels::Writeable(bitmap, _) = &known.pixels { bitmap.format() } else { known.bitmap().format() }))?;
         present.set(format.is_some());
         out.set(FerroBasePixelFormat::from_rust(&format.unwrap_or(PixelFormat::BGRA8888)));
         Ok(())
@@ -358,8 +397,8 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels(this: FerroHandle, so
         // SAFETY: the caller's.
         let buffer = unsafe { shim::slice_mut(buffer as *mut u8, i64::from(buffer_size)) }?;
         with(this, |known| {
-            let is_writeable = matches!(known.pixels, Pixels::Writeable(_));
-            let format = if let Pixels::Writeable(bitmap) = &known.pixels { bitmap.format() } else { known.bitmap().format() };
+            let is_writeable = matches!(known.pixels, Pixels::Writeable(..));
+            let format = if let Pixels::Writeable(bitmap, _) = &known.pixels { bitmap.format() } else { known.bitmap().format() };
             let Some(format) = format.filter(|_| is_writeable || !known.is_transcoded) else {
                 return Err(shim::fault(FERRO_NOT_SUPPORTED, "CopyPixels is not supported for this bitmap type"));
             };
@@ -379,7 +418,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels(this: FerroHandle, so
                 return Err(out_of_range("The size of the buffer is out of range"));
             }
             match &known.pixels {
-                Pixels::Writeable(bitmap) => bitmap.copy_pixels(part, buffer, stride),
+                Pixels::Writeable(bitmap, _) => bitmap.copy_pixels(part, buffer, stride),
                 _ => known.bitmap().copy_pixels(part, buffer, stride),
             }
             Ok(())
@@ -461,7 +500,6 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels_to(
                 bitmap.copy_pixels_to_framebuffer(&memory);
                 return Ok(());
             }
-            with_renderer();
             let target = RenderTargetBitmap::new(own);
             let mut context = target.create_drawing_context();
             IImage::draw(bitmap, &mut context, Rect::from_size(bitmap.size()), Rect::from_size(target.size()));
@@ -507,14 +545,17 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new(
 ) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
-        made_with_size(out, own_pixel_size, || {
+        made(out, || {
             let size = size.into_rust()?;
             if size.width <= 0 || size.height <= 0 {
                 return Err(out_of_range("Size should be >= (1,1)"));
             }
+            has_size(own_pixel_size, size);
             let format = has_format.then(|| format.into_rust()).transpose()?;
             let alpha_format = has_alpha_format.then(|| enums::alpha_format_from(alpha_format)).transpose()?;
-            Ok((Pixels::Writeable(WriteableBitmap::new(size, dpi.into_rust()?, format, alpha_format)), false))
+            let bitmap = WriteableBitmap::new(size, dpi.into_rust()?, format, alpha_format);
+            let bytes = told(&bitmap, size, format);
+            Ok((Pixels::Writeable(bitmap, bytes), false))
         })
     }
 }
@@ -536,10 +577,13 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new_pixels(
 ) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
-        made_with_size(out, own_pixel_size, || {
+        made(out, || {
             let (format, alpha_format, size) = (format.into_rust()?, enums::alpha_format_from(alpha_format)?, size.into_rust()?);
             let pixels = pixels_at(data, format, size, stride)?;
-            Ok((Pixels::Writeable(WriteableBitmap::from_pixels(format, alpha_format, pixels, size, dpi.into_rust()?, stride)), false))
+            has_size(own_pixel_size, size);
+            let bitmap = WriteableBitmap::from_pixels(format, alpha_format, pixels, size, dpi.into_rust()?, stride);
+            let bytes = told(&bitmap, size, Some(format));
+            Ok((Pixels::Writeable(bitmap, bytes), false))
         })
     }
 }
@@ -551,7 +595,7 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new_pixels(
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { made(out, || Ok((Pixels::Writeable(WriteableBitmap::decode(&mut shim::slice(stream, stream_count)?).map_err(unread)?), false))) }
+    unsafe { made(out, || Ok((Pixels::Writeable(WriteableBitmap::decode(&mut shim::slice(stream, stream_count)?).map_err(unread)?, 0), false))) }
 }
 
 /// [`ferro_avalonia_bitmap_decode_to_width`] for a bitmap to write into. Any thread.
@@ -564,7 +608,7 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode_to_width(stream:
     unsafe {
         made(out, || {
             let mode = enums::bitmap_interpolation_mode_from(interpolation_mode)?;
-            Ok((Pixels::Writeable(WriteableBitmap::decode_to_width(&mut shim::slice(stream, stream_count)?, width, mode).map_err(unread)?), false))
+            Ok((Pixels::Writeable(WriteableBitmap::decode_to_width(&mut shim::slice(stream, stream_count)?, width, mode).map_err(unread)?, 0), false))
         })
     }
 }
@@ -579,7 +623,7 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode_to_height(stream
     unsafe {
         made(out, || {
             let mode = enums::bitmap_interpolation_mode_from(interpolation_mode)?;
-            Ok((Pixels::Writeable(WriteableBitmap::decode_to_height(&mut shim::slice(stream, stream_count)?, height, mode).map_err(unread)?), false))
+            Ok((Pixels::Writeable(WriteableBitmap::decode_to_height(&mut shim::slice(stream, stream_count)?, height, mode).map_err(unread)?, 0), false))
         })
     }
 }
@@ -616,7 +660,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_lock(this: FerroHandle, out: *mut
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
         let place = with(this, |known| {
-            let Pixels::Writeable(bitmap) = &known.pixels else {
+            let Pixels::Writeable(bitmap, _) = &known.pixels else {
                 return Err(shim::fault(FERRO_TYPE_MISMATCH, "the bitmap is none to write into"));
             };
             let buffer = bitmap.lock();
@@ -699,7 +743,13 @@ pub extern "C" fn ferro_avalonia_bitmap_changed(this: FerroHandle) {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_new(pixel_size: FerroBasePixelSize, dpi: FerroBaseVector, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { made_with_size(out, own_pixel_size, || Ok((Pixels::Target(RenderTargetBitmap::with_dpi(pixel_size.into_rust()?, dpi.into_rust()?)), false))) }
+    unsafe {
+        made(out, || {
+            let size = pixel_size.into_rust()?;
+            has_size(own_pixel_size, size);
+            Ok((Pixels::Target(RenderTargetBitmap::with_dpi(size, dpi.into_rust()?)), false))
+        })
+    }
 }
 
 /// Draws a visual into a bitmap. UI thread only.
@@ -770,15 +820,17 @@ pub unsafe extern "C" fn ferro_avalonia_window_icon_save(this: FerroHandle, stre
 }
 
 #[cfg(test)]
-mod tests {
-    use super::describe;
+pub(crate) mod tests {
+    use super::{describe, opaque, FerroBasePixelFormat, FerroBasePixelSize, FerroBaseVector};
     use crate::backend::{FERRO_RENDERER_PROGPU, FERRO_RENDERER_PROGPU_RUST};
+    use crate::managed_owned::gc;
     use crate::offered::{self, RENDERERS};
-    use crate::shared::pixels;
+    use crate::shared::{owners, pixels};
     use ferroui_base::media::imaging::PngBitmapEncoderOptions;
     use ferroui_base::media::Colors;
-    use ferroui_base::platform::{thread_number, AlphaFormat, ILockedFramebuffer, PixelFormat, PixelPlace};
-    use ferroui_base::{PixelSize, Rect, Vector};
+    use ferroui_base::platform::{thread_number, AlphaFormat, ILockedFramebuffer, IPlatformRenderInterface, PixelFormat, PixelFormats, PixelPlace};
+    use ferroui_base::{FerroLocator, PixelSize, Rect, Vector};
+    use ferroui_capi::FERRO_OK;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::{mpsc, Arc};
     use std::thread;
@@ -810,6 +862,73 @@ mod tests {
         if let Err(panic) = runs.join() {
             std::panic::resume_unwind(panic);
         }
+    }
+
+    /// .NET has the size of a new bitmap from what it asked for ([`super::has_size`]).
+    #[test]
+    fn every_renderer_makes_the_size_it_is_asked_for() {
+        offered::all();
+        let mut count = 0;
+        for renderer in RENDERERS.iter() {
+            let interface = (renderer.on_thread)();
+            for size in [PixelSize::new(1, 1), PixelSize::new(3, 2), PixelSize::new(641, 7)] {
+                let (dpi, format, pixels) = (Vector::new(120.0, 96.0), PixelFormat::BGRA8888, vec![0; (size.width * size.height * 4) as usize]);
+                let sizes = [
+                    interface.create_writeable_bitmap(size, dpi, format, AlphaFormat::Premul).pixel_size(),
+                    interface.create_render_target_bitmap(size, dpi).pixel_size(),
+                    interface.load_bitmap_from_pixels(format, AlphaFormat::Premul, &pixels, size, dpi, size.width * 4).pixel_size(),
+                ];
+                assert_eq!(sizes, [size; 3], "renderer {:?}", renderer.numbers);
+                count += 1;
+            }
+        }
+        assert!(count > 0, "a renderer is in the library");
+    }
+
+    /// The collector hears of the bytes of a large bitmap once when .NET has it and once when it lets go, and not at all where it is small, was refused or is one
+    /// of a picture. Called by the test of what needs the UI thread, whose objects tell the collector too.
+    pub(crate) fn the_collector_is_told_of_the_pixels_of_a_large_bitmap() {
+        thread::spawn(|| {
+            offered::all();
+            let interface = (RENDERERS.iter().find(|one| !one.numbers.contains(&FERRO_RENDERER_PROGPU)).expect("a renderer is in the library").on_thread)();
+            FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(interface);
+            // What it was told since it was asked last, with what nobody has told it yet.
+            let told = || {
+                // SAFETY: the number is a static.
+                unsafe { owners::tell() };
+                gc::PRESSURE.swap(0, Ordering::SeqCst)
+            };
+            told();
+            let new = |width: i32, height: i32, format: Option<PixelFormat>| {
+                let (size, dpi) = (FerroBasePixelSize::from_rust(&PixelSize::new(width, height)), FerroBaseVector::from_rust(&Vector::new(96.0, 96.0)));
+                let (mut bitmap, known) = (0, FerroBasePixelFormat::from_rust(&format.unwrap_or(PixelFormat::BGRA8888)));
+                // SAFETY: there is room for the handle.
+                let status = unsafe { super::ferro_avalonia_writeable_bitmap_new(size, dpi, format.is_some(), known, false, 0, &mut bitmap, std::ptr::null_mut()) };
+                (status, bitmap)
+            };
+            for (width, height, format, bytes) in [
+                (128, 127, None, 0),
+                (128, 128, None, 128 * 128 * 4),
+                (1024, 256, Some(PixelFormat::RGBA8888), 1024 * 256 * 4),
+                // The renderer has it in a format of its own, and the program in this one, whose rows end at a multiple of 4 bytes.
+                (255, 200, Some(PixelFormats::GRAY8), 255 * 200 * 4 + 256 * 200),
+            ] {
+                let (status, bitmap) = new(width, height, format);
+                assert_eq!((status, gc::PRESSURE.load(Ordering::SeqCst)), (FERRO_OK, 0), "{width} x {height}");
+                // SAFETY: this is not the UI thread, and the place is for this object.
+                let at = unsafe { owners::hold(owners::take(false), bitmap) };
+                assert_eq!(gc::PRESSURE.swap(0, Ordering::SeqCst), bytes, "{width} x {height}");
+                // Somebody has one more handle of it.
+                assert_eq!((opaque::ferro_opaque_retain(bitmap), opaque::ferro_opaque_release(bitmap), told()), (FERRO_OK, FERRO_OK, 0));
+                // SAFETY: nobody else has the place.
+                thread::spawn(move || unsafe { owners::give(at, false) }).join().expect("a thread like that of the finalizers");
+                assert_eq!((gc::PRESSURE.swap(0, Ordering::SeqCst), told()), (-bytes, 0), "{width} x {height}");
+            }
+            assert_ne!(new(0, 100_000, None).0, FERRO_OK);
+            assert_eq!(told(), 0);
+        })
+        .join()
+        .expect("the thread of the test");
     }
 
     /// Whatever the pixels of a renderer are in, the rule is the same. ProGPU, which is made elsewhere, lends them for one lock each time.

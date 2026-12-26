@@ -105,8 +105,8 @@ Where this started (20 December 2026, the comparison's screens with the objects 
 | One store: FerroUI has the value, .NET has none | Properties, trees, selection, scroll position | In use for values both sides have, the trees, styles, classes that are styled and the scroll position. Still kept in .NET too: values of types FerroUI has another form for, and what [the map](dotnet-boundary-map.md#what-to-do-next) names as debts |
 | Nothing is boxed and nothing allocated on a hot path; typed access per property | Property access, events, layout | Partly |
 | The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | In use for the trees, events and hooks; results of generated calls partly |
-| No finalizer: after a collection there is one look over the weak handles of those it may have taken (`FerroElements`) | Every element | In use |
-| A small object owns the handle and has the finalizer, not the object of the application | Every other owner of a handle | In use |
+| No finalizer: after a collection there is one look over the weak handles of those it may have taken (`FerroElements`) | Every element, and every other owner of a handle | In use |
+| A small object owns the handle, not the object of the application. Its place in FerroUI has the handle and the weak handle (`managed_owned.rs`) | Every owner that is no element | In use |
 | An object of FerroUI is made where it stays, and not copied from the stack (`constructor` and `instantiate!`; `scripts/check_constructors.py`) | Elements | In use |
 | A block of memory the UI thread frees goes to the next that needs one of its size; 8 MB wait at most (`ferroui_system::memory::ThreadMemory`, set up in `pool.rs`) | Elements and what they own | In use |
 | What a template gives a part is one list of the part, with one handler at the templated parent, and not an entry, an effective value and an expression for each property (section 3.7) | Parts of FerroUI's templates | In use |
@@ -114,6 +114,7 @@ Where this started (20 December 2026, the comparison's screens with the objects 
 | The thin object: no field for what FerroUI stores (section 3.5) | Every element | Partly: the fields of the trees, of layout and of styles are gone |
 | An object without state of the application is not kept, but made again when somebody asks for it | Template parts, plain elements | Next |
 | The collector hears how much native memory left the tree | Elements | In use |
+| The collector hears how many bytes of pixels a program made and gave back, once for each bitmap from 64 KB on, as with the official packages (`has_pixels`) | Bitmaps made with a size | In use |
 | Lists and rare state are made when they are first needed (`ElementExtra`, `Rare`) | Children, classes, handlers | In use |
 
 **Algorithms**
@@ -754,7 +755,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 |---|---|---|
 | Struct | A struct with the layout of C | `Point`, `Color`, `Codepoint`, `PixelFormat` |
 | Inline | A class with such a struct in it | `KeyGesture` |
-| Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
+| Owned | An object or a struct with a `FerroOwned`, the small object that has the handle. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
 | Known | An owned object that stays the same one as long as .NET refers to it: FerroUI has a weak handle of it beside its own object, and gives that object back wherever it is a result. One that is gone is made again, of the class FerroUI has the number of (`known` of `bind.json`, `FerroKnown`, `members_composition.rs`) | the visuals, brushes and animations of the composition |
 | Kept | An object of an application FerroUI has to call: it gets a handle that keeps the object alive, which it frees when it has no use for it any more (`Kept` and `Own` in `members_handlers.rs`, `FerroKnown.Keep`). A function that fails frees it too | the handler of a custom visual and its messages, the list of the stops of a gradient of the composition |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
@@ -781,7 +782,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 
 **Fonts.** A collection of fonts is one of FerroUI under its key (`managed_fonts.rs`): FerroUI reads the files, matches families and finds a font for a character. Its members are bound through `views`. An address of an asset of .NET (`avares`) is one the asset loader of FerroUI knows: it asks .NET for the bytes, and for what is in a folder (`FontAssets`, the hook `assets` of `language_binding.rs`), so a family is found by the same name on both sides and .NET parses none.
 
-The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
+What a `FerroOwned` has is released on another thread as soon as its memory is gone, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
 
 `recorded` names the classes whose calls are records in shared memory: an abstract one gets a class of records behind it (`DrawingContext`), and one that is its own writer has them in its methods (`ImmediateDrawingContext`). `bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `also` (another interface the class behind one of `backed` has), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `recorded`, `twins` and `text_parts` (the forms of the table above), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), `views` (a class whose members are those of types of FerroUI with other names, and the handle of each), `fed` (a member that is one function of FerroUI, which takes what the arguments and the fields of the object say: `ManagedPopupPositioner.Update` is `ManagedPopupPositioner::place` with the screens and the scaling of the popup of the application, which gets the answer), `heard` (the platform a window of .NET is over: its constructors keep the platform and tell FerroUI what it says), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
 

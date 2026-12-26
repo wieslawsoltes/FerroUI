@@ -116,8 +116,7 @@ impl EffectImage {
     /// A handle owning the platform bitmap `bitmap`: the bitmap is disposed
     /// when the last handle is released.
     pub fn from_impl(bitmap: Arc<SharedBitmapImpl>) -> Self {
-        let item = bitmap.clone();
-        Self::wrap(RefCountable::create(bitmap, move || item.dispose()))
+        Self::wrap(RefCountable::create_with(bitmap, |item| item.dispose()))
     }
 
     fn wrap(bitmap: RefCounted<SharedBitmapImpl>) -> Self {

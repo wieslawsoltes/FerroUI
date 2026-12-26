@@ -59,6 +59,7 @@ mod managed_gestures;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
+mod managed_owned;
 mod managed_mixins;
 mod managed_pages;
 #[cfg(feature = "color-picker")]
@@ -312,6 +313,9 @@ mod tests {
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_collected::tests::a_weak_handle_is_free_once_its_object_is_gone();
+        managed_owned::tests::what_an_object_owned_goes_with_it_once();
+        managed_owned::tests::another_thread_has_the_places_again();
+        members_bitmaps::tests::the_collector_is_told_of_the_pixels_of_a_large_bitmap();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();

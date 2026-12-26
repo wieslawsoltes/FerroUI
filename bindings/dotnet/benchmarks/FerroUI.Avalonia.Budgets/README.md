@@ -23,6 +23,8 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 - An operation is declared once, in `Operations.cs`, `Styles.cs`, `Walks.cs`, `Uses.cs` or `Media.cs`, for the counts and for the times.
 - `compare` times both in turns, three times each, and compares the fastest rounds: `2.1x faster` is less than half the time. The cases that are slower are listed again at the end.
   `Official/` is the same program with the packages of nuget.org (`-p:OfficialVersion`); it needs no library of FerroUI.
+- With `--drawn` the renderer is Skia, and the operations are those that need pixels (`Operation.IsDrawn`): the one of the headless platform makes a bitmap
+  that has a size and none, in the official packages too. `compare` does them in processes of their own, with `Drawn/` for the official packages.
 - `start` times `Ours/` and `Official/`: the same files and the same constants, with the packages of the same names of each. `Hears/` asks what that start has .NET do.
 - What a case has to do before each round, as making the controls that are attached, is neither counted nor timed (`Case.Before`).
 - Beside the times are the instructions the thread of the interface ran for each thing, where the system counts them (macOS on Apple silicon): the fewest of

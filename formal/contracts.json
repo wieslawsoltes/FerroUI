@@ -54894,6 +54894,12 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_opaque_handle_bijection_and_retain_release_safe"
     },
     {
+      "id": "src.ferro_ui_c_api_base.a_value_goes_with_the_last_handle_or_user",
+      "file": "src/FerroUI.CApi.Base/opaque_values.rs",
+      "pattern": "match slot\\.word\\.compare_exchange_weak\\(word, next, Ordering::AcqRel, Ordering::Relaxed\\)[\\s\\S]*?if word & \\(ALL_USERS \\| ALL_HANDLES\\) == 0 \\{\\s*self\\.end\\(slot, index, word, own\\);",
+      "law": "FerroLean.Src.FerroUICApiBase.ValuesOfNoThread.a_value_goes_once"
+    },
+    {
       "id": "src.ferro_ui_c_api_base.capi_base_lib_reexport_and_header_parity",
       "file": "src/FerroUI.CApi.Base/lib.rs",
       "pattern": "pub mod memory;",
@@ -61378,6 +61384,12 @@
       "file": "bindings/dotnet/native/src/managed_collected.rs",
       "pattern": "kept\\.append\\(list\\);\\s*\\*seen = std::mem::replace\\(list, kept\\);\\s*old\\.append\\(&mut grown\\);[\\s\\S]*?put_down\\(&gone\\);",
       "law": "FerroLean.Bindings.DotNet.ListsLooked.nobody_is_lost"
+    },
+    {
+      "id": "dotnet.object_of_an_element.a_place_in_its_turn",
+      "file": "bindings/dotnet/native/src/managed_owned.rs",
+      "pattern": "if place\\.turn\\.compare_exchange\\(turn, turn \\+ 1, Ordering::Acquire, Ordering::Relaxed\\)\\.is_ok\\(\\) \\{\\s*released\\.push\\(free\\[place\\.side\\(\\)\\]\\.put\\(place\\)\\);",
+      "law": "FerroLean.Bindings.DotNet.OwnersByTurn.each_turn_is_released_once"
     },
     {
       "id": "dotnet.object_of_an_element.look",

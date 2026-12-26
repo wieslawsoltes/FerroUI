@@ -15,9 +15,10 @@ string folder = Option("--files") ?? AppContext.BaseDirectory;
 long main = System.Diagnostics.Stopwatch.GetTimestamp();
 if (args is ["report", .. var files]) return Start.Report(files);
 var builder = AppBuilder.Configure<App>();
-bool isDrawn = false;
-#if !OFFICIAL
-isDrawn = Has("--drawn");
+bool isDrawn = Operations.IsDrawn = Has("--drawn");
+#if DRAWN
+builder = builder.UseSkia().UseHarfBuzz();
+#elif !OFFICIAL
 if (isDrawn) builder = builder.UseSkia();
 #endif
 // Texts are of one font everywhere; a start says itself whether it has the one of the system.

@@ -13,10 +13,14 @@ if [ "$command" = compare ]; then
     # Three turns of both, so that what else the machine does meets both, then the counts.
     out="$here/obj/compare"; rm -rf "$out"; mkdir -p "$out"
     dotnet build -c Release -v q -nologo "$here/Official" | grep -E "error" && exit 1
+    dotnet build -c Release -v q -nologo "$here/Drawn" | grep -E "error" && exit 1
     dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
     for turn in 1 2 3; do
         dotnet "$here/Official/bin/Release/net11.0/Official.dll" sample "$out/official.json" "$@"
         FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" "$@"
+        # What needs pixels, with Skia in both. The first `--seconds` counts.
+        dotnet "$here/Drawn/bin/Release/net11.0/Drawn.dll" sample "$out/official.json" --drawn "$@" --seconds 3
+        FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" --drawn "$@" --seconds 3
     done
     "$here/run.sh" "$library" budgets --counts "$out/counts.json" > "$out/counts.txt" || tail -1 "$out/counts.txt"
     exec dotnet "$here/Official/bin/Release/net11.0/Official.dll" compare "$out/ours.json" "$out/official.json" "$out/counts.json"
