@@ -11826,6 +11826,27 @@ Graphite keeps the code of the runtime effects of a context in one array, and th
 
 **Not proven, and not covered.** With 200 windows that begin at once the first use of an effect waited up to about 0.5 s for the pipelines of its context; no start of one window had a wait. The checks for Vulkan and Dawn compile the code; nothing was run there. A context that is dropped while a prewarm holds its list of effects has no test. Effects an application draws itself on the recorder of a context, without a lease, do not pass the gate.
 
+### 9.r9-pixels-7 What a two way binding has published does not go back to the source
+
+A binding does not write back what it has just published, for a converter may not be able to turn it back. To see that, it compares what the target has with what was published. The value of the target was opened first, a text that may be null to a text, and what was published for such a target is the one that may be null: never equal. So every two way binding of a text or of an object sent each value back to the source it came from and converted it again, and one with a format wrote the rounded number into the source.
+
+The value is compared as the property has it now, lent and without a box. The opened value is compared only where that is not equal, which is for null. A value the target itself was given is written back as before.
+
+Tests, for a compiled binding and for one with a path: `a_two_way_binding_of_a_text_does_not_write_back_what_it_published`, `a_two_way_binding_of_a_text_writes_back_what_the_target_changed`, `a_number_that_was_published_does_not_go_back`, `a_value_that_is_compared_stays_in_the_binding`.
+
+The cases of the bindings had numbers alone as their target. Two are new: a number of the source as a text of the target and back, `produce_compiled_binding_text_two_way` and `produce_reflection_text_two_way`.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TypedBindingValues.produce_compiled_binding_text_two_way` | 2,424,007 | 2,469,135 | 1,914,819 | 1.27x |
+| `TypedBindingValues.produce_reflection_text_two_way` | 2,877,275 | 2,854,387 | 2,294,760 | 1.25x |
+| `TypedBindingValues.produce_compiled_binding_two_way` | 751,079 | 694,758 | 635,442 | 1.18x |
+| `TypedBindingValues.produce_reflection_two_way` | 1,198,869 | 1,060,290 | 1,001,009 | 1.20x |
+| `TypedBindingSetup.setup_typed_two_way` | 741,335 | 630,274 | 637,020 | 1.16x |
+| `TypedBindingSetup.setup_compiled_binding_two_way` | 1,787,798 | 1,647,373 | 1,661,816 | 1.08x |
+
+The two setups cost about 1 % more than before this change; the other lines of the bindings are within 0.4 % of what they were, but for `setup_compiled_binding_one_way` (+1.0 %).
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

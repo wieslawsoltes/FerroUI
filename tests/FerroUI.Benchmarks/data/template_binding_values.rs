@@ -5,7 +5,9 @@ use crate::harness::Registry;
 use ferroui_base::data::{BindingMode, TemplateBinding};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, Ref};
-use ferroui_controls::{Control, Decorator};
+use ferroui_controls::presenters::ContentPresenter;
+use ferroui_controls::primitives::HeaderedContentControl;
+use ferroui_controls::{ContentControl, Control, Decorator};
 use std::rc::Rc;
 
 pub struct TemplateBindingValues {
@@ -51,6 +53,47 @@ impl TemplateBindingValues {
     }
 }
 
+/// What the template of nearly every control binds: the content of the control, or its header, as the content of a
+/// presenter.
+pub struct TemplateBindingContents {
+    presenter: Ref<ContentPresenter>,
+    control: Ref<HeaderedContentControl>,
+    texts: [BoxedValue; 2],
+}
+
+impl TemplateBindingContents {
+    pub fn new() -> Self {
+        let presenter = ContentPresenter::new();
+        let control = HeaderedContentControl::new();
+
+        presenter.set_templated_parent(&control);
+
+        Self { presenter, control, texts: ["first", "second"].map(|text| Rc::new(text.to_string()) as BoxedValue) }
+    }
+
+    pub fn produce_content(&self) {
+        let binding = TemplateBinding::new(ContentControl::content_property());
+        let d = self.presenter.bind_binding(ContentPresenter::content_property(), &binding);
+
+        for i in 0..100 {
+            self.control.set_content(Some(self.texts[i % 2].clone()));
+        }
+
+        d.dispose();
+    }
+
+    pub fn produce_header(&self) {
+        let binding = TemplateBinding::new(HeaderedContentControl::header_property());
+        let d = self.presenter.bind_binding(ContentPresenter::content_property(), &binding);
+
+        for i in 0..100 {
+            self.control.set_header(Some(self.texts[i % 2].clone()));
+        }
+
+        d.dispose();
+    }
+}
+
 pub fn register(registry: &mut Registry) {
     let mut class = registry.class("data", "TemplateBindingValues");
     class.benchmark("produce_template_binding_value_one_way", "", TemplateBindingValues::new, |b| {
@@ -59,6 +102,10 @@ pub fn register(registry: &mut Registry) {
     class.benchmark("produce_template_binding_value_two_way", "", TemplateBindingValues::new, |b| {
         b.produce_template_binding_value_two_way()
     });
+
+    let mut class = registry.class("data", "TemplateBindingContents");
+    class.benchmark("produce_content", "", TemplateBindingContents::new, |b| b.produce_content());
+    class.benchmark("produce_header", "", TemplateBindingContents::new, |b| b.produce_header());
 }
 
 #[cfg(test)]
@@ -66,5 +113,6 @@ mod tests {
     #[test]
     fn template_binding_values() {
         crate::harness::smoke_class(super::register, "TemplateBindingValues");
+        crate::harness::smoke_class(super::register, "TemplateBindingContents");
     }
 }
