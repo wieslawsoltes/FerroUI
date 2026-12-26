@@ -11616,6 +11616,44 @@ the tables is the same, and every code point has the value it had.
 
 Test: `every_code_point_has_the_value_of_the_original_and_the_bmp_is_looked_up_in_one_way` compares all code points of all tables with the way of the original, and that the entries are where every other one is.
 
+### 9.r8-frame-9 A drawn item looks once at its clip
+
+The items that visuals without a composition visual of their own draw lie in one list (section 9.42), and a walk over that list draws them. For each item the walk took the clip out of its cell and put it back up to five times: to see
+whether the clip cuts others, for the items below it, for its corners, for the batches, and to push it. Without a surface that was some 48,000 instructions a frame for the 1,176 items of `transforms`, more than the smaller number of
+changed places had given back, so the scene cost what it costs on `main`, and `list` 3 % more. Now the walk looks once, and knows the innermost clip that is pushed without a look at the list of them.
+
+The render thread, instructions of a frame, Apple M3 Max, harness9, `main` at `71f1be7c4a`. The first two rows are five runs in turns, the others the middle of two:
+
+| Scene, without a surface | `main` | before | now | `main` / now |
+|---|---:|---:|---:|---:|
+| `transforms` | 1,051,374 (1,051,317 to 1,051,441) | 1,056,618 (1,056,470 to 1,057,188) | 1,008,749 (1,008,703 to 1,013,039) | 1.04 |
+| `list` | 118,339 (117,863 to 118,414) | 121,928 (121,903 to 121,931) | 117,361 (116,892 to 117,389) | 1.01 |
+| `cards` | 12,774,170 | 10,258,070 | 9,739,820 | 1.31 |
+| `moves` | 20,356,399 | 15,068,700 | 14,366,947 | 1.42 |
+| `rows` | 90,330,031 | 49,737,592 | 47,124,886 | 1.92 |
+| patchwork, tier 17 | 34,459,190 | 21,087,084 | 20,028,936 | 1.72 |
+| gauntlet, tier 16 | 33,021,143 | 23,855,661 | 23,340,496 | 1.41 |
+
+Of all 23 scenes 22 fell, by 0.2 to 5.3 %, and `wall` with the clock is level. With Metal, where the work of Skia is by far the larger part, all are level (0.5 % to either side; the smallest ones differ by the number of frames that were drawn),
+with the same render passes and command buffers. The smallest program has the same size with a theme and without one, with 128 bytes more of code.
+
+No test of its own: what is drawn is the same, and `transforms` and `list` of the frame benchmarks count it.
+
+### 9.r8-frame-10 What the first frames of patchwork hold on the GPU
+
+In a run of 240 frames without a pace, what the GPU held late in the run was 77.5 MB on `main` and 81.5 MB on the branch. The difference is a number of buffers of 1 MB that the first nine frames draw with, before anything is kept in a
+surface: 31 to 35 are made on the branch, 111 to 119 on `main` in the whole run. Both sides give back every 120 frames what was not used for 1.5 s. A run without a pace ends sooner on the side that is faster, so "late in the run" is another moment
+on each side: on the branch the run is over before the second time something is given back. At 60 Hz all sides are at the same frame at the same time. Megabytes held on the GPU after the first texture of the window was made, patchwork at tier 17,
+M3 with Metal, harness9, middle of three runs in turns (lowest to highest):
+
+| after | 0.5 s | 1.0 s | 1.5 s | 2.0 s | 2.5 s | 3.0 s | 3.5 s | 4.0 s | 4.5 s | 5.0 s | 5.5 s | most |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| main | 110 | 110 | 109 | 109 | 109 | 120 | 89 | 94 | 96 | 96 | 83 | 119 to 120 |
+| branch | 98 (80 to 98) | 99 (81 to 99) | 99 (81 to 99) | 99 (81 to 99) | 99 (82 to 99) | 66 (51 to 66) | 66 (51 to 66) | 66 (51 to 66) | 66 (51 to 66) | 65 (50 to 65) | 65 (50 to 65) | 82 to 99 |
+| main / branch | 1.12 | 1.11 | 1.10 | 1.10 | 1.10 | 1.82 | 1.35 | 1.42 | 1.45 | 1.48 | 1.28 | |
+
+At no moment does the highest run of the branch reach the lowest of `main`. Nothing was changed for this.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
