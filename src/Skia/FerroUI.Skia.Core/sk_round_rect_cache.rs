@@ -1,4 +1,4 @@
-use ferroui_base::RoundedRect;
+use ferroui_rendering_contracts::RoundedRect;
 use skia_safe::{RRect, Rect, Vector};
 
 /// Rounded rectangles for the drawing context's call sites.
@@ -55,11 +55,11 @@ mod tests {
     #[test]
     fn a_rounded_rectangle_is_made_with_the_radii_of_its_corners() {
         let rounded = RoundedRect::new(
-            ferroui_base::Rect::new(0.0, 0.0, 40.0, 30.0),
-            ferroui_base::Vector::new(1.0, 2.0),
-            ferroui_base::Vector::new(3.0, 4.0),
-            ferroui_base::Vector::new(5.0, 6.0),
-            ferroui_base::Vector::new(7.0, 8.0),
+            ferroui_rendering_contracts::Rect::new(0.0, 0.0, 40.0, 30.0),
+            ferroui_rendering_contracts::Vector::new(1.0, 2.0),
+            ferroui_rendering_contracts::Vector::new(3.0, 4.0),
+            ferroui_rendering_contracts::Vector::new(5.0, 6.0),
+            ferroui_rendering_contracts::Vector::new(7.0, 8.0),
         );
         let made = SkRoundRectCache::get_and_set_radii(&Rect::from_wh(40.0, 30.0), &rounded);
         let radii = [Vector::new(1.0, 2.0), Vector::new(3.0, 4.0), Vector::new(5.0, 6.0), Vector::new(7.0, 8.0)];

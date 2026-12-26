@@ -23,7 +23,7 @@ use crate::rendering::composition::drawing::{
     ImmediateRenderDataSceneBrushContent, RenderDataResource, RenderDataStream,
 };
 use crate::rendering::scene_graph::ICustomDrawOperation;
-use crate::rendering::scene3d::Scene3DSnapshot;
+use crate::rendering::scene3d::{IScene3DBrushContentImpl, Scene3DBrushContent, Scene3DSnapshot};
 use crate::utilities::RefCounted;
 use crate::{Matrix, Rect};
 use std::sync::Arc;
@@ -96,57 +96,24 @@ struct ContentValues {
     resources: Vec<SharedResource>,
 }
 
-/// The recorded content of a visual or drawing brush, shared with the render thread: see the
-/// documentation of the module.
-#[derive(Clone)]
-pub struct Scene3DBrushContent(Arc<ContentValues>);
-
-// The content is recorded once and never changed: a panic cannot leave it half written. So a
-// brush or a 3D scene that holds one stays unwind safe, as it was before scene brushes.
-impl std::panic::UnwindSafe for Scene3DBrushContent {}
-impl std::panic::RefUnwindSafe for Scene3DBrushContent {}
-
-impl Scene3DBrushContent {
-    /// Records the current content of `brush` (a `VisualBrush`: the rendering of its visual; a
-    /// `DrawingBrush`: its drawing) as the content `id` at `generation`. `None` when the brush
-    /// draws nothing.
-    pub fn record(brush: &dyn ISceneBrush, id: u64, generation: u64) -> Option<Scene3DBrushContent> {
-        let content = brush.create_content()?;
-        let recorded = content.as_any().downcast_ref::<ImmediateRenderDataSceneBrushContent>().and_then(|immediate| {
-            immediate.with_stream(|stream| {
-                (stream.max_depth(), stream.opcodes().to_vec(), stream.resources().map(SharedResource::of).collect())
-            })
-        });
-        let rect = content.rect();
-        content.dispose();
-        let (max_depth, opcodes, resources) = recorded?;
-        Some(Scene3DBrushContent(Arc::new(ContentValues { id, generation, rect, max_depth, opcodes, resources })))
+impl IScene3DBrushContentImpl for ContentValues {
+    fn id(&self) -> u64 {
+        self.id
     }
 
-    /// The identity of the content: the same for every generation of one brush of one material.
-    pub fn id(&self) -> u64 {
-        self.0.id
+    fn generation(&self) -> u64 {
+        self.generation
     }
 
-    /// The generation of the content: new when the content was recorded again.
-    pub fn generation(&self) -> u64 {
-        self.0.generation
+    fn rect(&self) -> Rect {
+        self.rect
     }
 
-    /// The bounds of the content, in its own coordinates: the box the brush's viewbox is relative
-    /// to, as a 2D scene brush takes it.
-    pub fn rect(&self) -> Rect {
-        self.0.rect
-    }
-
-    /// Replays the content into `context` under `transform` (from the coordinates of the content
-    /// to those of the context): on the thread that renders it.
-    pub fn render(&self, context: &mut dyn IDrawingContextImpl, transform: Matrix) {
-        let values = &*self.0;
+    fn render(&self, context: &mut dyn IDrawingContextImpl, transform: Matrix) {
         let stream = RenderDataStream::from_parts(
-            values.max_depth,
-            values.resources.iter().map(SharedResource::to_resource),
-            &values.opcodes,
+            self.max_depth,
+            self.resources.iter().map(SharedResource::to_resource),
+            &self.opcodes,
         );
         let saved = context.transform();
         context.set_transform(transform * saved);
@@ -155,21 +122,27 @@ impl Scene3DBrushContent {
     }
 }
 
-impl std::fmt::Debug for Scene3DBrushContent {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Scene3DBrushContent")
-            .field("id", &self.0.id)
-            .field("generation", &self.0.generation)
-            .field("rect", &self.0.rect)
-            .finish()
-    }
+/// Records the current content of `brush` as content `id` at `generation`.
+/// Registered as the `Scene3DBrushContent::record` hook by `FerroUI.Base`.
+pub(crate) fn record_brush_content(brush: &dyn ISceneBrush, id: u64, generation: u64) -> Option<Scene3DBrushContent> {
+    let content = brush.create_content()?;
+    let recorded = content.as_any().downcast_ref::<ImmediateRenderDataSceneBrushContent>().and_then(|immediate| {
+        immediate.with_stream(|stream| {
+            (stream.max_depth(), stream.opcodes().to_vec(), stream.resources().map(SharedResource::of).collect())
+        })
+    });
+    let rect = content.rect();
+    content.dispose();
+    let (max_depth, opcodes, resources) = recorded?;
+    Some(Scene3DBrushContent::from_impl(Arc::new(ContentValues {
+        id,
+        generation,
+        rect,
+        max_depth,
+        opcodes,
+        resources,
+    })))
 }
-
-/// Compile-time proof that a content can be sent to the render thread.
-const _: fn() = || {
-    fn shared<T: Send + Sync>() {}
-    shared::<Scene3DBrushContent>();
-};
 
 #[cfg(test)]
 mod tests {

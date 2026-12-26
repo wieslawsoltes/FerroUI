@@ -10,7 +10,7 @@ fn font(path: &str) -> Vec<u8> {
 }
 
 fn inter() -> Vec<u8> {
-    font("FerroUI.Base/test_assets/fonts/Inter-Regular.ttf")
+    font("FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf")
 }
 
 fn small() -> Vec<u8> {
@@ -104,7 +104,7 @@ fn decode_error(file: &[u8]) -> Option<FontDecodeError> {
 
 #[test]
 fn a_font_round_trips_through_woff() {
-    for data in [inter(), small(), font("FerroUI.Base/test_assets/fonts/InterVariable.ttf")] {
+    for data in [inter(), small(), font("FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf")] {
         let file = encode(&data, None, None);
         assert!(file.len() < data.len());
         assert_eq!(sniff_container(&file), Some(FontContainer::Woff));

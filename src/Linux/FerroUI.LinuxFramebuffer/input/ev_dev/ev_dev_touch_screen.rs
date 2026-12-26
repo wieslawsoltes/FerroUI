@@ -9,9 +9,8 @@
 
 use super::{EvDevDeviceInfo, EvDevTouchScreenDeviceDescription};
 use crate::native_unsafe_methods::{abs_axis, ev_key, ev_type, input_absinfo, input_event, syn_code};
-use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
-use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
-use ferroui_base::{Matrix, Point, Size, Vector};
+use ferroui_geometry::{Matrix, Point, Size, Vector};
+use ferroui_windowing_contracts::input::{Key, PhysicalKey, RawInputModifiers, RawKeyEventType, RawPointerEventType};
 
 /// A raw input event of an event device, before it has a device object
 /// and an input root.

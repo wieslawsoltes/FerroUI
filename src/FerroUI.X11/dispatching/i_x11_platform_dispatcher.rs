@@ -2,7 +2,7 @@
 //! port of `IX11PlatformDispatcher.cs`).
 
 use super::X11EventDispatcher;
-use ferroui_base::threading::IDispatcherImpl;
+use ferroui_platform_core::threading::IDispatcherImpl;
 use std::rc::Rc;
 
 /// A dispatcher implementation that reads the events of the connection.

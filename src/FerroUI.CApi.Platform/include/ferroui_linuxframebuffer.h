@@ -241,6 +241,12 @@ typedef struct FerroLinuxframebufferDisplaySurfaceGeometry {
     int32_t orientation;
 } FerroLinuxframebufferDisplaySurfaceGeometry;
 
+/* `ferroui_linuxframebuffer::output::DrmPlatformHandle` as a C struct. */
+typedef struct FerroLinuxframebufferDrmPlatformHandle {
+    int32_t fd;
+    uint32_t plane;
+} FerroLinuxframebufferDrmPlatformHandle;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -249,13 +255,13 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_linuxframebuffer_physical_key_from_ev_key(uint16_t code, int32_t* out);
 
-// Calls `ferroui_linuxframebuffer::input::IInputBackend::set_input_root`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_input_backend_set_input_root(FerroHandle this, FerroHandle root);
-
 // Calls `ferroui_linuxframebuffer::input::IScreenInfoProvider::scaled_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_screen_info_provider_scaled_size(FerroHandle this, FerroBaseSize* out);
+
+// Calls `ferroui_linuxframebuffer::input::IScreenInfoProvider::window_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_screen_info_provider_window_id(FerroHandle this, FerroBaseWindowId* out);
 
 // Returns the constant `ferroui_linuxframebuffer::input::lib_input::lib_input_native_unsafe_methods::lib_input_event_type::LIBINPUT_EVENT_NONE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
 //
@@ -988,6 +994,10 @@ FerroStatus ferro_i_output_backend_scaling(FerroHandle this, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_output_backend_set_scaling(FerroHandle this, double value);
 
+// Calls `ferroui_linuxframebuffer::output::IOutputBackend::platform_handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_output_backend_platform_handle(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_output_backend_as_platform_graphics(FerroHandle this, FerroHandle* out);
@@ -1154,18 +1164,6 @@ FerroStatus ferro_drm_connector_type_virtual(FerroLinuxframebufferDrmConnectorTy
 // Calls `ferroui_linuxframebuffer::DrmConnectorType::DSI`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drm_connector_type_dsi(FerroLinuxframebufferDrmConnectorType* out);
-
-// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_framebuffer_toplevel_impl_new(FerroHandle output_backend, FerroHandle input_backend, FerroHandle queue, FerroHandle compositor, FerroHandle* out);
-
-// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::input_root`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_framebuffer_toplevel_impl_input_root(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::mouse_device`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_framebuffer_toplevel_impl_mouse_device(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::frame_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1493,6 +1491,30 @@ FerroStatus ferro_fbdev_output_fix_screen_info(FerroHandle this, FerroLinuxframe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_fbdev_output_dispose(FerroHandle this);
 
+// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_platform_handle_new(int32_t fd, uint32_t plane, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_platform_handle_new_by_value(int32_t fd, uint32_t plane, FerroLinuxframebufferDrmPlatformHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::fd`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_platform_handle_fd(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::fd`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_platform_handle_fd_by_value(const FerroLinuxframebufferDrmPlatformHandle* this, int32_t* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::plane`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_platform_handle_plane(FerroHandle this, uint32_t* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::plane`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_platform_handle_plane_by_value(const FerroLinuxframebufferDrmPlatformHandle* this, uint32_t* out);
+
 // Calls `ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate::resolution`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_display_mode_candidate_resolution(const FerroLinuxframebufferDisplayModeCandidate* this, FerroBasePixelSize* out);
@@ -1540,30 +1562,6 @@ FerroStatus ferro_dma_buf_scanout_ring_release_rendering_slot(FerroHandle this, 
 // Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dma_buf_scanout_ring_complete_pending_flip(FerroHandle this, int64_t* out, bool* present);
-
-// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_manual_raw_event_grouper_dispatch_queue_new(FerroHandle* out);
-
-// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::has_jobs`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_manual_raw_event_grouper_dispatch_queue_has_jobs(FerroHandle this, bool* out);
-
-// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::dispatch_next`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_manual_raw_event_grouper_dispatch_queue_dispatch_next(FerroHandle this);
-
-// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueueDispatcherInputProvider::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_manual_raw_event_grouper_dispatch_queue_dispatcher_input_provider_new(FerroHandle queue, FerroHandle* out);
-
-// Calls `ferroui_linuxframebuffer::raw_event_grouping::AutomaticRawEventGrouperDispatchQueue::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_automatic_raw_event_grouper_dispatch_queue_new(FerroHandle dispatcher, FerroHandle* out);
-
-// Calls `ferroui_linuxframebuffer::raw_event_grouping::RawEventGrouper::dispose`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_raw_event_grouper_dispose(FerroHandle this);
 
 #ifdef __cplusplus
 }

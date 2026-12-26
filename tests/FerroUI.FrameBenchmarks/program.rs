@@ -48,13 +48,13 @@ fn main() -> std::process::ExitCode {
 fn backend(builder: ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
     #[cfg(feature = "progpu")]
     if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
-        use ferroui_progpu::ProGpuApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
         println!("PERF backend progpu");
         return builder.use_progpu();
     }
     #[cfg(feature = "progpu-rust")]
     if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu-rust") {
-        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
         println!("PERF backend progpu-rust");
         return builder.use_progpu_rust();
     }

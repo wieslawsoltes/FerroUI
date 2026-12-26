@@ -1,9 +1,9 @@
 use crate::interop::dom_helper;
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::media::Color;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Thickness;
-use ferroui_controls::platform::{IInsetsManager, InsetsManagerBase, SafeAreaChangedArgs};
+use ferroui_graphics_contracts::Color;
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::Thickness;
+use ferroui_windowing_contracts::platform::{IInsetsManager, InsetsManagerBase, SafeAreaChangedArgs};
 use std::rc::Rc;
 
 /// The page reads; replaced by a fake in the tests.
@@ -105,7 +105,7 @@ impl IInsetsManager for BrowserInsetsManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::threading::Dispatcher;
+    use ferroui_platform_core::threading::Dispatcher;
     use std::cell::{Cell, RefCell};
 
     #[derive(Default)]

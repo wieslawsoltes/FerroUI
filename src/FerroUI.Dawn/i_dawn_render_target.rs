@@ -1,6 +1,6 @@
 use crate::{DawnError, DawnTextureInfo, DawnTextureUsage};
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::Rc;
 
 /// A Dawn render target bound to a platform surface.

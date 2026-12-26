@@ -2,7 +2,7 @@
 //! `X11DeferredDisplayDispatcher.cs`).
 
 use crate::xlib::{self, XDisplay, XEvent};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_ulong;
@@ -31,7 +31,7 @@ impl<C> ShmCompletionCallbacks<C> {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The dispatchers of this thread, by connection.
     static DISPATCHERS: RefCell<Vec<(XDisplay, Rc<X11DeferredDisplayDispatcher>)>> = const { RefCell::new(Vec::new()) };
 }

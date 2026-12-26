@@ -1,10 +1,10 @@
 //! Port of `HeadlessRenderTimer.cs`.
 
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::{
+use ferroui_platform_core::rendering::{
     DefaultRenderTimer, DefaultRenderTimerImpl, IRenderTimer, RenderTimerSubscription, RenderTimerTick,
 };
-use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
+use ferroui_platform_core::IDisposable;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -14,11 +14,11 @@ use std::time::{Duration, Instant};
 
 type ForceTick = Arc<dyn Fn() + Send + Sync>;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The dispatcher timers of the running instances of this thread. They
     /// are `Rc`-based, so they stay on the thread they were started on; the
     /// thread-safe subscription only carries the key (as the UI thread
-    /// render timer of the base crate does).
+    /// render timer of the platform core crate does).
     static INSTANCES: RefCell<HashMap<u64, Rc<DispatcherTimer>>> = RefCell::new(HashMap::new());
 }
 

@@ -17,6 +17,9 @@
 
 #![cfg_attr(target_os = "emscripten", no_main)]
 
+#[cfg(target_arch = "wasm32")]
+mod app {
+
 use ferroui_base::input::{DataTransferExtensions, DragDrop, DragDropEffects};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{Color, FontManagerOptions};
@@ -26,7 +29,8 @@ use ferroui_base::platform::storage::{
 };
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, Thickness};
-use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions};
+use ferroui_browser::BrowserPlatformOptions;
+use ferroui_platform_integration::browser::BrowserAppBuilder;
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Control, NewApplication, TextBlock,
     TopLevel,
@@ -469,13 +473,6 @@ pub fn run_main(query: &str) {
         .start_browser_app("out", Some(options));
 }
 
-/// The example only does something in a web page; elsewhere it builds so
-/// that the workspace checks cover it.
-#[cfg(not(target_os = "emscripten"))]
-fn main() {
-    println!("storage_view runs in a browser: build it with scripts/build-browser.sh storage_view");
-}
-
 /// Whether a point of the view is hit by input: the view itself or what is
 /// in it. It is asked at the root of the visual tree, where the input of the
 /// page starts, and not at the top-level: the root is hit from what its last
@@ -489,4 +486,13 @@ pub fn storage_view_is_hit(x: f64, y: f64) -> bool {
         .and_then(|view| Some((TopLevel::get_top_level(Some(&view))?.presentation_source().root_visual()?, view)))
         .and_then(|(root, view)| Some((root.input_hit_test(ferroui_base::Point::new(x, y))?, view)))
         .is_some_and(|(hit, view)| hit == view || view.is_visual_ancestor_of(&hit))
+}
+
+} // mod app
+
+/// The example only does something in a web page; elsewhere it builds so
+/// that the workspace checks cover it.
+#[cfg(not(target_os = "emscripten"))]
+fn main() {
+    println!("storage_view runs in a browser: build it with scripts/build-browser.sh storage_view");
 }

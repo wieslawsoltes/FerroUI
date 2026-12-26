@@ -11,11 +11,11 @@
 
 use super::gtk::{start_gtk, Gtk, GtkFileChooserAction, GtkResponseType, GtkWidget, StartGtkTask};
 use crate::interop::glib::{panic_message, ConnectedSignal, Glib, GlibTask, GlibTaskCompletion};
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::file_io::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::file_io::{
     BclStorageFile, BclStorageFolder, BclStorageProvider, FileSystemInfo, StorageProviderHelpers,
 };
-use ferroui_base::platform::storage::{
+use ferroui_windowing_contracts::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFile,
     IStorageFolder, IStorageItem, IStorageProvider, OpenFilePickerResult, SaveFilePickerResult,
 };

@@ -10,7 +10,7 @@
 use super::support::*;
 use crate::markup::{describe, try_load_text};
 use crate::App;
-use ferroui_base::media::{IBrush, VisualBrush};
+use ferroui_base::media::{CompositionResourceExt, IBrush, VisualBrush};
 use ferroui_base::{instantiate, BoxedValue};
 use ferroui_controls::{Control, Panel};
 use std::rc::Rc;

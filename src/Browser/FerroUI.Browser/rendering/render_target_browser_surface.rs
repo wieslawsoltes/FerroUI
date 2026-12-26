@@ -3,23 +3,71 @@ use super::{
     BrowserRenderSurface, BrowserSharedRenderLoop, BrowserSurface, BrowserSurfaceShared, RenderStatistics,
     RenderWorker,
 };
-use crate::browser_app_builder::BrowserRenderingMode;
+use crate::browser_options::BrowserRenderingMode;
 use crate::interop::canvas_helper::{add_render_target_registered, CanvasSurface};
 use crate::interop::{thread_proxy, JsObject};
-use ferroui_base::media::MediaContext;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature,
+use ferroui_geometry::{PixelSize, Size};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{
+    IPlatformGraphics, IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature,
 };
-use ferroui_base::rendering::composition::server::ServerCompositor;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{PixelSize, Size};
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
 use std::any::{Any, TypeId};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+
+/// Standalone compositor hook implemented by `ferroui-platform-integration` so
+/// [`RenderTargetBrowserSurface`] stays decoupled from `ferroui-base::rendering::composition::Compositor`
+/// while preserving render-worker GPU teardown and frame-commit behavior in FerroUI apps.
+pub trait IBrowserSurfaceCompositor: 'static {
+    /// Whether this compositor is confined to the render worker thread.
+    fn is_confined_to_render_thread(&self) -> bool;
+
+    /// Releases GPU resources on the rendering thread, then runs `then` on that thread.
+    /// Returns `true` if queued asynchronously to a render worker, or `false` if executed inline
+    /// (or if no render worker could accept the work).
+    fn release_gpu_resources_and_then(&self, then: Box<dyn FnOnce() + Send + 'static>) -> bool;
+
+    /// Stops rendering on the rendering thread.
+    fn stop_rendering(&self);
+
+    /// Releases GPU resources and stops rendering on the rendering thread, then runs `then` on
+    /// that thread. When the render worker cannot accept work, `fallback` is invoked inline.
+    fn release_and_stop_and_then(
+        &self,
+        then: Box<dyn FnOnce() + Send + 'static>,
+        fallback: Box<dyn FnOnce()>,
+    );
+
+    /// Commits pending compositor updates and requests a frame (used on resize with a render worker).
+    fn commit_and_request_frame(&self);
+
+    /// Returns the underlying `Rc<Compositor>` wrapped in `Rc<dyn Any>` for `IOptionalFeatureProvider`.
+    fn as_feature_any(&self) -> Rc<dyn Any>;
+}
+
+/// Factory function that creates a [`IBrowserSurfaceCompositor`] for a browser canvas surface.
+pub type BrowserCompositorFactory =
+    Rc<dyn Fn(Arc<dyn IPlatformGraphics>, bool) -> Rc<dyn IBrowserSurfaceCompositor>>;
+
+ferroui_platform_core::ferro_thread_local! {
+    static COMPOSITOR_FACTORY: RefCell<Option<BrowserCompositorFactory>> = const { RefCell::new(None) };
+}
+
+/// Registers the compositor factory used by [`RenderTargetBrowserSurface`] when hosted by FerroUI.
+pub fn register_browser_compositor_factory(factory: Option<BrowserCompositorFactory>) {
+    COMPOSITOR_FACTORY.with(|slot| *slot.borrow_mut() = factory);
+}
+
+fn try_create_surface_compositor(
+    gpu: Arc<dyn IPlatformGraphics>,
+    render_on_worker: bool,
+) -> Option<Rc<dyn IBrowserSurfaceCompositor>> {
+    let factory = COMPOSITOR_FACTORY.with(|slot| slot.borrow().clone());
+    factory.map(|f| f(gpu, render_on_worker))
+}
 
 /// The surface of a view that is rendered through a render target of the
 /// page (a WebGL context or a 2D canvas).
@@ -28,11 +76,14 @@ use std::sync::Arc;
 /// that renders needs of the canvas is in the two objects it shares with
 /// that thread: [`BrowserSurfaceShared`] (the id of the render target, the
 /// size, whether the target exists and its kind) and the
-/// [`BrowserRenderSurface`] over it, which is the surface the compositor
+/// [`BrowserRenderSurface`] over it, which is the surface the renderer
 /// draws to.
 pub struct RenderTargetBrowserSurface {
     base: BrowserSurface,
     shared: Arc<BrowserSurfaceShared>,
+    platform_graphics: Arc<dyn IPlatformGraphics>,
+    compositor: Option<Rc<dyn IBrowserSurfaceCompositor>>,
+    render_on_worker: bool,
     render_surface: Arc<BrowserRenderSurface>,
     /// Whether [`dispose`](Self::dispose) has run.
     disposed: Cell<bool>,
@@ -46,42 +97,10 @@ pub struct RenderTargetBrowserSurface {
 }
 
 impl RenderTargetBrowserSurface {
-    fn create_compositor(shared: &Arc<BrowserSurfaceShared>, render_on_worker: bool) -> Rc<Compositor> {
-        let gpu: Arc<dyn IPlatformGraphics> = Arc::new(BrowserPlatformGraphics { shared: shared.clone() });
-        if !render_on_worker {
-            Compositor::with_scheduler(
-                BrowserSharedRenderLoop::render_loop(),
-                Some(gpu),
-                false,
-                &MediaContext::instance().scheduler(),
-                Dispatcher::ui_thread(),
-                None,
-                None,
-            )
-        } else {
-            // The canvas belongs to the render thread, and so does everything
-            // that draws to it: the compositor is confined to that thread
-            // (the render-thread mode, this thread never renders, a loop
-            // that runs in the background). This thread commits batches and
-            // waits for a frame at the synchronous points. Upstream creates
-            // one kind of compositor in both of its modes, with a timer that
-            // does not run in the background (see `DEVIATIONS.md`).
-            Compositor::with_render_thread(
-                BrowserSharedRenderLoop::render_loop(),
-                Some(gpu),
-                false,
-                &MediaContext::instance().scheduler(),
-                Dispatcher::ui_thread(),
-                None,
-                None,
-            )
-        }
-    }
-
     /// Ensures the calling thread receives asynchronous `OnRenderTargetRegistered` callbacks
     /// (used when `DawnWebGPU` acquires its adapter/device asynchronously on the page thread).
     fn ensure_async_target_registration_listener() {
-        ferroui_base::ferro_thread_local! {
+        ferroui_platform_core::ferro_thread_local! {
             static LISTENER_INSTALLED: Cell<bool> = const { Cell::new(false) };
         }
         if !LISTENER_INSTALLED.with(|installed| installed.replace(true)) {
@@ -108,12 +127,18 @@ impl RenderTargetBrowserSurface {
                 shared.set_target_kind(target.kind());
             }
         }
-        let compositor = Self::create_compositor(&shared, thread_id != 0);
+        let render_on_worker = thread_id != 0;
+        let platform_graphics: Arc<dyn IPlatformGraphics> =
+            Arc::new(BrowserPlatformGraphics { shared: shared.clone() });
+        let compositor = try_create_surface_compositor(platform_graphics.clone(), render_on_worker);
 
         let render_surface = BrowserRenderSurface::new(shared.clone());
         let this = Rc::new(Self {
-            base: BrowserSurface::new(js_surface, compositor),
+            base: BrowserSurface::new(js_surface),
             shared,
+            platform_graphics,
+            compositor,
+            render_on_worker,
             render_surface,
             disposed: Cell::new(false),
             pending_worker_detach: Cell::new(false),
@@ -125,16 +150,22 @@ impl RenderTargetBrowserSurface {
         this
     }
 
-    /// Creates a surface with a live compositor whose canvas will be attached
-    /// when a window is shown ([`attach`](Self::attach)). Until then,
-    /// `shared().is_ready()` is `false` so rendering safely waits for the canvas.
+    /// Creates a surface whose canvas will be attached when a window is shown
+    /// ([`attach`](Self::attach)). Until then, `shared().is_ready()` is `false`
+    /// so rendering safely waits for the canvas.
     pub fn new_deferred() -> Rc<Self> {
         let shared = BrowserSurfaceShared::new();
-        let compositor = Self::create_compositor(&shared, BrowserSharedRenderLoop::renders_on_render_thread());
+        let render_on_worker = BrowserSharedRenderLoop::renders_on_render_thread();
+        let platform_graphics: Arc<dyn IPlatformGraphics> =
+            Arc::new(BrowserPlatformGraphics { shared: shared.clone() });
+        let compositor = try_create_surface_compositor(platform_graphics.clone(), render_on_worker);
         let render_surface = BrowserRenderSurface::new(shared.clone());
         Rc::new(Self {
-            base: BrowserSurface::new_deferred(compositor),
+            base: BrowserSurface::new_deferred(),
             shared,
+            platform_graphics,
+            compositor,
+            render_on_worker,
             render_surface,
             disposed: Cell::new(false),
             pending_worker_detach: Cell::new(false),
@@ -158,8 +189,25 @@ impl RenderTargetBrowserSurface {
         Self::new(js, thread_id)
     }
 
+    /// Whether this surface is confined to the render worker thread.
+    pub fn is_render_on_worker(&self) -> bool {
+        self.compositor
+            .as_ref()
+            .map_or(self.render_on_worker, |c| c.is_confined_to_render_thread())
+    }
+
+    /// The platform graphics object for this canvas surface.
+    pub fn platform_graphics(&self) -> Arc<dyn IPlatformGraphics> {
+        self.platform_graphics.clone()
+    }
+
+    /// The optional FerroUI compositor hook attached to this surface (`None` in standalone mode).
+    pub fn surface_compositor(&self) -> Option<Rc<dyn IBrowserSurfaceCompositor>> {
+        self.compositor.clone()
+    }
+
     /// Attaches a canvas in `container` to a deferred or previously detached
-    /// surface, reusing its compositor and shared state.
+    /// surface, reusing its shared state and optional compositor.
     pub fn attach(&self, container: &JsObject, modes: &[BrowserRenderingMode], top_level_id: i32) {
         if self.disposed.get() {
             return;
@@ -169,7 +217,7 @@ impl RenderTargetBrowserSurface {
         }
         let my_gen = self.attach_generation.fetch_add(1, Ordering::SeqCst) + 1;
         let modes: Vec<i32> = modes.iter().map(|m| *m as i32).collect();
-        let confined = self.base.compositor().is_confined_to_render_thread();
+        let confined = self.is_render_on_worker();
         let thread_id = if confined { RenderWorker::canvas_thread_id() } else { 0 };
         let js = CanvasSurface::create_render_target_surface(container, &modes, top_level_id, thread_id);
         let target_id = js.target_id();
@@ -220,11 +268,17 @@ impl RenderTargetBrowserSurface {
         self.shared.unregister();
         self.shared.reset_for_reattach();
         let page_thread = thread_proxy::current_thread();
-        let compositor = self.base.compositor();
-        if compositor.is_confined_to_render_thread() {
-            let server = compositor.locked_server();
+        if let Some(compositor) = self.compositor.as_ref() {
+            let posted = compositor.release_gpu_resources_and_then(Box::new(move || {
+                release_detached_target(target_id, page_thread);
+            }));
+            if posted {
+                self.pending_worker_detach.set(true);
+            } else if compositor.is_confined_to_render_thread() && RenderWorker::thread_id() == 0 {
+                release_detached_target(target_id, page_thread);
+            }
+        } else if self.render_on_worker {
             let posted = RenderWorker::post(move || {
-                let _ = server.try_with(|server| server.release_gpu_resources());
                 release_detached_target(target_id, page_thread);
             });
             if posted {
@@ -233,15 +287,9 @@ impl RenderTargetBrowserSurface {
                 release_detached_target(target_id, page_thread);
             }
         } else {
-            compositor.with_server(|server| server.release_gpu_resources());
             release_detached_target(target_id, page_thread);
         }
         self.base.detach_js_surface();
-    }
-
-    /// The compositor that renders to the surface.
-    pub fn compositor(&self) -> Rc<Compositor> {
-        self.base.compositor()
     }
 
     /// The scaling from logical units to device pixels.
@@ -298,37 +346,7 @@ impl RenderTargetBrowserSurface {
 
     /// Releases the canvas surface.
     ///
-    /// Upstream posts a job to the compositor, which takes its server
-    /// compositor out of the render loop, and then destroys the surface of
-    /// the script side. A job is not what this port can use: it runs with a
-    /// batch, and the batch of a closed view is the one that is likely never
-    /// applied (the compositor is dropped as soon as the media context has
-    /// committed it, and its graph is released in place of the next frame);
-    /// a job does not run either while the graphics are not ready. So the
-    /// thread that renders is given the work directly ([`release_canvas`]):
-    ///
-    /// - this thread, when it renders the view itself: the work is done
-    ///   here, before the call returns;
-    /// - the render thread, when the compositor is confined to it: the work
-    ///   is queued for that thread, which enters the graph under the
-    ///   compositor lock. Whether it gets there before or after the graph is
-    ///   released does not matter: a graph that is released has released
-    ///   what it drew with, in its own graphics context.
-    ///
-    /// The top-level is disposed before its renderer: the composition target
-    /// of the view is disposed after this call, in a batch of its own that
-    /// this thread waits for. The work does not depend on which of the two
-    /// reaches the thread that renders first.
-    ///
-    /// A canvas that never reached the render thread (the view was closed
-    /// before that thread had reported itself) is let go of here: the script
-    /// of this thread still holds it back. When the work cannot be queued
-    /// for a render thread that runs, the canvas is only marked as disposed
-    /// and stays alive in the worker, unused.
-    ///
-    /// A surface that is dropped without this call makes it itself: a view
-    /// that is let go of without being closed releases what it drew with in
-    /// the same way, and not when its compositor happens to be dropped.
+    /// See [`release_canvas_objects`] for the render-thread teardown sequence.
     pub fn dispose(&self) {
         if self.disposed.replace(true) {
             return;
@@ -342,32 +360,31 @@ impl RenderTargetBrowserSurface {
         let shared = self.shared.clone();
         // This thread created the canvas, and its script is the one to tell.
         let page_thread = thread_proxy::current_thread();
-        let compositor = self.base.compositor();
         if !has_target {
             shared.dispose();
-            if compositor.is_confined_to_render_thread() {
-                let server = compositor.locked_server();
-                let _ = RenderWorker::post(move || {
-                    let _ = server.try_with(|server| server.stop_rendering());
-                });
-            } else {
-                compositor.with_server(|server| server.stop_rendering());
+            if let Some(compositor) = self.compositor.as_ref() {
+                compositor.stop_rendering();
             }
             self.base.dispose();
             return;
         }
-        if compositor.is_confined_to_render_thread() {
-            let server = compositor.locked_server();
+        if let Some(compositor) = self.compositor.as_ref() {
+            let shared_then = shared.clone();
+            let shared_fallback = shared;
+            compositor.release_and_stop_and_then(
+                Box::new(move || release_canvas_objects(&shared_then, page_thread)),
+                Box::new(move || {
+                    if RenderWorker::thread_id() == 0 {
+                        release_canvas_objects(&shared_fallback, page_thread);
+                    } else {
+                        shared_fallback.dispose();
+                    }
+                }),
+            );
+        } else if self.render_on_worker {
             let posted = RenderWorker::post({
                 let shared = shared.clone();
-                move || {
-                    let released = server.try_with(|server| release_canvas(server, &shared, page_thread));
-                    if released.is_none() {
-                        // The graph is gone, and what it drew with went
-                        // with it.
-                        release_canvas_objects(&shared, page_thread);
-                    }
-                }
+                move || release_canvas_objects(&shared, page_thread)
             });
             if !posted {
                 if RenderWorker::thread_id() == 0 {
@@ -377,7 +394,7 @@ impl RenderTargetBrowserSurface {
                 }
             }
         } else {
-            compositor.with_server(|server| release_canvas(server, &shared, page_thread));
+            release_canvas_objects(&shared, page_thread);
         }
         self.base.dispose();
     }
@@ -401,32 +418,6 @@ fn release_detached_target(target_id: i32, page_thread: usize) {
     } else {
         thread_proxy::run_on_thread(page_thread, Box::new(move || unregister_canvas(target_id)));
     }
-}
-
-/// What the thread that renders does when a view is closed. Runs under the
-/// compositor lock, outside a frame.
-///
-/// 1. With the graphics context of the canvas current, the render targets
-///    and layers that are still there and the backend context (Skia's
-///    context, which holds the objects of the graphics interface it drew
-///    with) are released
-///    ([`release_gpu_resources`](ServerCompositor::release_gpu_resources)).
-///    A thread that renders several canvases has several contexts, and an
-///    object that is deleted while another context is current is deleted
-///    there, where the same number names something else; with no context
-///    current the call fails in the script of the module. The composition
-///    target of the view, when it is disposed after this, finds nothing to
-///    release.
-/// 2. The compositor stops rendering
-///    ([`stop_rendering`](ServerCompositor::stop_rendering)): it still
-///    applies the batches of the view that is being closed, and asks for no
-///    tick. Upstream's job takes the server compositor out of the render
-///    loop here.
-/// 3. The rest is [`release_canvas_objects`].
-fn release_canvas(server: &ServerCompositor, shared: &Arc<BrowserSurfaceShared>, page_thread: usize) {
-    server.release_gpu_resources();
-    server.stop_rendering();
-    release_canvas_objects(shared, page_thread);
 }
 
 /// What the thread that renders does with the canvas of a closed view once
@@ -455,7 +446,7 @@ fn release_canvas_objects(shared: &Arc<BrowserSurfaceShared>, page_thread: usize
 }
 
 /// The platform graphics of one canvas, whose render target may not exist
-/// yet when the compositor is created.
+/// yet when the surface is created.
 ///
 /// Upstream's object keeps the render target and the size of the canvas in
 /// fields of its own. This one is created by the thread of the user
@@ -598,7 +589,7 @@ mod tests {
         graphics.get_shared_context();
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The canvases the thread of a test told its script to let go of.
         static UNREGISTERED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     }

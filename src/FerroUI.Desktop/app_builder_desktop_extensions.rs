@@ -97,7 +97,7 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             load_ferro_native(self);
             #[cfg(feature = "quartz")]
             {
-                use ferroui_quartz::QuartzApplicationExtensions;
+                use ferroui_platform_integration::QuartzApplicationExtensions;
                 self.use_quartz();
                 #[cfg(feature = "simulated-typefaces")]
                 ferroui_base::media::register_typeface_simulator(ferroui_quartz::typeface_simulator_of);
@@ -113,7 +113,7 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             load_win32(self);
             #[cfg(feature = "direct2d")]
             {
-                use ferroui_direct2d::Direct2DApplicationExtensions;
+                use ferroui_platform_integration::Direct2DApplicationExtensions;
                 self.use_direct2d();
                 #[cfg(feature = "simulated-typefaces")]
                 ferroui_base::media::register_typeface_simulator(ferroui_direct2d::typeface_simulator_of);
@@ -256,25 +256,25 @@ fn register_jump_list() {}
 
 #[cfg(target_os = "macos")]
 fn load_ferro_native(builder: &AppBuilder) {
-    use ferroui_native::FerroNativePlatformExtensions;
+    use ferroui_platform_integration::FerroNativePlatformExtensions;
     builder.use_ferro_native();
 }
 
 #[cfg(windows)]
 fn load_win32(builder: &AppBuilder) {
-    use ferroui_win32::Win32ApplicationExtensions;
+    use ferroui_platform_integration::Win32ApplicationExtensions;
     builder.use_win32();
 }
 
 #[cfg(target_os = "linux")]
 fn load_x11(builder: &AppBuilder) {
-    use ferroui_x11::FerroX11PlatformExtensions;
+    use ferroui_platform_integration::FerroX11PlatformExtensions;
     builder.use_x11();
 }
 
 #[cfg(all(feature = "skia", any(target_os = "macos", windows, target_os = "linux")))]
 fn load_skia(builder: &AppBuilder) {
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_platform_integration::SkiaApplicationExtensions;
     builder.use_skia();
     #[cfg(feature = "simulated-typefaces")]
     ferroui_base::media::register_typeface_simulator(ferroui_skia::typeface_simulator_of);
@@ -282,7 +282,7 @@ fn load_skia(builder: &AppBuilder) {
 
 #[cfg(all(feature = "vello", not(feature = "skia"), any(target_os = "macos", windows, target_os = "linux")))]
 fn load_vello(builder: &AppBuilder) {
-    use ferroui_vello::VelloApplicationExtensions;
+    use ferroui_platform_integration::VelloApplicationExtensions;
     builder.use_vello();
     #[cfg(feature = "simulated-typefaces")]
     ferroui_base::media::register_typeface_simulator(ferroui_vello::typeface_simulator_of);
@@ -290,7 +290,7 @@ fn load_vello(builder: &AppBuilder) {
 
 #[cfg(any(feature = "skia", feature = "vello"))]
 fn load_harf_buzz(builder: &AppBuilder) {
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    use ferroui_platform_integration::HarfBuzzApplicationExtensions;
     builder.use_harfbuzz();
 }
 

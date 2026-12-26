@@ -32,12 +32,11 @@ pub(crate) use imp::WindowsMountedVolumeInfoListener;
 mod imp {
     use super::*;
     use crate::interop::unmanaged_methods::{get_disk_total_size, get_logical_drives, get_volume_label};
-    use ferroui_base::collections::FerroList;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-    use ferroui_controls::platform::MountedVolumeInfo;
-    use std::cell::Cell;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_platform_core::IDisposable;
+    use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
+    use ferroui_windowing_contracts::platform::MountedVolumeInfo;
+    use std::cell::{Cell, RefCell};
     use std::path::Path;
     use std::rc::Rc;
     use std::time::Duration;
@@ -48,13 +47,18 @@ mod imp {
     }
 
     impl WindowsMountedVolumeInfoListener {
-        pub(crate) fn new(mounted_drives: FerroList<MountedVolumeInfo>) -> Self {
-            let polled = mounted_drives.clone();
-            let disposable =
-                DispatcherTimer::run(move || Self::poll(&polled), Duration::from_secs(1), DispatcherPriority::default())
-                    .detach();
+        pub(crate) fn new(on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Self {
+            let last_volumes: Rc<RefCell<Option<Vec<MountedVolumeInfo>>>> = Rc::new(RefCell::new(None));
+            let poll_cb = on_changed.clone();
+            let poll_last = last_volumes.clone();
+            let disposable = DispatcherTimer::run(
+                move || Self::poll(&poll_cb, &poll_last),
+                Duration::from_secs(1),
+                DispatcherPriority::default(),
+            )
+            .detach();
 
-            Self::poll(&mounted_drives);
+            Self::poll(&on_changed, &last_volumes);
 
             Self { disposable, been_disposed: Cell::new(false) }
         }
@@ -84,19 +88,18 @@ mod imp {
                 .collect()
         }
 
-        fn poll(mounted_drives: &FerroList<MountedVolumeInfo>) -> bool {
+        fn poll(
+            on_changed: &Rc<dyn Fn(Vec<MountedVolumeInfo>)>,
+            last_volumes: &RefCell<Option<Vec<MountedVolumeInfo>>>,
+        ) -> bool {
             let mount_vol_infos = Self::mounted_volumes();
 
-            if mounted_drives.snapshot().iter().eq(mount_vol_infos.iter()) {
-                true
-            } else {
-                mounted_drives.clear();
-
-                for i in mount_vol_infos {
-                    mounted_drives.add(i);
-                }
-                true
+            let unchanged = last_volumes.borrow().as_ref() == Some(&mount_vol_infos);
+            if !unchanged {
+                *last_volumes.borrow_mut() = Some(mount_vol_infos.clone());
+                on_changed(mount_vol_infos);
             }
+            true
         }
     }
 

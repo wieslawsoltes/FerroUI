@@ -2,7 +2,6 @@ use super::ServerJobTask;
 use crate::platform::{
     IPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageProperties,
 };
-use bitflags::bitflags;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -84,20 +83,10 @@ pub trait ICompositionGpuInterop {
     fn set_device_uuid(&self, value: Option<Vec<u8>>);
 }
 
-bitflags! {
-    /// The ways the access to an imported GPU image can be synchronized.
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct CompositionGpuImportedImageSynchronizationCapabilities: i32 {
-        /// Pre-render and after-render semaphores must be provided alongside with the image
-        const SEMAPHORES = 1;
-        /// Image must be created with D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX or in other compatible way
-        const KEYED_MUTEX = 2;
-        /// Synchronization and ordering is somehow handled by the underlying platform
-        const AUTOMATIC = 4;
-        /// Pre-render and after-render timeline semaphores must be provided alongside with the image
-        const TIMELINE_SEMAPHORES = 8;
-    }
-}
+pub use ferroui_graphics_contracts::platform::{
+    CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
+    ICompositionImportableSharedGpuContextObject, ICompositionImportableSharedGpuContextSemaphore,
+};
 
 /// An imported GPU object that's usable by composition APIs
 pub trait ICompositionGpuImportedObject {
@@ -133,30 +122,3 @@ pub trait ICompositionImportedGpuSemaphore: ICompositionGpuImportedObject {
     }
 }
 
-/// An GPU object descriptor obtained from a context from the same share group as one used by the compositor
-pub trait ICompositionImportableSharedGpuContextObject {
-    fn dispose(&self);
-}
-
-/// An GPU image descriptor obtained from a context from the same share group as one used by the compositor
-///
-/// The image is shared between two threads, as upstream, where that is a
-/// convention: the thread of the caller makes it, keeps it and disposes it,
-/// and the thread that renders reads it during the import and may dispose it
-/// with the imported image. Here the type says so: what both threads read
-/// is a plain value or is behind a lock, and what belongs to the context of
-/// the caller (the context itself) is bound to its thread inside the
-/// implementation and is not touched from the other one.
-pub trait ICompositionImportableSharedGpuContextImage: Send + Sync {
-    /// Releases the image. Either thread may call it, more than once.
-    fn dispose(&self);
-
-    /// Lets the backend that made the image recover its concrete type (the
-    /// cast upstream performs on the image it is asked to import).
-    fn as_any(&self) -> &dyn std::any::Any;
-}
-
-/// An GPU semaphore descriptor obtained from a context from the same share group as one used by the compositor
-pub trait ICompositionImportableSharedGpuContextSemaphore {
-    fn dispose(&self);
-}

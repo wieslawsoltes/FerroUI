@@ -2,8 +2,8 @@
 //! `DragDropDataTransferItem.cs`).
 
 use crate::selections::drag_drop::drag_drop_data_reader::DragDropDataReader;
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
+use ferroui_windowing_contracts::input::DataFormat;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;

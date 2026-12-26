@@ -15,7 +15,7 @@ use ferroui_base::{
     threading::Dispatcher,
 };
 use ferroui_controls::{Window, automation::AutomationProperties};
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use serde_json::{Value, json};
 struct Fixture {
     engine: Rc<KeyboardEngine>,

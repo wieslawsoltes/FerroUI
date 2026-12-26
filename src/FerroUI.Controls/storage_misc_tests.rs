@@ -140,8 +140,10 @@ struct TestStorageProviderFactory {
 }
 
 impl IStorageProviderFactory for TestStorageProviderFactory {
-    fn create_provider(&self, top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
-        self.top_levels.borrow_mut().push(top_level.clone());
+    fn create_provider(&self, top_level: &dyn crate::platform::ITopLevelImpl) -> Rc<dyn IStorageProvider> {
+        if let Some(tl) = TopLevel::from_platform_impl(top_level) {
+            self.top_levels.borrow_mut().push(tl);
+        }
         self.provider.clone()
     }
 }
@@ -1065,9 +1067,33 @@ mod in_process_drag_source {
     }
 
     impl Scene {
+        fn drag_trigger(&self) -> ferroui_base::input::WindowDragTrigger {
+            let props = self.trigger.get_current_point(None).properties;
+            let mut input_modifiers = RawInputModifiers::NONE;
+            if props.is_left_button_pressed {
+                input_modifiers |= RawInputModifiers::LEFT_MOUSE_BUTTON;
+            }
+            if props.is_middle_button_pressed {
+                input_modifiers |= RawInputModifiers::MIDDLE_MOUSE_BUTTON;
+            }
+            if props.is_right_button_pressed {
+                input_modifiers |= RawInputModifiers::RIGHT_MOUSE_BUTTON;
+            }
+            ferroui_base::input::WindowDragTrigger {
+                pointer_position: Some(self.trigger.get_position(None)),
+                is_primary: self.trigger.pointer().is_primary(),
+                pointer_type: self.trigger.pointer().type_(),
+                key_modifiers: self.trigger.key_modifiers(),
+                input_modifiers,
+                platform_event_cookie: None,
+                platform_cookie_data: self.trigger.platform_input_event_cookie().cloned(),
+            }
+        }
+
         fn start(&self, allowed_effects: DragDropEffects) -> LocalBoxFuture<DragDropEffects> {
             let source = InProcessDragSource::new();
-            source.do_drag_drop_async(&self.trigger, self.data.clone(), allowed_effects)
+            let trigger = self.drag_trigger();
+            source.do_drag_drop_async(None, &trigger, self.data.clone(), allowed_effects)
         }
 
         /// Sends a raw pointer event; returns whether the drag source
@@ -1270,8 +1296,9 @@ mod in_process_drag_source {
 
         // A drag source is used for one drag: a second one is refused.
         let source = InProcessDragSource::new();
-        let mut first = source.do_drag_drop_async(&scene.trigger, scene.data.clone(), DragDropEffects::COPY);
-        let mut second = source.do_drag_drop_async(&scene.trigger, scene.data.clone(), DragDropEffects::COPY);
+        let trigger = scene.drag_trigger();
+        let mut first = source.do_drag_drop_async(None, &trigger, scene.data.clone(), DragDropEffects::COPY);
+        let mut second = source.do_drag_drop_async(None, &trigger, scene.data.clone(), DragDropEffects::COPY);
         assert_eq!(None, poll(&mut first));
         assert_eq!(Some(DragDropEffects::NONE), poll(&mut second));
         assert!(scene.key(Key::Escape, RawInputModifiers::NONE));

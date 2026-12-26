@@ -6,7 +6,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
-    if std::env::var_os("DEP_FERROUI_BASE_XAML_MEMORY_DIAGNOSTICS").is_some() {
+    if std::env::var_os("DEP_FERROUI_RENDERING_CONTRACTS_MEMORY_DIAGNOSTICS").is_some() {
         println!("cargo:rustc-cfg=ferro_memory_diagnostics");
     }
     #[cfg(feature = "hybrid-webgl")]
@@ -19,7 +19,7 @@ mod web_gl {
     use std::path::PathBuf;
 
     pub fn write() {
-        use ferroui_build::shader_effects::library_shader_effects;
+        use ferroui_rendering_contracts::shader_effects::library_shader_effects;
         let effects = library_shader_effects().unwrap_or_else(|error| panic!("the shader effects: {error}"));
         let mut table = String::from("&[\n");
         for effect in effects {

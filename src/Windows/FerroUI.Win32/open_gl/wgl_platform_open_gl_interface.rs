@@ -37,15 +37,15 @@ mod imp {
     use super::super::wgl_display::WglDisplay;
     use super::WglPlatformOpenGlInterface;
     use crate::win32_platform_options::Win32PlatformOptions;
-    use ferroui_base::logging::{LogEventLevel, Logger};
-    use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_platform_core::logging::{LogEventLevel, Logger};
+    use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+    use ferroui_platform_core::{FerroLocator, LocatorExtensions};
     use ferroui_opengl::{GlVersion, IGlContext, OpenGlError};
     use std::any::Any;
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static PRIMARY_CONTEXT: RefCell<Option<Rc<WglContext>>> = const { RefCell::new(None) };
     }
 
@@ -149,7 +149,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn the_graphics_are_created_where_the_system_has_a_driver_and_not_created_where_it_has_none() {
-        use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+        use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
         use ferroui_opengl::gl_consts::{GL_RENDERER, GL_VERSION};
         use ferroui_opengl::IGlContext;
 

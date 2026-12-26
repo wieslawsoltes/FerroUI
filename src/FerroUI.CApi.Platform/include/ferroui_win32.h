@@ -7302,6 +7302,10 @@ FerroStatus ferro_angle_options_open_gl_es_profiles_by_value(FerroHandle this, F
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swap_chain_top_level_impl_new(FerroHandle surface, FerroHandle* out);
 
+// Calls `ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_swap_chain_top_level_impl_set_extra_feature_provider(FerroHandle this, FerroHandle provider);
+
 // Calls `ferroui_win32::SwapChainTopLevelImpl::set_client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swap_chain_top_level_impl_set_client_size(FerroHandle this, FerroBaseSize value);
@@ -7309,10 +7313,6 @@ FerroStatus ferro_swap_chain_top_level_impl_set_client_size(FerroHandle this, Fe
 // Calls `ferroui_win32::SwapChainTopLevelImpl::set_render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swap_chain_top_level_impl_set_render_scaling(FerroHandle this, double value);
-
-// Calls `ferroui_win32::SwapChainTopLevelImpl::input_root`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_swap_chain_top_level_impl_input_root(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_win32::SwapChainTopLevelImpl::text_input_method`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

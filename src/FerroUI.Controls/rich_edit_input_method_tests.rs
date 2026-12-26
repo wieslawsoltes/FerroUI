@@ -6,8 +6,7 @@ use crate::testing::{
 };
 use crate::{Border, Control, RichEditBox, StackPanel, Window};
 use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputMethodClient, TextInputMethodConnection, TextInputMethodError,
-    TextInputOptions,
+    ITextInputMethodImpl, TextInputMethodConnection, TextInputMethodError, TextInputOptions,
 };
 use ferroui_base::input::text_input::TextInputContentType;
 use ferroui_base::input::{InputElement, InputManager, InputScopeNameValue, TextInputEventArgs};
@@ -21,7 +20,7 @@ use std::rc::Rc;
 
 #[derive(Default)]
 struct RecordingInputMethod {
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>>,
     connection: RefCell<Option<Rc<TextInputMethodConnection>>>,
     resets: Cell<usize>,
     installations: Cell<usize>,
@@ -33,7 +32,7 @@ struct RecordingInputMethod {
 /// input scopes of the owner (decision D8 keeps them out of `TextInputOptions`).
 #[derive(Clone, Debug, Default, PartialEq)]
 struct PublishedOptions {
-    options: TextInputOptions,
+    options: ferroui_base::input::text_input::TextInputOptionsData,
     input_scope_names: Option<Rc<[InputScopeNameValue]>>,
 }
 
@@ -51,25 +50,26 @@ impl PublishedOptions {
 }
 
 impl std::ops::Deref for PublishedOptions {
-    type Target = TextInputOptions;
+    type Target = ferroui_base::input::text_input::TextInputOptionsData;
 
-    fn deref(&self) -> &TextInputOptions {
+    fn deref(&self) -> &ferroui_base::input::text_input::TextInputOptionsData {
         &self.options
     }
 }
 
 impl ITextInputMethodImpl for RecordingInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>) {
         self.installations.set(self.installations.get() + 1);
         *self.connection.borrow_mut() = client
             .as_ref()
+            .and_then(|client| ferroui_base::input::text_input::unwrap_text_input_method_client(&**client))
             .and_then(|client| client.input_method_connection());
         *self.client.borrow_mut() = client;
     }
     fn set_cursor_rect(&self, rect: Rect) {
         self.cursor.set(rect);
     }
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &ferroui_base::input::text_input::TextInputOptionsData) {
         let input_scope_names = self
             .connection
             .borrow()

@@ -8,11 +8,11 @@
 //! slice's exact [`PixelRegion`] so touches outside painted FerroUI widgets
 //! pass straight through natively to the hosted `UIView`.
 
-use ferroui_base::platform::IDrawingContextImpl;
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::platform::IDrawingContextImpl;
+use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
 };
-use ferroui_base::{PixelPoint, PixelRect, PixelRegion, Rect};
+use ferroui_rendering_contracts::{PixelPoint, PixelRect, PixelRegion, Rect};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -287,7 +287,7 @@ impl INativeOverlaySurfaceProvider for IosOverlaySurfaceProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::{
+    use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
 

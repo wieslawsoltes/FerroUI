@@ -33,10 +33,6 @@ FerroStatus ferro_direct2d_statistics(uint64_t* buffer, int64_t capacity, int64_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_direct2d_statistics_view(FerroSlice* out);
 
-// Calls `ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_direct2_d_application_extensions_use_direct2d(FerroHandle this, FerroHandle* out);
-
 // Calls `ferroui_direct2d::device_luid`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_direct2d_device_luid(uint8_t* buffer, int64_t capacity, int64_t* count);
@@ -44,6 +40,18 @@ FerroStatus ferro_direct2d_device_luid(uint8_t* buffer, int64_t capacity, int64_
 // Calls `ferroui_direct2d::device_luid`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_direct2d_device_luid_view(FerroSlice* out);
+
+// Calls `ferroui_direct2d::lease_d3d11_texture_handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_direct2d_lease_d3d11_texture_handle(FerroHandle frame, FerroHandle* out);
+
+// Calls `ferroui_direct2d::Direct2DPlatform::initialize`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct2_d_platform_initialize(void);
+
+// Calls `ferroui_direct2d::Direct2DPlatform::initialize_text_shaping`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct2_d_platform_initialize_text_shaping(void);
 
 // Calls `ferroui_direct2d::Direct2DRenderInterface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -15,9 +15,9 @@ use super::interface::{
     CallResult, DBusError, DBusInterface, MethodReply, ERROR_UNKNOWN_INTERFACE, ERROR_UNKNOWN_OBJECT,
 };
 use crate::signal_watch::watch_stream;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{Disposable, IDisposable, Subscription};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::rc::{Rc, Weak};

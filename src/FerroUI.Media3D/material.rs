@@ -17,6 +17,7 @@
 //! it samples the frame ([`IScene3DFrameProvider`], step D7), and a new frame is only a new
 //! drawing of the scene ([`Scene3DChange::Output`]).
 
+use ferroui_base::media::SceneBrushExt;
 use crate::change::{ListLink, Notifier, Notifying, Scene3DChange};
 use crate::MaterialCollection;
 use ferroui_base::animation::Animatable;

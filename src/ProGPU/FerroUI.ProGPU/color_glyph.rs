@@ -6,8 +6,8 @@
 
 use crate::bitmap::ProGpuBitmap;
 use crate::font::FontFace;
-use ferroui_base::media::Color;
-use ferroui_base::platform::IBitmapImpl;
+use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
 use std::sync::Arc;
 
 /// A decoded bitmap glyph strike ready to draw as an image relative to the glyph's baseline origin.
@@ -53,9 +53,9 @@ pub(crate) enum ColrV1Fill {
 pub(crate) struct ColrV1Draw {
     pub glyph: u16,
     /// Transform active when `PaintGlyph` was entered (applies to glyph outline).
-    pub glyph_transform: ferroui_base::Matrix,
+    pub glyph_transform: ferroui_rendering_contracts::Matrix,
     /// Transform active when the paint leaf was reached (applies to gradient coordinates).
-    pub paint_transform: ferroui_base::Matrix,
+    pub paint_transform: ferroui_rendering_contracts::Matrix,
     pub fill: ColrV1Fill,
 }
 
@@ -256,7 +256,7 @@ pub(crate) fn colr_v1_draws(face: &FontFace, glyph_id: u16) -> Option<Vec<ColrV1
     let root_paint = find_colr_v1_base_paint(colr, base_list_off, glyph_id)?;
     let ctx = ColrV1Ctx { colr, cpal, base_list_off, layer_list_off };
     let mut out = Vec::new();
-    ctx.visit_paint(root_paint, ferroui_base::Matrix::IDENTITY, None, &mut out, 0);
+    ctx.visit_paint(root_paint, ferroui_rendering_contracts::Matrix::IDENTITY, None, &mut out, 0);
     (!out.is_empty()).then_some(out)
 }
 
@@ -378,8 +378,8 @@ impl ColrV1Ctx<'_> {
         }
     }
 
-    fn read_child_transform(&self, offset: usize) -> Option<(usize, ferroui_base::Matrix)> {
-        use ferroui_base::Matrix;
+    fn read_child_transform(&self, offset: usize) -> Option<(usize, ferroui_rendering_contracts::Matrix)> {
+        use ferroui_rendering_contracts::Matrix;
         let fmt = read_u8(self.colr, offset)?;
         let child = offset.checked_add(read_u24(self.colr, offset + 1)?)?;
         let m = match fmt {
@@ -438,8 +438,8 @@ impl ColrV1Ctx<'_> {
     fn visit_paint(
         &self,
         offset: usize,
-        transform: ferroui_base::Matrix,
-        glyph_clip: Option<(u16, ferroui_base::Matrix)>,
+        transform: ferroui_rendering_contracts::Matrix,
+        glyph_clip: Option<(u16, ferroui_rendering_contracts::Matrix)>,
         out: &mut Vec<ColrV1Draw>,
         depth: u8,
     ) {

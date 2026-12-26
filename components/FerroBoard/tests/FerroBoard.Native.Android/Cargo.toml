@@ -17,6 +17,7 @@ ferroui-themes-winui = { path = "../../../../src/FerroUI.Themes.WinUI" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android = { path = "../../../../src/Android/FerroUI.Android" }
+ferroui-platform-integration = { path = "../../../../src/FerroUI.Platform.Integration", features = ["android-skia"] }
 
 [features]
 # Test-only native password-control/OS privacy fixture; normal pointer app is unchanged.

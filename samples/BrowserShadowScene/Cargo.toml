@@ -1,0 +1,28 @@
+[package]
+name = "shadow_scene"
+description = "Box-shadow and lighting scene benchmark for the Vello browser backend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[[bin]]
+name = "shadow_scene"
+path = "main.rs"
+
+[features]
+default = ["vello"]
+vello = []
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+ferroui-browser = { workspace = true, features = ["vello"] }
+ferroui-platform-integration = { workspace = true, features = ["browser-vello"] }
+ferroui-vello = { workspace = true, features = ["hybrid-webgl"] }
+wasm-bindgen = { workspace = true }

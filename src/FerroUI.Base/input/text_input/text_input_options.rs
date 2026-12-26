@@ -76,6 +76,45 @@ impl TextInputOptions {
         TextInputOptions::default()
     }
 
+    /// Converts these UI options into UI-agnostic [`TextInputOptionsData`](super::TextInputOptionsData).
+    pub fn to_data(&self) -> super::TextInputOptionsData {
+        self.to_data_with_scopes(None)
+    }
+
+    /// Converts these UI options plus optional input scope hints into [`TextInputOptionsData`](super::TextInputOptionsData).
+    pub fn to_data_with_scopes(
+        &self,
+        input_scope_names: Option<Rc<[InputScopeNameValue]>>,
+    ) -> super::TextInputOptionsData {
+        super::TextInputOptionsData {
+            content_type: self.content_type,
+            return_key_type: self.return_key_type,
+            multiline: self.multiline,
+            lowercase: self.lowercase,
+            uppercase: self.uppercase,
+            auto_capitalization: self.auto_capitalization,
+            is_sensitive: self.is_sensitive,
+            show_suggestions: self.show_suggestions,
+            locale_hints: self.locale_hints.clone(),
+            input_scope_names,
+        }
+    }
+
+    /// Converts UI-agnostic [`TextInputOptionsData`](super::TextInputOptionsData) into [`TextInputOptions`].
+    pub fn from_data(data: &super::TextInputOptionsData) -> Self {
+        Self {
+            content_type: data.content_type,
+            return_key_type: data.return_key_type,
+            multiline: data.multiline,
+            lowercase: data.lowercase,
+            uppercase: data.uppercase,
+            auto_capitalization: data.auto_capitalization,
+            is_sensitive: data.is_sensitive,
+            show_suggestions: data.show_suggestions,
+            locale_hints: data.locale_hints.clone(),
+        }
+    }
+
     ferro_property!(for TextInputOptions;
         /// Defines the `InputScopeNames` attached property: the ordered, immutable input-scope
         /// hints of WinUI's `InputScope` (an addition, `docs/porting/winui-rich-text.md`). `None`

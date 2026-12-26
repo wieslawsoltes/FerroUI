@@ -3,8 +3,8 @@
 //! Every `unsafe` block of the crate lives here. The wrappers own one
 //! reference to their HarfBuzz object and release it when dropped.
 
-use ferroui_base::media::FontVariation;
-use ferroui_base::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::media::FontVariation;
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
 use harfbuzz_sys as sys;
 use std::ffi::{c_char, c_void};
 use std::os::raw::c_uint;

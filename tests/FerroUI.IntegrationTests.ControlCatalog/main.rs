@@ -422,12 +422,12 @@ fn run_headless(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     use ferroui_base::threading::CancellationToken;
     use ferroui_base::Ref;
     use ferroui_controls::{AppBuilder, Window};
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
         FerroTestApplicationAttribute, FerroTestAssembly, FerroTestIsolationAttribute,
         FerroTestIsolationLevel, HeadlessUnitTestSession,
     };
-    use ferroui_vello::VelloApplicationExtensions;
+    use ferroui_platform_integration::VelloApplicationExtensions;
 
     static CATALOG_ASSEMBLY: FerroTestAssembly = FerroTestAssembly {
         name: "ferroui_control_catalog_integration_suite",

@@ -19,8 +19,7 @@ exclude = ["test_assets/"]
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 ferroui-skia-core = { workspace = true, default-features = false }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
@@ -50,10 +49,7 @@ ferroui-skia-ganesh = { workspace = true, default-features = false, features = [
 ferroui-skia-ganesh = { workspace = true, default-features = false, features = ["gl"] }
 
 [features]
-default = ["app-builder", "opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
-# Enables `AppBuilder::use_skia()` extension (`ferroui-controls`). Disable with
-# `default-features = false` to embed `ferroui-skia` standalone without `ferroui-controls`.
-app-builder = ["dep:ferroui-controls", "ferroui-skia-graphite?/app-builder", "ferroui-skia-dawn?/app-builder", "ferroui-skia-ganesh?/app-builder"]
+default = ["opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
 # Geometry path data extraction for vector printing (`ferroui-printing`).
 printing = ["ferroui-skia-core/printing"]
 # Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908).
@@ -70,7 +66,7 @@ vulkan-interop = ["dep:ferroui-vulkan"]
 # Deterministic outline text rendering (`set_text_as_outlines`, #2042).
 outline-text = ["ferroui-skia-core/outline-text"]
 # GPU-accelerated golden-test frame comparison on `SurfaceRenderTarget` (#2368).
-frame-capture = ["ferroui-base/frame-capture", "ferroui-skia-core/frame-capture"]
+frame-capture = ["ferroui-rendering-contracts/frame-capture", "ferroui-skia-core/frame-capture"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = ["ferroui-skia-graphite?/native-frame-tests"]
 # Opt-in Ganesh Vulkan driver on non-Linux targets (Linux enables Ganesh Vulkan by default).
@@ -98,19 +94,17 @@ dawn-interop = ["dep:ferroui-dawn", "ferroui-skia-core/dawn-interop"]
 # built with `FERROUI_SKIA_DAWN=1` (or `skia-bindings/dawn`).
 graphite-dawn = [
     "dawn-interop",
-    "dep:ferroui-skia-graphite",
     "dep:ferroui-skia-dawn",
-]
-# Opt-in Skia Ganesh OpenGL driver on targets where it is not the default.
-ganesh = ["opengl", "dep:ferroui-skia-ganesh", "ferroui-skia-ganesh/gl"]
-# Opt-in Skia Ganesh OpenGL + Metal driver on Apple targets without `RUSTFLAGS` (#2423).
-ganesh-apple = [
-    "opengl",
-    "metal",
-    "dep:ferroui-skia-ganesh",
-    "ferroui-skia-ganesh/gl",
-    "ferroui-skia-ganesh/metal",
+    "dep:ferroui-skia-graphite",
 ]
 
+# The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "rendering"
+
+[dev-dependencies]
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
+url.workspace = true
+ferroui-fonts-inter = { path = "../../FerroUI.Fonts.Inter" }
+ferroui-harfbuzz.workspace = true

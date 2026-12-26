@@ -43,15 +43,15 @@ mod uikit {
     use super::{combine, date_from_time_interval_since_1970};
     use crate::storage::ios_storage_provider::PLATFORM_KEY;
     use block2::RcBlock;
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::storage::file_io::{SecurityScopedStream, StorageBookmarkHelper};
-    use ferroui_base::platform::storage::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::storage::file_io::{SecurityScopedStream, StorageBookmarkHelper};
+    use ferroui_windowing_contracts::storage::{
         IStorageBookmarkFile, IStorageBookmarkFolder, IStorageBookmarkItem, IStorageFile, IStorageFolder,
         IStorageItem, StorageItemProperties, WellKnownFolder,
     };
-    use ferroui_base::reactive::{Disposable, IDisposable};
-    use ferroui_base::utilities::UriRef;
+    use ferroui_platform_core::{Disposable, IDisposable};
+    use ferroui_platform_core::utilities::UriRef;
     use objc2::rc::Retained;
     use objc2::runtime::Bool;
     use objc2::{msg_send, MainThreadMarker};
@@ -112,7 +112,7 @@ mod uikit {
             // A document knows the URL of its file and the name the
             // system shows for it; it is an object of the main thread.
             let file_name = |file_path: &str| {
-                ferroui_base::platform::storage::file_io::path::get_file_name(file_path).to_string()
+                ferroui_windowing_contracts::storage::file_io::path::get_file_name(file_path).to_string()
             };
             let (file_path, name) = match MainThreadMarker::new() {
                 Some(mtm) => {

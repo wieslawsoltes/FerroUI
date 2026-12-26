@@ -1,9 +1,9 @@
 use crate::geometry_impl::{try_get_geometry_impl, FillPath};
 use crate::simple_geometry_impl::SimpleGeometryImpl;
 use crate::skia_sharp_extensions::to_sk_point;
-use ferroui_base::media::{FillRule, SweepDirection};
-use ferroui_base::platform::{IGeometryContext, IGeometryImpl, IStreamGeometryBuilder};
-use ferroui_base::{Point, Size};
+use ferroui_rendering_contracts::media::{FillRule, SweepDirection};
+use ferroui_rendering_contracts::platform::{IGeometryContext, IGeometryImpl, IStreamGeometryBuilder};
+use ferroui_rendering_contracts::{Point, Size};
 use skia_safe::path_builder::ArcSize;
 use skia_safe::{Path, PathBuilder, PathDirection, PathFillType};
 use std::sync::Arc;
@@ -246,7 +246,7 @@ impl IGeometryContext for StreamGeometryBuilder {
 mod run_of_lines_tests {
     // Not from upstream.
     use super::*;
-    use ferroui_base::platform::IStreamGeometryBuilder;
+    use ferroui_rendering_contracts::platform::IStreamGeometryBuilder;
 
     /// Section 9.95: a figure given to the builder as one run of lines is the path of the figure
     /// given point by point, for the stroke and for the fill, filled or not, closed or open.

@@ -1,7 +1,7 @@
 //! The `text/uri-list` format of files (the port of `UriListHelper.cs`).
 
-use ferroui_base::platform::storage::file_io::{BclStorageItemHandle, StorageProviderHelpers};
-use ferroui_base::platform::storage::IStorageItem;
+use ferroui_windowing_contracts::storage::file_io::{BclStorageItemHandle, StorageProviderHelpers};
+use ferroui_windowing_contracts::storage::IStorageItem;
 use std::rc::Rc;
 use url::Url;
 

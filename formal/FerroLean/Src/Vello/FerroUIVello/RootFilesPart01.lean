@@ -162,14 +162,6 @@ theorem transformed_geometry_impl_rect_extents_nonneg (w h : Int) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
   ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
 
-/-- `src/Vello/FerroUI.Vello/vello_application_extensions.rs` (L6-L25): vello_application_extensions.rs (`VelloApplicationExtensions` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem vello_application_extensions_vello_application_extensions_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [318813400] = true ∧
-    ([318813400] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/Vello/FerroUI.Vello/vello_backend_context.rs` (L17-L42): vello_backend_context.rs (`VelloContext` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem vello_backend_context_vello_context_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [23919608] = true ∧

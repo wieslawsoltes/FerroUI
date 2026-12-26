@@ -846,6 +846,7 @@ pub(crate) struct ComponentInstance {
     /// The runs of the component, and the propagation of the last one with
     /// the runs in it (the diagnostics of a component that runs away).
     runs: Cell<u64>,
+    #[cfg(debug_assertions)]
     runs_in_propagation: Cell<(u64, u32)>,
     key: Option<Key>,
     owner: Owner,
@@ -1370,6 +1371,7 @@ fn mount_component(element: ComponentElement, host: &Rc<Host>) -> Rc<ComponentIn
             type_id: element.type_id,
             name: element.name,
             runs: Cell::new(0),
+            #[cfg(debug_assertions)]
             runs_in_propagation: Cell::new((0, 0)),
             key: element.key,
             owner,

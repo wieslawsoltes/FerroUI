@@ -1,8 +1,8 @@
 //! Waiting for an event of the connection (the port of `IXEventWaiter.cs`).
 
 use crate::xlib::XEvent;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::reactive::IDisposable;
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_platform_core::IDisposable;
 use std::time::Duration;
 
 /// The condition an awaited event has to meet.

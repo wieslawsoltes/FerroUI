@@ -26,9 +26,9 @@ pub trait ISkiaGrContext {
     /// Retains producer storage until the commands about to be recorded finish.
     fn retain_frame(
         &self,
-        _frame: ferroui_base::rendering::composition::frames::FrameLease,
-    ) -> Result<(), ferroui_base::rendering::composition::frames::FrameError> {
-        Err(ferroui_base::rendering::composition::frames::FrameError::MissingImporter)
+        _frame: ferroui_rendering_contracts::rendering::composition::frames::FrameLease,
+    ) -> Result<(), ferroui_rendering_contracts::rendering::composition::frames::FrameError> {
+        Err(ferroui_rendering_contracts::rendering::composition::frames::FrameError::MissingImporter)
     }
 
     /// The Skia GPU backend of the context.
@@ -129,7 +129,7 @@ pub trait ISkiaGrContext {
     fn as_any(&self) -> &dyn Any;
 
     /// Trims GPU caches and purgeable resources at `level`.
-    fn trim_memory(&self, _level: ferroui_base::platform::MemoryTrimLevel) {}
+    fn trim_memory(&self, _level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {}
 }
 
 /// A prewarm of GPU pipelines on a recorder of its own; see

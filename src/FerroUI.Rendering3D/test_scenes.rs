@@ -1,14 +1,14 @@
 //! Snapshots for the tests of the crate, made by hand: the matrices of WPF's cameras, quads and
 //! layers of solid colours.
 
-use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{Color, SharedBrush};
-use ferroui_base::numerics::{Matrix4x4, Vector2, Vector3};
-use ferroui_base::rendering::scene3d::{
+use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+use ferroui_rendering_contracts::media::{Color, SharedBrush};
+use ferroui_rendering_contracts::numerics::{Matrix4x4, Vector2, Vector3};
+use ferroui_rendering_contracts::rendering::scene3d::{
     MeshData, Scene3DBounds, Scene3DCamera, Scene3DCameraKind, Scene3DLight, Scene3DMaterialKind,
     Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot,
 };
-use ferroui_base::{PixelSize, Rect};
+use ferroui_rendering_contracts::{PixelSize, Rect};
 use std::sync::Arc;
 
 /// A layer of `kind` with a solid colour brush of `color` (the material's `Color` white).
@@ -103,15 +103,15 @@ pub(crate) fn white_ambient() -> Scene3DLight {
 pub(crate) const SIZE: PixelSize = PixelSize::new(100, 100);
 
 /// A layer of `kind` that paints with `brush` (the material's `Color` white).
-pub(crate) fn brush_layer(kind: Scene3DMaterialKind, brush: &dyn ferroui_base::media::IBrush) -> Scene3DMaterialLayer {
+pub(crate) fn brush_layer(kind: Scene3DMaterialKind, brush: &dyn ferroui_rendering_contracts::media::IBrush) -> Scene3DMaterialLayer {
     Scene3DMaterialLayer { brush: SharedBrush::from_brush(brush), ..layer(kind, Color::from_argb(255, 255, 255, 255)) }
 }
 
 /// A bitmap of pixels in memory, readable through its framebuffer, whose version the tests bump.
 pub(crate) struct PixelBitmap {
     size: PixelSize,
-    format: ferroui_base::platform::PixelFormat,
-    alpha: ferroui_base::platform::AlphaFormat,
+    format: ferroui_rendering_contracts::platform::PixelFormat,
+    alpha: ferroui_rendering_contracts::platform::AlphaFormat,
     pixels: std::sync::Mutex<Vec<u8>>,
     version: std::sync::atomic::AtomicI32,
 }
@@ -123,8 +123,8 @@ impl PixelBitmap {
             width,
             height,
             pixels,
-            ferroui_base::platform::PixelFormat::RGBA8888,
-            ferroui_base::platform::AlphaFormat::Premul,
+            ferroui_rendering_contracts::platform::PixelFormat::RGBA8888,
+            ferroui_rendering_contracts::platform::AlphaFormat::Premul,
         )
     }
 
@@ -133,8 +133,8 @@ impl PixelBitmap {
         width: i32,
         height: i32,
         pixels: Vec<u8>,
-        format: ferroui_base::platform::PixelFormat,
-        alpha: ferroui_base::platform::AlphaFormat,
+        format: ferroui_rendering_contracts::platform::PixelFormat,
+        alpha: ferroui_rendering_contracts::platform::AlphaFormat,
     ) -> Arc<PixelBitmap> {
         assert_eq!(pixels.len(), (width * height * 4) as usize);
         Arc::new(PixelBitmap {
@@ -153,9 +153,9 @@ impl PixelBitmap {
     }
 }
 
-impl ferroui_base::platform::IBitmapImpl for PixelBitmap {
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96.0, 96.0)
+impl ferroui_rendering_contracts::platform::IBitmapImpl for PixelBitmap {
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96.0, 96.0)
     }
 
     fn pixel_size(&self) -> PixelSize {
@@ -169,7 +169,7 @@ impl ferroui_base::platform::IBitmapImpl for PixelBitmap {
     fn save(
         &self,
         _stream: &mut dyn std::io::Write,
-        _options: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _options: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "a test bitmap is not saved"))
     }
@@ -180,21 +180,21 @@ impl ferroui_base::platform::IBitmapImpl for PixelBitmap {
         self
     }
 
-    fn as_readable_bitmap(&self) -> Option<&dyn ferroui_base::platform::IReadableBitmapImpl> {
+    fn as_readable_bitmap(&self) -> Option<&dyn ferroui_rendering_contracts::platform::IReadableBitmapImpl> {
         Some(self)
     }
 }
 
-impl ferroui_base::platform::IReadableBitmapImpl for PixelBitmap {
-    fn format(&self) -> Option<ferroui_base::platform::PixelFormat> {
+impl ferroui_rendering_contracts::platform::IReadableBitmapImpl for PixelBitmap {
+    fn format(&self) -> Option<ferroui_rendering_contracts::platform::PixelFormat> {
         Some(self.format)
     }
 
-    fn alpha_format(&self) -> Option<ferroui_base::platform::AlphaFormat> {
+    fn alpha_format(&self) -> Option<ferroui_rendering_contracts::platform::AlphaFormat> {
         Some(self.alpha)
     }
 
-    fn lock(&self) -> std::rc::Rc<dyn ferroui_base::platform::ILockedFramebuffer> {
+    fn lock(&self) -> std::rc::Rc<dyn ferroui_rendering_contracts::platform::ILockedFramebuffer> {
         std::rc::Rc::new(PixelFramebuffer {
             data: std::cell::RefCell::new(self.pixels.lock().unwrap().clone()),
             size: self.size,
@@ -208,11 +208,11 @@ impl ferroui_base::platform::IReadableBitmapImpl for PixelBitmap {
 struct PixelFramebuffer {
     data: std::cell::RefCell<Vec<u8>>,
     size: PixelSize,
-    format: ferroui_base::platform::PixelFormat,
-    alpha: ferroui_base::platform::AlphaFormat,
+    format: ferroui_rendering_contracts::platform::PixelFormat,
+    alpha: ferroui_rendering_contracts::platform::AlphaFormat,
 }
 
-impl ferroui_base::platform::ILockedFramebuffer for PixelFramebuffer {
+impl ferroui_rendering_contracts::platform::ILockedFramebuffer for PixelFramebuffer {
     fn address(&self) -> *mut u8 {
         self.data.borrow_mut().as_mut_ptr()
     }
@@ -229,15 +229,15 @@ impl ferroui_base::platform::ILockedFramebuffer for PixelFramebuffer {
         self.size.width * 4
     }
 
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96.0, 96.0)
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96.0, 96.0)
     }
 
-    fn format(&self) -> ferroui_base::platform::PixelFormat {
+    fn format(&self) -> ferroui_rendering_contracts::platform::PixelFormat {
         self.format
     }
 
-    fn alpha_format(&self) -> ferroui_base::platform::AlphaFormat {
+    fn alpha_format(&self) -> ferroui_rendering_contracts::platform::AlphaFormat {
         self.alpha
     }
 
@@ -248,32 +248,32 @@ impl ferroui_base::platform::ILockedFramebuffer for PixelFramebuffer {
 /// viewbox `source` (both relative to their boxes).
 pub(crate) fn image_brush(
     bitmap: &Arc<PixelBitmap>,
-    stretch: ferroui_base::media::Stretch,
-    tile_mode: ferroui_base::media::TileMode,
-    destination: ferroui_base::RelativeRect,
-    source: ferroui_base::RelativeRect,
-) -> ferroui_base::media::immutable::ImmutableImageBrush {
-    let shared: Arc<ferroui_base::platform::SharedBitmapImpl> = bitmap.clone();
+    stretch: ferroui_rendering_contracts::media::Stretch,
+    tile_mode: ferroui_rendering_contracts::media::TileMode,
+    destination: ferroui_rendering_contracts::RelativeRect,
+    source: ferroui_rendering_contracts::RelativeRect,
+) -> ferroui_rendering_contracts::media::immutable::ImmutableImageBrush {
+    let shared: Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> = bitmap.clone();
     image_brush_of(shared, stretch, tile_mode, destination, source)
 }
 
 /// [`image_brush`] of any bitmap: one without pixels to read too.
 pub(crate) fn image_brush_of(
-    bitmap: Arc<ferroui_base::platform::SharedBitmapImpl>,
-    stretch: ferroui_base::media::Stretch,
-    tile_mode: ferroui_base::media::TileMode,
-    destination: ferroui_base::RelativeRect,
-    source: ferroui_base::RelativeRect,
-) -> ferroui_base::media::immutable::ImmutableImageBrush {
-    let bitmap = std::rc::Rc::new(ferroui_base::media::imaging::Bitmap::from_impl(bitmap));
-    ferroui_base::media::immutable::ImmutableImageBrush::new(
+    bitmap: Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>,
+    stretch: ferroui_rendering_contracts::media::Stretch,
+    tile_mode: ferroui_rendering_contracts::media::TileMode,
+    destination: ferroui_rendering_contracts::RelativeRect,
+    source: ferroui_rendering_contracts::RelativeRect,
+) -> ferroui_rendering_contracts::media::immutable::ImmutableImageBrush {
+    let bitmap = std::rc::Rc::new(ferroui_rendering_contracts::media::imaging::Bitmap::from_impl(bitmap));
+    ferroui_rendering_contracts::media::immutable::ImmutableImageBrush::new(
         Some(bitmap),
-        ferroui_base::media::AlignmentX::Center,
-        ferroui_base::media::AlignmentY::Center,
+        ferroui_rendering_contracts::media::AlignmentX::Center,
+        ferroui_rendering_contracts::media::AlignmentY::Center,
         Some(destination),
         1.0,
         None,
-        ferroui_base::RelativePoint::TOP_LEFT,
+        ferroui_rendering_contracts::RelativePoint::TOP_LEFT,
         Some(source),
         stretch,
         tile_mode,

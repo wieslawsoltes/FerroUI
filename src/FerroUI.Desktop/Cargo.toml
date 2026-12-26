@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [features]
 default = ["skia", "image-fetcher"]
-skia = ["dep:ferroui-skia", "ferroui-skia/app-builder", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz", "ferroui-win32/angle"]
 # Skia Ganesh on Vulkan on desktop platforms that do not include it by default (#2404).
 vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
 # Skia Graphite on Vulkan on desktop platforms (#2404).
@@ -26,17 +26,17 @@ graphite-vulkan = ["vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/gra
 image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
 # `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
-direct2d = ["dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
+direct2d = ["dep:ferroui-direct2d", "ferroui-platform-integration/direct2d", "ferroui-win32/native-d3d11"]
 # Custom effects whose programs are compiled at run time (naga and the system's D3DCompiler).
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
 # Experimental macOS 13+ system text and drawing backend.
 # The Vello backend with HarfBuzz and without Skia: select it with
 # `--no-default-features --features vello` (its CPU mode), `vello-hybrid` or `vello-gpu` (#306). Beside
 # `skia`, Skia stays the backend of `use_platform_detect`, and an application can still call `use_vello`.
-vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "ferroui-platform-integration/vello", "ferroui-platform-integration/harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
-quartz = ["dep:ferroui-quartz"]
+quartz = ["dep:ferroui-quartz", "ferroui-platform-integration/quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
 # WPF-style 3D scenes (`Viewport3D`, #608, #2327) on whichever desktop render backend is enabled.
@@ -62,7 +62,7 @@ alerts = ["ferroui-native/alerts"]
 # and macOS crates join the list with their print providers), and the path data of the Skia
 # geometries for the vector output of the pages (`ferroui-skia/printing`). Off by default: an
 # application that does not print links none of it.
-printing = ["ferroui-win32/printing", "ferroui-x11/printing", "ferroui-skia?/printing"]
+printing = ["ferroui-platform-integration/win32-printing", "ferroui-platform-integration/freedesktop-printing", "ferroui-platform-integration/macos-printing", "ferroui-skia?/printing"]
 # The haptic feedback of the platform for the controls (#1837): the Force Touch trackpad on macOS
 # (`ferroui-native/haptics`). Opt-in on the desktop, so an application that plays no haptic feedback
 # links none of it.
@@ -82,7 +82,7 @@ system-pickers = ["ferroui-native/system-pickers"]
 # and `TextMenu.UseSystemMenu` (default `true`) then chooses per window, page or control at run
 # time. Without it the text controls show the menus of the framework. Android and iOS always link
 # their text menus (docs/porting/native-text-services.md).
-text-menu = ["ferroui-controls/text-menu", "ferroui-native/text-menu", "ferroui-win32/text-menu"]
+text-menu = ["ferroui-controls/text-menu", "ferroui-native/text-menu", "ferroui-win32/text-menu", "ferroui-platform-integration/win32-text-menu"]
 # The autofill of the platform for the text boxes of a form (#1819): the AutoFill of macOS
 # (`ferroui-native/autofill`). Opt-in on the desktop, so an application without sign-in or address
 # forms links none of it; without it the text boxes take part in no autofill.
@@ -107,20 +107,24 @@ frame-capture = ["ferroui-base/frame-capture", "ferroui-skia?/frame-capture"]
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
+ferroui-platform-integration.workspace = true
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["macos"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 ferroui-win32 = { workspace = true, default-features = false }
+ferroui-platform-integration = { workspace = true, features = ["win32"] }
 ferroui-direct2d = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["x11"] }
 # The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
 # platform depends on the crate already.
 ferroui-freedesktop.workspace = true

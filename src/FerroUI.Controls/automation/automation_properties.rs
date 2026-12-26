@@ -6,22 +6,7 @@ use ferroui_base::{
     ferro_properties, ferro_static_type, AttachedProperty, ElementRef, FerroProperty, Nullable, Ref, StyledElement,
 };
 
-/// Declares how a control should included in different views of the automation tree.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum AccessibilityView {
-    /// The control's view is defined by its automation peer.
-    Default,
-
-    /// The control is included in the Raw view of the automation tree.
-    Raw,
-
-    /// The control is included in the Control view of the automation tree.
-    Control,
-
-    /// The control is included in the Content view of the automation tree.
-    Content,
-}
+pub use ferroui_accessibility_contracts::AccessibilityView;
 
 /// The attached properties that describe an element to UI automation.
 pub struct AutomationProperties;

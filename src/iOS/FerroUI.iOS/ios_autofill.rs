@@ -10,7 +10,7 @@
 
 use crate::ferro_view::FerroView;
 use crate::text_input_responder::{autofill_text_content_type, AutofillTextContentType};
-use ferroui_base::platform::{AutofillField, AutofillSession, AutofillSessionId, IAutofillImpl};
+use ferroui_windowing_contracts::platform::{AutofillField, AutofillSession, AutofillSessionId, IAutofillImpl};
 use objc2::rc::Weak;
 use std::cell::Cell;
 

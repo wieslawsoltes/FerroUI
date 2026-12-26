@@ -1,4 +1,5 @@
 use super::mock_screen::{mock_screen, MockScreenImpl};
+use crate::automation::IAccessibilityNode;
 use crate::platform::{
     IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
     PlatformAllowedWindowActions, PlatformRequestedDrawnDecoration, PlatformThemeVariant,
@@ -10,8 +11,8 @@ use crate::{
     AcrylicPlatformCompensationLevels, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
     WindowState, WindowTransparencyLevel,
 };
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{IInputRoot, PointerPressedEventArgs};
+use ferroui_base::input::raw::{PlatformRawInputEvent, WindowDragTrigger, WindowId};
+use ferroui_base::input::{IInputRoot, WindowDecorationsElementRole};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
 use ferroui_base::reactive::IDisposable;
@@ -83,6 +84,7 @@ type Hook<F> = RefCell<Option<Rc<F>>>;
 /// resize, move, dispose, popup creation) is a replaceable hook.
 pub struct MockWindowImpl {
     this: Weak<MockWindowImpl>,
+    window_id: WindowId,
     kind: MockImplKind,
     calls: RefCell<Vec<MockCall>>,
     features: RefCell<HashMap<TypeId, Rc<dyn Any>>>,
@@ -99,7 +101,9 @@ pub struct MockWindowImpl {
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     cursor: RefCell<Option<Rc<dyn ICursorImpl>>>,
     platform_specific_scene_info: RefCell<Option<std::sync::Arc<dyn Any + Send + Sync>>>,
-    input: Hook<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Hook<dyn Fn(Rc<PlatformRawInputEvent>)>,
+    chrome_hit_test: Hook<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>,
+    accessibility_root: Hook<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>,
     paint: Hook<dyn Fn(Rect)>,
     resized: Hook<dyn Fn(Size, WindowResizeReason)>,
     scaling_changed: Hook<dyn Fn(f64)>,
@@ -156,6 +160,7 @@ impl MockWindowImpl {
     pub fn bare(kind: MockImplKind) -> Rc<MockWindowImpl> {
         Rc::new_cyclic(|this| MockWindowImpl {
             this: this.clone(),
+            window_id: WindowId::next(),
             kind,
             calls: RefCell::new(Vec::new()),
             features: RefCell::new(HashMap::new()),
@@ -171,6 +176,8 @@ impl MockWindowImpl {
             cursor: RefCell::new(None),
             platform_specific_scene_info: RefCell::new(None),
             input: RefCell::new(None),
+            chrome_hit_test: RefCell::new(None),
+            accessibility_root: RefCell::new(None),
             paint: RefCell::new(None),
             resized: RefCell::new(None),
             scaling_changed: RefCell::new(None),
@@ -411,7 +418,10 @@ impl MockWindowImpl {
 
     /// The input root set by the presentation source.
     pub fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
+        self.input_root
+            .borrow()
+            .clone()
+            .or_else(|| crate::TopLevel::from_platform_impl(self).map(|tl| tl.input_root()))
     }
 
     /// The cursor set last.
@@ -436,6 +446,11 @@ fn set<F: ?Sized>(hook: &Hook<F>, value: Option<Rc<F>>) {
 
 impl IOptionalFeatureProvider for MockWindowImpl {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<Compositor>() {
+            if let Some(compositor) = self.compositor.borrow().clone() {
+                return Some(Rc::new(compositor));
+            }
+        }
         self.features.borrow().get(&feature_type).cloned()
     }
 }
@@ -450,6 +465,10 @@ impl IDisposable for MockWindowImpl {
 }
 
 impl ITopLevelImpl for MockWindowImpl {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.desktop_scaling.get()
     }
@@ -470,16 +489,28 @@ impl ITopLevelImpl for MockWindowImpl {
         self.surfaces.borrow().clone()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        self.compositor.borrow().clone()
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         get(&self.input)
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         set(&self.input, value)
+    }
+
+    fn chrome_hit_test(&self) -> Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>> {
+        get(&self.chrome_hit_test)
+    }
+
+    fn set_chrome_hit_test(&self, value: Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>) {
+        set(&self.chrome_hit_test, value)
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        get(&self.accessibility_root)
+    }
+
+    fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        set(&self.accessibility_root, value)
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -524,10 +555,6 @@ impl ITopLevelImpl for MockWindowImpl {
 
     fn set_platform_specific_scene_info_changed(&self, value: Option<Rc<dyn Fn(Option<std::sync::Arc<dyn Any + Send + Sync>>)>>) {
         set(&self.platform_specific_scene_info_changed, value)
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root);
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
@@ -772,11 +799,11 @@ impl IWindowImpl for MockWindowImpl {
         self.off_screen_margin.get()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {
+    fn begin_move_drag(&self, _trigger: &WindowDragTrigger) {
         self.record(MockCall::BeginMoveDrag);
     }
 
-    fn begin_resize_drag(&self, edge: WindowEdge, _e: &PointerPressedEventArgs) {
+    fn begin_resize_drag(&self, edge: WindowEdge, _trigger: &WindowDragTrigger) {
         self.record(MockCall::BeginResizeDrag(edge));
     }
 

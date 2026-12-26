@@ -17,10 +17,6 @@
 extern "C" {
 #endif
 
-// Calls `ferroui_harfbuzz::HarfBuzzApplicationExtensions::use_harfbuzz`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_harf_buzz_application_extensions_use_harfbuzz(FerroHandle this, FerroHandle* out);
-
 // Calls `ferroui_harfbuzz::HarfBuzzPlatform::create_standalone`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_harf_buzz_platform_create_standalone(FerroHandle* out);

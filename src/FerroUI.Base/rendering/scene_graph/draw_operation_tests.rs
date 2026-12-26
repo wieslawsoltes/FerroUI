@@ -567,6 +567,32 @@ impl TrackingBrush {
     }
 }
 
+use crate::media::CompositionResourceExt;
+
+pub(crate) fn test_brush_render_resource(any: &dyn Any) -> Option<&dyn ICompositionRenderResource> {
+    if let Some(b) = any.downcast_ref::<TrackingBrush>() {
+        return Some(b);
+    }
+    if let Some(b) = any.downcast_ref::<ImmutableTrackingBrush>() {
+        return Some(b);
+    }
+    None
+}
+
+pub(crate) fn test_pen_render_resource(any: &dyn Any) -> Option<&dyn ICompositionRenderResource> {
+    if let Some(p) = any.downcast_ref::<TrackingPen>() {
+        return Some(p);
+    }
+    if let Some(p) = any.downcast_ref::<ImmutableTrackingPen>() {
+        return Some(p);
+    }
+    None
+}
+
+pub(crate) fn test_transform_render_resource(_any: &dyn Any) -> Option<&dyn ICompositionRenderResource> {
+    None
+}
+
 impl IBrush for TrackingBrush {
     fn opacity(&self) -> f64 {
         1.0
@@ -582,9 +608,6 @@ impl IBrush for TrackingBrush {
     }
     fn as_any(&self) -> &dyn Any {
         self
-    }
-    fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource> {
-        Some(self)
     }
 }
 
@@ -640,9 +663,6 @@ impl IPen for TrackingPen {
     fn as_any(&self) -> &dyn Any {
         self
     }
-    fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource> {
-        Some(self)
-    }
     fn into_immutable_pen(self: Rc<Self>) -> Rc<ImmutablePen> {
         self.inner.clone().into_immutable_pen()
     }
@@ -690,9 +710,6 @@ impl IBrush for ImmutableTrackingBrush {
         self
     }
     fn as_immutable_brush(&self) -> Option<&dyn IImmutableBrush> {
-        Some(self)
-    }
-    fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource> {
         Some(self)
     }
 }
@@ -749,9 +766,6 @@ impl IPen for ImmutableTrackingPen {
     }
     fn as_immutable_pen(&self) -> Option<&ImmutablePen> {
         Some(&self.base)
-    }
-    fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource> {
-        Some(self)
     }
     fn into_immutable_pen(self: Rc<Self>) -> Rc<ImmutablePen> {
         Rc::new(self.base.clone())

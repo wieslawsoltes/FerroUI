@@ -12,15 +12,19 @@ use crate::interop::java::{
     call_boolean, call_object, call_static_object, call_void, is_instance_of, JavaClass, JavaObject, JavaRef, JavaValue,
 };
 use crate::interop::natives::FERRO_DRAG_LISTENER;
-use ferroui_base::input::raw::{IDragDropDevice, RawDragEvent, RawDragEventType};
-use ferroui_base::input::{DragDropEffects, IAsyncDataTransfer, IDataTransfer, LocalBoxFuture, RawInputModifiers};
-use ferroui_base::{FerroLocator, LocatorExtensions, Point};
+use ferroui_geometry::Point;
 use ferroui_system::task::oneshot;
-use std::cell::RefCell;
+use ferroui_windowing_contracts::input::{
+    DragDropEffects, IAsyncDataTransfer, IDataTransfer, InputDeviceId, InputDeviceKind, LocalBoxFuture,
+    PlatformRawDragEvent, PlatformRawInputEvent, PlatformRawInputEventKind, RawDragEventType, RawInputModifiers,
+};
+use ferroui_windowing_contracts::platform::ITopLevelImpl;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 pub(crate) struct AndroidDragDrop {
     top_level: Weak<TopLevelImpl>,
+    device_id: InputDeviceId,
     /// The surface view and its `FerroDragListener`, until disposed.
     view: RefCell<Option<(JavaObject, JavaObject)>>,
     /// The context of the view: the activity that asks for the permissions
@@ -44,6 +48,7 @@ impl AndroidDragDrop {
         .map(|listener| listener.to_global());
         Rc::new(AndroidDragDrop {
             top_level,
+            device_id: InputDeviceId::new(4),
             view: RefCell::new(listener.map(|listener| (view.clone(), listener))),
             context: context.clone(),
             state: RefCell::new(DragDropState::default()),
@@ -85,7 +90,7 @@ impl AndroidDragDrop {
                 let description = call_object(event, "getClipDescription", "()Landroid/content/ClipDescription;", &[]);
                 let data_transfer =
                     ClipDescriptionToDataTransferWrapper::new(description.as_ref().map(|d| d as &dyn JavaRef));
-                Self::raise(&top_level, event_type, position, data_transfer);
+                self.raise(&top_level, event_type, position, data_transfer);
             }
             DragStep::Drop(position) => {
                 if !is_instance_of(&self.context, "android/app/Activity") {
@@ -105,32 +110,32 @@ impl AndroidDragDrop {
                 let data_transfer =
                     ClipDataToDataTransferWrapper::new(clip_data.to_global(), Some(self.context.clone()));
                 let _release = ReleasePermissions(permissions.map(|permissions| permissions.to_global()));
-                Self::raise(&top_level, RawDragEventType::Drop, position, data_transfer);
+                self.raise(&top_level, RawDragEventType::Drop, position, data_transfer);
             }
         }
     }
 
     fn raise(
+        &self,
         top_level: &TopLevelImpl,
         event_type: RawDragEventType,
         position: Point,
         data_transfer: Rc<dyn IDataTransfer>,
     ) {
-        let (Some(device), Some(input_root)) =
-            (FerroLocator::current().get_service::<dyn IDragDropDevice>(), top_level.input_root())
-        else {
-            return;
-        };
-        let event = RawDragEvent::new(
-            device,
-            event_type,
-            input_root,
-            position,
-            data_transfer,
-            DragDropEffects::COPY,
-            RawInputModifiers::NONE,
-        );
-        top_level.dispatch_input(Rc::new(event));
+        let event = Rc::new(PlatformRawInputEvent::new(
+            top_level.window_id(),
+            self.device_id,
+            InputDeviceKind::DragDrop,
+            0,
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type,
+                location: Cell::new(position),
+                data_transfer,
+                effects: Cell::new(DragDropEffects::COPY),
+                input_modifiers: RawInputModifiers::NONE,
+            }),
+        ));
+        top_level.dispatch_input(event);
     }
 
     /// Starts a drag of `data_transfer` from the view; the future ends with

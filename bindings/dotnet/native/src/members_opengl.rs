@@ -12,7 +12,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroReleaseFn, FerroStatus, FERRO_INVALID_STATE};
 use ferroui_capi_base::{opaque, FerroBasePixelSize};
-use ferroui_opengl::composition::{
+use ferroui_controls_opengl::composition::{
     CompositionGlContextOptions, CompositionGlTextureInfo, ICompositionGlContext, ICompositionGlTexture, ICompositionGlTextureLease, OpenGlCompositionInterop,
 };
 use ferroui_opengl::{GlProfileType, GlVersion, IGlContext, OpenGlError};

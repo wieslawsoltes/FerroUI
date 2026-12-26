@@ -26,19 +26,13 @@ pub use graphite_dawn_gpu::{DawnLayerTexture, GraphiteDawnRenderTarget, Graphite
 #[cfg(not(target_os = "emscripten"))]
 pub use graphite_dawn_gpu::{readback_shared_dawn_texture, wait_for_shared_dawn_device};
 
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-#[cfg(feature = "app-builder")]
-use ferroui_base::{FerroLocator, LocatorExtensions};
-#[cfg(feature = "app-builder")]
-use ferroui_controls::AppBuilder;
+use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
 use ferroui_dawn::IDawnPlatformGraphicsContext;
 use ferroui_skia_core::gpu::{
     register_gpu_factory, ISkiaGpu, ISkiaGpuFactory, SkiaGpuCreateOptions,
     SkiaGpuFactoryCapabilities,
 };
 use ferroui_skia_core::SkiaGpuBackendPreference;
-#[cfg(feature = "app-builder")]
-use ferroui_skia_core::{SkiaOptions, SkiaPlatform};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -84,25 +78,4 @@ pub fn register_factories() {
     register_gpu_factory(Arc::new(GraphiteDawnGpuFactory));
     #[cfg(feature = "media3d")]
     scene3d::register();
-}
-
-/// Application builder extension enabling Skia Graphite Dawn rendering (`#2423`).
-#[cfg(feature = "app-builder")]
-pub trait SkiaDawnApplicationExtensions {
-    /// Registers the Graphite Dawn GPU factory and initializes [`SkiaPlatform`].
-    fn use_skia_dawn(&self) -> AppBuilder;
-}
-
-#[cfg(feature = "app-builder")]
-impl SkiaDawnApplicationExtensions for AppBuilder {
-    fn use_skia_dawn(&self) -> AppBuilder {
-        self.use_rendering_subsystem(
-            || {
-                register_factories();
-                let options = FerroLocator::current().get_service::<SkiaOptions>();
-                SkiaPlatform::initialize_with_options(options.as_deref().copied().unwrap_or_default());
-            },
-            "Skia (Graphite Dawn)",
-        )
-    }
 }

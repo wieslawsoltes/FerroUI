@@ -15,7 +15,7 @@ use ferroui_base::{
 use ferroui_controls::{
     primitives::ScrollBarVisibility, AppBuilder, Application, Border, Control, ScrollViewer, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

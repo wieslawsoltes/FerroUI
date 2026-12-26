@@ -5,7 +5,7 @@
 //! tests verify exact debanded rectangle emission on every host OS; the
 //! `wl_region` / `wl_surface` wire emitters compile on Linux.
 
-use ferroui_base::{PixelRect, PixelRegion, PixelSize, Thickness};
+use ferroui_rendering_contracts::{PixelRect, PixelRegion, PixelSize, Thickness};
 
 /// Builds a canonical, clamped, non-overlapping buffer-damage [`PixelRegion`]
 /// from a slice of dirty rectangles.

@@ -1,7 +1,7 @@
 //! The dispatcher platform implementation over the native run loop.
 
 use crate::interop::*;
-use ferroui_base::threading::{
+use ferroui_platform_core::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
     IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
 };
@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, ThreadId};
 use std::time::Instant;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The dispatcher implementation that belongs to this thread; what
     /// callbacks hand their panics to.
     static CURRENT: RefCell<Weak<DispatcherImpl>> = const { RefCell::new(Weak::new()) };

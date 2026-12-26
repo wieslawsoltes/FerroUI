@@ -6,25 +6,7 @@ use ferroui_base::{Point, Ref};
 use std::ops::Range;
 use std::rc::Rc;
 
-/// The number of independent text selections supported by a text provider.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(i32)]
-pub enum SupportedTextSelection {
-    None = 0,
-    Single = 1,
-    Multiple = 2,
-}
-
-/// A committed change to the text exposed by a provider. `offset` is the
-/// UTF-16 position shared by the removed and inserted fragments. Both offsets
-/// identify the same boundary in the provider's Unicode text projection.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TextEditDelta {
-    pub offset: usize,
-    pub character_offset: usize,
-    pub removed: String,
-    pub inserted: String,
-}
+pub use ferroui_accessibility_contracts::{SupportedTextSelection, TextEditDelta};
 
 /// A portable text-pattern contract. Text offsets and maximum lengths use UTF-16
 /// code units. Points and rectangles use the visual root's coordinate space, as

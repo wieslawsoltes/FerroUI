@@ -1,7 +1,7 @@
 use super::*;
 use crate::cpu::scenes_rasterized;
 use crate::test_scenes::{diffuse, model, orthographic, quad, snapshot, white_ambient, SIZE};
-use ferroui_base::media::Color;
+use ferroui_rendering_contracts::media::Color;
 
 fn scene() -> Arc<Scene3DSnapshot> {
     snapshot(

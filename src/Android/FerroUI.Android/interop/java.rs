@@ -85,7 +85,7 @@ impl Drop for Attachment {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static ATTACHMENT: Attachment = const { Attachment { attached_here: Cell::new(false), cached_env: Cell::new(ptr::null_mut()) } };
 }
 

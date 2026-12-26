@@ -1,5 +1,5 @@
 use crate::browser_text_input_edit::{utf16_length, validate_selection};
-use ferroui_base::input::text_input::{
+use ferroui_windowing_contracts::input::text_input::{
     TextInputMethodEdit, TextInputMethodError, TextInputMethodState, TextSelection,
 };
 

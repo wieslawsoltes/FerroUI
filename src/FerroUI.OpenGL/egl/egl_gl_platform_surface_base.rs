@@ -4,13 +4,13 @@ use super::{EglContext, EglDisplay, EglSurface, MakeCurrentError};
 use crate::gl_consts::{GL_BACK, GL_FRAMEBUFFER};
 use crate::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderingSession};
 use crate::{GlProfileType, IGlContext};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{
     IPartialPresentationFeature, IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError,
     RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelSize, RenderTargetCorruptedError};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 

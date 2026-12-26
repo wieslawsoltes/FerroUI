@@ -14,14 +14,6 @@ theorem ferro_headless_platform_ferro_headless_platform_type_contract (s : Ferro
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/Headless/FerroUI.Headless/ferro_test_application_attribute.rs` (L14-L34): ferro_test_application_attribute.rs (`FerroTestApplicationAttribute` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem ferro_test_application_attribute_ferro_test_application_attribute_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [343369401] = true ∧
-    ([343369401] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/Headless/FerroUI.Headless/headless_platform_render_interface.rs` (L968-L983): headless_platform_render_interface.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
 theorem headless_platform_render_interface_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
     n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
@@ -37,27 +29,6 @@ theorem headless_platform_stubs_lifecycle_close_fail_closed (s : FerroLean.Core.
 
 /-- `src/Headless/FerroUI.Headless/headless_render_timer.rs` (L3-L23): headless_render_timer.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem headless_render_timer_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/Headless/FerroUI.Headless/headless_unit_test_isolation_attribute.rs` (L13-L20): headless_unit_test_isolation_attribute.rs (`FerroTestIsolationLevel`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem headless_unit_test_isolation_attribute_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Headless/FerroUI.Headless/headless_unit_test_session.rs` (L39-L59): headless_unit_test_session.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem headless_unit_test_session_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/Headless/FerroUI.Headless/headless_window_extensions.rs` (L11-L31): headless_window_extensions.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem headless_window_extensions_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=

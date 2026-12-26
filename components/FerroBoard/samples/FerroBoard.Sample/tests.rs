@@ -1,7 +1,7 @@
 use crate::{App, composition::SampleSession};
 use ferroui_base::{Point, Ref, Visual, threading::Dispatcher};
 use ferroui_controls::{AppBuilder, Button, TextBox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
 };

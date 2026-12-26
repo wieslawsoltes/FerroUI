@@ -208,6 +208,7 @@ members = [
     "src/FerroUI.Themes.MacOS",
     "src/FerroUI.Themes.Material",
     "src/FerroUI.OpenGL",
+    "src/FerroUI.Controls.OpenGL",
     "src/FerroUI.Metal",
     "src/FerroUI.Remote.Protocol",
     "src/FerroUI.DesignerSupport",
@@ -220,6 +221,8 @@ members = [
     "src/Vello/FerroUI.Vello",
     "src/ProGPU/FerroUI.ProGPU",
     "src/ProGPU/FerroUI.ProGPU.Rust",
+    "src/ProGPU/FerroUI.ProGPU.Integration",
+    "src/FerroUI.Platform.Integration",
     "src/HarfBuzz/FerroUI.HarfBuzz",
     "src/tools/MicroCom.CodeGenerator",
     "src/tools/RichTextOracle",
@@ -266,6 +269,7 @@ members = [
     "samples/GauntletBenchmark",
     "samples/GauntletBenchmark.Android",
     "samples/GauntletBenchmark.Browser",
+    "samples/BrowserShadowScene",
     "samples/GauntletBenchmark.iOS",
     "samples/ProTranslateDemo",
     "samples/HelloWorld.Builders",
@@ -343,6 +347,9 @@ members = [
     "samples/GpuInterop",
     "samples/PhysicsSandbox",
     "samples/FluxRelay",
+    "samples/StandaloneWindowWgpu",
+    "samples/StandaloneCanvas2D",
+    "samples/StandaloneHeadlessPng",
     # The components (docs/release-components.md, section 3): Ribbon and FerroBoard. The libraries
     # are published; the samples and the consumer tests are not (`publish = false`).
     "components/FerroRibbon/src/FerroRibbon.Core",
@@ -464,6 +471,8 @@ ferroui-graphics-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI
 ferroui-rendering-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Rendering.Contracts" }
 ferroui-accessibility-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Accessibility.Contracts" }
 ferroui-windowing-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Windowing.Contracts" }
+ferroui-window = { version = "=0.7.0-preview.1", path = "src/FerroUI.Window", default-features = false }
+ferroui-render = { version = "=0.7.0-preview.1", path = "src/FerroUI.Render", default-features = false }
 ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls" }
 ferroui-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.View" }
 ferroui-view-syntax = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Syntax" }
@@ -527,6 +536,7 @@ ferroui-freedesktop = { version = "=0.7.0-preview.1", path = "src/FerroUI.FreeDe
 ferroui-android = { version = "=0.7.0-preview.1", path = "src/Android/FerroUI.Android", default-features = false }
 ferroui-browser = { version = "=0.7.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }
 ferroui-headless = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless" }
+ferroui-headless-vnc = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless.Vnc" }
 # Reserved names: empty placeholders until the ports exist (docs/release.md, section 2.2).
 ferroui-dawn = { version = "=0.7.0-preview.1", path = "src/FerroUI.Dawn" }
 ferroui-vulkan = { version = "=0.7.0-preview.1", path = "src/FerroUI.Vulkan" }
@@ -560,7 +570,8 @@ ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Them
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }
 ferroui-themes-macos = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.MacOS" }
 ferroui-themes-material = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Material" }
-ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL", default-features = false }
+ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL" }
+ferroui-controls-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.OpenGL" }
 ferroui-metal = { version = "=0.7.0-preview.1", path = "src/FerroUI.Metal" }
 ferroui-remote-protocol = { version = "=0.7.0-preview.1", path = "src/FerroUI.Remote.Protocol" }
 ferroui-designer-support = { version = "=0.7.0-preview.1", path = "src/FerroUI.DesignerSupport" }
@@ -573,6 +584,8 @@ ferroui-skia-dawn = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Ski
 ferroui-skia-ganesh = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Ganesh", default-features = false }
 ferroui-skia-svg = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Svg" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
+ferroui-platform-integration = { version = "=0.7.0-preview.1", path = "src/FerroUI.Platform.Integration" }
+ferroui-progpu-integration = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Integration" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
 ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
@@ -930,6 +943,15 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-geometry]
+opt-level = "s"
+
+[profile.browser.package.ferroui-platform-core]
+opt-level = "s"
+
+[profile.browser.package.ferroui-graphics-contracts]
+opt-level = "s"
+
+[profile.browser.package.ferroui-rendering-contracts]
 opt-level = "s"
 
 [profile.browser.package.ferroui-browser]

@@ -8,8 +8,8 @@
 //! well-known folder) is in functions of this file that the host tests
 //! run; the provider itself calls Java and exists on Android only.
 
-use ferroui_base::platform::storage::file_io::{DecodeResult, StorageBookmarkHelper};
-use ferroui_base::platform::storage::{FilePickerFileType, FilePickerFileTypes, WellKnownFolder};
+use ferroui_windowing_contracts::storage::file_io::{DecodeResult, StorageBookmarkHelper};
+use ferroui_windowing_contracts::storage::{FilePickerFileType, FilePickerFileTypes, WellKnownFolder};
 use std::rc::Rc;
 use url::Url;
 
@@ -146,9 +146,9 @@ mod imp {
         helper, object, take_last_error, text_of, uri_of, Activity, AndroidStorageFile, AndroidStorageFolder,
         AndroidStorageItem, AndroidUri, COLUMN_MIME_TYPE, MIME_TYPE_DIR,
     };
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::platform::storage::file_io::{BclStorageFile, BclStorageFolder, FileSystemInfo};
-    use ferroui_base::platform::storage::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::storage::file_io::{BclStorageFile, BclStorageFolder, FileSystemInfo};
+    use ferroui_windowing_contracts::storage::{
         FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageBookmarkFile,
         IStorageBookmarkFolder, IStorageFile, IStorageFolder, IStorageProvider, OpenFilePickerResult,
         SaveFilePickerResult, WellKnownFolder,
@@ -679,7 +679,7 @@ mod tests {
     // Not from the reference, which has no tests of the Android backend that run without a
     // device.
     use super::*;
-    use ferroui_base::platform::storage::file_io::StorageProviderHelpers;
+    use ferroui_windowing_contracts::storage::file_io::StorageProviderHelpers;
 
     #[test]
     fn the_mime_type_of_every_file_is_any_type() {

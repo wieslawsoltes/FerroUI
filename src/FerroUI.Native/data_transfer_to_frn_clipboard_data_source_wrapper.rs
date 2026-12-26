@@ -1,10 +1,10 @@
 use crate::data_transfer_item_to_frn_clipboard_data_item_wrapper::DataTransferItemToFrnClipboardDataItemWrapper;
 use crate::interop::*;
 #[cfg(feature = "chromium-clipboard-map")]
-use ferroui_base::input::platform::chromium_clipboard::ChromiumClipboard;
-use ferroui_base::input::IDataTransfer;
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::ChromiumClipboard;
+use ferroui_windowing_contracts::input::IDataTransfer;
 #[cfg(feature = "chromium-clipboard-map")]
-use ferroui_base::input::{DataFormat, DataFormatKind};
+use ferroui_windowing_contracts::input::{DataFormat, DataFormatKind};
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -157,7 +157,7 @@ impl IFrnClipboardDataSourceImpl for DataTransferToFrnClipboardDataSourceWrapper
 mod tests {
     use super::*;
     use crate::frn_string::frn_string_array_to_vec;
-    use ferroui_base::input::{DataTransfer, DataTransferItem};
+    use ferroui_windowing_contracts::input::{DataTransfer, DataTransferItem};
     use std::ffi::c_void;
 
     #[test]

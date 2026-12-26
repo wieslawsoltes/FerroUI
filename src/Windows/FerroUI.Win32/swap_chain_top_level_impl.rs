@@ -1,16 +1,15 @@
 //! A top-level over a surface a host owns.
 
-use ferroui_base::input::platform::IClipboard;
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::input::IInputRoot;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformGraphics, PlatformThemeVariant};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Point, Rect, Size};
-use ferroui_controls::platform::{IPlatformHandle, IPopupImpl, ITopLevelImpl};
-use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
+use ferroui_geometry::{Matrix, PixelPoint, Point, Rect, Size};
+use ferroui_graphics_contracts::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::{FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions};
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::platform::IClipboard;
+use ferroui_windowing_contracts::input::PlatformRawInputEvent;
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IPopupImpl, ITopLevelImpl, PlatformThemeVariant,
+    WindowResizeReason, WindowTransparencyLevel,
+};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -27,29 +26,26 @@ pub struct SwapChainTopLevelImpl {
     surface: Arc<dyn IPlatformRenderSurface>,
     client_size: Cell<Size>,
     scaling: Cell<f64>,
-    compositor: Rc<Compositor>,
-    input: RefCell<Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>>,
+    input: RefCell<Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>>,
     paint: RefCell<Option<Rc<dyn Fn(Rect)>>>,
     resized: RefCell<Option<Rc<dyn Fn(Size, WindowResizeReason)>>>,
     scaling_changed: RefCell<Option<Rc<dyn Fn(f64)>>>,
     transparency_level_changed: RefCell<Option<Rc<dyn Fn(WindowTransparencyLevel)>>>,
     closed: RefCell<Option<Rc<dyn Fn()>>>,
     lost_focus: RefCell<Option<Rc<dyn Fn()>>>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     cursor_changed: RefCell<Option<Rc<dyn Fn(Option<Rc<dyn ICursorImpl>>)>>>,
     text_input_method: RefCell<Option<Rc<dyn ITextInputMethodImpl>>>,
+    extra_feature_provider: RefCell<Option<Rc<dyn IOptionalFeatureProvider>>>,
 }
 
 impl SwapChainTopLevelImpl {
     /// `surface` is the surface of the host (the swap chain panel gives a
     /// `CompositionSwapchainSurface`).
     pub fn new(surface: Arc<dyn IPlatformRenderSurface>) -> Rc<SwapChainTopLevelImpl> {
-        let platform_graphics = FerroLocator::current().get_service::<Arc<dyn IPlatformGraphics>>().map(|graphics| (*graphics).clone());
         Rc::new(SwapChainTopLevelImpl {
             surface,
             client_size: Cell::new(Size::default()),
             scaling: Cell::new(1.0),
-            compositor: Compositor::new(platform_graphics, false),
             input: RefCell::new(None),
             paint: RefCell::new(None),
             resized: RefCell::new(None),
@@ -57,10 +53,15 @@ impl SwapChainTopLevelImpl {
             transparency_level_changed: RefCell::new(None),
             closed: RefCell::new(None),
             lost_focus: RefCell::new(None),
-            input_root: RefCell::new(None),
             cursor_changed: RefCell::new(None),
             text_input_method: RefCell::new(None),
+            extra_feature_provider: RefCell::new(None),
         })
+    }
+
+    /// Attaches an optional host feature provider (for example a per-panel `Compositor` in `ferroui-winui`).
+    pub fn set_extra_feature_provider(&self, provider: Option<Rc<dyn IOptionalFeatureProvider>>) {
+        *self.extra_feature_provider.borrow_mut() = provider;
     }
 
     /// The host sets the size, which is reported as a resize.
@@ -79,10 +80,6 @@ impl SwapChainTopLevelImpl {
         if let Some(scaling_changed) = scaling_changed {
             scaling_changed(value);
         }
-    }
-
-    pub fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
     }
 
     /// Raised when the framework requests a cursor change. The host is
@@ -108,6 +105,11 @@ impl SwapChainTopLevelImpl {
 
 impl IOptionalFeatureProvider for SwapChainTopLevelImpl {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if let Some(provider) = self.extra_feature_provider.borrow().as_ref() {
+            if let Some(feature) = provider.try_get_feature(feature_type) {
+                return Some(feature);
+            }
+        }
         if feature_type == TypeId::of::<dyn IClipboard>() {
             return FerroLocator::current().get_service::<dyn IClipboard>().map(|clipboard| Rc::new(clipboard) as Rc<dyn Any>);
         }
@@ -151,15 +153,11 @@ impl ITopLevelImpl for SwapChainTopLevelImpl {
         vec![self.surface.clone(), Arc::new(crate::win32_text_rendering::CompositedTextRenderingSurface)]
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.compositor.clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         self.input.borrow().clone()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         *self.input.borrow_mut() = value;
     }
 
@@ -195,10 +193,6 @@ impl ITopLevelImpl for SwapChainTopLevelImpl {
         *self.transparency_level_changed.borrow_mut() = value;
     }
 
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root);
-    }
-
     fn point_to_client(&self, point: PixelPoint) -> Point {
         point.to_point(self.scaling.get())
     }
@@ -207,9 +201,9 @@ impl ITopLevelImpl for SwapChainTopLevelImpl {
         PixelPoint::from_point(point, self.scaling.get())
     }
 
-    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+    fn client_to_screen_transform(&self) -> Option<Matrix> {
         let scale = self.scaling.get();
-        Some(ferroui_base::Matrix::create_scale(scale, scale))
+        Some(Matrix::create_scale(scale, scale))
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -276,29 +270,8 @@ mod tests {
         }
     }
 
-    /// A render timer that never ticks.
-    struct Timer;
-
-    impl ferroui_base::rendering::IRenderTimer for Timer {
-        fn tick(&self) -> Option<ferroui_base::rendering::RenderTimerTick> {
-            None
-        }
-
-        fn set_tick(&self, _value: Option<ferroui_base::rendering::RenderTimerTick>) {}
-
-        fn runs_in_background(&self) -> bool {
-            true
-        }
-    }
-
     #[test]
     fn the_host_drives_size_scaling_cursor_and_closing() {
-        // The compositor of the top-level asks the services of the thread
-        // for the render loop, which a platform has bound.
-        let render_loop: Arc<dyn ferroui_base::rendering::IRenderLoop> =
-            ferroui_base::rendering::RenderLoop::from_timer(Arc::new(Timer));
-        FerroLocator::current_mutable().bind::<Arc<dyn ferroui_base::rendering::IRenderLoop>>().to_constant(Rc::new(render_loop));
-
         let surface: Arc<dyn IPlatformRenderSurface> = Arc::new(Surface);
         let top_level = SwapChainTopLevelImpl::new(surface.clone());
 
@@ -309,7 +282,6 @@ mod tests {
         assert_eq!(1.0, top_level.desktop_scaling());
         assert_eq!(Size::default(), top_level.client_size());
         assert!(top_level.transparency_level() == WindowTransparencyLevel::transparent());
-        assert!(top_level.compositor().is_some());
         let surfaces = top_level.surfaces();
         assert_eq!(2, surfaces.len());
         assert!(Arc::ptr_eq(&surfaces[0], &surface));
@@ -357,6 +329,5 @@ mod tests {
         // The text input method is the one of the host, when it gave one.
         assert!(top_level.try_get_feature(TypeId::of::<dyn ITextInputMethodImpl>()).is_none());
         assert!(top_level.text_input_method().is_none());
-        assert!(top_level.input_root().is_none());
     }
 }

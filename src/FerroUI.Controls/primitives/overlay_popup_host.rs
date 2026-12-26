@@ -1,7 +1,7 @@
 use super::i_popup_host::subscribe_template_applied;
 use super::popup_positioning::{
     IManagedPopupPositionerPopup, IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerScreenInfo,
-    PopupPositionRequest,
+    PopupPositionRequest, PopupPositionerRequestExt,
 };
 use super::{IPopupHost, PopupOverlayLayer, PopupRoot, TemplateAppliedEventArgs, TemplatedControlImpl};
 use crate::presenters::ContentPresenter;

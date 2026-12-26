@@ -1,5 +1,5 @@
 //! The spell checker of Android (#1261): a `SpellCheckerSession` of the text services of the
-//! system behind [`ISpellChecker`](ferroui_base::platform::ISpellChecker).
+//! system behind [`ISpellChecker`](ferroui_windowing_contracts::platform::ISpellChecker).
 //!
 //! Not from upstream (its Android platform has no spell checker). Registered only by
 //! `AndroidSpellChecker::register` (or `AndroidApplicationExtensions::use_platform_spell_checker`),
@@ -13,7 +13,7 @@
 //! words "Ignore" names are kept here and left out of the results. What reads the results runs on
 //! every system, for the tests; the session itself exists on Android only.
 
-use ferroui_base::platform::{SpellCheckCompletion, SpellingError};
+use ferroui_windowing_contracts::platform::{SpellCheckCompletion, SpellingError};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
@@ -166,12 +166,12 @@ mod android {
         call_boolean, call_static_boolean, call_static_object, call_void, JavaClass, JavaObject, JavaValue,
     };
     use crate::interop::natives::{next_handle, register_spell_checker_natives, SPELL_CHECKER_HELPER};
-    use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion};
+    use ferroui_windowing_contracts::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion};
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::{Rc, Weak};
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The open sessions, by the number their listener calls back with.
         static SESSIONS: RefCell<HashMap<i64, Weak<Session>>> = RefCell::new(HashMap::new());
     }

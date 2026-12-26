@@ -19,7 +19,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 /// Runs a native callback body. A panic is handed to the dispatcher
 /// implementation of the current thread and `default` is returned to native
 /// code.
-pub(crate) fn guard<R>(default: R, body: impl FnOnce() -> R) -> R {
+pub fn guard<R>(default: R, body: impl FnOnce() -> R) -> R {
     // Boundary (#567): the body of a callback native code calls, which a panic must not
     // unwind through. The panic is raised again from `DispatcherImpl::run_loop`.
     match catch_unwind(AssertUnwindSafe(body)) {

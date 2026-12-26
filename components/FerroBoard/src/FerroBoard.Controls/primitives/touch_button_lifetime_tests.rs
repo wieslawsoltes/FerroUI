@@ -217,7 +217,9 @@ fn repeat_callback_can_remove_its_owner_and_drop_the_last_external_button_refere
         let dispatcher = Dispatcher::current_dispatcher();
         for _ in 0..10 {
             dispatcher.run_jobs(None);
-            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+            ferroui_platform_integration::headless::FerroHeadlessPlatform::force_render_timer_tick(
+                1,
+            );
             if !dispatcher
                 .has_jobs_with_priority(ferroui_base::threading::DispatcherPriority::SYSTEM_IDLE)
             {

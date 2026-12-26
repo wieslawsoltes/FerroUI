@@ -9,7 +9,7 @@
 use crate::interop::unmanaged_methods::{co_create_instance, co_task_mem_free};
 use crate::win32_com::spellcheck::{IEnumSpellingError, IEnumString, ISpellChecker as ISystemSpellChecker};
 use crate::win32_com::spellcheck::{ISpellCheckerFactory, ISpellingError};
-use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
+use ferroui_windowing_contracts::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use ferroui_microcom::{ComPtr, Guid, Interface};
 use std::cell::RefCell;
 use std::collections::HashMap;

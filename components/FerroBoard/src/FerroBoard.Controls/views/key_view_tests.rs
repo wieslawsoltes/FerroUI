@@ -2,6 +2,7 @@ use super::*;
 use crate::themes::KeyboardThemes;
 use ferroboard_core::{editor::EnterAction, layouts::*};
 use ferroui_base::media::IBrush;
+use ferroui_base::media::MediaObjectExt;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -5,7 +5,7 @@
 // edits through it (`docs/porting/winui-rich-text.md`, decision D5).
 mod core_text_tests {
     use super::*;
-    use ferroui_base::input::text_input::{TextInputContentType, TextInputMethodClientEvents};
+    use ferroui_base::input::text_input::{TextInputContentType, TextInputMethodClientEvents, TextInputOptions};
     use ferroui_base::input::InputScopeNameValue;
     use ferroui_base::media::text_formatting::testing::TextTestScope;
     use ferroui_controls::testing::{MockWindowingPlatform, TestServices, UnitTestApplication, UnitTestApplicationScope};
@@ -341,12 +341,9 @@ mod core_text_tests {
         }
     }
 
-    impl TextInputMethodClient for LegacyClient {
+    impl ITextInputMethodClient for LegacyClient {
         fn events(&self) -> &TextInputMethodClientEvents {
             &self.events
-        }
-        fn text_view_visual(&self) -> Option<Ref<Visual>> {
-            None
         }
         fn supports_preedit(&self) -> bool {
             true
@@ -368,6 +365,9 @@ mod core_text_tests {
         }
         fn set_preedit_text(&self, text: Option<&str>) {
             self.preedit.borrow_mut().push(text.map(str::to_owned));
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
         }
     }
 
@@ -432,7 +432,7 @@ mod core_text_tests {
         method.set_client(Some(LegacyClient::new("", 0)));
         calls.borrow_mut().clear();
         for content_type in [TextInputContentType::Pin, TextInputContentType::Name, TextInputContentType::Email] {
-            method.set_options(&TextInputOptions { content_type, ..TextInputOptions::default() });
+            method.set_options(&TextInputOptionsData { content_type, ..TextInputOptionsData::default() });
         }
         assert_eq!(
             *calls.borrow(),

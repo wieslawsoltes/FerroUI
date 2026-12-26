@@ -1,6 +1,6 @@
 //! Mouse cursors: the cursors of the system by their resource identifiers.
 
-use ferroui_base::input::StandardCursorType;
+use ferroui_windowing_contracts::input::StandardCursorType;
 
 /// The resource identifier of the system cursor for a standard cursor type
 /// (0 for no cursor).
@@ -48,9 +48,9 @@ mod imp {
     use crate::interop::unmanaged_methods::{get_module_handle, load_cursor};
     use crate::interop::win32_icon::Win32Icon;
     use crate::platform_constants::PlatformConstants;
-    use ferroui_base::media::imaging::Bitmap;
-    use ferroui_base::platform::{ICursorFactory, ICursorImpl};
-    use ferroui_base::PixelPoint;
+    use ferroui_rendering_contracts::media::imaging::Bitmap;
+    use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
+    use ferroui_geometry::PixelPoint;
     use std::any::Any;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
@@ -64,7 +64,7 @@ mod imp {
     impl CursorFactory {
         /// The cursor factory of the calling thread.
         pub fn instance() -> Rc<CursorFactory> {
-            ferroui_base::ferro_thread_local! {
+            ferroui_platform_core::ferro_thread_local! {
                 static INSTANCE: Rc<CursorFactory> = Rc::new(CursorFactory::new());
             }
             INSTANCE.with(Rc::clone)

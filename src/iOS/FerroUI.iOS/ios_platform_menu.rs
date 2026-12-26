@@ -37,8 +37,8 @@
 //! to the framework as a key press, so the focused element and the key
 //! bindings handle them as they would the press.
 
-use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
-use ferroui_base::platform::{
+use ferroui_windowing_contracts::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_windowing_contracts::platform::{
     IPlatformMenuIcon, PlatformMenuEntry, PlatformMenuItem, PlatformMenuKind, PlatformMenuRequest,
 };
 use std::cell::{Cell, RefCell};
@@ -407,28 +407,23 @@ impl MenuState {
 
 #[cfg(target_os = "ios")]
 pub use uikit::{
-    build_main_menu, perform_main_menu_command, perform_scope_key_command, scope_key_commands_of,
-    IosNativeMenuExporter, IosPlatformMenu,
+    build_main_menu, perform_main_menu_command, perform_scope_key_command, register_ios_context_menu_hook,
+    register_ios_scope_shortcuts_provider, scope_key_commands_of, IosContextMenuHook, IosNativeMenuExporter,
+    IosPlatformMenu, IosScopeShortcutsProvider,
 };
 
 #[cfg(target_os = "ios")]
 mod uikit {
     use super::*;
     use crate::extensions::to_cg_rect;
-    use crate::ferro_view::FerroView;
+    use crate::ferro_view::{FerroView, TopLevelImpl};
     use block2::RcBlock;
-    use ferroui_base::input::{ContextRequestedEventArgs, InputElement};
-    use ferroui_base::platform::{IPlatformMenuImpl, PlatformMenuToggleType};
-    use ferroui_base::reactive::{Disposable, IDisposable};
-    use ferroui_base::{Point, Rect, Ref, Visual, WeakRef};
-    use ferroui_base::StyledElement;
-    use ferroui_controls::automation::AutomationProperties;
-    use ferroui_controls::platform::{INativeMenuExporter, ITopLevelNativeMenuExporter};
-    use ferroui_controls::primitives::AccessText;
-    use ferroui_controls::{
-        ContentControl, Control, HotKeyManager, MenuItem, MenuItemToggleType, NativeMenu, NativeMenuItem,
-        NativeMenuItemSeparator, TopLevel,
+    use ferroui_geometry::{Point, Rect};
+    use ferroui_platform_core::{Disposable, IDisposable};
+    use ferroui_windowing_contracts::menu::{
+        INativeMenuExporter, INativeMenuItemModel, INativeMenuModel, ITopLevelNativeMenuExporter, MenuItemToggleType,
     };
+    use ferroui_windowing_contracts::platform::{IPlatformMenuImpl, PlatformMenuImage, PlatformMenuToggleType};
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{AnyClass, AnyObject, NSObject, ProtocolObject};
     use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly};
@@ -437,20 +432,29 @@ mod uikit {
     use objc2_ui_kit::{
         UIAction, UIBezierPath, UICommand, UIContextMenuConfiguration, UIContextMenuInteraction,
         UIContextMenuInteractionAnimating, UIContextMenuInteractionDelegate, UIDevice, UIEditMenuConfiguration,
-        UIEditMenuInteraction, UIEditMenuInteractionAnimating, UIEditMenuInteractionDelegate, UIKeyCommand,
-        UIKeyInputDownArrow, UIKeyInputEnd, UIKeyInputEscape, UIKeyInputF1, UIKeyInputF10, UIKeyInputF11,
-        UIKeyInputF12, UIKeyInputF2, UIKeyInputF3, UIKeyInputF4, UIKeyInputF5, UIKeyInputF6, UIKeyInputF7,
-        UIKeyInputF8, UIKeyInputF9, UIKeyInputHome, UIKeyInputLeftArrow, UIKeyInputPageDown, UIKeyInputPageUp,
-        UIKeyInputRightArrow, UIKeyInputUpArrow, UIKeyModifierFlags, UIMenu, UIMenuBuilder, UIMenuElement,
-        UIMenuElementAttributes, UIMenuElementState, UIMenuOptions, UIMenuSystem, UIMenuWindow,
-        UIImage, UIImageOrientation, UIImageRenderingMode, UIPreviewParameters, UITargetedPreview,
-        UIUserInterfaceIdiom, UIView,
+        UIEditMenuInteraction, UIEditMenuInteractionAnimating, UIEditMenuInteractionDelegate, UIImage,
+        UIImageOrientation, UIImageRenderingMode, UIKeyCommand, UIKeyInputDownArrow, UIKeyInputEnd, UIKeyInputEscape,
+        UIKeyInputF1, UIKeyInputF10, UIKeyInputF11, UIKeyInputF12, UIKeyInputF2, UIKeyInputF3, UIKeyInputF4,
+        UIKeyInputF5, UIKeyInputF6, UIKeyInputF7, UIKeyInputF8, UIKeyInputF9, UIKeyInputHome, UIKeyInputLeftArrow,
+        UIKeyInputPageDown, UIKeyInputPageUp, UIKeyInputRightArrow, UIKeyInputUpArrow, UIKeyModifierFlags, UIMenu,
+        UIMenuBuilder, UIMenuElement, UIMenuElementAttributes, UIMenuElementState, UIMenuOptions, UIMenuSystem,
+        UIMenuWindow, UIPreviewParameters, UITargetedPreview, UIUserInterfaceIdiom, UIView,
     };
-    use ferroui_base::platform::PlatformMenuImage;
     use std::collections::HashMap;
     use std::ffi::c_void;
     use std::ptr::NonNull;
     use std::rc::Rc;
+
+    /// Hook invoked when UIKit requests a context menu at a logical point.
+    ///
+    /// When `capture` is `Some`, the hook should raise the UI context-request event inside
+    /// `capture(&mut || ...)` so `IosPlatformMenu` can intercept the menu request.
+    /// Returns the preview bounds in view coordinates, if known.
+    pub type IosContextMenuHook =
+        Rc<dyn Fn(&TopLevelImpl, Point, Option<&mut dyn FnMut(&mut dyn FnMut())>) -> Option<Rect>>;
+
+    /// Hook returning labelled `(title, gesture)` shortcuts for the focused scope of a top-level.
+    pub type IosScopeShortcutsProvider = Rc<dyn Fn(&TopLevelImpl) -> Vec<(String, KeyGesture)>>;
 
     /// A Core Graphics image (`CGImageRef`), for the message that makes a
     /// `UIImage` of one: the crate has no bindings of Core Graphics.
@@ -862,23 +866,25 @@ mod uikit {
                 return None;
             }
             let view = self.view.load()?;
+            let top_level_impl = view.try_top_level_impl()?;
             let point = Point::new(location.x, location.y);
-            let target = context_target(&view, point);
-            if !self.state.adopt() {
-                // Asks the framework for the context menu at the location.
-                if let Some((element, _)) = &target {
-                    let top_level = view.top_level();
-                    let args = ContextRequestedEventArgs::new();
-                    args.set_placement_rect(&top_level, Rect::new(point.x, point.y, 0.0, 0.0));
-                    self.state.capture(|| element.raise_event(&args));
-                }
+            let adopted = self.state.adopt();
+            let hook = CONTEXT_MENU_HOOK.with(|slot| slot.borrow().clone());
+            let bounds = if !adopted {
+                let bounds = hook.and_then(|hook| {
+                    let mut capture = |run: &mut dyn FnMut()| self.state.capture(run);
+                    hook(&top_level_impl, point, Some(&mut capture))
+                });
                 if self.state.presentation() != Presentation::ContextMenu {
                     return None;
                 }
-            }
+                bounds
+            } else {
+                hook.and_then(|hook| hook(&top_level_impl, point, None))
+            };
             let request = self.state.request()?;
             let fallback = CGRect::new(CGPoint::new(location.x - 22.0, location.y - 22.0), CGSize::new(44.0, 44.0));
-            self.target.set(Some(target.and_then(|(_, bounds)| bounds).map_or(fallback, to_cg_rect)));
+            self.target.set(Some(bounds.map_or(fallback, to_cg_rect)));
             let mtm = MainThreadMarker::from(&*view);
             let menu = menu("", &request.items, &request.invoked, &self.images.borrow(), mtm);
             let provider = RcBlock::new(move |_suggested: NonNull<NSArray<UIMenuElement>>| -> *mut UIMenu {
@@ -993,28 +999,6 @@ mod uikit {
         }
     }
 
-    /// The element under `point` and the bounds, in the view, of the control
-    /// whose context menu it would show.
-    fn context_target(view: &FerroView, point: Point) -> Option<(Ref<InputElement>, Option<Rect>)> {
-        let top_level = view.top_level();
-        let element = top_level.input_hit_test(point)?;
-        let mut current: Option<Ref<Visual>> = Some(element.clone().upcast::<Visual>());
-        let mut bounds = None;
-        while let Some(visual) = current {
-            if let Some(control) = visual.clone().cast::<Control>() {
-                if control.context_flyout().is_some() || control.context_menu().is_some() {
-                    let size = control.bounds();
-                    bounds = control
-                        .transform_to_visual(&top_level)
-                        .map(|transform| Rect::new(0.0, 0.0, size.width, size.height).transform_to_aabb(transform));
-                    break;
-                }
-            }
-            current = visual.visual_parent();
-        }
-        Some((element, bounds))
-    }
-
     impl IPlatformMenuImpl for IosPlatformMenu {
         fn show(&self, request: PlatformMenuRequest) -> bool {
             let icons = menu_icons(&request.items);
@@ -1078,82 +1062,28 @@ mod uikit {
         }
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The native menu of the menu bar, and the items its commands run.
-        static MAIN_MENU: RefCell<Option<WeakRef<NativeMenu>>> = const { RefCell::new(None) };
-        static MAIN_MENU_ITEMS: RefCell<Vec<WeakRef<NativeMenuItem>>> = const { RefCell::new(Vec::new()) };
+        static MAIN_MENU: RefCell<Option<Rc<dyn INativeMenuModel>>> = const { RefCell::new(None) };
+        static MAIN_MENU_ITEMS: RefCell<Vec<Rc<dyn INativeMenuItemModel>>> = const { RefCell::new(Vec::new()) };
         /// The shortcuts of the key commands of the menu bar, which the key
         /// commands of the focused element's scope leave out.
         static MAIN_MENU_SHORTCUTS: RefCell<Vec<(KeyInput, KeyModifiers)>> = const { RefCell::new(Vec::new()) };
         /// The keys of the key commands the view answered last, by the number
         /// in their property list.
         static SCOPE_KEYS: RefCell<Vec<(Key, KeyModifiers)>> = const { RefCell::new(Vec::new()) };
+        static CONTEXT_MENU_HOOK: RefCell<Option<IosContextMenuHook>> = const { RefCell::new(None) };
+        static SCOPE_SHORTCUTS_PROVIDER: RefCell<Option<IosScopeShortcutsProvider>> = const { RefCell::new(None) };
     }
 
-    /// The label of a shortcut of an element: its automation name, else the
-    /// text of its header or its content, without the access key marker.
-    fn shortcut_label(element: &StyledElement) -> Option<String> {
-        if let Some(name) = AutomationProperties::get_name(element).filter(|name| !name.trim().is_empty()) {
-            return Some(name);
-        }
-        let text = if let Some(item) = element.downcast_ref::<MenuItem>() {
-            item.header().and_then(|header| header.downcast_ref::<String>().cloned())
-        } else if let Some(control) = element.downcast_ref::<ContentControl>() {
-            control.content().and_then(|content| content.downcast_ref::<String>().cloned())
-        } else {
-            None
-        };
-        AccessText::remove_access_key_marker(text.as_deref()).filter(|text| !text.trim().is_empty())
+    /// Registers the hook handling UIKit context-menu hit testing and `ContextRequested` dispatch.
+    pub fn register_ios_context_menu_hook(hook: Option<IosContextMenuHook>) {
+        CONTEXT_MENU_HOOK.with(|slot| *slot.borrow_mut() = hook);
     }
 
-    /// The hot keys of the elements of a top level with their labels: the
-    /// labels of the key bindings `HotKey` adds to the top level.
-    fn hot_key_labels(top_level: &TopLevel) -> Vec<(KeyGesture, String)> {
-        let mut labels = Vec::new();
-        for element in top_level.get_logical_descendants() {
-            let Some(gesture) = HotKeyManager::get_hot_key(&element) else { continue };
-            if let Some(label) = shortcut_label(&element) {
-                labels.push((gesture, label));
-            }
-        }
-        labels
-    }
-
-    /// The labelled shortcuts of the focused element's scope: the key
-    /// bindings of the focused element and of its ancestors whose command
-    /// can run, labelled by the element that has them, and the hot keys of
-    /// the top level, labelled by their elements.
-    fn scope_shortcuts(top_level: &Ref<TopLevel>) -> Vec<(String, KeyGesture)> {
-        let top_visual: Ref<Visual> = top_level.clone().upcast();
-        let focused: Option<Ref<Visual>> =
-            top_level.focus_manager().get_focused_element().map(|element| element.upcast::<Visual>());
-        let mut hot_keys: Option<Vec<(KeyGesture, String)>> = None;
-        let mut shortcuts = Vec::new();
-        let mut current = Some(focused.unwrap_or_else(|| top_visual.clone()));
-        while let Some(visual) = current {
-            if let Some(element) = visual.downcast_ref::<InputElement>() {
-                for binding in element.key_bindings().snapshot().iter() {
-                    let (Some(gesture), Some(command)) = (binding.gesture(), binding.command()) else { continue };
-                    if !command.can_execute(binding.command_parameter().as_ref()) {
-                        continue;
-                    }
-                    let label = if visual == top_visual {
-                        hot_keys
-                            .get_or_insert_with(|| hot_key_labels(top_level))
-                            .iter()
-                            .find(|(hot_key, _)| *hot_key == gesture)
-                            .map(|(_, label)| label.clone())
-                    } else {
-                        shortcut_label(element)
-                    };
-                    if let Some(label) = label {
-                        shortcuts.push((label, gesture));
-                    }
-                }
-            }
-            current = visual.visual_parent();
-        }
-        shortcuts
+    /// Registers the provider enumerating labelled key shortcuts for the focused scope of a view.
+    pub fn register_ios_scope_shortcuts_provider(provider: Option<IosScopeShortcutsProvider>) {
+        SCOPE_SHORTCUTS_PROVIDER.with(|slot| *slot.borrow_mut() = provider);
     }
 
     /// The key commands of the focused element's scope of `view`: what the
@@ -1161,9 +1091,10 @@ mod uikit {
     /// level or when the scope has no labelled shortcut.
     pub fn scope_key_commands_of(view: &FerroView) -> Option<Retained<NSArray<UIKeyCommand>>> {
         let mtm = MainThreadMarker::from(view);
-        let top_level = view.try_top_level()?;
+        let top_level_impl = view.try_top_level_impl()?;
+        let provider = SCOPE_SHORTCUTS_PROVIDER.with(|slot| slot.borrow().clone())?;
         let taken = MAIN_MENU_SHORTCUTS.with(|shortcuts| shortcuts.borrow().clone());
-        let commands = scope_key_commands(scope_shortcuts(&top_level), &taken);
+        let commands = scope_key_commands(provider(&top_level_impl), &taken);
         SCOPE_KEYS.with(|keys| {
             *keys.borrow_mut() = commands.iter().map(|command| (command.key, command.modifiers)).collect();
         });
@@ -1210,8 +1141,8 @@ mod uikit {
     pub struct IosNativeMenuExporter;
 
     impl INativeMenuExporter for IosNativeMenuExporter {
-        fn set_native_menu(&self, menu: Option<Ref<NativeMenu>>) {
-            MAIN_MENU.with(|main_menu| *main_menu.borrow_mut() = menu.map(|menu| menu.downgrade()));
+        fn set_native_menu(&self, menu: Option<Rc<dyn INativeMenuModel>>) {
+            MAIN_MENU.with(|main_menu| *main_menu.borrow_mut() = menu);
             if let Some(mtm) = MainThreadMarker::new() {
                 UIMenuSystem::mainSystem(mtm).setNeedsRebuild();
             }
@@ -1234,29 +1165,28 @@ mod uikit {
     /// The elements of a native menu: commands, key commands and sub-menus,
     /// in inline groups between separators.
     fn native_elements(
-        menu: &NativeMenu,
+        menu: &dyn INativeMenuModel,
         used: &mut Vec<(KeyInput, KeyModifiers)>,
         mtm: MainThreadMarker,
     ) -> Vec<Retained<UIMenuElement>> {
-        menu.to_exporter_events_bridge().raise_needs_update();
+        menu.raise_needs_update();
         let mut groups: Vec<Vec<Retained<UIMenuElement>>> = vec![Vec::new()];
-        for item in menu.iter() {
-            if item.is::<NativeMenuItemSeparator>() {
+        for item in menu.items() {
+            if item.is_separator() {
                 groups.push(Vec::new());
                 continue;
             }
-            let Some(item) = item.cast::<NativeMenuItem>() else { continue };
             if !item.is_visible() {
                 continue;
             }
             let title = NSString::from_str(&menu_title(&item.header().unwrap_or_default()));
-            let element: Retained<UIMenuElement> = if let Some(sub_menu) = item.menu() {
-                let children = native_elements(&sub_menu, used, mtm);
+            let element: Retained<UIMenuElement> = if let Some(sub_menu) = item.submenu() {
+                let children = native_elements(&*sub_menu, used, mtm);
                 Retained::into_super(UIMenu::menuWithTitle_children(&title, &NSArray::from_retained_slice(&children), mtm))
             } else {
                 let id = MAIN_MENU_ITEMS.with(|items| {
                     let mut items = items.borrow_mut();
-                    items.push(item.downgrade());
+                    items.push(item.clone());
                     items.len() - 1
                 });
                 let id = NSNumber::new_usize(id);
@@ -1332,17 +1262,18 @@ mod uikit {
         if builder.system() != UIMenuSystem::mainSystem(mtm) {
             return;
         }
-        let Some(native_menu) = MAIN_MENU.with(|main_menu| main_menu.borrow().as_ref().and_then(|menu| menu.upgrade()))
-        else {
+        let Some(native_menu) = MAIN_MENU.with(|main_menu| main_menu.borrow().clone()) else {
             return;
         };
         MAIN_MENU_ITEMS.with(|items| items.borrow_mut().clear());
         MAIN_MENU_SHORTCUTS.with(|shortcuts| shortcuts.borrow_mut().clear());
         let mut used = Vec::new();
-        for (index, item) in native_menu.iter().enumerate() {
-            let Some(item) = item.cast::<NativeMenuItem>() else { continue };
-            let Some(sub_menu) = item.menu().filter(|_| item.is_visible()) else { continue };
-            let children = native_elements(&sub_menu, &mut used, mtm);
+        for (index, item) in native_menu.items().into_iter().enumerate() {
+            if item.is_separator() || !item.is_visible() {
+                continue;
+            }
+            let Some(sub_menu) = item.submenu() else { continue };
+            let children = native_elements(&*sub_menu, &mut used, mtm);
             let title = NSString::from_str(&menu_title(&item.header().unwrap_or_default()));
             let identifier = NSString::from_str(&format!("org.ferroui.menu.{index}"));
             let menu = UIMenu::menuWithTitle_image_identifier_options_children(
@@ -1364,9 +1295,9 @@ mod uikit {
     pub fn perform_main_menu_command(sender: Option<&AnyObject>) {
         let Some(command) = sender.and_then(|sender| sender.downcast_ref::<UICommand>()) else { return };
         let Some(id) = command.propertyList().and_then(|list| list.downcast::<NSNumber>().ok()) else { return };
-        let item = MAIN_MENU_ITEMS.with(|items| items.borrow().get(id.as_usize()).and_then(|item| item.upgrade()));
+        let item = MAIN_MENU_ITEMS.with(|items| items.borrow().get(id.as_usize()).cloned());
         if let Some(item) = item.filter(|item| item.is_enabled()) {
-            item.to_exporter_events_bridge().raise_clicked();
+            item.raise_clicked();
         }
     }
 }
@@ -1434,8 +1365,8 @@ mod tests {
     struct NoIcon;
 
     impl IPlatformMenuIcon for NoIcon {
-        fn size(&self) -> ferroui_base::Size {
-            ferroui_base::Size::new(16.0, 16.0)
+        fn size(&self) -> ferroui_geometry::Size {
+            ferroui_geometry::Size::new(16.0, 16.0)
         }
 
         fn is_template(&self) -> bool {
@@ -1445,7 +1376,7 @@ mod tests {
         fn request_image(
             &self,
             _scale: f64,
-            done: Box<dyn FnOnce(Option<Rc<ferroui_base::platform::PlatformMenuImage>>)>,
+            done: Box<dyn FnOnce(Option<Rc<ferroui_windowing_contracts::platform::PlatformMenuImage>>)>,
         ) {
             done(None);
         }
@@ -1529,7 +1460,7 @@ mod tests {
         let closed = log.clone();
         let invoked = log.clone();
         PlatformMenuRequest {
-            anchor: ferroui_base::Rect::new(10.0, 20.0, 0.0, 0.0),
+            anchor: ferroui_geometry::Rect::new(10.0, 20.0, 0.0, 0.0),
             kind,
             items: vec![item(1)],
             invoked: Rc::new(move |id| invoked.borrow_mut().push(format!("{name} invoked {id}"))),

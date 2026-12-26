@@ -8,11 +8,11 @@
 // Each route uses what it draws: a build with one of them, or neither, leaves the rest unused.
 #![cfg_attr(not(all(feature = "hybrid", feature = "hybrid-webgl")), allow(dead_code))]
 
-use ferroui_base::media::effects::{ImmutableCustomEffect, ShaderUniformValue};
-use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::platform::{LightingParameters, MultiplyLayerFactors, PixelOperation, PositionedLight};
-use ferroui_base::rendering::composition::effects::BlendEffectMode;
-use ferroui_base::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
+use ferroui_rendering_contracts::media::effects::{ImmutableCustomEffect, ShaderUniformValue};
+use ferroui_rendering_contracts::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_rendering_contracts::platform::{LightingParameters, MultiplyLayerFactors, PixelOperation, PositionedLight};
+use ferroui_rendering_contracts::rendering::composition::effects::BlendEffectMode;
+use ferroui_rendering_contracts::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
 
 /// Writes the uniforms of the shader effect `effect` over an area of `size` device pixels at
 /// `scale` into `block` at `offsets` (the layout of its module); `false` when they do not match
@@ -331,7 +331,7 @@ pub(crate) fn factor_samples(factors: &MultiplyLayerFactors) -> (u32, u32, &[u8]
 
 /// The transform from the pixels of the scene of a multiply layer to the unit square of its
 /// factors, which are stretched over `bounds`.
-pub(crate) fn factors_to_unit(bounds: ferroui_base::Rect, scene_to_local: kurbo::Affine) -> kurbo::Affine {
+pub(crate) fn factors_to_unit(bounds: ferroui_rendering_contracts::Rect, scene_to_local: kurbo::Affine) -> kurbo::Affine {
     kurbo::Affine::scale_non_uniform(1.0 / bounds.width, 1.0 / bounds.height)
         * kurbo::Affine::translate((-bounds.x, -bounds.y))
         * scene_to_local
@@ -380,7 +380,7 @@ mod tests {
         let matrix = ColorMatrix::new(identity);
         assert_eq!(color_matrix(&matrix, ColorMatrixAlphaMode::Straight, (3, 4)).len(), COLOR_MATRIX_FLOATS);
         assert_eq!(luminance_mask_matrix().rows[3], [0.0; 4]);
-        use ferroui_base::rendering::composition::server::{LightColor, LightingMaterial};
+        use ferroui_rendering_contracts::rendering::composition::server::{LightColor, LightingMaterial};
         let lighting =
             LightingParameters { constant: LightColor::BLACK, lights: Vec::new(), material: LightingMaterial::VISUAL };
         let block = self::lighting(&lighting, LightingOutput::Light, (0, 0), kurbo::Affine::IDENTITY);

@@ -46,7 +46,7 @@ pub struct VelloWgpuDevice {
     /// The completions of the frames of producers (video, cameras) that work submitted to the
     /// queue reads: each is completed by the queue once that work is done
     /// ([`release_frames_after_submitted_work`](Self::release_frames_after_submitted_work)).
-    frame_reads: Mutex<Vec<ferroui_base::rendering::composition::frames::GpuCompletion>>,
+    frame_reads: Mutex<Vec<ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion>>,
     /// Reusable `MAP_READ | COPY_DST` staging buffer for [`read_texture`](Self::read_texture)
     /// so repeated GPU readbacks avoid per-call staging buffer allocation and driver teardown.
     readback_buffer: Mutex<Option<(wgpu::Buffer, u64)>>,
@@ -323,7 +323,7 @@ impl VelloWgpuDevice {
     /// when the device is polled ([`poll_frame_reads`](Self::poll_frame_reads)) or submits again.
     pub fn release_frames_after_submitted_work(
         &self,
-        completion: ferroui_base::rendering::composition::frames::GpuCompletion,
+        completion: ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion,
     ) {
         if completion.retained_frames() == 0 {
             completion.complete();
@@ -343,7 +343,7 @@ impl VelloWgpuDevice {
     /// read by submitted work. On a lost device every frame still read is marked indeterminate
     /// (its storage stays charged, as nothing proves the device stopped reading it).
     pub fn poll_frame_reads(&self) -> bool {
-        use ferroui_base::rendering::composition::frames::GpuCompletionStatus;
+        use ferroui_rendering_contracts::rendering::composition::frames::GpuCompletionStatus;
         let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
         if reads.is_empty() {
             return false;

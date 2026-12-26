@@ -2,11 +2,13 @@
 //! rectangle it covers, from the notifications the keyboard posts before
 //! it is shown and before it is hidden.
 
-use ferroui_base::animation::easings::{IEasing, LinearEasing, SineEaseIn, SineEaseInOut, SineEaseOut};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Rect;
-use ferroui_controls::platform::{IInputPane, InputPaneBase, InputPaneState, InputPaneStateEventArgs};
+use ferroui_geometry::Rect;
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::easing::{IEasing, SharedEasing};
+use ferroui_windowing_contracts::platform::{IInputPane, InputPaneBase, InputPaneState, InputPaneStateEventArgs};
+use std::f64::consts::{FRAC_PI_2, PI};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// The curve options of `UIViewAnimationOptions`.
@@ -24,6 +26,21 @@ pub enum KeyboardEasing {
     SineEaseIn,
     SineEaseOut,
     SineEaseInOut,
+}
+
+impl IEasing for KeyboardEasing {
+    fn ease(&self, progress: f64) -> f64 {
+        match self {
+            Self::Linear => progress,
+            Self::SineEaseIn => 1.0 - (progress * FRAC_PI_2).cos(),
+            Self::SineEaseOut => (progress * FRAC_PI_2).sin(),
+            Self::SineEaseInOut => 0.5 * (1.0 - (progress * PI).cos()),
+        }
+    }
+
+    fn to_shared(&self) -> Arc<SharedEasing> {
+        Arc::new(*self)
+    }
 }
 
 /// The easing of the animation curve of a keyboard notification. The
@@ -46,12 +63,7 @@ pub fn easing_of_curve(curve: usize) -> KeyboardEasing {
 }
 
 fn easing(kind: KeyboardEasing) -> Rc<dyn IEasing> {
-    match kind {
-        KeyboardEasing::Linear => Rc::new(LinearEasing::new()),
-        KeyboardEasing::SineEaseIn => Rc::new(SineEaseIn::new()),
-        KeyboardEasing::SineEaseOut => Rc::new(SineEaseOut::new()),
-        KeyboardEasing::SineEaseInOut => Rc::new(SineEaseInOut::new()),
-    }
+    Rc::new(kind)
 }
 
 /// The input pane of UIKit.
@@ -117,11 +129,11 @@ mod uikit {
         UIKeyboardFrameBeginUserInfoKey, UIKeyboardFrameEndUserInfoKey, UIKeyboardWillHideNotification,
         UIKeyboardWillShowNotification,
     };
-    use ferroui_base::Rect;
+    use ferroui_geometry::Rect;
     use std::ptr::NonNull;
     use std::rc::Rc;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static INSTANCE: Rc<UIKitInputPane> = UIKitInputPane::new();
     }
 
@@ -209,7 +221,7 @@ mod uikit {
 mod tests {
     // Not from the reference, which has no tests of this file.
     use super::*;
-    use ferroui_base::threading::Dispatcher;
+    use ferroui_platform_core::threading::Dispatcher;
     use std::cell::RefCell;
 
     #[test]

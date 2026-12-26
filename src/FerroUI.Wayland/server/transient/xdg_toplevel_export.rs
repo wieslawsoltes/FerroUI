@@ -14,7 +14,7 @@ use crate::i_wayland_xdg_top_level_export::IWaylandXdgTopLevelExport;
 use crate::server::cross_thread_result::{cross_thread_result, CrossThreadCompletion, CrossThreadResult};
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::wayland_worker::{WaylandWorker, WaylandWorkerState};
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;

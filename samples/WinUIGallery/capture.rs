@@ -8,11 +8,11 @@ use ferroui_controls::{
     AppBuilder, AutoSuggestBox, Carousel, ComboBox, Control, Frame, Image, ScrollViewer,
     TextBlock, Window,
 };
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_headless::{
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessWindowExtensions,
 };
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use std::error::Error;
 use std::path::PathBuf;
 use winui_gallery::{App, GalleryView};

@@ -10,9 +10,9 @@ use crate::server::transient::rendering::i_wayland_framebuffer_surface::{
 };
 use crate::server::transient::rendering::wayland_framebuffer::{attach_frame, log_render_error};
 use crate::server::transient::wayland_globals::WaylandGlobals;
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
+use ferroui_geometry::PixelSize;
 use std::os::fd::AsFd;
 use std::rc::{Rc, Weak};
 use wayland_client::protocol::wl_surface::WlSurface;

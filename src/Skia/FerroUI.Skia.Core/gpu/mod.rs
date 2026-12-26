@@ -6,7 +6,6 @@
 //! [`ISkiaGpuFactory`] implementations so [`crate::PlatformRenderInterface`] can
 //! construct GPU backends without compile-time coupling to any GPU crate.
 
-mod i_gl_skia_specific_options_feature;
 mod i_skia_gpu;
 mod i_skia_gpu_factory;
 mod i_skia_gpu_render_session;
@@ -14,7 +13,6 @@ mod i_skia_gpu_render_target;
 mod i_skia_gr_context;
 pub(crate) mod skia_gpu_render_target;
 
-pub use i_gl_skia_specific_options_feature::IGlSkiaSpecificOptionsFeature;
 pub use i_skia_gpu::{ISkiaGpu, ISkiaSurface, ScopedGrContext};
 pub(crate) use i_skia_gpu_factory::sort_factories_in_place;
 pub use i_skia_gpu_factory::{

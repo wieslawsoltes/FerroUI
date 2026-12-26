@@ -11,7 +11,7 @@ use ferroui_base::animation::easings::Easing;
 use ferroui_base::animation::PlaybackDirection;
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::transformation::TransformOperations;
-use ferroui_base::media::{Color, EdgeMode, GradientSpreadMethod, IBrush, ITransform, MediaContext, RenderOptions, SolidColorBrush, TextOptions, TextRenderingMode};
+use ferroui_base::media::{BrushCompositionExt, Color, EdgeMode, GradientSpreadMethod, IBrush, ITransform, MediaContext, MediaObjectExt, RenderOptions, SolidColorBrush, TextOptions, TextRenderingMode};
 use ferroui_base::numerics::{Matrix3x2, Matrix4x4, Quaternion, Vector2, Vector3, Vector4};
 use ferroui_base::rendering::composition::animations::{
     AnimationDelayBehavior, AnimationIterationBehavior, AnimationStopBehavior, CompositionAnimation, CompositionAnimationGroup, ExpressionAnimation,

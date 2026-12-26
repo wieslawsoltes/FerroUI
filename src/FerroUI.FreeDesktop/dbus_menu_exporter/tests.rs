@@ -6,6 +6,8 @@
 use super::*;
 use crate::test_support::{expect_calls, log, peer_call, peer_property, pump_until, scope, show, Log, TestConnections};
 use ferroui_base::input::{Key, KeyGesture};
+use ferroui_base::Ref;
+use ferroui_controls::{NativeMenu, NativeMenuItem, NativeMenuItemSeparator};
 use futures_util::StreamExt;
 use std::sync::{Arc, Mutex};
 use zbus::{OwnedObjectPath, OwnedVariant};
@@ -149,7 +151,7 @@ fn dbus_the_layout_of_a_menu_is_what_a_host_is_told() {
     assert_eq!(exported_changes.get(), 1);
 
     let (menu, _open) = sample_menu();
-    exporter.set_native_menu(Some(menu));
+    exporter.set_native_menu(Some(menu.to_model()));
     assert_eq!(fixture.layout(&exporter, 0, -1, &[]), Some((3, SAMPLE_LAYOUT.to_string())));
     assert_eq!(exported_changes.get(), 1);
 
@@ -198,7 +200,7 @@ fn dbus_a_click_event_raises_the_click_of_an_enabled_item() {
     let fixture = Fixture::new(false);
     let exporter = fixture.detached();
     let (menu, open) = sample_menu();
-    exporter.set_native_menu(Some(menu));
+    exporter.set_native_menu(Some(menu.to_model()));
     assert_eq!(fixture.layout(&exporter, 0, -1, &[]).unwrap().1, SAMPLE_LAYOUT);
 
     let clicks = Rc::new(Cell::new(0));
@@ -240,7 +242,7 @@ fn dbus_a_change_of_the_menu_resets_the_layout_once_and_tells_the_host() {
     let fixture = Fixture::new(false);
     let exporter = fixture.detached();
     let (menu, open) = sample_menu();
-    exporter.set_native_menu(Some(menu.clone()));
+    exporter.set_native_menu(Some(menu.to_model()));
     assert_eq!(fixture.layout(&exporter, 0, -1, &[]).unwrap().0, 3);
 
     // A peer listens for the signal before the changes are made.
@@ -355,9 +357,12 @@ fn a_generated_path_is_an_object_path_of_its_own() {
 #[test]
 fn the_properties_of_items() {
     let _scope = scope();
+    let container = NativeMenu::new();
     let item = NativeMenuItem::with_header("Item");
-    let base: Ref<NativeMenuItemBase> = item.clone().upcast();
-    let of = |name: &str| get_property(&(Some(base.clone()), item.menu()), name).map(|value| show(&value));
+    container.add(item.clone());
+    let model = container.to_model();
+    let base: Rc<dyn INativeMenuItemModel> = model.items().into_iter().next().unwrap();
+    let of = |name: &str| get_property(&(Some(base.clone()), base.submenu()), name).map(|value| show(&value));
 
     assert_eq!(of("type"), None);
     assert_eq!(of("label").as_deref(), Some("Item"));
@@ -383,5 +388,5 @@ fn the_properties_of_items() {
     assert_eq!(names, ["label", "shortcut", "visible"]);
 
     // The root has no properties.
-    assert!(get_properties(&(None, Some(NativeMenu::new())), &[]).is_empty());
+    assert!(get_properties(&(None, Some(NativeMenu::new().to_model())), &[]).is_empty());
 }

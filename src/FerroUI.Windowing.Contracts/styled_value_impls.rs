@@ -1,0 +1,81 @@
+//! `StyledValue` implementations for enums, bitflags, and value types owned by
+//! `ferroui-windowing-contracts` so `ferroui-base` can attach markup metadata
+//! using `external_styled: true` without violating Rust's orphan rules.
+
+pub(crate) mod impls {
+    use crate::input::DataFormatKind;
+    use crate::input::Key;
+    use crate::input::KeyDeviceType;
+    use crate::input::MouseButton;
+    use crate::input::NavigationDirection;
+    use crate::input::PhysicalKey;
+    use crate::input::PointerType;
+    use crate::input::PointerUpdateKind;
+    use crate::input::StandardCursorType;
+    use crate::input::WindowDecorationsElementRole;
+    use crate::input::InputScopeNameValue;
+    use crate::input::text_input::ContextMenuAction;
+    use crate::input::text_input::TextInputContentType;
+    use crate::input::text_input::TextInputReturnKeyType;
+    use crate::platform::BackGestureEdge;
+    use crate::platform::PlatformThemeVariant;
+    use crate::storage::WellKnownFolder;
+    use crate::system_backdrops::SystemBackdropTheme;
+    use crate::system_backdrops::MicaKind;
+    use crate::system_backdrops::DesktopAcrylicKind;
+    use crate::platform::notifications::AppNotificationScenario;
+    use crate::platform::notifications::AppNotificationButtonStyle;
+    use crate::platform::FeedbackType;
+    use crate::menu::MenuItemToggleType;
+    use crate::platform::Win32HitTestValue;
+    use crate::platform::WindowCloseReason;
+    use crate::platform::WindowCornerPreference;
+    use crate::platform::WindowDecorations;
+    use crate::platform::WindowEdge;
+    use crate::platform::WindowResizeReason;
+    use crate::platform::WindowStartupLocation;
+    use crate::platform::WindowState;
+    use crate::platform::ContentDialogButton;
+    use crate::platform::X11NetWmWindowType;
+    use crate::input::{DragDropEffects, KeyGesture, KeyModifiers, KeyStates, RawInputModifiers};
+    use crate::platform::{AcrylicPlatformCompensationLevels, WindowTransparencyLevel};
+    use crate::popup_positioning::{PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment};
+
+    ferroui_system::styled_value!(shared KeyGesture);
+    ferroui_system::styled_value!(WindowTransparencyLevel, AcrylicPlatformCompensationLevels);
+    ferroui_system::styled_value!(flags DragDropEffects, KeyModifiers, KeyStates, RawInputModifiers, PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment);
+    ferroui_system::__styled_enum!(DataFormatKind { Application, Platform, Universal, InProcess });
+    ferroui_system::__styled_enum!(Key { None, Cancel, Back, Tab, LineFeed, Clear, Return, Pause, CapsLock, HangulMode, JunjaMode, FinalMode, KanjiMode, Escape, ImeConvert, ImeNonConvert, ImeAccept, ImeModeChange, Space, PageUp, PageDown, End, Home, Left, Up, Right, Down, Select, Print, Execute, Snapshot, Insert, Delete, Help, D0, D1, D2, D3, D4, D5, D6, D7, D8, D9, A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, LWin, RWin, Apps, Sleep, NumPad0, NumPad1, NumPad2, NumPad3, NumPad4, NumPad5, NumPad6, NumPad7, NumPad8, NumPad9, Multiply, Add, Separator, Subtract, Decimal, Divide, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24, NumLock, Scroll, LeftShift, RightShift, LeftCtrl, RightCtrl, LeftAlt, RightAlt, BrowserBack, BrowserForward, BrowserRefresh, BrowserStop, BrowserSearch, BrowserFavorites, BrowserHome, VolumeMute, VolumeDown, VolumeUp, MediaNextTrack, MediaPreviousTrack, MediaStop, MediaPlayPause, LaunchMail, SelectMedia, LaunchApplication1, LaunchApplication2, OemSemicolon, OemPlus, OemComma, OemMinus, OemPeriod, OemQuestion, OemTilde, AbntC1, AbntC2, OemOpenBrackets, OemPipe, OemCloseBrackets, OemQuotes, Oem8, OemBackslash, ImeProcessed, System, OemAttn, OemFinish, DbeHiragana, DbeSbcsChar, DbeDbcsChar, OemBackTab, DbeNoRoman, CrSel, ExSel, EraseEof, Play, DbeNoCodeInput, NoName, DbeEnterDialogConversionMode, OemClear, DeadCharProcessed, FnLeftArrow, FnRightArrow, FnUpArrow, FnDownArrow, MediaHome, MediaChannelList, MediaChannelRaise, MediaChannelLower, MediaRecord, MediaRed, MediaGreen, MediaYellow, MediaBlue, MediaMenu, MediaMore, MediaOption, MediaInfo, MediaSearch, MediaSubtitle, MediaTvGuide, MediaPreviousChannel, GamepadLeftShoulder, GamepadRightShoulder });
+    ferroui_system::__styled_enum!(KeyDeviceType { Keyboard, Gamepad, Remote });
+    ferroui_system::__styled_enum!(MouseButton { None, Left, Right, Middle, XButton1, XButton2 });
+    ferroui_system::__styled_enum!(NavigationDirection { Next, Previous, First, Last, Left, Right, Up, Down, PageUp, PageDown });
+    ferroui_system::__styled_enum!(PhysicalKey { None, Backquote, Backslash, BracketLeft, BracketRight, Comma, Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, Equal, IntlBackslash, IntlRo, IntlYen, A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, Minus, Period, Quote, Semicolon, Slash, AltLeft, AltRight, Backspace, CapsLock, ContextMenu, ControlLeft, ControlRight, Enter, MetaLeft, MetaRight, ShiftLeft, ShiftRight, Space, Tab, Convert, KanaMode, Lang1, Lang2, Lang3, Lang4, Lang5, NonConvert, Delete, End, Help, Home, Insert, PageDown, PageUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, NumLock, NumPad0, NumPad1, NumPad2, NumPad3, NumPad4, NumPad5, NumPad6, NumPad7, NumPad8, NumPad9, NumPadAdd, NumPadClear, NumPadComma, NumPadDecimal, NumPadDivide, NumPadEnter, NumPadEqual, NumPadMultiply, NumPadParenLeft, NumPadParenRight, NumPadSubtract, Escape, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24, PrintScreen, ScrollLock, Pause, BrowserBack, BrowserFavorites, BrowserForward, BrowserHome, BrowserRefresh, BrowserSearch, BrowserStop, Eject, LaunchApp1, LaunchApp2, LaunchMail, MediaPlayPause, MediaSelect, MediaStop, MediaTrackNext, MediaTrackPrevious, Power, Sleep, AudioVolumeDown, AudioVolumeMute, AudioVolumeUp, WakeUp, Again, Copy, Cut, Find, Open, Paste, Props, Select, Undo });
+    ferroui_system::__styled_enum!(PointerType { Mouse, Touch, Pen });
+    ferroui_system::__styled_enum!(PointerUpdateKind { LeftButtonPressed, MiddleButtonPressed, RightButtonPressed, XButton1Pressed, XButton2Pressed, LeftButtonReleased, MiddleButtonReleased, RightButtonReleased, XButton1Released, XButton2Released, Other });
+    ferroui_system::__styled_enum!(StandardCursorType { Arrow, Ibeam, Wait, Cross, UpArrow, SizeWestEast, SizeNorthSouth, SizeAll, No, Hand, AppStarting, Help, TopSide, BottomSide, LeftSide, RightSide, TopLeftCorner, TopRightCorner, BottomLeftCorner, BottomRightCorner, DragMove, DragCopy, DragLink, None });
+    ferroui_system::__styled_enum!(WindowDecorationsElementRole { None, DecorationsElement, User, TitleBar, ResizeN, ResizeS, ResizeE, ResizeW, ResizeNE, ResizeNW, ResizeSE, ResizeSW, CloseButton, MinimizeButton, MaximizeButton, FullScreenButton });
+    ferroui_system::__styled_enum!(InputScopeNameValue { Default, Url, EmailSmtpAddress, PersonalFullName, CurrencyAmountAndSymbol, CurrencyAmount, DateMonthNumber, DateDayNumber, DateYear, Digits, Number, Password, TelephoneNumber, TelephoneCountryCode, TelephoneAreaCode, TelephoneLocalNumber, TimeHour, TimeMinutesOrSeconds, NumberFullWidth, AlphanumericHalfWidth, AlphanumericFullWidth, Hiragana, KatakanaHalfWidth, KatakanaFullWidth, Hanja, HangulHalfWidth, HangulFullWidth, Search, Formula, SearchIncremental, ChineseHalfWidth, ChineseFullWidth, NativeScript, Text, Chat, NameOrPhoneNumber, EmailNameOrAddress, Maps, NumericPassword, NumericPin, AlphanumericPin, FormulaNumber, ChatWithoutEmoji });
+    ferroui_system::__styled_enum!(ContextMenuAction { Copy, Cut, Paste, SelectAll });
+    ferroui_system::__styled_enum!(TextInputContentType { Normal, Alpha, Digits, Pin, Number, Email, Url, Name, Password, Social, Search, UserName, NewPassword, OneTimeCode, TelephoneNumber, GivenName, MiddleName, FamilyName, StreetAddress, AddressLine1, AddressLine2, AddressCity, AddressState, PostalCode, CountryName });
+    ferroui_system::__styled_enum!(TextInputReturnKeyType { Default, Return, Done, Go, Send, Search, Next, Previous });
+    ferroui_system::__styled_enum!(BackGestureEdge { Left, Right, None });
+    ferroui_system::__styled_enum!(PlatformThemeVariant { Light, Dark });
+    ferroui_system::__styled_enum!(WellKnownFolder { Desktop, Documents, Downloads, Music, Pictures, Videos });
+    ferroui_system::__styled_enum!(SystemBackdropTheme { Default, Light, Dark });
+    ferroui_system::__styled_enum!(MicaKind { Base, BaseAlt });
+    ferroui_system::__styled_enum!(DesktopAcrylicKind { Default, Base, Thin });
+    ferroui_system::__styled_enum!(AppNotificationScenario { Default, Reminder, Alarm, IncomingCall, Urgent });
+    ferroui_system::__styled_enum!(AppNotificationButtonStyle { Default, Success, Critical });
+    ferroui_system::__styled_enum!(FeedbackType { None, Auto, Sound, Haptic });
+    ferroui_system::__styled_enum!(MenuItemToggleType { None, CheckBox, Radio });
+    ferroui_system::__styled_enum!(Win32HitTestValue { Nowhere, Client, Caption, MinButton, MaxButton, Left, Right, Top, TopLeft, TopRight, Bottom, BottomLeft, BottomRight, Close });
+    ferroui_system::__styled_enum!(WindowCloseReason { Undefined, WindowClosing, OwnerWindowClosing, ApplicationShutdown, OSShutdown });
+    ferroui_system::__styled_enum!(WindowCornerPreference { Default, DoNotRound, Round, RoundSmall });
+    ferroui_system::__styled_enum!(WindowDecorations { None, BorderOnly, Full });
+    ferroui_system::__styled_enum!(WindowEdge { NorthWest, North, NorthEast, West, East, SouthWest, South, SouthEast });
+    ferroui_system::__styled_enum!(WindowResizeReason { Unspecified, User, Application, Layout, DpiChange });
+    ferroui_system::__styled_enum!(WindowStartupLocation { Manual, CenterScreen, CenterOwner });
+    ferroui_system::__styled_enum!(WindowState { Normal, Minimized, Maximized, FullScreen });
+    ferroui_system::__styled_enum!(ContentDialogButton { None, Primary, Secondary, Close });
+    ferroui_system::__styled_enum!(X11NetWmWindowType { Normal, Dialog, Utility, Menu, Toolbar, Splash, Dock, Desktop });
+}

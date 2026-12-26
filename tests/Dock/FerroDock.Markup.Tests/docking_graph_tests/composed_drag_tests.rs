@@ -7,7 +7,7 @@ use ferroui_base::{
     Point,
 };
 use ferroui_controls::Control;
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
 fn tab(scene: &Scene, dock: &str, index: i32) -> Ref<Control> {
     scene

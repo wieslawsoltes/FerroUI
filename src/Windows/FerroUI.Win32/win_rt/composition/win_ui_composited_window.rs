@@ -4,8 +4,8 @@
 //! them the visual whose brush is the surface the window is rendered to.
 
 use crate::i_blur_host::BlurEffect;
-use ferroui_base::platform::PlatformThemeVariant;
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+use ferroui_windowing_contracts::platform::PlatformThemeVariant;
+use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
 
 /// The blur effect of a transparency level for the theme of the frame.
 pub(crate) fn blur_effect_of(transparency_level: CompositionTransparencyLevel, theme_variant: PlatformThemeVariant) -> BlurEffect {
@@ -54,9 +54,9 @@ mod imp {
         CompositionStretch, ICompositionBrush, ICompositionRoundedRectangleGeometry, ICompositionSurface,
         ICompositionSurfaceBrush, ICompositionTarget, ICompositorInterop, IVisual, IVisual2,
     };
-    use ferroui_base::platform::PlatformThemeVariant;
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-    use ferroui_base::PixelSize;
+    use ferroui_windowing_contracts::platform::PlatformThemeVariant;
+    use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
+    use ferroui_geometry::PixelSize;
     use ferroui_microcom::{ComPtr, HResult, IUnknown};
     use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
     use std::sync::{Arc, Mutex, PoisonError};

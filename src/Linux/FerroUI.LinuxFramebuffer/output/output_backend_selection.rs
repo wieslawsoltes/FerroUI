@@ -6,8 +6,7 @@
 //! without requiring live KMS hardware or the optional `vulkan` Cargo feature.
 
 use super::drm_output::rotated_size;
-use ferroui_base::platform::SurfaceOrientation;
-use ferroui_base::{PixelSize, Size};
+use ferroui_geometry::{PixelSize, Size, SurfaceOrientation};
 use std::io;
 
 /// `DRM_FORMAT_XRGB8888` (`XR24`): B, G, R, X in memory.

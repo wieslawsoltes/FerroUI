@@ -7,6 +7,7 @@
 //! continuations are jobs of the dispatcher of the test, so running its jobs
 //! stands for both steps.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use crate::primitives::ScrollBarVisibility;
 use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};

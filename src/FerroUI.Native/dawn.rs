@@ -8,9 +8,10 @@
 //! (`presentsWithTransaction` + main-thread generation gating) so Dawn-backed windows resize
 //! glitch-free under AppKit's enclosing `CATransaction`.
 
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize};
+use ferroui_graphics_contracts::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_geometry::{PixelSize};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
     DawnPlatformSpecificOptions, DawnPresentMode, DawnStatus, DawnSurfaceAcquireError, DawnSurfaceConfiguration,
@@ -894,7 +895,7 @@ fn is_main_thread() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::reactive::Disposable;
+    use ferroui_platform_core::Disposable;
     use ferroui_dawn::{DawnAdapterInfo, IDawnDevice};
 
     struct StubDevice {
@@ -933,7 +934,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             self.lost.load(Ordering::Acquire)
         }
-        fn lock(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn lock(&self) -> Rc<dyn ferroui_platform_core::IDisposable> {
             Disposable::empty()
         }
         fn dispose(&self) {

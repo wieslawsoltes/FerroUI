@@ -106,9 +106,18 @@ pub mod x11;
 #[cfg(feature = "desktop")]
 #[path = "generated/desktop.rs"]
 pub mod desktop;
+// Backward-compatible C ABI shims for platform items moved in Epic #1775.
+pub mod compat;
+
 #[cfg(feature = "headless")]
 #[path = "generated/headless.rs"]
-pub mod headless;
+mod headless_generated;
+
+#[cfg(feature = "headless")]
+pub mod headless {
+    pub use crate::compat::headless::*;
+    pub use crate::headless_generated::*;
+}
 #[cfg(feature = "headless-vnc")]
 #[path = "generated/headless_vnc.rs"]
 pub mod headless_vnc;

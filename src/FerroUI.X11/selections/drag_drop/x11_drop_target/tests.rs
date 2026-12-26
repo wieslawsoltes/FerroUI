@@ -4,11 +4,9 @@
 // the drag events and answers with the effects a test chooses.
 
 use super::*;
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{FocusManager, IInputDevice, IInputRoot, InputElement, KeyModifiers};
-use ferroui_base::Ref;
-use std::any::Any;
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem};
+use ferroui_windowing_contracts::input::raw::WindowId;
+use ferroui_windowing_contracts::input::{DataTransferExtensions, KeyModifiers};
 use std::cell::Cell;
 
 const WINDOW: XID = 0x400001;
@@ -99,56 +97,6 @@ impl FakeConnection {
     }
 }
 
-struct TestRoot;
-
-impl IInputRoot for TestRoot {
-    fn focus_manager(&self) -> Option<Rc<FocusManager>> {
-        None
-    }
-
-    fn pointer_over_element(&self) -> Option<Ref<InputElement>> {
-        None
-    }
-
-    fn set_pointer_over_element(&self, _value: Option<Ref<InputElement>>) {}
-
-    fn cursor_element(&self) -> Option<Ref<InputElement>> {
-        None
-    }
-
-    fn set_cursor_element(&self, _value: Option<Ref<InputElement>>) {}
-
-    fn root_element(&self) -> Ref<InputElement> {
-        unreachable!("the drop target does not ask for the root element")
-    }
-
-    fn focus_root(&self) -> Ref<InputElement> {
-        unreachable!("the drop target does not ask for the focus root")
-    }
-
-    fn pointer_over_invalidated(&self) {}
-}
-
-/// A window whose client area starts at (100, 50) of the screen, at
-/// scaling 2.
-struct FakeWindow {
-    has_input_root: Cell<bool>,
-}
-
-impl IXdndWindow for FakeWindow {
-    fn handle(&self) -> XID {
-        WINDOW
-    }
-
-    fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.has_input_root.get().then(|| Rc::new(TestRoot) as Rc<dyn IInputRoot>)
-    }
-
-    fn point_to_client(&self, point: PixelPoint) -> Point {
-        Point::new(f64::from(point.x - 100) / 2.0, f64::from(point.y - 50) / 2.0)
-    }
-}
-
 #[derive(Clone, Debug, PartialEq)]
 struct Seen {
     type_: RawDragEventType,
@@ -166,37 +114,55 @@ struct RecordingDevice {
     read_text: Cell<bool>,
 }
 
-impl IInputDevice for RecordingDevice {
-    fn process_raw_event(&self, ev: &dyn IRawInputEventArgs) {
-        let drag = ev.query_args(std::any::TypeId::of::<RawDragEvent>()).and_then(|args| args.downcast_ref::<RawDragEvent>());
-        let Some(drag) = drag else {
+impl RecordingDevice {
+    fn handle(&self, ev: &PlatformRawInputEvent) -> DragDropEffects {
+        let PlatformRawInputEventKind::Drag(drag) = ev.kind() else {
             panic!("the drop target raises drag events only");
         };
-        let text = self.read_text.get().then(|| {
-            use ferroui_base::input::DataTransferExtensions;
-            drag.data_transfer().try_get_text()
-        });
+        let text = self.read_text.get().then(|| drag.data_transfer.try_get_text());
         self.seen.borrow_mut().push(Seen {
-            type_: drag.type_(),
-            location: drag.location(),
-            effects: drag.effects(),
-            key_modifiers: drag.key_modifiers(),
-            formats: drag.data_transfer().formats().len(),
+            type_: drag.event_type,
+            location: drag.location.get(),
+            effects: drag.effects.get(),
+            key_modifiers: drag.input_modifiers.to_key_modifiers(),
+            formats: drag.data_transfer.formats().len(),
             text: text.flatten(),
         });
-        drag.set_effects(self.answer.get());
+        drag.effects.set(self.answer.get());
+        drag.effects.get()
     }
 
-    fn as_any(&self) -> &dyn Any {
-        self
+    fn take_seen(&self) -> Vec<Seen> {
+        std::mem::take(&mut *self.seen.borrow_mut())
     }
 }
 
-impl IDragDropDevice for RecordingDevice {}
+/// A window whose client area starts at (100, 50) of the screen, at
+/// scaling 2.
+struct FakeWindow {
+    has_input_root: Cell<bool>,
+    device: Rc<RecordingDevice>,
+}
 
-impl RecordingDevice {
-    fn take_seen(&self) -> Vec<Seen> {
-        std::mem::take(&mut *self.seen.borrow_mut())
+impl IXdndWindow for FakeWindow {
+    fn handle(&self) -> XID {
+        WINDOW
+    }
+
+    fn window_id(&self) -> WindowId {
+        WindowId(1)
+    }
+
+    fn has_input_handler(&self) -> bool {
+        self.has_input_root.get()
+    }
+
+    fn dispatch_drag_event(&self, event: PlatformRawInputEvent) -> DragDropEffects {
+        self.device.handle(&event)
+    }
+
+    fn point_to_client(&self, point: PixelPoint) -> Point {
+        Point::new(f64::from(point.x - 100) / 2.0, f64::from(point.y - 50) / 2.0)
     }
 }
 
@@ -214,9 +180,9 @@ fn fixture() -> Fixture {
         answer: Cell::new(DragDropEffects::COPY),
         read_text: Cell::new(false),
     });
-    let window = Rc::new(FakeWindow { has_input_root: Cell::new(true) });
+    let window = Rc::new(FakeWindow { has_input_root: Cell::new(true), device: device.clone() });
     let weak: Weak<dyn IXdndWindow> = Rc::downgrade(&(window.clone() as Rc<dyn IXdndWindow>));
-    let target = X11DropTarget::new(device.clone(), weak, WINDOW, connection.clone(), ATOMS);
+    let target = X11DropTarget::new(weak, WINDOW, connection.clone(), ATOMS);
     Fixture { connection, device, window, target }
 }
 

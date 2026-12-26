@@ -2,19 +2,19 @@
 //!
 //! Bridges `ferroui_dawn::IDawnContextExternalObjectsFeature` (`wgpu::SharedTextureMemory` /
 //! `wgpu::SharedFence` on native targets, or `VideoFrame` uploads on browser WebGPU) to
-//! `ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature`.
+//! `ferroui_rendering_contracts::platform::IExternalObjectsRenderInterfaceContextFeature`.
 
 use super::graphite_dawn::graphite_backend_texture;
 use ferroui_skia_core::gpu::ISkiaGrContext;
 use ferroui_skia_core::ImmutableBitmap;
 use ferroui_skia_graphite::GraphiteGrContext;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
     IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
     IPlatformRenderInterfaceImportedSemaphore, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities,
     ICompositionImportableSharedGpuContextImage,
 };

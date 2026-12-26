@@ -243,15 +243,12 @@ mod teardown {
 #[cfg(windows)]
 mod windows {
     use ferroui_base::input::platform::IClipboardImpl;
-    use ferroui_base::input::raw::{
-        IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawMouseWheelEventArgs, RawPointerEventArgs,
-        RawPointerEventType, RawTextInputEventArgs,
-    };
+    use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
+    use ferroui_base::input::text_input::ITextInputMethodClient;
     use ferroui_base::platform::storage::file_io::{BclStorageItemHandle, StorageProviderHelpers};
     use ferroui_base::platform::storage::IStorageItem;
     use ferroui_base::input::{
-        DataFormat, DataTransfer, DataTransferExtensions, DataTransferItem, FocusManager, IDataTransfer, IInputRoot, InputElement, Key,
-        PhysicalKey,
+        DataFormat, DataTransfer, DataTransferExtensions, DataTransferItem, IDataTransfer, Key, PhysicalKey,
     };
     use ferroui_base::logging::LogArea;
     use ferroui_base::media::immutable::{
@@ -264,7 +261,7 @@ mod windows {
     use ferroui_base::rendering::composition::CompositionTransparencyLevel;
     use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority, DispatcherTimer};
     use ferroui_base::{
-        FerroLocator, LocatorExtensions, Matrix, PixelPoint, PixelSize, Point, Rect, Ref, RelativePoint, RelativeUnit,
+        FerroLocator, LocatorExtensions, Matrix, PixelPoint, PixelSize, Point, Rect, RelativePoint, RelativeUnit,
         RoundedRect, Size,
     };
     use ferroui_base::platform::surfaces::IPlatformRenderSurface;
@@ -276,7 +273,7 @@ mod windows {
     use ferroui_controls::{WindowResizeReason, WindowState};
     use ferroui_vello::{VelloOptions, VelloPlatform, VelloRenderingMode};
     use ferroui_base::input::text_input::{
-        ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientEvents, TextSelection,
+        ITextInputMethodImpl, TextInputMethodClientEvents, TextSelection,
     };
     use ferroui_win32::interop::unmanaged_methods::{
         get_active_window, get_caret_pos, get_keyboard_layout, gui_thread_caret, imm_get_candidate_window, imm_get_composition_string,
@@ -300,47 +297,6 @@ mod windows {
 
     /// The frames a smoke run draws.
     const SMOKE_FRAMES: u32 = 12;
-
-    /// The smallest input root: one input element and no focus manager.
-    struct InputRoot {
-        root: Ref<InputElement>,
-        pointer_over_element: RefCell<Option<Ref<InputElement>>>,
-        cursor_element: RefCell<Option<Ref<InputElement>>>,
-    }
-
-    impl IInputRoot for InputRoot {
-        fn focus_manager(&self) -> Option<Rc<FocusManager>> {
-            None
-        }
-
-        fn pointer_over_element(&self) -> Option<Ref<InputElement>> {
-            self.pointer_over_element.borrow().clone()
-        }
-
-        fn set_pointer_over_element(&self, value: Option<Ref<InputElement>>) {
-            let old = self.pointer_over_element.replace(value);
-            drop(old);
-        }
-
-        fn cursor_element(&self) -> Option<Ref<InputElement>> {
-            self.cursor_element.borrow().clone()
-        }
-
-        fn set_cursor_element(&self, value: Option<Ref<InputElement>>) {
-            let old = self.cursor_element.replace(value);
-            drop(old);
-        }
-
-        fn root_element(&self) -> Ref<InputElement> {
-            self.root.clone()
-        }
-
-        fn focus_root(&self) -> Ref<InputElement> {
-            self.root.clone()
-        }
-
-        fn pointer_over_invalidated(&self) {}
-    }
 
     /// The checks of a smoke run: each is printed when it is made, and the
     /// ones that failed are listed at the end.
@@ -685,13 +641,9 @@ mod windows {
         preedit: RefCell<Vec<(Option<String>, Option<i32>)>>,
     }
 
-    impl TextInputMethodClient for SmokeTextClient {
+    impl ferroui_base::input::text_input::ITextInputMethodClient for SmokeTextClient {
         fn events(&self) -> &TextInputMethodClientEvents {
             &self.events
-        }
-
-        fn text_view_visual(&self) -> Option<Ref<ferroui_base::Visual>> {
-            None
         }
 
         fn supports_preedit(&self) -> bool {
@@ -718,6 +670,10 @@ mod windows {
 
         fn set_preedit_text_with_cursor(&self, preedit_text: Option<&str>, cursor_pos: Option<i32>) {
             self.preedit.borrow_mut().push((preedit_text.map(str::to_owned), cursor_pos));
+        }
+
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
         }
     }
 
@@ -1050,52 +1006,55 @@ mod windows {
             Some((size, painted, checksum))
         }
 
-        fn input(&self, e: &dyn IRawInputEventArgs) {
-            if let Some(e) = e.downcast_ref::<RawKeyEventArgs>() {
-                if self.verbose_input {
-                    println!(
-                        "Input: key {:?} {:?} physical {:?} symbol {:?} modifiers {:?}",
-                        e.type_(),
-                        e.key(),
-                        e.physical_key(),
-                        e.key_symbol(),
-                        e.modifiers()
-                    );
-                }
-                if e.type_() == RawKeyEventType::KeyDown {
-                    *self.seen.key_down.borrow_mut() = Some((e.key(), e.physical_key(), e.key_symbol()));
-                } else {
-                    self.seen.key_up.set(true);
-                }
-            } else if let Some(e) = e.downcast_ref::<RawTextInputEventArgs>() {
-                if self.verbose_input {
-                    println!("Input: text {:?}", e.text());
-                }
-                *self.seen.text.borrow_mut() = Some(e.text().to_string());
-            } else if let Some(e) = e.downcast_ref::<RawMouseWheelEventArgs>() {
-                if self.verbose_input {
-                    println!("Input: wheel at {:?} delta {:?}", e.position(), e.delta());
-                }
-                self.seen.wheel.set(Some(e.delta().y));
-            } else if let Some(e) = e.downcast_ref::<RawPointerEventArgs>() {
-                if self.verbose_input && e.type_() != RawPointerEventType::Move {
-                    println!("Input: pointer {:?} at {:?} modifiers {:?}", e.type_(), e.position(), e.input_modifiers());
-                }
-                match e.type_() {
-                    // The move the run posted is at (100, 50). The cursor of the session can
-                    // lie over the window and send a move of its own afterwards (run
-                    // 38093722092 saw one at (444, 293)): once the posted move was seen, a
-                    // later one elsewhere does not replace it.
-                    RawPointerEventType::Move => {
-                        let posted = |point: Point| (point.x - 100.0).abs() <= 1.0 && (point.y - 50.0).abs() <= 1.0;
-                        if !self.seen.mouse_move.get().is_some_and(posted) {
-                            self.seen.mouse_move.set(Some(e.position()));
-                        }
+        fn input(&self, e: &ferroui_base::input::raw::PlatformRawInputEvent) {
+            use ferroui_base::input::raw::PlatformRawInputEventKind;
+            match e.kind() {
+                PlatformRawInputEventKind::Key(k) => {
+                    if self.verbose_input {
+                        println!(
+                            "Input: key {:?} {:?} physical {:?} symbol {:?} modifiers {:?}",
+                            k.event_type, k.key, k.physical_key, k.key_symbol, k.modifiers
+                        );
                     }
-                    RawPointerEventType::LeftButtonDown => self.seen.left_down.set(Some(e.position())),
-                    RawPointerEventType::LeftButtonUp => self.seen.left_up.set(true),
-                    _ => {}
+                    if k.event_type == RawKeyEventType::KeyDown {
+                        *self.seen.key_down.borrow_mut() = Some((k.key, k.physical_key, k.key_symbol.clone()));
+                    } else {
+                        self.seen.key_up.set(true);
+                    }
                 }
+                PlatformRawInputEventKind::Text(t) => {
+                    if self.verbose_input {
+                        println!("Input: text {:?}", t.text);
+                    }
+                    *self.seen.text.borrow_mut() = Some(t.text.clone());
+                }
+                PlatformRawInputEventKind::Wheel(w) => {
+                    if self.verbose_input {
+                        println!("Input: wheel at {:?} delta {:?}", w.point.position, w.delta);
+                    }
+                    self.seen.wheel.set(Some(w.delta.y));
+                }
+                PlatformRawInputEventKind::Pointer(p) => {
+                    if self.verbose_input && p.event_type != RawPointerEventType::Move {
+                        println!("Input: pointer {:?} at {:?} modifiers {:?}", p.event_type, p.point.position, p.input_modifiers);
+                    }
+                    match p.event_type {
+                        // The move the run posted is at (100, 50). The cursor of the session can
+                        // lie over the window and send a move of its own afterwards (run
+                        // 38093722092 saw one at (444, 293)): once the posted move was seen, a
+                        // later one elsewhere does not replace it.
+                        RawPointerEventType::Move => {
+                            let posted = |point: Point| (point.x - 100.0).abs() <= 1.0 && (point.y - 50.0).abs() <= 1.0;
+                            if !self.seen.mouse_move.get().is_some_and(posted) {
+                                self.seen.mouse_move.set(Some(p.point.position));
+                            }
+                        }
+                        RawPointerEventType::LeftButtonDown => self.seen.left_down.set(Some(p.point.position)),
+                        RawPointerEventType::LeftButtonUp => self.seen.left_up.set(true),
+                        _ => {}
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -2441,12 +2400,6 @@ mod windows {
             }
         }
 
-        window.set_input_root(Rc::new(InputRoot {
-            root: InputElement::new(),
-            pointer_over_element: RefCell::new(None),
-            cursor_element: RefCell::new(None),
-        }));
-
         let weak = Rc::downgrade(&state);
         window.set_paint(Some(Rc::new(move |_rect| {
             if let Some(state) = weak.upgrade() {
@@ -2461,9 +2414,9 @@ mod windows {
             }
         })));
         let weak = Rc::downgrade(&state);
-        window.set_input(Some(Rc::new(move |e: Rc<dyn IRawInputEventArgs>| {
+        window.set_input(Some(Rc::new(move |e: Rc<ferroui_base::input::raw::PlatformRawInputEvent>| {
             if let Some(state) = weak.upgrade() {
-                state.input(&*e);
+                state.input(&e);
             }
         })));
         window.set_scaling_changed(Some(Rc::new(|scaling| println!("ScalingChanged: {scaling}"))));

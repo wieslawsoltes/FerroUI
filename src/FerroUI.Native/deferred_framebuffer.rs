@@ -4,8 +4,8 @@
 
 use crate::helpers::ComResultExt;
 use crate::interop::*;
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
+use ferroui_geometry::{PixelSize, Vector};
 use std::cell::RefCell;
 use std::ffi::c_void;
 

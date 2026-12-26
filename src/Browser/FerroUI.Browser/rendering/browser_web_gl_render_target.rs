@@ -2,12 +2,15 @@ use super::web_render_target::{present, update_size};
 use super::{BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::{GlInfo, RENDER_TARGET_KIND_WEB_GL};
 use crate::interop::{thread_proxy, JsObject};
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphicsContext, RenderTargetSceneInfo,
+use ferroui_geometry::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
+use ferroui_graphics_contracts::frames::GpuCompletion;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_graphics_contracts::platform::{
+    IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::PixelSize;
+use ferroui_opengl::features::IGlSkiaSpecificOptionsFeature;
+#[cfg(target_arch = "wasm32")]
+use ferroui_opengl::features::IWebGlCanvasFeature;
 use ferroui_opengl::gl_consts;
 use ferroui_opengl::surfaces::{
     IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession,
@@ -15,8 +18,8 @@ use ferroui_opengl::surfaces::{
 use ferroui_opengl::{
     GetProcAddress, GlInterface, GlProfileType, GlVersion, IGlContext, OpenGlError,
 };
-#[cfg(feature = "skia")]
-use ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature;
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
+use ferroui_platform_core::{Disposable, IDisposable};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -51,7 +54,6 @@ extern "C" {
 
     /// The canvas of the target: an `HTMLCanvasElement`, or an
     /// `OffscreenCanvas` on a worker.
-    #[cfg(feature = "vello")]
     #[wasm_bindgen(method, getter)]
     fn canvas(this: &JsWebGlRenderTarget) -> JsValue;
 
@@ -124,7 +126,6 @@ impl BrowserWebGlRenderTarget {
             gl_info.stencils,
             // The canvas of a WebGL 2 context, for the backend that draws
             // with the context of the page itself.
-            #[cfg(feature = "vello")]
             (version > 1).then(|| target.canvas()),
         )?;
         Ok(Rc::new(Self {
@@ -219,14 +220,14 @@ struct GlSurface {
 }
 
 impl IPlatformRenderSurfaceRenderTarget for GlSurface {
-    fn state(&self) -> ferroui_base::platform::PlatformRenderTargetState {
+    fn state(&self) -> PlatformRenderTargetState {
         if self.target.gl_context.is_lost() {
-            return ferroui_base::platform::PlatformRenderTargetState::CORRUPTED;
+            return PlatformRenderTargetState::CORRUPTED;
         }
         if !self.shared.is_ready() {
-            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+            return PlatformRenderTargetState::NOT_READY_TRY_LATER;
         }
-        ferroui_base::platform::PlatformRenderTargetState::READY
+        PlatformRenderTargetState::READY
     }
 }
 
@@ -241,22 +242,22 @@ impl IGlPlatformSurfaceRenderTarget for GlSurface {
     fn try_begin_draw(
         &self,
         scene_info: &RenderTargetSceneInfo,
-    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_base::platform::RenderTargetError> {
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, RenderTargetError> {
         if self.target.gl_context.is_lost() {
-            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+            return Err(RenderTargetCorruptedError::new().into());
         }
         // The size as the thread of the user interface last wrote it. The
         // canvas is given that size here, by the thread that draws to it:
         // for a canvas that was transferred to a worker no other can.
         let (size, scaling) = self.shared.size();
         if !self.shared.is_ready() || size.width <= 0 || size.height <= 0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(RenderTargetNotReadyError::new().into());
         }
         if scene_info.size.width > 0
             && scene_info.size.height > 0
             && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
         {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(RenderTargetNotReadyError::new().into());
         }
         self.target.update_size(size);
         let restore_context = self.target.gl_context.ensure_current();
@@ -329,7 +330,7 @@ pub struct WebGlContext {
     frame_generation: AtomicU64,
     /// The canvas of the context, when it is a WebGL 2 context: an object
     /// of the thread the context belongs to.
-    #[cfg(feature = "vello")]
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     canvas: Option<JsValue>,
 }
 
@@ -354,7 +355,7 @@ impl WebGlContext {
         version: GlVersion,
         sample_count: i32,
         stencil_size: i32,
-        #[cfg(feature = "vello")] canvas: Option<JsValue>,
+        canvas: Option<JsValue>,
     ) -> Result<Rc<Self>, OpenGlError> {
         let old = get_current_context();
         if !make_context_current(context_id) {
@@ -387,7 +388,6 @@ impl WebGlContext {
             lost: AtomicBool::new(false),
             frame_context: AtomicU64::new(0),
             frame_generation: AtomicU64::new(0),
-            #[cfg(feature = "vello")]
             canvas,
         }))
     }
@@ -405,18 +405,17 @@ impl IOptionalFeatureProvider for WebGlContext {
             let this: Rc<dyn IGlContext> = self.this.upgrade()?;
             return Some(Rc::new(this));
         }
-        #[cfg(feature = "skia")]
         if feature_type == TypeId::of::<dyn IGlSkiaSpecificOptionsFeature>() {
             let this: Rc<dyn IGlSkiaSpecificOptionsFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
         }
-        // Not from upstream: the Vello backend draws with the WebGL2
-        // context of the page, which it gets from its canvas.
-        #[cfg(feature = "vello")]
-        if feature_type == TypeId::of::<dyn ferroui_vello::web_gl::IWebGlCanvasFeature>()
+        // Not from upstream: renderers such as Vello draw with the WebGL2
+        // context of the page, which they get from its canvas.
+        #[cfg(target_arch = "wasm32")]
+        if feature_type == TypeId::of::<dyn IWebGlCanvasFeature>()
             && self.canvas.is_some()
         {
-            let this: Rc<dyn ferroui_vello::web_gl::IWebGlCanvasFeature> = self.this.upgrade()?;
+            let this: Rc<dyn IWebGlCanvasFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
         }
         None
@@ -508,7 +507,7 @@ impl IGlContext for WebGlContext {
     }
     fn schedule_frame_completion(
         &self,
-        completion: ferroui_base::rendering::composition::frames::GpuCompletion,
+        completion: GpuCompletion,
     ) {
         self.verify_access();
         if self.shared_frame_context_id().is_some() {
@@ -572,8 +571,8 @@ impl IGlContext for WebGlContext {
     }
 }
 
-#[cfg(feature = "vello")]
-impl ferroui_vello::web_gl::IWebGlCanvasFeature for WebGlContext {
+#[cfg(target_arch = "wasm32")]
+impl IWebGlCanvasFeature for WebGlContext {
     fn canvas(&self) -> JsValue {
         self.verify_access();
         self.canvas
@@ -582,7 +581,6 @@ impl ferroui_vello::web_gl::IWebGlCanvasFeature for WebGlContext {
     }
 }
 
-#[cfg(feature = "skia")]
 impl IGlSkiaSpecificOptionsFeature for WebGlContext {
     fn use_native_skia_gr_gl_interface(&self) -> bool {
         true

@@ -19,9 +19,9 @@
 use super::{DrawingContextImpl, PaintWrapper};
 use crate::scene::VelloScenePaint;
 use crate::vello_extensions::to_affine;
-use ferroui_base::media::{Colors, ISceneBrushContent, MediaExtensions, StretchDirection, TileMode};
-use ferroui_base::rendering::utilities::TileBrushCalculator;
-use ferroui_base::{Matrix, PixelSize, Point, Rect};
+use ferroui_rendering_contracts::media::{Colors, ISceneBrushContent, MediaExtensions, StretchDirection, TileMode};
+use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
+use ferroui_rendering_contracts::{Matrix, PixelSize, Point, Rect};
 use peniko::ImageQuality;
 
 /// The most pixels a tile of scalable content is replayed into, as the

@@ -23,7 +23,7 @@
 //! The values are read once and kept for the process until the system says
 //! that a setting changed (`WM_SETTINGCHANGE`, [`invalidate`]).
 
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters, SubpixelGeometry};
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters, SubpixelGeometry};
 use std::any::Any;
 use std::sync::Mutex;
 

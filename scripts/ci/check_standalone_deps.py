@@ -17,7 +17,7 @@ ROOT_DIR = None
 
 
 def cargo_tree_names(args: list[str]) -> set[str]:
-    cmd = ["cargo", "tree", "-e", "normal", "--prefix", "none", "--format", "{p}"] + args
+    cmd = ["cargo", "tree", "-e", "normal,build", "--prefix", "none", "--format", "{p}"] + args
     res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if res.returncode != 0:
         raise RuntimeError(f"command failed ({res.returncode}): {' '.join(cmd)}\n{res.stderr}")
@@ -50,27 +50,102 @@ def main() -> int:
         if forbidden in linux_common:
             failures.append(f"ferroui-linux-common must not depend on {forbidden}")
 
-    # 4. Standalone rendering, text, and contract crates => ZERO ferroui-controls under --no-default-features.
+    # 4. Standalone Phase 0-3 contract, GPU, rendering, and text crates => ZERO ferroui-base,
+    #    ferroui-controls, or ferroui-dialogs in normal or build dependencies with default features.
     standalone_crates = [
         ("ferroui-platform-core", []),
         ("ferroui-graphics-contracts", []),
         ("ferroui-rendering-contracts", []),
-        ("ferroui-harfbuzz", ["--no-default-features"]),
-        ("ferroui-opengl", ["--no-default-features"]),
-        ("ferroui-metal", ["--no-default-features"]),
-        ("ferroui-vulkan", ["--no-default-features"]),
-        ("ferroui-skia", ["--no-default-features"]),
-        ("ferroui-vello", ["--no-default-features"]),
-        ("ferroui-quartz", ["--no-default-features", "--target", "all"]),
-        ("ferroui-direct2d", ["--no-default-features", "--target", "all"]),
-        ("ferroui-progpu", ["--no-default-features"]),
-        ("ferroui-progpu-rust", ["--no-default-features"]),
+        ("ferroui-accessibility-contracts", []),
+        ("ferroui-windowing-contracts", []),
+        ("ferroui-opengl", []),
+        ("ferroui-metal", []),
+        ("ferroui-vulkan", []),
+        ("ferroui-dawn", []),
+        ("ferroui-render3d", []),
+        ("ferroui-harfbuzz", []),
+        ("ferroui-skia-core", []),
+        ("ferroui-skia-ganesh", []),
+        ("ferroui-skia-graphite", []),
+        ("ferroui-skia-dawn", []),
+        ("ferroui-skia", []),
+        ("ferroui-vello", []),
+        ("ferroui-vello", ["--features", "hybrid,gpu,media3d"]),
+        ("ferroui-quartz", ["--target", "all"]),
+        ("ferroui-direct2d", ["--target", "all"]),
+        ("ferroui-progpu", []),
+        ("ferroui-progpu-rust", []),
         ("ferroui-render", ["--features", "harfbuzz,skia,vello"]),
+        ("ferroui-render", ["--features", "harfbuzz,vello-cpu,window"]),
+        ("ferroui-window", ["--target", "all"]),
+        ("ferroui-window", ["--no-default-features", "--features", "headless,vnc", "--target", "all"]),
+        ("standalone-window-wgpu", []),
+        ("standalone-canvas-2d", []),
+        ("standalone-headless-png", []),
+        ("ferroui-linux-common", []),
+        ("ferroui-freedesktop", []),
+        ("ferroui-linuxframebuffer", []),
+        ("ferroui-linuxframebuffer", ["--features", "vulkan,dawn"]),
+        ("ferroui-x11", []),
+        ("ferroui-x11", ["--features", "dawn"]),
+        ("ferroui-wayland", []),
+        ("ferroui-wayland", ["--features", "dawn"]),
+        ("ferroui-win32", ["--target", "all"]),
+        ("ferroui-win32", ["--no-default-features", "--target", "all"]),
+        ("ferroui-win32", ["--features", "angle,dawn,share,text-menu,passkeys,uia-trace,vulkan,graphite-vulkan", "--target", "all"]),
+        ("ferroui-native", ["--target", "all"]),
+        ("ferroui-native", ["--no-default-features", "--target", "all"]),
+        ("ferroui-native", ["--features", "image-fetcher,language-binding,text-editor,chromium-clipboard-map,platform-wheel-delta,alerts,printing,haptics,share,system-pickers,text-menu,autofill,passkeys,platform-menu,trackpad-scroll,dawn", "--target", "all"]),
+        ("ferroui-ios", ["--target", "all"]),
+        ("ferroui-ios", ["--no-default-features", "--target", "all"]),
+        ("ferroui-ios", ["--features", "alerts,autofill,passkeys,share,system-pickers,dawn", "--target", "all"]),
+        ("ferroui-headless", ["--target", "all"]),
+        ("ferroui-headless", ["--features", "testing,language-binding,vulkan", "--target", "all"]),
+        ("ferroui-headless-vnc", ["--target", "all"]),
+        ("ferroui-browser", ["--target", "all"]),
+        ("ferroui-browser", ["--features", "language-binding,progpu,printing,autofill,passkeys,haptics,share,system-pickers", "--target", "all"]),
+        ("ferroui-android", ["--target", "all"]),
+        ("ferroui-android", ["--no-default-features", "--target", "all"]),
+        ("ferroui-android", ["--features", "alerts,autofill,passkeys,share,system-pickers,vulkan,dawn,language-binding", "--target", "all"]),
+        ("ferroui-media", ["--target", "all"]),
     ]
+    forbidden_ui = (
+        "ferroui-base",
+        "ferroui-controls",
+        "ferroui-dialogs",
+        "ferroui-printing",
+        "ferroui-themes-simple",
+        "ferroui-themes-fluent",
+        "ferroui-themes-winui",
+        "ferroui-mcp",
+        "ferroui-view",
+    )
+    platform_crates_no_render = {
+        "ferroui-linux-common",
+        "ferroui-freedesktop",
+        "ferroui-linuxframebuffer",
+        "ferroui-x11",
+        "ferroui-wayland",
+        "ferroui-win32",
+        "ferroui-native",
+        "ferroui-ios",
+        "ferroui-headless",
+        "ferroui-headless-vnc",
+        "ferroui-browser",
+        "ferroui-android",
+        "ferroui-window",
+        "standalone-window-wgpu",
+    }
     for crate, extra_args in standalone_crates:
         deps = cargo_tree_names(["-p", crate] + extra_args)
-        if "ferroui-controls" in deps:
-            failures.append(f"{crate} ({' '.join(extra_args) or 'default'}) must not depend on ferroui-controls")
+        forbidden = list(forbidden_ui)
+        if crate in platform_crates_no_render:
+            forbidden.extend(("ferroui-skia", "ferroui-skia-core", "ferroui-harfbuzz", "ferroui-vello", "ferroui-quartz", "ferroui-direct2d"))
+        found = sorted(d for d in forbidden if d in deps)
+        if found:
+            failures.append(
+                f"{crate} ({' '.join(extra_args) or 'default'}) must not depend on {', '.join(found)}"
+            )
 
     if failures:
         print("FAIL: standalone dependency boundary check failed:", file=sys.stderr)

@@ -9,8 +9,8 @@ path = "lib.rs"
 
 [features]
 default = []
-progpu = ["dep:ferroui-progpu"]
-progpu-rust = ["dep:ferroui-progpu-rust"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust"]
 quartz = ["ferroui-view/quartz"]
 quartz-metal = ["ferroui-view/quartz-metal"]
 vello-gpu = ["ferroui-view/vello-gpu"]
@@ -22,3 +22,4 @@ ferroui-controls = { path = "../../../../src/FerroUI.Controls" }
 ferroui-desktop = { path = "../../../../src/FerroUI.Desktop" }
 ferroui-progpu = { path = "../../../../src/ProGPU/FerroUI.ProGPU", optional = true }
 ferroui-progpu-rust = { path = "../../../../src/ProGPU/FerroUI.ProGPU.Rust", optional = true }
+ferroui-progpu-integration = { path = "../../../../src/ProGPU/FerroUI.ProGPU.Integration", optional = true }

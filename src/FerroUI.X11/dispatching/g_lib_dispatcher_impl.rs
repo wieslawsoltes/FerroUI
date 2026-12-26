@@ -8,11 +8,11 @@ use super::glib_dispatcher_impl_base::{GlibDispatcherBackend, GlibDispatcherImpl
 use super::{IX11PlatformDispatcher, X11EventDispatcher};
 use crate::interop::glib::{GIOCondition, Glib, G_PRIORITY_DEFAULT};
 use crate::x11_platform::FerroX11Platform;
-use ferroui_base::threading::{
+use ferroui_platform_core::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
     IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
 };
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::utilities::ThreadBound;
 use std::cell::Cell;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::{Rc, Weak};

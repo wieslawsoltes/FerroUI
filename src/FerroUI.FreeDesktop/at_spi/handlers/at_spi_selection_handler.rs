@@ -7,7 +7,7 @@ use crate::at_spi::at_spi_server::AtSpiServer;
 use crate::at_spi::dbus::descriptions::SELECTION;
 use crate::at_spi::dbus::interface::{args, reply, CallResult, DBusError, DBusInterface, InterfaceDescription};
 use crate::at_spi::dbus::types::AtSpiObjectReference;
-use ferroui_controls::automation::provider::{ISelectionItemProvider, ISelectionProvider};
+use ferroui_accessibility_contracts::{ISelectionItemPattern, ISelectionPattern};
 use std::rc::{Rc, Weak};
 use zbus::Variant;
 
@@ -29,8 +29,8 @@ impl AtSpiSelectionHandler {
         Self::provider(node).map_or(0, |provider| to_i32(provider.get_selection().len()))
     }
 
-    fn provider(node: &AtSpiNode) -> Option<Rc<dyn ISelectionProvider>> {
-        node.peer().get_provider::<dyn ISelectionProvider>()
+    fn provider(node: &AtSpiNode) -> Option<Rc<dyn ISelectionPattern>> {
+        node.peer().as_selection()
     }
 
     fn get_selected_child_async(server: &AtSpiServer, node: &AtSpiNode, selected_child_index: i32) -> AtSpiObjectReference {
@@ -42,7 +42,7 @@ impl AtSpiSelectionHandler {
             return server.get_null_reference();
         };
 
-        match server.try_get_attached_node(Some(selected_peer)) {
+        match server.try_get_attached_node(Some(&**selected_peer)) {
             Some(child_node) => server.get_reference(Some(&child_node)),
             None => server.get_null_reference(),
         }
@@ -68,7 +68,7 @@ impl AtSpiSelectionHandler {
         let Some(selected_peer) = item_at(&selection, selected_child_index) else {
             return Ok(false);
         };
-        let Some(selection_item) = selected_peer.get_provider::<dyn ISelectionItemProvider>()
+        let Some(selection_item) = selected_peer.as_selection_item()
         else {
             return Ok(false);
         };
@@ -89,7 +89,7 @@ impl AtSpiSelectionHandler {
         }
 
         for child in node.ensure_children() {
-            if let Some(item) = node.selection_item(child.peer()) {
+            if let Some(item) = node.selection_item(&**child.peer()) {
                 item.add_to_selection().map_err(DBusError::failed)?;
             }
         }
@@ -102,7 +102,7 @@ impl AtSpiSelectionHandler {
         };
 
         for selected_peer in provider.get_selection() {
-            if let Some(selection_item) = selected_peer.get_provider::<dyn ISelectionItemProvider>()
+            if let Some(selection_item) = selected_peer.as_selection_item()
             {
                 selection_item
                     .remove_from_selection()
@@ -120,10 +120,10 @@ impl AtSpiSelectionHandler {
         Ok(true)
     }
 
-    fn selection_item_at(node: &AtSpiNode, index: i32) -> Option<Rc<dyn ISelectionItemProvider>> {
+    fn selection_item_at(node: &AtSpiNode, index: i32) -> Option<Rc<dyn ISelectionItemPattern>> {
         let children = node.ensure_children();
         let child = item_at(&children, index)?;
-        node.selection_item(child.peer())
+        node.selection_item(&**child.peer())
     }
 }
 

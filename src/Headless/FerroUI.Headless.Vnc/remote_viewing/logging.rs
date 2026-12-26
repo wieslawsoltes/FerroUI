@@ -7,7 +7,7 @@
 //! of the original wrap a message without arguments in a value whose text
 //! is the message, and the formatter returns that text.
 
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 use std::any::Any;
 use std::error::Error;
 use std::fmt;
@@ -193,7 +193,7 @@ impl<T: ILogger + ?Sized> LoggerExtensions for T {
 mod tests {
     // Not from upstream.
     use super::*;
-    use ferroui_base::reactive::Disposable;
+    use ferroui_platform_core::Disposable;
     use std::sync::Mutex;
 
     #[derive(Default)]

@@ -3,12 +3,10 @@
 //! their static values, as the managed original declares them.
 
 use crate::{
-    AcrylicPlatformCompensationLevels, AutoSuggestBoxQuerySubmittedEventArgs,
-    AutoSuggestBoxSuggestionChosenEventArgs, AutoSuggestBoxTextChangedEventArgs, AutoSuggestionBoxTextChangeReason,
-    GridLength, GridUnitType, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs,
-    InfoBarOpenedEventArgs, InfoBarSeverity, NumberBoxSpinButtonPlacementMode, NumberBoxValidationMode,
-    NumberBoxValueChangedEventArgs, Symbol, TextLayoutRoundingPlacement, TickList, WindowTransparencyLevel,
-    WindowTransparencyLevelCollection,
+    AutoSuggestBoxQuerySubmittedEventArgs, AutoSuggestBoxSuggestionChosenEventArgs, AutoSuggestBoxTextChangedEventArgs,
+    AutoSuggestionBoxTextChangeReason, GridLength, GridUnitType, InfoBarCloseReason, InfoBarClosedEventArgs,
+    InfoBarClosingEventArgs, InfoBarOpenedEventArgs, InfoBarSeverity, NumberBoxSpinButtonPlacementMode,
+    NumberBoxValidationMode, NumberBoxValueChangedEventArgs, Symbol, TextLayoutRoundingPlacement, TickList,
 };
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::ferro_markup_type;
@@ -37,51 +35,6 @@ ferro_markup_type!(struct GridLength {
     ],
 });
 
-/// A transparency level from its name. (The managed original has no `Parse`:
-/// its markup compiler looks the name up among the static values of the type.)
-fn parse_transparency_level(s: &str) -> Result<WindowTransparencyLevel, String> {
-    match s.trim() {
-        "None" => Ok(WindowTransparencyLevel::none()),
-        "Transparent" => Ok(WindowTransparencyLevel::transparent()),
-        "Blur" => Ok(WindowTransparencyLevel::blur()),
-        "AcrylicBlur" => Ok(WindowTransparencyLevel::acrylic_blur()),
-        "Mica" => Ok(WindowTransparencyLevel::mica()),
-        other => Err(format!("Unable to parse \"{other}\" as a window transparency level.")),
-    }
-}
-
-/// A comma-separated list of transparency levels.
-fn parse_transparency_levels(s: &str) -> Result<WindowTransparencyLevelCollection, String> {
-    let levels: Result<Vec<_>, _> = s.split(',').filter(|part| !part.trim().is_empty()).map(parse_transparency_level).collect();
-    levels.map(WindowTransparencyLevelCollection::new)
-}
-
-ferro_markup_type!(class WindowTransparencyLevelCollection {
-    namespace: "FerroUI.Controls",
-    handles: [WindowTransparencyLevelCollection, Option<WindowTransparencyLevelCollection>],
-    parse: parse_transparency_levels,
-});
-
-ferro_markup_type!(struct WindowTransparencyLevel {
-    namespace: "FerroUI.Controls",
-    handles: [WindowTransparencyLevel],
-    parse: parse_transparency_level,
-    static_properties: [
-        None: WindowTransparencyLevel { get: WindowTransparencyLevel::none },
-        Transparent: WindowTransparencyLevel { get: WindowTransparencyLevel::transparent },
-        Blur: WindowTransparencyLevel { get: WindowTransparencyLevel::blur },
-        AcrylicBlur: WindowTransparencyLevel { get: WindowTransparencyLevel::acrylic_blur },
-        Mica: WindowTransparencyLevel { get: WindowTransparencyLevel::mica },
-    ],
-    constructors: [() => WindowTransparencyLevel::none],
-});
-
-ferro_markup_type!(struct AcrylicPlatformCompensationLevels {
-    namespace: "FerroUI.Controls",
-    handles: [AcrylicPlatformCompensationLevels],
-    constructors: [() => AcrylicPlatformCompensationLevels::default, (f64, f64, f64) => AcrylicPlatformCompensationLevels::new],
-});
-
 // The list of numbers of the `Ticks` properties (the notifying list of `double` in the
 // managed original): it derives from the list of numbers, whose members fill it, so that
 // the text of a `Ticks` attribute (`"0,20,25"`) is the list of its numbers.
@@ -95,9 +48,6 @@ ferro_markup_type!(class TickList {
 /// The types declared in this file.
 pub(super) const TYPES: &[&MarkupType] = &[
     <GridLength as MarkupTyped>::MARKUP,
-    <WindowTransparencyLevel as MarkupTyped>::MARKUP,
-    <WindowTransparencyLevelCollection as MarkupTyped>::MARKUP,
-    <AcrylicPlatformCompensationLevels as MarkupTyped>::MARKUP,
     <TickList as MarkupTyped>::MARKUP,
     // Declared next to the type (a FerroUI addition, not in the managed original).
     <TextLayoutRoundingPlacement as MarkupTyped>::MARKUP,
@@ -207,9 +157,6 @@ pub(super) fn register_value_types() {
 /// Registers every type of this file that registers when it is first used: what the
 /// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
-    ValueTypes::register_used::<WindowTransparencyLevel>();
-    ValueTypes::register_used::<WindowTransparencyLevelCollection>();
-    ValueTypes::register_used::<AcrylicPlatformCompensationLevels>();
     ValueTypes::register_used::<TickList>();
     ValueTypes::register_used::<TextLayoutRoundingPlacement>();
     ValueTypes::register_used::<Symbol>();
@@ -261,25 +208,6 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::media::RevealBrushState>();
     ValueTypes::register_used::<crate::media::FocusVisualKind>();
     ValueTypes::register_used::<GridLength>();
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowTransparencyLevel {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowTransparencyLevel>();
-        ValueTypes::register_display::<WindowTransparencyLevel>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowTransparencyLevelCollection {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowTransparencyLevelCollection>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for AcrylicPlatformCompensationLevels {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<AcrylicPlatformCompensationLevels>();
-    }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TickList {

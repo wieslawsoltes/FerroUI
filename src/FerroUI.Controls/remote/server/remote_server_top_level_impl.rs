@@ -333,14 +333,15 @@ impl RemoteServerSurface {
                         let Some(input) = this.base.input() else {
                             return;
                         };
-                        input(Rc::new(RawMouseWheelEventArgs::new(
+                        let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawMouseWheelEventArgs::new(
                             this.mouse_input_device(),
                             0,
                             this.required_input_root(),
                             position,
                             delta,
                             modifiers,
-                        )));
+                        ));
+                        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, this.base.window_id(), &args);
                     })
                 },
                 DispatcherPriority::INPUT,
@@ -357,7 +358,7 @@ impl RemoteServerSurface {
                         };
                         // `(Key)key.Key`: the two enumerations are compiled
                         // from the same source and have the same numbers.
-                        input(Rc::new(RawKeyEventArgs::new(
+                        let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
                             this.keyboard_input_device(),
                             0,
                             this.required_input_root(),
@@ -367,7 +368,8 @@ impl RemoteServerSurface {
                             PhysicalKey::from_value(key.physical_key as i32).unwrap_or(PhysicalKey::None),
                             key.key_symbol.clone(),
                             KeyDeviceType::Keyboard,
-                        )));
+                        ));
+                        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, this.base.window_id(), &args);
                     })
                 },
                 DispatcherPriority::INPUT,
@@ -382,12 +384,13 @@ impl RemoteServerSurface {
                         let Some(input) = this.base.input() else {
                             return;
                         };
-                        input(Rc::new(RawTextInputEventArgs::new(
+                        let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawTextInputEventArgs::new(
                             this.keyboard_input_device(),
                             0,
                             this.required_input_root(),
                             text,
-                        )));
+                        ));
+                        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, this.base.window_id(), &args);
                     })
                 },
                 DispatcherPriority::INPUT,
@@ -740,7 +743,7 @@ impl RemoteServerTopLevelImpl {
             position,
             modifiers,
         ));
-        input(args);
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, self.base.window_id(), &args);
     }
 }
 

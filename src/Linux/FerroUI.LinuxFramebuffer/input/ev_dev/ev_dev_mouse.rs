@@ -7,9 +7,8 @@
 
 use super::{EvDevDeviceHandler, EvDevDeviceInfo, EvDevRawEvent};
 use crate::native_unsafe_methods::{abs_axis, axis_event_code, ev_key, ev_type, input_absinfo, input_event};
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::{Point, Size, Vector};
+use ferroui_geometry::{Point, Size, Vector};
+use ferroui_windowing_contracts::input::{RawInputModifiers, RawPointerEventType};
 
 /// The description of a pointer device: `(path):type=mouse`.
 #[derive(Clone, Debug, Default, PartialEq)]

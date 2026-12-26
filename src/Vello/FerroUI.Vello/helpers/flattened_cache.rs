@@ -5,7 +5,7 @@
 //! CPU, Hybrid, and GPU modes while enforcing a hard 32 MiB LRU byte budget and
 //! cooperating with [`MemoryTrimLevel`] eviction.
 
-use ferroui_base::platform::MemoryTrimLevel;
+use ferroui_rendering_contracts::platform::MemoryTrimLevel;
 use kurbo::{BezPath, PathEl};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -32,7 +32,7 @@ struct FlattenedCache {
     tick: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static FLATTENED_CACHE: RefCell<FlattenedCache> = RefCell::new(FlattenedCache::default());
 }
 

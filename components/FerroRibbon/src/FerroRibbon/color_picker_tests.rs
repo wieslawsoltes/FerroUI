@@ -272,10 +272,10 @@ fn localized_dialog_fault_hides_private_flyout_without_selection_or_command() {
     )) {
         return;
     }
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
-    ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+    ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
         ferroui_controls::AppBuilder::configure::<Application>()
-            .use_headless(ferroui_headless::FerroHeadlessPlatformOptions::default())
+            .use_headless(ferroui_platform_integration::headless::FerroHeadlessPlatformOptions::default())
     })
     .dispatch(
         || {

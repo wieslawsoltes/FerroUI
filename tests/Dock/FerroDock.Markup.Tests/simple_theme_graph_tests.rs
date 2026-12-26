@@ -11,7 +11,7 @@ use ferrodock::themes::simple::DockSimpleTheme;
 use ferrodock_model::core::*;
 use ferroui_base::{platform::AssetLoader, threading::CancellationToken, utilities::UriRef, Ref};
 use ferroui_controls::{AppBuilder, Application, ItemsControl, Panel, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

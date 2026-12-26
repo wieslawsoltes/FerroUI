@@ -52,9 +52,10 @@ mod program {
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_controls::primitives::ScrollBarVisibility;
     use ferroui_controls::{AppBuilder, Control, ScrollViewer};
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    use ferroui_skia::SkiaApplicationExtensions;
-    use ferroui_x11::{FerroX11PlatformExtensions, X11PlatformOptions};
+    use ferroui_platform_integration::{
+        FerroX11PlatformExtensions, HarfBuzzApplicationExtensions, SkiaApplicationExtensions,
+    };
+    use ferroui_x11::X11PlatformOptions;
     use std::ffi::c_void;
     use std::rc::Rc;
     use std::time::Duration;

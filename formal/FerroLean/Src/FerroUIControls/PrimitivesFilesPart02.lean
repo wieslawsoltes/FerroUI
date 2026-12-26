@@ -6,19 +6,6 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIControls.PrimitivesFilesPart02
 
-/-- `src/FerroUI.Controls/primitives/popup_positioning/managed_popup_positioner.rs` (L103-L123): managed_popup_positioner.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
-theorem primitives_popup_positioning_managed_popup_positione_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
-    (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    (req ≤ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ∧ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ≤ maxCap) ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/FerroUI.Controls/primitives/popup_positioning/managed_popup_positioner_popup_impl_helper.rs` (L4-L24): managed_popup_positioner_popup_impl_helper.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent. -/
-theorem primitives_popup_positioning_managed_popup_positione_buffer_capacity_and_subslice_safe_2 (w h : Int) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
-  ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
-
 /-- `src/FerroUI.Controls/primitives/popup_positioning/mod.rs` (L4-L24): mod.rs: 13 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem primitives_popup_positioning_mod_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :

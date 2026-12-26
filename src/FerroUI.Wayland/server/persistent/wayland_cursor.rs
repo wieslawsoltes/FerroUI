@@ -2,7 +2,7 @@
 
 use super::wayland_bitmap_cursor::WaylandBitmapCursor;
 use crate::server::transient::wayland_cursor_manager::WaylandCursorManager;
-use ferroui_base::input::StandardCursorType;
+use ferroui_windowing_contracts::input::StandardCursorType;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use wayland_client::protocol::wl_surface::WlSurface;

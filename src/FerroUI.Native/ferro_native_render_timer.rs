@@ -2,7 +2,7 @@
 //! when every display is asleep; #2369) and adaptive 30/60/120 Hz [`FramePacer`] gating.
 
 use crate::interop::*;
-use ferroui_base::rendering::{FramePacer, IRenderTimer, RenderTimerTick};
+use ferroui_platform_core::rendering::{FramePacer, IRenderTimer, RenderTimerTick};
 use ferroui_microcom::ComPtr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};

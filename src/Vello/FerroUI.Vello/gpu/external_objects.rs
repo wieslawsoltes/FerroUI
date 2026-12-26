@@ -10,15 +10,15 @@
 //! are not supported by this backend.
 
 use crate::gpu::{VelloDeviceTexture, VelloSharedFrameBitmap, VelloTextureAlpha, VelloWgpuDevice};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
 use ferroui_metal::{IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent};

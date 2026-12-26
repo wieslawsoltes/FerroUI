@@ -599,9 +599,7 @@ fn native_input_connection_composition_preserves_selection_and_undo() {
     use crate::CompletionWindow;
     use ferroui_base::Rect;
     use ferroui_base::input::{InputElement, Key, KeyEventArgs};
-    use ferroui_base::input::text_input::{
-        ITextInputMethodImpl, TextInputMethodClient, TextInputMethodError, TextInputOptions,
-    };
+    use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodError};
     use ferroui_base::interactivity::RoutingStrategies;
     use ferroui_controls::testing::{MockWindowingPlatform, TestServices};
     use ferroui_controls::{Button, Control, StackPanel, Window};
@@ -609,14 +607,14 @@ fn native_input_connection_composition_preserves_selection_and_undo() {
     use std::{cell::RefCell, rc::Rc};
 
     #[derive(Default)]
-    struct InputMethod(RefCell<Option<Rc<dyn TextInputMethodClient>>>);
+    struct InputMethod(RefCell<Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>>);
 
     impl ITextInputMethodImpl for InputMethod {
-        fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+        fn set_client(&self, client: Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>) {
             self.0.replace(client);
         }
         fn set_cursor_rect(&self, _: Rect) {}
-        fn set_options(&self, _: &TextInputOptions) {}
+        fn set_options(&self, _: &ferroui_base::input::text_input::TextInputOptionsData) {}
         fn reset(&self) {}
     }
 

@@ -55,7 +55,7 @@ impl Handler {
 
 fn create_handler(control: &Control, server: Rc<AtSpiServer>) -> Handler {
     let peer = ControlAutomationPeer::create_peer_for_element(control);
-    let node = server.get_or_create_node(&peer);
+    let node = server.get_or_create_node(&ferroui_controls::automation::accessibility_node_for_peer(&peer));
     Handler { _server: server, node }
 }
 
@@ -239,7 +239,8 @@ fn collection_matches_heading_and_list_attributes(key: &str, value: &str, expect
     AutomationProperties::set_position_in_set(&heading, 3);
     AutomationProperties::set_size_of_set(&heading, 4);
     let server = AtSpiServer::new();
-    let node = server.get_or_create_node(&ControlAutomationPeer::create_peer_for_element(&heading));
+    let peer = ControlAutomationPeer::create_peer_for_element(&heading);
+    let node = server.get_or_create_node(&ferroui_controls::automation::accessibility_node_for_peer(&peer));
     let rule = AtSpiMatchRule {
         states: Vec::new(),
         state_match_type: 0,

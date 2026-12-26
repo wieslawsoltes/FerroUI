@@ -85,7 +85,12 @@ impl NativeCameraSession for Session {
         if sequence == self.sequence.get() {
             return Ok(None);
         }
-        let buffer = ferroui_quartz::create_media_test_buffer(sequence).ok_or_else(|| {
+        // SAFETY: the fixture returns an immutable +1 CVPixelBuffer after its GPU
+        // producer finishes. PixelBuffer owns that reference for its entire lease.
+        let buffer = unsafe {
+            ferroui_media_apple::PixelBuffer::from_owned(ferroui_quartz::create_media_test_buffer_raw(sequence))
+        }
+        .ok_or_else(|| {
             CameraError::new(
                 CameraErrorKind::NativeFailure,
                 "GPU fixture allocation failed",

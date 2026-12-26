@@ -2,7 +2,7 @@
 //! copied to the window as a device independent bitmap.
 
 use crate::interop::unmanaged_methods::BITMAPINFOHEADER;
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 
 const BYTES_PER_PIXEL: i32 = 4;
 
@@ -71,12 +71,12 @@ mod imp {
     use crate::interop::unmanaged_methods::{
         draw_bitmap_to_window, get_client_rect, get_dpi_for_monitor, monitor_from_window, MONITOR, MONITOR_DPI_TYPE,
     };
-    use ferroui_base::platform::surfaces::{
+    use ferroui_graphics_contracts::platform::surfaces::{
         FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface,
         IFramebufferRenderTarget, IPlatformRenderSurface,
     };
-    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
-    use ferroui_base::Vector;
+    use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
+    use ferroui_geometry::Vector;
     use std::any::Any;
     use std::cell::Cell;
     use std::rc::Rc;

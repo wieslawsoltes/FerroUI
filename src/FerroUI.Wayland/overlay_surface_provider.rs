@@ -7,11 +7,11 @@
 //! `wl_surface.set_input_region` and `wl_surface.damage_buffer` directly from
 //! the slice's debanded [`PixelRegion`] via [`crate::surface_regions`].
 
-use ferroui_base::platform::IDrawingContextImpl;
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::platform::IDrawingContextImpl;
+use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
 };
-use ferroui_base::{PixelPoint, PixelRect, PixelRegion, PixelVector};
+use ferroui_rendering_contracts::{PixelPoint, PixelRect, PixelRegion, PixelVector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -260,7 +260,7 @@ impl INativeOverlaySurfaceProvider for WaylandOverlaySurfaceProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::{
+    use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
 

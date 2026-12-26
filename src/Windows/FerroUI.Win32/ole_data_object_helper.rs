@@ -13,7 +13,7 @@ use crate::interop::unmanaged_methods::{
     BitmapCompressionMode, ClipboardFormat, BITMAPINFOHEADER, BITMAPV5HEADER, BitmapColorSpace, BitmapIntent, DVASPECT, FORMATETC,
     SIZE_OF_DROPFILES, TYMED,
 };
-use ferroui_base::platform::PixelFormat;
+use ferroui_graphics_contracts::platform::PixelFormat;
 
 /// The format of a data transfer for a clipboard format: its content, as a
 /// block of global memory, or as a bitmap handle for `CF_BITMAP`.
@@ -179,14 +179,14 @@ mod imp {
         self, BgraPixels, GlobalAllocFlags, DV_E_FORMATETC, HRESULT, STGMEDIUM, STG_E_MEDIUMFULL,
     };
     use crate::win32_com::IDataObject;
-    use ferroui_base::input::platform::ClipboardError;
-    use ferroui_base::input::{DataFormat, DataTransferExtensions, IDataTransfer};
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
-    use ferroui_base::platform::storage::file_io::{BclStorageItemHandle, StorageProviderHelpers};
-    use ferroui_base::platform::storage::IStorageItem;
-    use ferroui_base::platform::AlphaFormat;
-    use ferroui_base::{PixelRect, PixelSize, Vector};
+    use ferroui_windowing_contracts::input::platform::ClipboardError;
+    use ferroui_windowing_contracts::input::{DataFormat, DataTransferExtensions, IDataTransfer};
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
+    use ferroui_windowing_contracts::storage::file_io::{BclStorageItemHandle, StorageProviderHelpers};
+    use ferroui_windowing_contracts::storage::IStorageItem;
+    use ferroui_graphics_contracts::platform::AlphaFormat;
+    use ferroui_geometry::{PixelRect, PixelSize, Vector};
     use std::any::{Any, TypeId};
     use std::rc::Rc;
 

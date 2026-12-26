@@ -15,8 +15,7 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["app-builder"]
-app-builder = ["dep:ferroui-controls"]
+default = []
 metal = ["dep:ferroui-metal"]
 # WPF-style 3D scenes (`Viewport3D`, #608, #2327): Metal GPU executor (`ferroui-metal/scene3d`)
 # when `metal` is enabled, with CPU reference fallback (`ferroui-render3d`) for CoreGraphics or
@@ -25,15 +24,13 @@ media3d = ["dep:ferroui-render3d", "ferroui-metal?/scene3d"]
 # WGSL-to-MSL translation for user-defined shader effects; omitted by size-first apps.
 runtime-shaders = ["metal", "dep:naga"]
 # Explicit development fixture; absent from normal native builds.
-media-test-fixtures = ["metal", "dep:ferroui-media-apple"]
+media-test-fixtures = ["metal"]
 
 [dependencies]
 naga = { workspace = true, optional = true, features = ["wgsl-in", "msl-out"] }
-ferroui-media-apple = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, optional = true }
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 kurbo.workspace = true
 
 [build-dependencies]
@@ -43,7 +40,7 @@ cc.workspace = true
 group = "rendering"
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The same font shaped by HarfBuzz, the shaper of the other backends (#640).

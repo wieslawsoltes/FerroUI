@@ -80,7 +80,7 @@ impl FerroObjectImpl for TrayIcon {
             impl_.set_tool_tip_text(change.get_new_value::<Option<String>>().as_deref());
         } else if property == Self::menu_property().as_property() {
             if let Some(exporter) = impl_.menu_exporter() {
-                exporter.set_native_menu(change.get_new_value::<Option<Ref<NativeMenu>>>());
+                exporter.set_native_menu(change.get_new_value::<Option<Ref<NativeMenu>>>().map(|menu| menu.to_model()));
             }
         }
     }
@@ -349,7 +349,7 @@ impl TrayIcon {
         impl_.set_icon(self.icon().map(|icon| icon.platform_impl()));
         impl_.set_tool_tip_text(self.tool_tip_text().as_deref());
         if let Some(exporter) = impl_.menu_exporter() {
-            exporter.set_native_menu(self.menu());
+            exporter.set_native_menu(self.menu().map(|menu| menu.to_model()));
         }
 
         if let Some(template_impl) = impl_.as_tray_icon_with_is_template_impl() {

@@ -39,14 +39,14 @@
 //! operations, so the comparison tests check math, not translations.
 
 use crate::uniforms::color_uniform;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::{
     GradientSpreadMethod, IBrush, IGradientBrush, ITileBrush, MediaExtensions, SharedBrush, StretchDirection, TileMode,
 };
-use ferroui_base::platform::{AlphaFormat, PixelFormat, SharedBitmapImpl};
-use ferroui_base::rendering::composition::frames::{FrameAlpha, FrameColor, FrameMetadata, FrameRotation};
-use ferroui_base::rendering::scene3d::{MeshData, Scene3DBrushContent, Scene3DSnapshot};
-use ferroui_base::rendering::utilities::TileBrushCalculator;
-use ferroui_base::{Matrix, Point, Rect, Size};
+use ferroui_rendering_contracts::platform::{AlphaFormat, PixelFormat, SharedBitmapImpl};
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameAlpha, FrameColor, FrameMetadata, FrameRotation};
+use ferroui_rendering_contracts::rendering::scene3d::{MeshData, Scene3DBrushContent, Scene3DSnapshot};
+use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
+use ferroui_rendering_contracts::{Matrix, Point, Rect, Size};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Weak};
@@ -169,7 +169,7 @@ pub enum BrushTextureKey {
     Image {
         /// The address of the bitmap.
         identity: usize,
-        /// [`IBitmapImpl::version`](ferroui_base::platform::IBitmapImpl::version).
+        /// [`IBitmapImpl::version`](ferroui_rendering_contracts::platform::IBitmapImpl::version).
         version: i32,
     },
     /// The offscreen render of the content of a visual or drawing brush: its identity and

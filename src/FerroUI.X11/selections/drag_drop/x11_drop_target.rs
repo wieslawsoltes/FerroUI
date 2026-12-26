@@ -12,10 +12,13 @@ use crate::x11_enums::XModifierMask;
 use crate::x11_info::X11Info;
 use crate::x11_structs::{EventMask, XEventName};
 use crate::xlib::{self, Atom, PropertyMode, XClientMessageEvent, XDisplay, XID};
-use ferroui_base::input::raw::{IDragDropDevice, RawDragEvent, RawDragEventType};
-use ferroui_base::input::{DataFormat, DragDropEffects, RawInputModifiers};
-use ferroui_base::{PixelPoint, Point};
-use std::cell::RefCell;
+use ferroui_geometry::{PixelPoint, Point};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawDragEvent, PlatformRawInputEvent, PlatformRawInputEventKind,
+    RawDragEventType,
+};
+use ferroui_windowing_contracts::input::{DataFormat, DragDropEffects, RawInputModifiers};
+use std::cell::{Cell, RefCell};
 use std::ffi::{c_long, c_ulong};
 use std::rc::{Rc, Weak};
 
@@ -160,7 +163,6 @@ fn message_data(message: &XClientMessageEvent) -> [c_long; 5] {
 /// Manages an XDND target for a given X11 window.
 /// Specs: <https://www.freedesktop.org/wiki/Specifications/XDND/>
 pub struct X11DropTarget {
-    drag_drop_device: Rc<dyn IDragDropDevice>,
     window: Weak<dyn IXdndWindow>,
     window_handle: XID,
     connection: Rc<dyn IXdndTargetConnection>,
@@ -172,7 +174,6 @@ impl X11DropTarget {
     /// The drop target of `window`, whose handle is `window_handle`. The
     /// window is announced as taking part in the protocol.
     pub fn new(
-        drag_drop_device: Rc<dyn IDragDropDevice>,
         window: Weak<dyn IXdndWindow>,
         window_handle: XID,
         connection: Rc<dyn IXdndTargetConnection>,
@@ -180,7 +181,7 @@ impl X11DropTarget {
     ) -> Self {
         connection.set_xdnd_aware(window_handle, XDND_VERSION);
 
-        Self { drag_drop_device, window, window_handle, connection, atoms, current_drag: RefCell::new(None) }
+        Self { window, window_handle, connection, atoms, current_drag: RefCell::new(None) }
     }
 
     fn current_drag_of(&self, source_window: XID) -> Option<Rc<DragDropDataTransfer>> {
@@ -188,9 +189,12 @@ impl X11DropTarget {
     }
 
     pub fn on_xdnd_enter(&self, message: &XClientMessageEvent) {
-        let Some(input_root) = self.window.upgrade().and_then(|window| window.input_root()) else {
+        let Some(window) = self.window.upgrade() else {
             return;
         };
+        if !window.has_input_handler() {
+            return;
+        }
 
         // Spec: If the version number in the XdndEnter message is higher than what the target can support,
         // the target should ignore the source.
@@ -221,7 +225,6 @@ impl X11DropTarget {
             data_formats,
             enter.source_window,
             self.window_handle,
-            input_root,
         )));
     }
 
@@ -243,20 +246,23 @@ impl X11DropTarget {
         drag.set_last_position(Some(position));
         drag.set_last_timestamp(data[3] as xlib::Time);
 
-        let drag_event = RawDragEvent::new(
-            self.drag_drop_device.clone(),
-            event_type,
-            drag.input_root().clone(),
-            position,
-            drag.data_transfer(),
-            requested_effects,
-            modifiers,
+        let drag_event = PlatformRawInputEvent::new(
+            window.window_id(),
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::DragDrop,
+            data[3] as u64,
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type,
+                location: Cell::new(position),
+                data_transfer: drag.data_transfer(),
+                effects: Cell::new(requested_effects),
+                input_modifiers: modifiers,
+            }),
         );
 
-        self.drag_drop_device.process_raw_event(&drag_event);
-
-        drag.set_result_effects(drag_event.effects());
-        let result_action = self.atoms.actions.effects_to_action(drag_event.effects());
+        let result_effects = window.dispatch_drag_event(drag_event);
+        drag.set_result_effects(result_effects);
+        let result_action = self.atoms.actions.effects_to_action(result_effects);
         self.send_xdnd_message(
             self.atoms.status,
             &drag,
@@ -271,20 +277,28 @@ impl X11DropTarget {
         let Some(drag) = self.current_drag_of(message_data(message)[0] as XID) else {
             return;
         };
+        let Some(window) = self.window.upgrade() else {
+            self.dispose_current_drag();
+            return;
+        };
 
         let modifiers = self.get_modifiers();
 
-        let drag_leave = RawDragEvent::new(
-            self.drag_drop_device.clone(),
-            RawDragEventType::DragLeave,
-            drag.input_root().clone(),
-            Point::default(),
-            drag.data_transfer(),
-            DragDropEffects::NONE,
-            modifiers,
+        let drag_leave = PlatformRawInputEvent::new(
+            window.window_id(),
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::DragDrop,
+            drag.last_timestamp() as u64,
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type: RawDragEventType::DragLeave,
+                location: Cell::new(Point::default()),
+                data_transfer: drag.data_transfer(),
+                effects: Cell::new(DragDropEffects::NONE),
+                input_modifiers: modifiers,
+            }),
         );
 
-        self.drag_drop_device.process_raw_event(&drag_leave);
+        let _ = window.dispatch_drag_event(drag_leave);
 
         self.dispose_current_drag();
     }
@@ -293,22 +307,29 @@ impl X11DropTarget {
         let Some(drag) = self.current_drag_of(message_data(message)[0] as XID) else {
             return;
         };
+        let Some(window) = self.window.upgrade() else {
+            self.dispose_current_drag();
+            return;
+        };
 
         let modifiers = self.get_modifiers();
 
-        let drop = RawDragEvent::new(
-            self.drag_drop_device.clone(),
-            RawDragEventType::Drop,
-            drag.input_root().clone(),
-            drag.last_position().unwrap_or_default(),
-            drag.data_transfer(),
-            drag.result_effects(),
-            modifiers,
+        let drop_event = PlatformRawInputEvent::new(
+            window.window_id(),
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::DragDrop,
+            drag.last_timestamp() as u64,
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type: RawDragEventType::Drop,
+                location: Cell::new(drag.last_position().unwrap_or_default()),
+                data_transfer: drag.data_transfer(),
+                effects: Cell::new(drag.result_effects()),
+                input_modifiers: modifiers,
+            }),
         );
 
-        self.drag_drop_device.process_raw_event(&drop);
-
-        drag.set_result_effects(drop.effects());
+        let result_effects = window.dispatch_drag_event(drop_event);
+        drag.set_result_effects(result_effects);
         drag.set_dropped(true);
 
         self.dispose_current_drag();

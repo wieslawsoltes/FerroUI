@@ -68,15 +68,15 @@ impl ApplicationImpl for App {
 #[cfg(target_os = "ios")]
 pub struct AppDelegate;
 #[cfg(target_os = "ios")]
-impl ferroui_ios::FerroApplicationDelegate for AppDelegate {
+impl ferroui_platform_integration::ios::FerroApplicationDelegate for AppDelegate {
     fn create_app_builder(&self, delegate: Rc<dyn ferroui_ios::IFerroAppDelegate>) -> AppBuilder {
-        use ferroui_ios::IosApplicationExtensions;
+        use ferroui_platform_integration::ios::IosApplicationExtensions;
         AppBuilder::configure::<App>().use_ios_with_delegate(delegate)
     }
 }
 #[cfg(target_os = "android")]
 pub fn build() -> AppBuilder {
-    use ferroui_android::AndroidApplicationExtensions;
+    use ferroui_platform_integration::android::AndroidApplicationExtensions;
     AppBuilder::configure::<App>().use_android()
 }
 fn launch_flag(ios: &str, android: &str) -> bool {

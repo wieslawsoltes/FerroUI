@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 // The named values are static properties in the managed original.
 ferro_markup_type!(static Colors {
+    external_fns: true,
     namespace: "FerroUI.Media",
     static_properties: [
         AliceBlue: Color { get: || Colors::ALICE_BLUE },
@@ -159,6 +160,7 @@ ferro_markup_type!(static Colors {
 // an immutable solid color brush, which has `Color`); it is assignable to the properties
 // that take a brush through the registered casts of the brush contracts.
 ferro_markup_type!(static Brushes {
+    external_fns: true,
     namespace: "FerroUI.Media",
     static_properties: [
         AliceBlue: Rc<dyn IImmutableSolidColorBrush> {

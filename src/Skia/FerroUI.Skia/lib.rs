@@ -21,8 +21,6 @@ pub use ferroui_skia_core::skia_sharp_extensions;
 
 mod graphite_metal_ownership;
 mod platform_render_interface;
-#[cfg(feature = "app-builder")]
-mod skia_application_extensions;
 mod skia_platform;
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
@@ -55,13 +53,6 @@ pub use ferroui_skia_core::{set_text_as_outlines, text_as_outlines};
 #[cfg(feature = "media3d")]
 pub use ferroui_skia_core::{scene3d_counters, SkiaScene3DCounters};
 
-#[cfg(all(ferro_skia_has_graphite, feature = "app-builder"))]
-pub use ferroui_skia_graphite::SkiaGraphiteApplicationExtensions;
-#[cfg(all(ferro_skia_has_dawn, feature = "app-builder"))]
-pub use ferroui_skia_dawn::SkiaDawnApplicationExtensions;
-#[cfg(all(ferro_skia_has_ganesh, feature = "app-builder"))]
-pub use ferroui_skia_ganesh::SkiaGaneshApplicationExtensions;
-
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 /// Adds precompiled Metal shader libraries to the process table (no-op when Graphite Metal is not
 /// compiled into this build).
@@ -78,8 +69,6 @@ pub fn register_metal_libraries(table: &'static [u8]) {
 pub use platform_render_interface::PlatformRenderInterface;
 /// Zero-locator alias for [`PlatformRenderInterface`].
 pub type SkiaRenderInterface = PlatformRenderInterface;
-#[cfg(feature = "app-builder")]
-pub use skia_application_extensions::SkiaApplicationExtensions;
 pub use skia_platform::SkiaPlatform;
 
 /// Registers all GPU factories compiled into this facade crate once per process.
@@ -98,7 +87,7 @@ pub(crate) fn ensure_default_factories_registered() {
 #[cfg(test)]
 mod facade_tests {
     use super::*;
-    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_rendering_contracts::platform::IPlatformRenderInterface;
 
     #[test]
     fn facade_platform_render_interface_auto_registers_factories() {

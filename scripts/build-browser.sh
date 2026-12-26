@@ -372,9 +372,11 @@ if [ -n "$THREADS" ]; then
     TREE_FLAGS=()
     [ -n "$FEATURES" ] && TREE_FLAGS+=(--features "$FEATURES")
     [ -n "$NO_DEFAULT_FEATURES" ] && TREE_FLAGS+=(--no-default-features)
+    TREE_EDGES="normal"
+    [ "$KIND" = "example" ] && TREE_EDGES="normal,dev"
     NEEDS_SKIA=1
     if ! (cd "$WORKSPACE" && cargo tree -p "${CARGO_SELECTION[1]}" ${TREE_FLAGS[@]+"${TREE_FLAGS[@]}"} \
-      --target wasm32-unknown-emscripten --prefix none -e normal 2>/dev/null | grep -q '^skia-bindings '); then
+      --target wasm32-unknown-emscripten --prefix none -e "$TREE_EDGES" 2>/dev/null | grep -q '^skia-bindings '); then
       NEEDS_SKIA=0
     fi
     if [ "$NEEDS_SKIA" = "1" ]; then

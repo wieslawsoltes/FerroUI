@@ -1,0 +1,185 @@
+[package]
+name = "ferroui-platform-integration"
+description = "FerroUI AppBuilder and controls integration glue for standalone rendering, text, and windowing backends"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+harfbuzz = ["dep:ferroui-harfbuzz"]
+skia-core = ["dep:ferroui-skia-core", "dep:skia-safe"]
+skia-ganesh = ["skia-core", "dep:ferroui-skia-ganesh"]
+skia-graphite = ["skia-core", "dep:ferroui-skia-graphite"]
+skia-dawn = ["skia-core", "dep:ferroui-skia-dawn"]
+skia = ["skia-core", "dep:ferroui-skia"]
+vello = ["dep:ferroui-vello"]
+quartz = ["dep:ferroui-quartz"]
+direct2d = ["dep:ferroui-direct2d"]
+direct2d-media-controls = ["direct2d", "dep:ferroui-media", "dep:ferroui-media-controls"]
+freedesktop-printing = ["dep:ferroui-freedesktop", "dep:ferroui-printing", "dep:zbus", "dep:futures-util"]
+linuxframebuffer = ["dep:ferroui-linuxframebuffer"]
+linuxframebuffer-vulkan = ["linuxframebuffer", "ferroui-linuxframebuffer/vulkan", "dep:ferroui-vulkan"]
+x11 = ["dep:ferroui-x11"]
+wayland = ["dep:ferroui-wayland"]
+win32 = ["dep:ferroui-win32"]
+win32-text-menu = ["win32", "ferroui-win32/text-menu"]
+win32-printing = [
+    "dep:ferroui-printing",
+    "dep:ferroui-system",
+    "dep:windows",
+    "dep:windows-core",
+    "dep:windows-future",
+    "dep:windows-sys",
+]
+macos = ["dep:ferroui-native"]
+macos-printing = ["macos", "ferroui-native/printing", "dep:ferroui-printing", "dep:ferroui-microcom"]
+ios = ["dep:ferroui-ios", "dep:objc2", "dep:objc2-ui-kit", "ferroui-controls/text-menu", "ferroui-controls/autofill"]
+ios-skia = ["ios", "skia", "harfbuzz"]
+ios-quartz-metal = ["ios", "quartz", "ferroui-quartz/metal"]
+ios-quartz-runtime-shaders = ["ios-quartz-metal", "ferroui-quartz/runtime-shaders"]
+ios-printing = [
+    "ios",
+    "dep:ferroui-printing",
+    "dep:ferroui-system",
+    "dep:block2",
+    "dep:objc2-core-foundation",
+    "dep:objc2-foundation",
+]
+headless = ["dep:ferroui-headless", "dep:ferroui-system"]
+headless-harfbuzz = ["headless", "harfbuzz"]
+headless-vulkan = ["headless", "ferroui-headless/vulkan", "dep:ferroui-vulkan"]
+headless-language-binding = [
+    "headless",
+    "ferroui-headless/language-binding",
+    "ferroui-base/language-binding",
+    "ferroui-controls/language-binding",
+]
+headless-vnc = ["headless", "dep:ferroui-headless-vnc", "dep:bitflags"]
+browser = ["dep:ferroui-browser"]
+browser-skia = ["browser", "skia", "harfbuzz"]
+browser-vello = ["browser", "vello", "ferroui-vello/hybrid-webgl", "harfbuzz"]
+browser-progpu = ["browser", "ferroui-browser/progpu"]
+browser-autofill = ["browser", "ferroui-browser/autofill", "ferroui-controls/autofill"]
+browser-printing = ["browser", "ferroui-browser/printing", "dep:ferroui-printing"]
+browser-live-inspector = ["browser", "dep:ferroui-inspect", "dep:serde_json", "dep:wasm-bindgen"]
+android = ["dep:ferroui-android", "ferroui-controls/text-menu", "ferroui-controls/autofill"]
+android-skia = ["android", "skia", "harfbuzz"]
+android-vulkan = ["android-skia", "ferroui-android/vulkan", "ferroui-skia/vulkan"]
+android-graphite-vulkan = ["android-vulkan", "ferroui-skia/graphite-vulkan"]
+android-dawn = ["android", "ferroui-android/dawn"]
+android-printing = ["android", "dep:ferroui-printing", "dep:ferroui-system"]
+android-live-inspector = ["android", "dep:ferroui-mcp", "dep:serde_json"]
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-platform-core.workspace = true
+bitflags = { workspace = true, optional = true }
+ferroui-android = { workspace = true, optional = true }
+ferroui-browser = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-skia-core = { workspace = true, optional = true }
+ferroui-skia-ganesh = { workspace = true, optional = true }
+ferroui-skia-graphite = { workspace = true, optional = true }
+ferroui-skia-dawn = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }
+skia-safe = { workspace = true, optional = true }
+ferroui-media = { workspace = true, optional = true }
+ferroui-media-controls = { workspace = true, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-headless-vnc = { workspace = true, optional = true }
+ferroui-inspect = { workspace = true, optional = true }
+ferroui-ios = { workspace = true, optional = true }
+ferroui-printing = { workspace = true, optional = true }
+ferroui-system = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
+ferroui-wayland = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ferroui-mcp = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-microcom = { workspace = true, optional = true }
+ferroui-native = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+ferroui-quartz = { workspace = true, optional = true }
+
+[target.'cfg(unix)'.dependencies]
+ferroui-linuxframebuffer = { workspace = true, optional = true }
+ferroui-x11 = { workspace = true, optional = true }
+
+[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios")))'.dependencies]
+ferroui-freedesktop = { workspace = true, optional = true }
+zbus = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = { version = "=0.6.5", optional = true }
+block2 = { version = "=0.6.2", optional = true }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFCGTypes"], optional = true }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "block2", "NSData", "NSError", "NSString"], optional = true }
+objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-core-foundation",
+    "UIDevice",
+    "UIPrintInfo",
+    "UIPrintInteractionController",
+    "UIResponder",
+    "UIView",
+    "UIViewController",
+    "UIWindow",
+], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-direct2d = { workspace = true, optional = true }
+ferroui-win32 = { workspace = true, default-features = false, optional = true }
+windows-sys = { workspace = true, optional = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Printing",
+    "Win32_System_Com",
+    "Win32_System_Memory",
+    "Win32_UI_Controls_Dialogs",
+] }
+windows = { version = "=0.62.2", optional = true, features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Graphics_Printing",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Printing",
+    "Win32_Storage_Packaging_Opc",
+    "Win32_Storage_Xps",
+    "Win32_Storage_Xps_Printing",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Printing",
+    "Win32_UI_Shell",
+] }
+windows-core = { version = "=0.62.2", optional = true }
+windows-future = { version = "=0.3.2", optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
+[package.metadata.release]
+group = "platforms"

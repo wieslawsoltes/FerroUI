@@ -6,9 +6,9 @@
 
 use super::android_key_interop::AndroidKeyInterop;
 use crate::platform::input::android_keyboard_device::AndroidKeyboardDevice;
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs};
-use ferroui_base::input::{
-    IInputDevice, IInputRoot, IKeyboardDevice, KeyDeviceType, KeySymbolHelper, PhysicalKey, RawInputModifiers,
+use ferroui_windowing_contracts::input::{
+    InputDeviceId, InputDeviceKind, KeyDeviceType, KeySymbolHelper, PhysicalKey, PlatformRawInputEvent,
+    PlatformRawInputEventKind, PlatformRawKeyEvent, PlatformRawTextEvent, RawInputModifiers, RawKeyEventType, WindowId,
 };
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
@@ -61,34 +61,27 @@ pub(crate) struct KeyEventData {
 
 /// What the helper needs of the top-level it serves.
 pub(crate) trait IKeyboardEventsTopLevel {
-    /// The input root the events are for; `None` before the top-level has
-    /// one.
-    fn key_input_root(&self) -> Option<Rc<dyn IInputRoot>>;
+    /// Window identifier of the top-level.
+    fn key_window_id(&self) -> WindowId;
 
-    /// Delivers a raw input event (`Input?.Invoke`).
-    fn dispatch_key_input(&self, args: Rc<dyn IRawInputEventArgs>);
+    /// Whether an input consumer is attached (`false` before the top-level is ready).
+    fn key_has_input(&self) -> bool;
+
+    /// Delivers a raw platform input event (`Input?.Invoke`).
+    fn dispatch_key_input(&self, event: Rc<PlatformRawInputEvent>);
 }
 
 pub(crate) struct AndroidKeyboardEventsHelper {
     view: Weak<dyn IKeyboardEventsTopLevel>,
     /// The API level of the system (`OperatingSystem.IsAndroidVersionAtLeast`).
     api_level: i32,
-    /// The keyboard device the events name (`AndroidKeyboardDevice.Instance`).
-    device: fn() -> Option<Rc<dyn IKeyboardDevice>>,
+    device_id: InputDeviceId,
     handle_events: Cell<bool>,
 }
 
 impl AndroidKeyboardEventsHelper {
     pub fn new(view: Weak<dyn IKeyboardEventsTopLevel>, api_level: i32) -> Self {
-        Self::with_device(view, api_level, AndroidKeyboardDevice::instance)
-    }
-
-    pub(crate) fn with_device(
-        view: Weak<dyn IKeyboardEventsTopLevel>,
-        api_level: i32,
-        device: fn() -> Option<Rc<dyn IKeyboardDevice>>,
-    ) -> Self {
-        Self { view, api_level, device, handle_events: Cell::new(true) }
+        Self { view, api_level, device_id: InputDeviceId::PRIMARY, handle_events: Cell::new(true) }
     }
 
     /// Translates a key event. The result is `None` when the event was not
@@ -113,10 +106,7 @@ impl AndroidKeyboardEventsHelper {
 
     fn dispatch_key_event_internal(&self, e: &KeyEventData, call_base: &mut bool) -> Option<bool> {
         let unicode_text_input = if self.api_level >= 29 { None } else { Self::unicode_text_input(e) };
-        let view = self.view.upgrade();
-        let input_root = view.as_ref().and_then(|view| view.key_input_root());
-
-        let (Some(view), Some(input_root)) = (view, input_root) else {
+        let Some(view) = self.view.upgrade().filter(|view| view.key_has_input()) else {
             *call_base = true;
             return None;
         };
@@ -125,27 +115,37 @@ impl AndroidKeyboardEventsHelper {
             return None;
         }
 
+        let window_id = view.key_window_id();
         let physical_key = AndroidKeyInterop::physical_key_from_scan_code(e.scan_code);
         let key_symbol = Self::get_key_symbol(e.unicode_char, physical_key);
         let key_device_type = Self::get_key_device_type(e);
-        let device: Rc<dyn IInputDevice> = match (self.device)() {
-            Some(device) => device,
-            None => panic!("The keyboard device of the platform is not registered. Make sure use_android() was executed."),
-        };
         // `Convert.ToUInt64` of the reference fails for a negative time; the uptime clock
         // has none.
         let timestamp = u64::try_from(e.event_time).unwrap_or(0);
 
-        let raw_key_event = Rc::new(RawKeyEventArgs::new(
-            device.clone(),
+        let raw_key_event = Rc::new(PlatformRawInputEvent::new(
+            window_id,
+            self.device_id,
+            InputDeviceKind::Keyboard,
             timestamp,
-            input_root.clone(),
-            if e.action == key_event_actions::DOWN { RawKeyEventType::KeyDown } else { RawKeyEventType::KeyUp },
-            AndroidKeyboardDevice::convert_key(e.key_code),
-            Self::get_modifier_keys(e),
-            physical_key,
-            key_symbol,
-            key_device_type,
+            PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                event_type: if e.action == key_event_actions::DOWN {
+                    RawKeyEventType::KeyDown
+                } else {
+                    RawKeyEventType::KeyUp
+                },
+                key: AndroidKeyboardDevice::convert_key(e.key_code),
+                modifiers: Self::get_modifier_keys(e),
+                physical_key,
+                key_device_type,
+                key_symbol,
+                key_text: None,
+                alternate_key_text: None,
+                consumed_modifiers: None,
+                platform_key_info: None,
+                platform_event_cookie: None,
+                platform_cookie_data: None,
+            }),
         ));
 
         view.dispatch_key_input(raw_key_event.clone());
@@ -157,7 +157,13 @@ impl AndroidKeyboardEventsHelper {
                 Some(text) => text.to_string(),
                 None => Self::char_to_string(e.unicode_char),
             };
-            let raw_text_event = Rc::new(RawTextInputEventArgs::new(device, timestamp, input_root, text));
+            let raw_text_event = Rc::new(PlatformRawInputEvent::new(
+                window_id,
+                self.device_id,
+                InputDeviceKind::Keyboard,
+                timestamp,
+                PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text)),
+            ));
             view.dispatch_key_input(raw_text_event.clone());
 
             handled = handled || raw_text_event.handled();
@@ -245,41 +251,8 @@ mod tests {
     // Not from the reference, which has no tests of the helper.
     use super::*;
     use crate::platform::input::android_keyboard_device::keycode;
-    use ferroui_base::input::{FocusManager, InputElement, Key, KeyboardDevice};
-    use ferroui_base::Ref;
+    use ferroui_windowing_contracts::input::Key;
     use std::cell::RefCell;
-
-    struct TestRoot {
-        element: Ref<InputElement>,
-    }
-
-    impl IInputRoot for TestRoot {
-        fn focus_manager(&self) -> Option<Rc<FocusManager>> {
-            None
-        }
-
-        fn pointer_over_element(&self) -> Option<Ref<InputElement>> {
-            None
-        }
-
-        fn set_pointer_over_element(&self, _value: Option<Ref<InputElement>>) {}
-
-        fn cursor_element(&self) -> Option<Ref<InputElement>> {
-            None
-        }
-
-        fn set_cursor_element(&self, _value: Option<Ref<InputElement>>) {}
-
-        fn root_element(&self) -> Ref<InputElement> {
-            self.element.clone()
-        }
-
-        fn focus_root(&self) -> Ref<InputElement> {
-            self.element.clone()
-        }
-
-        fn pointer_over_invalidated(&self) {}
-    }
 
     #[derive(Debug, PartialEq)]
     enum Seen {
@@ -296,51 +269,53 @@ mod tests {
     }
 
     struct TopLevel {
-        root: RefCell<Option<Rc<dyn IInputRoot>>>,
+        window_id: WindowId,
+        has_input: bool,
         seen: RefCell<Vec<Seen>>,
         /// Whether the top-level marks what it is given as handled.
         handle: Cell<bool>,
     }
 
     impl IKeyboardEventsTopLevel for TopLevel {
-        fn key_input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-            self.root.borrow().clone()
+        fn key_window_id(&self) -> WindowId {
+            self.window_id
         }
 
-        fn dispatch_key_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-            if let Some(key) = args.downcast_ref::<RawKeyEventArgs>() {
-                self.seen.borrow_mut().push(Seen::Key {
-                    type_: key.type_(),
-                    key: key.key(),
-                    modifiers: key.modifiers(),
-                    physical_key: key.physical_key(),
-                    symbol: key.key_symbol(),
-                    device_type: key.key_device_type(),
-                    timestamp: key.timestamp(),
-                });
-                key.set_handled(self.handle.get());
-            } else if let Some(text) = args.downcast_ref::<RawTextInputEventArgs>() {
-                self.seen.borrow_mut().push(Seen::Text(text.text().to_string()));
-            } else {
-                panic!("a key or a text event");
+        fn key_has_input(&self) -> bool {
+            self.has_input
+        }
+
+        fn dispatch_key_input(&self, event: Rc<PlatformRawInputEvent>) {
+            match event.kind() {
+                PlatformRawInputEventKind::Key(key) => {
+                    self.seen.borrow_mut().push(Seen::Key {
+                        type_: key.event_type,
+                        key: key.key,
+                        modifiers: key.modifiers,
+                        physical_key: key.physical_key,
+                        symbol: key.key_symbol.clone(),
+                        device_type: key.key_device_type,
+                        timestamp: event.timestamp(),
+                    });
+                    event.set_handled(self.handle.get());
+                }
+                PlatformRawInputEventKind::Text(text) => {
+                    self.seen.borrow_mut().push(Seen::Text(text.text.clone()));
+                }
+                _ => panic!("expected a key or a text event"),
             }
         }
     }
 
-    fn test_device() -> Option<Rc<dyn IKeyboardDevice>> {
-        ferroui_base::ferro_thread_local! {
-            static DEVICE: Rc<KeyboardDevice> = KeyboardDevice::new();
-        }
-        Some(DEVICE.with(|device| device.clone()))
-    }
-
-    fn fixture(with_root: bool, api_level: i32) -> (Rc<TopLevel>, AndroidKeyboardEventsHelper) {
-        let root: Option<Rc<dyn IInputRoot>> =
-            with_root.then(|| Rc::new(TestRoot { element: InputElement::new() }) as Rc<dyn IInputRoot>);
-        let top_level =
-            Rc::new(TopLevel { root: RefCell::new(root), seen: RefCell::new(Vec::new()), handle: Cell::new(false) });
+    fn fixture(has_input: bool, api_level: i32) -> (Rc<TopLevel>, AndroidKeyboardEventsHelper) {
+        let top_level = Rc::new(TopLevel {
+            window_id: WindowId::next(),
+            has_input,
+            seen: RefCell::new(Vec::new()),
+            handle: Cell::new(false),
+        });
         let as_trait: Rc<dyn IKeyboardEventsTopLevel> = top_level.clone();
-        (top_level, AndroidKeyboardEventsHelper::with_device(Rc::downgrade(&as_trait), api_level, test_device))
+        (top_level, AndroidKeyboardEventsHelper::new(Rc::downgrade(&as_trait), api_level))
     }
 
     fn event(action: i32, key_code: i32, scan_code: i32, unicode_char: i32) -> KeyEventData {

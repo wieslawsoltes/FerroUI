@@ -602,6 +602,26 @@ impl FerroLinuxframebufferDisplaySurfaceGeometry {
     }
 }
 
+/// `ferroui_linuxframebuffer::output::DrmPlatformHandle` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmPlatformHandle {
+    pub fd: i32,
+    pub plane: u32,
+}
+
+impl FerroLinuxframebufferDrmPlatformHandle {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::DrmPlatformHandle> {
+        Ok(::ferroui_linuxframebuffer::output::DrmPlatformHandle::new(self.fd, self.plane))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::DrmPlatformHandle) -> Self {
+        Self { fd: value.fd(), plane: value.plane() }
+    }
+}
+
 /// Calls `ferroui_linuxframebuffer::input::ev_dev::physical_key_from_ev_key` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_linuxframebuffer_physical_key_from_ev_key(code: u16, out: *mut i32) -> FerroStatus {
@@ -610,20 +630,6 @@ pub unsafe extern "C" fn ferro_linuxframebuffer_physical_key_from_ev_key(code: u
         shim::ui()?;
         let result = ::ferroui_linuxframebuffer::input::ev_dev::physical_key_from_ev_key(code);
         out.set(::ferroui_capi_base::enums::physical_key_to(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::input::IInputBackend::set_input_root` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_i_input_backend_set_input_root(this: FerroHandle, root: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::ui()?;
-        let root = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IInputRoot>(root)?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::input::IInputBackend, _>(this, |receiver| {
-            ::ferroui_linuxframebuffer::input::IInputBackend::set_input_root(receiver, root);
-            Ok(())
-        })?;
         Ok(())
     })
 }
@@ -637,6 +643,21 @@ pub unsafe extern "C" fn ferro_i_screen_info_provider_scaled_size(this: FerroHan
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::input::IScreenInfoProvider, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::input::IScreenInfoProvider::scaled_size(receiver);
             out.set(::ferroui_capi_base::FerroBaseSize::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::input::IScreenInfoProvider::window_id` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_screen_info_provider_window_id(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseWindowId) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::input::IScreenInfoProvider, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::input::IScreenInfoProvider::window_id(receiver);
+            out.set(::ferroui_capi_base::FerroBaseWindowId::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -2025,6 +2046,21 @@ pub extern "C" fn ferro_i_output_backend_set_scaling(this: FerroHandle, value: f
     })
 }
 
+/// Calls `ferroui_linuxframebuffer::output::IOutputBackend::platform_handle` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_output_backend_platform_handle(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::IOutputBackend::platform_handle(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_output_backend_as_platform_graphics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2353,49 +2389,6 @@ pub unsafe extern "C" fn ferro_drm_connector_type_dsi(out: *mut crate::linuxfram
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_linuxframebuffer::DrmConnectorType::DSI;
         out.set(crate::linuxframebuffer::FerroLinuxframebufferDrmConnectorType::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_framebuffer_toplevel_impl_new(output_backend: FerroHandle, input_backend: FerroHandle, queue: FerroHandle, compositor: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let output_backend = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend>(output_backend)?;
-        let input_backend = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_linuxframebuffer::input::IInputBackend>(input_backend)?;
-        let queue = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_linuxframebuffer::raw_event_grouping::IRawEventGrouperDispatchQueue>(queue)?;
-        let compositor = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroui_base::rendering::composition::Compositor>(compositor)?;
-        let result = ::ferroui_linuxframebuffer::FramebufferToplevelImpl::new(output_backend, input_backend, queue, compositor);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_linuxframebuffer::FramebufferToplevelImpl>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::input_root` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_framebuffer_toplevel_impl_input_root(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::FramebufferToplevelImpl, _>(this, |receiver| {
-            let result = ::ferroui_linuxframebuffer::FramebufferToplevelImpl::input_root(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::input::IInputRoot>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::mouse_device` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_framebuffer_toplevel_impl_mouse_device(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::FramebufferToplevelImpl, _>(this, |receiver| {
-            let result = ::ferroui_linuxframebuffer::FramebufferToplevelImpl::mouse_device(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IMouseDevice>(result));
-            Ok(())
-        })?;
         Ok(())
     })
 }
@@ -3260,6 +3253,80 @@ pub extern "C" fn ferro_fbdev_output_dispose(this: FerroHandle) -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_platform_handle_new(fd: i32, plane: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::DrmPlatformHandle::new(fd, plane);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::output::DrmPlatformHandle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_platform_handle_new_by_value(fd: i32, plane: u32, out: *mut crate::linuxframebuffer::FerroLinuxframebufferDrmPlatformHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::DrmPlatformHandle::new(fd, plane);
+        out.set(crate::linuxframebuffer::FerroLinuxframebufferDrmPlatformHandle::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::fd` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_platform_handle_fd(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmPlatformHandle, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmPlatformHandle::fd(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::fd` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_platform_handle_fd_by_value(this: *const crate::linuxframebuffer::FerroLinuxframebufferDrmPlatformHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_linuxframebuffer::output::DrmPlatformHandle::fd(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::plane` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_platform_handle_plane(this: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmPlatformHandle, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmPlatformHandle::plane(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmPlatformHandle::plane` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_platform_handle_plane_by_value(this: *const crate::linuxframebuffer::FerroLinuxframebufferDrmPlatformHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_linuxframebuffer::output::DrmPlatformHandle::plane(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate::resolution` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_display_mode_candidate_resolution(this: *const crate::linuxframebuffer::FerroLinuxframebufferDisplayModeCandidate, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
@@ -3413,79 +3480,6 @@ pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_complete_pending_flip(this: 
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip(receiver);
             match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_manual_raw_event_grouper_dispatch_queue_new(out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::has_jobs` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_manual_raw_event_grouper_dispatch_queue_has_jobs(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue, _>(this, |receiver| {
-            let result = ::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::has_jobs(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::dispatch_next` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_manual_raw_event_grouper_dispatch_queue_dispatch_next(this: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue, _>(this, |receiver| {
-            ::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::dispatch_next(receiver);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueueDispatcherInputProvider::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_manual_raw_event_grouper_dispatch_queue_dispatcher_input_provider_new(queue: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let queue = ::ferroui_capi_base::opaque::get_rc::<::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue>(queue)?;
-        let result = ::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueueDispatcherInputProvider::new(queue);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueueDispatcherInputProvider>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::raw_event_grouping::AutomaticRawEventGrouperDispatchQueue::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_automatic_raw_event_grouper_dispatch_queue_new(dispatcher: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let dispatcher = ::ferroui_capi_base::opaque::optional_get_arc::<::ferroui_base::threading::Dispatcher>(dispatcher)?;
-        let result = ::ferroui_linuxframebuffer::raw_event_grouping::AutomaticRawEventGrouperDispatchQueue::new(dispatcher);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_linuxframebuffer::raw_event_grouping::AutomaticRawEventGrouperDispatchQueue>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_linuxframebuffer::raw_event_grouping::RawEventGrouper::dispose` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_raw_event_grouper_dispose(this: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::raw_event_grouping::RawEventGrouper, _>(this, |receiver| {
-            ::ferroui_linuxframebuffer::raw_event_grouping::RawEventGrouper::dispose(receiver);
             Ok(())
         })?;
         Ok(())

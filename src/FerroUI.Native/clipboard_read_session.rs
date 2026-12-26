@@ -1,7 +1,7 @@
 use crate::frn_string::to_c_string;
 use crate::helpers::to_clipboard_error;
 use crate::interop::*;
-use ferroui_base::input::platform::ClipboardError;
+use ferroui_windowing_contracts::input::platform::ClipboardError;
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::RefCell;
 
@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn other_errors_are_reported() {
-        use ferroui_base::input::platform::ClipboardErrorKind;
+        use ferroui_windowing_contracts::input::platform::ClipboardErrorKind;
 
         let error = ClipboardReadSession::unless_changed::<i32>(Err(HResult::FAIL)).expect_err("the failed call");
         assert_eq!(ClipboardErrorKind::Platform, error.kind());

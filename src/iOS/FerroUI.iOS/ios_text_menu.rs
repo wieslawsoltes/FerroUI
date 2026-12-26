@@ -16,8 +16,8 @@
 
 use crate::ferro_view::FerroView;
 use block2::RcBlock;
-use ferroui_base::platform::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuRequest};
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::platform::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuRequest};
+use ferroui_geometry::Rect;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject, NSObject, ProtocolObject, Sel};
 use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly};
@@ -32,7 +32,7 @@ use objc2_ui_kit::{
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The request of the open menu: what the responders answer and run.
     static CURRENT: RefCell<Option<TextMenuRequest>> = const { RefCell::new(None) };
     /// The view and the anchor of the last menu: where Look Up and Share present their sheets,

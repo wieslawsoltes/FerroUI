@@ -669,14 +669,16 @@ fn window_with_a_flyout_at_the_pointer() -> (Ref<Window>, Ref<Border>, Ref<Flyou
 
 fn move_pointer(window: &Window, mouse: &Rc<MouseDevice>, position: Point) {
     let window_impl = window.platform_impl().expect("the window is open");
-    ITopLevelImpl::input(&*window_impl).expect("the window handles input")(Rc::new(RawPointerEventArgs::new(
+    let cb = ITopLevelImpl::input(&*window_impl).expect("the window handles input");
+    let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         mouse.clone(),
         0,
         window.input_root(),
         RawPointerEventType::Move,
         position,
         RawInputModifiers::NONE,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*cb, ITopLevelImpl::window_id(&*window_impl), &args);
 }
 
 fn popup_position(flyout: &Flyout) -> Point {
@@ -780,14 +782,16 @@ fn flyout_with_pointer_placement_keeps_position_on_resize(use_overlay_popups: bo
 
     let mouse = MouseDevice::new();
     let window_impl = window.platform_impl().expect("the window is open");
-    ITopLevelImpl::input(&*window_impl).expect("the window handles input")(Rc::new(RawPointerEventArgs::new(
+    let cb = ITopLevelImpl::input(&*window_impl).expect("the window handles input");
+    let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         mouse,
         0,
         window.input_root(),
         RawPointerEventType::Move,
         Point::new(120.0, 50.0),
         RawInputModifiers::LEFT_MOUSE_BUTTON,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*cb, ITopLevelImpl::window_id(&*window_impl), &args);
 
     host.set_height(40.0);
     host.invalidate_measure();

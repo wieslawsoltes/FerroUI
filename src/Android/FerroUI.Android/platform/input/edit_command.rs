@@ -6,7 +6,7 @@
 //! classes are its functions.
 
 use super::text_edit_buffer::{utf16_len, KeyEventToDispatch, TextEditBuffer};
-use ferroui_base::input::text_input::TextSelection;
+use ferroui_windowing_contracts::input::text_input::TextSelection;
 
 pub(crate) enum EditCommand {
     /// `SelectionCommand`.

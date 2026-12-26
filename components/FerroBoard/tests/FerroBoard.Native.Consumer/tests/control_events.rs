@@ -7,7 +7,7 @@ use ferroboard_core::{
 };
 use ferroui_base::threading::Dispatcher;
 use ferroui_controls::{AppBuilder, Application, TextBox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use ferroui_system::threading::CancellationToken;

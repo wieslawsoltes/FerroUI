@@ -1,1 +1,2 @@
+import FerroLean.Src.FerroUIAccessibilityContracts.ModuleFiles
 import FerroLean.Src.FerroUIAccessibilityContracts.Root

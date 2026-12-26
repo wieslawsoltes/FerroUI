@@ -3,12 +3,7 @@
 use super::at_spi_constants::build_state_set;
 use super::at_spi_node::AtSpiNode;
 use super::at_spi_state::AtSpiState;
-use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
-use ferroui_controls::automation::provider::{
-    IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ISelectionProvider, ITextProvider, IToggleProvider,
-    IValueProvider, ToggleState,
-};
-use ferroui_controls::automation::{AutomationProperties, ExpandCollapseState};
+use ferroui_accessibility_contracts::{AccessibilityState, AutomationControlType, ExpandCollapseState, ToggleState};
 
 /// What the states of a node are computed from: the answers of its peer
 /// and of the providers it has.
@@ -40,36 +35,30 @@ impl AtSpiNode {
 
     fn compute_states_core(&self) -> Vec<u32> {
         let peer = self.peer();
-        let control_type = peer.get_automation_control_type();
+        let state = peer.state();
+        let control_type = peer.role();
         let facts = StateFacts {
-            is_enabled: peer.is_enabled(),
-            is_offscreen: peer.is_offscreen(),
-            is_keyboard_focusable: peer.is_keyboard_focusable(),
-            has_keyboard_focus: peer.has_keyboard_focus(),
-            toggle_state: peer.get_provider::<dyn IToggleProvider>().map(|toggle| toggle.toggle_state()),
+            is_enabled: state.contains(AccessibilityState::ENABLED),
+            is_offscreen: state.contains(AccessibilityState::OFFSCREEN),
+            is_keyboard_focusable: state.contains(AccessibilityState::KEYBOARD_FOCUSABLE),
+            has_keyboard_focus: state.contains(AccessibilityState::HAS_KEYBOARD_FOCUS),
+            toggle_state: peer.as_toggle().map(|toggle| toggle.toggle_state()),
             expand_collapse_state: peer
-                .get_provider::<dyn IExpandCollapseProvider>()
+                .as_expand_collapse()
                 .map(|expand_collapse| expand_collapse.expand_collapse_state()),
-            selection_item: peer.get_provider::<dyn ISelectionItemProvider>().map(|item| item.is_selected()),
+            selection_item: peer.as_selection_item().map(|item| item.is_selected()),
             can_select_multiple: peer
-                .get_provider::<dyn ISelectionProvider>()
+                .as_selection()
                 .is_some_and(|selection| selection.can_select_multiple()),
-            value_read_only: peer.get_provider::<dyn IValueProvider>().map(|value| value.is_read_only()),
+            value_read_only: peer.as_value().map(|value| value.is_read_only()),
             range_value_read_only: peer
-                .get_provider::<dyn IRangeValueProvider>()
+                .as_range_value()
                 .is_some_and(|range| range.is_read_only()),
-            is_active_window: peer
-                .cast::<ControlAutomationPeer>()
-                .and_then(|control_peer| control_peer.try_owner())
-                .and_then(|owner| owner.cast::<ferroui_controls::WindowBase>())
-                .is_some_and(|window| window.is_active()),
-            is_required_for_form: peer
-                .cast::<ControlAutomationPeer>()
-                .and_then(|control_peer| control_peer.try_owner())
-                .is_some_and(|owner| AutomationProperties::get_is_required_for_form(&owner)),
+            is_active_window: state.contains(AccessibilityState::ACTIVE),
+            is_required_for_form: state.contains(AccessibilityState::REQUIRED_FOR_FORM),
             control_type,
             multiline_text: control_type == AutomationControlType::Edit
-                && peer.get_provider::<dyn ITextProvider>().is_some_and(|text| text.is_multiline()),
+                && peer.as_text().is_some_and(|text| text.is_multiline()),
         };
 
         build_state_set(&states_of(&facts))

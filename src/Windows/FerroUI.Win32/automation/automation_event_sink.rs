@@ -6,11 +6,9 @@
 
 use super::automation_node::AutomationNode;
 use super::interop::{TextEditChangeType, UiaCoreProviderApi};
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{FerroLocator, Ref};
-use ferroui_controls::automation::peers::AutomationPeer;
-use ferroui_controls::automation::provider::TextEditTextChangedEventArgs;
-use ferroui_controls::automation::IAutomationEventSink;
+use ferroui_accessibility_contracts::{IAccessibilityEventSink, IAccessibilityNode, TextEditTextChangedEventArgs};
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::FerroLocator;
 use std::rc::Rc;
 
 pub(crate) struct Win32AutomationEventSink;
@@ -18,15 +16,15 @@ pub(crate) struct Win32AutomationEventSink;
 impl Win32AutomationEventSink {
     pub(crate) fn register() {
         FerroLocator::current_mutable()
-            .bind::<dyn IAutomationEventSink>()
+            .bind::<dyn IAccessibilityEventSink>()
             .to_constant(Rc::new(Self));
     }
 }
 
-impl IAutomationEventSink for Win32AutomationEventSink {
+impl IAccessibilityEventSink for Win32AutomationEventSink {
     fn raise_text_edit_text_changed(
         &self,
-        source: &Ref<AutomationPeer>,
+        source: &Rc<dyn IAccessibilityNode>,
         event: &TextEditTextChangedEventArgs,
     ) {
         Dispatcher::ui_thread().verify_access();

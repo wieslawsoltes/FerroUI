@@ -142,7 +142,8 @@ impl RevisionFixture {
         let client = RevisionClient::new(revision);
         let erased: Rc<dyn TextInputMethodClient> = client.clone();
         let connection = TextInputMethodConnection::new(&owner.clone().upcast(), &erased);
-        client.events.set_connection(Some(&connection));
+        let connection_dyn: Rc<dyn text_input::ITextInputMethodConnection> = connection.clone();
+        client.events.set_connection(Some(&connection_dyn));
         assert!(connection.is_current());
         Self {
             _root: root,
@@ -230,7 +231,8 @@ fn input_method_revision_getter_cannot_revive_a_replaced_connection() {
             after_update,
             Box::new(move || {
                 previous.invalidate();
-                client.events().set_connection(Some(&next));
+                let next_dyn: Rc<dyn text_input::ITextInputMethodConnection> = next.clone();
+                client.events().set_connection(Some(&next_dyn));
             }),
         );
         assert_eq!(

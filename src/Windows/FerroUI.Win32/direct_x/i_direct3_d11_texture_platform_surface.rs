@@ -2,9 +2,9 @@
 //! composition modes give a window, and what a context of ANGLE renders to
 //! through `AngleD3DTextureFeature`.
 
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{IPlatformGraphicsContext, RenderTargetSceneInfo};
-use ferroui_base::{PixelPoint, PixelSize, RenderTargetCorruptedError};
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{IPlatformGraphicsContext, RenderTargetSceneInfo};
+use ferroui_geometry::{PixelPoint, PixelSize, RenderTargetCorruptedError};
 use ferroui_microcom::HResult;
 use std::rc::Rc;
 

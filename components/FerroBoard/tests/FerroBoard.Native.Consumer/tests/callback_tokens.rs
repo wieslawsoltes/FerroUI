@@ -4,7 +4,7 @@ use ferroui_controls::{
     AppBuilder, Application,
     automation::{peers::ControlAutomationPeer, provider::IInvokeProvider},
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use ferroui_system::{events::HandlerList, threading::CancellationToken};

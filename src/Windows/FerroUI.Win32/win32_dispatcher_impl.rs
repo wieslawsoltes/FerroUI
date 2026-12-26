@@ -31,8 +31,8 @@ mod imp {
     };
     use crate::win32_platform::TIMERID_DISPATCHER;
     use crate::wnd_proc_guard;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::threading::{
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_platform_core::threading::{
         CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
         IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl,
     };

@@ -1,8 +1,9 @@
 //! A Metal device and its command queue.
 
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::DisposableLock;
+use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
+use ferroui_platform_core::IOptionalFeatureProvider;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::utilities::DisposableLock;
 use ferroui_metal::{IMetalDevice, IMetalExternalObjectsFeature};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;

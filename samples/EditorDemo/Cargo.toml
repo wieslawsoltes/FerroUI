@@ -34,8 +34,8 @@ default = ["desktop"]
 full-textmate-catalog = ["ferroui-textmate/bundled-grammars"]
 desktop = ["dep:ferroui-desktop", "ferroui-desktop/skia", "dep:ferroui-themes-fluent", "full-textmate-catalog"]
 direct2d = ["dep:ferroui-desktop", "ferroui-desktop/direct2d", "dep:ferroui-themes-fluent", "full-textmate-catalog"]
-headless = ["dep:ferroui-headless", "dep:ferroui-themes-fluent", "full-textmate-catalog"]
-wayland = ["dep:ferroui-wayland", "dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-themes-fluent", "full-textmate-catalog"]
+headless = ["dep:ferroui-headless", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz", "dep:ferroui-themes-fluent", "full-textmate-catalog"]
+wayland = ["dep:ferroui-wayland", "dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/wayland", "dep:ferroui-themes-fluent", "full-textmate-catalog"]
 
 [dependencies]
 ferroui-base = { workspace = true, features = ["markup-functions"] }
@@ -51,6 +51,7 @@ sample-support = { path = "../SampleSupport" }
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 ferroui-wayland = { workspace = true, optional = true }
 
 [build-dependencies]

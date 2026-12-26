@@ -2,7 +2,7 @@ use crate::immutable_bitmap::ImmutableBitmap;
 use crate::render_target_bitmap_impl::RenderTargetBitmapImpl;
 use crate::surface_render_target::SurfaceRenderTarget;
 use crate::writeable_bitmap_impl::WriteableBitmapImpl;
-use ferroui_base::platform::IBitmapImpl;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
 use peniko::ImageData;
 
 /// Extended bitmap implementation that allows for drawing its contents.

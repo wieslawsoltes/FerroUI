@@ -8,7 +8,7 @@ use ferroui_base::Ref;
 use ferroui_controls::{
     AppBuilder, Application, Button, Control, Panel, TextBlock, TextBox, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

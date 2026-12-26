@@ -5,12 +5,12 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{default_gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::media::imaging::{BitmapEncoderOptions, CompressionLevel};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, CompressionLevel};
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, ILockedFramebuffer, IReadableBitmapImpl,
     IRenderTargetBitmapImpl, IWriteableBitmapImpl, PixelFormat,
 };
-use ferroui_base::{PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Rect, Vector};
 use progpu::image::native_codec::{
     decode_raster_image_rgba, encode_jpeg_rgba, encode_png_rgba, raster_image_size,
     NativeImageError, NativeImageFormat, PngCompression,

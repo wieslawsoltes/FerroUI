@@ -1230,7 +1230,7 @@ fn long_emoji_runs_keep_surrogate_clusters() {
 #[test]
 fn embedded_fonts_survive_the_loader_and_keep_arabic_slice_context() {
     let manager = fonts::FontManager::default();
-    let data = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+    let data = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
     let platform = manager
         .try_create_glyph_typeface_from_stream(&mut &data[..], FontSimulations::None)
         .unwrap();
@@ -1282,7 +1282,7 @@ fn variable_font_axes_and_surrogate_clusters_use_directwrite() {
             FontStretch::Normal
         )
         .is_none());
-    let data = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+    let data = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
     let tag = OpenTypeTag::parse("wght");
     for weight in [100., 900.] {
         let face = manager
@@ -2013,7 +2013,7 @@ fn character_fallback_starts_from_the_system_font_for_unknown_families() {
 fn embedded_families_select_the_nearest_face_and_report_its_weight() {
     use ferroui_base::media::fonts::OpenTypeTag;
     let manager = fonts::FontManager::default();
-    let data = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+    let data = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
     let tag = OpenTypeTag::parse("wght");
     let mut family = String::new();
     // The heavy instance is loaded twice and is kept once.
@@ -2087,7 +2087,7 @@ fn a_variable_typeface_makes_instances_of_its_variation_space() {
     let opsz = OpenTypeTag::parse("opsz");
     let at = |tag, value| FontVariationSettings::new([FontVariation::new(tag, value)]);
     let manager = fonts::FontManager::default();
-    let data = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+    let data = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
     let regular = manager
         .try_create_glyph_typeface_from_stream(&mut &data[..], FontSimulations::None)
         .unwrap();
@@ -2124,7 +2124,7 @@ fn a_variable_typeface_makes_instances_of_its_variation_space() {
     assert!(regular.with_variation_settings(&at(OpenTypeTag::parse("GRAD"), 50.)).is_none());
 
     // A face that is not variable has no axes and makes no instances.
-    let fixed = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+    let fixed = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
     let fixed = manager
         .try_create_glyph_typeface_from_stream(&mut &fixed[..], FontSimulations::None)
         .unwrap();

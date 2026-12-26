@@ -16,13 +16,13 @@
 //! gesture (`BackRequested`) past half the width or when it is flung toward
 //! the far edge, and cancels it (`BackGestureCancelled`) otherwise.
 
-use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::platform::{
-    BackGestureEdge, BackGestureEventArgs, BackGestureHandler, BackGestureTransition, ISystemNavigationManagerImpl,
+use ferroui_windowing_contracts::platform::{
+    BackGestureEdge, BackGestureTransition, ISystemNavigationManagerImpl, PlatformBackGestureEvent,
+    PlatformBackGestureHandler, PlatformBackRequestedEvent,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::Point;
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_geometry::Point;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
@@ -90,10 +90,10 @@ struct Sample {
 
 /// The system navigation of a view: the edge swipe back.
 pub struct IosSystemNavigationManager {
-    back_requested: Handlers<RoutedEventArgs>,
-    started: Handlers<BackGestureEventArgs>,
-    progressed: Handlers<BackGestureEventArgs>,
-    cancelled: Handlers<BackGestureEventArgs>,
+    back_requested: Handlers<PlatformBackRequestedEvent>,
+    started: Handlers<PlatformBackGestureEvent>,
+    progressed: Handlers<PlatformBackGestureEvent>,
+    cancelled: Handlers<PlatformBackGestureEvent>,
     /// Whether the top level follows the back gesture.
     enabled: Cell<bool>,
     /// The last sample of the running gesture, while one runs.
@@ -144,7 +144,7 @@ impl IosSystemNavigationManager {
         if !self.enabled.get() {
             return false;
         }
-        let e = Rc::new(BackGestureEventArgs::new(0.0, position, edge));
+        let e = Rc::new(PlatformBackGestureEvent::new(0.0, position, edge));
         for (_, handler) in self.started.snapshot().iter() {
             handler(&e);
         }
@@ -166,7 +166,7 @@ impl IosSystemNavigationManager {
         let Some(sample) = self.running.get() else { return };
         let sample = Sample { progress, position, ..sample };
         self.running.set(Some(sample));
-        let e = Rc::new(BackGestureEventArgs::new(progress, position, sample.edge));
+        let e = Rc::new(PlatformBackGestureEvent::new(progress, position, sample.edge));
         for (_, handler) in self.progressed.snapshot().iter() {
             handler(&e);
         }
@@ -178,12 +178,12 @@ impl IosSystemNavigationManager {
     pub fn end(&self, complete: bool) {
         let Some(sample) = self.running.take() else { return };
         if complete {
-            let e = Rc::new(RoutedEventArgs::new());
+            let e = Rc::new(PlatformBackRequestedEvent::new());
             for (_, handler) in self.back_requested.snapshot().iter() {
                 handler(&e);
             }
         } else {
-            let e = Rc::new(BackGestureEventArgs::new(sample.progress, sample.position, sample.edge));
+            let e = Rc::new(PlatformBackGestureEvent::new(sample.progress, sample.position, sample.edge));
             for (_, handler) in self.cancelled.snapshot().iter() {
                 handler(&e);
             }
@@ -200,19 +200,19 @@ impl IosSystemNavigationManager {
 }
 
 impl ISystemNavigationManagerImpl for IosSystemNavigationManager {
-    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<RoutedEventArgs>)>) -> Rc<dyn IDisposable> {
+    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<PlatformBackRequestedEvent>)>) -> Rc<dyn IDisposable> {
         Self::subscribe(&self.back_requested, handler)
     }
 
-    fn back_gesture_started(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_started(&self, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         Self::subscribe(&self.started, handler)
     }
 
-    fn back_gesture_progressed(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_progressed(&self, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         Self::subscribe(&self.progressed, handler)
     }
 
-    fn back_gesture_cancelled(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_cancelled(&self, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         Self::subscribe(&self.cancelled, handler)
     }
 
@@ -237,7 +237,7 @@ mod uikit {
     use super::{completes, leading_edge, progress, IosSystemNavigationManager};
     use crate::ferro_view::FerroView;
     use crate::input_handler::gesture_recognizer_state;
-    use ferroui_base::Point;
+    use ferroui_geometry::Point;
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{NSObject, ProtocolObject};
     use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadOnly};
@@ -405,7 +405,7 @@ mod tests {
         let log = Rc::new(RefCell::new(Vec::new()));
         let sink = |name: &'static str, handle: bool| {
             let log = log.clone();
-            Rc::new(move |e: &Rc<BackGestureEventArgs>| {
+            Rc::new(move |e: &Rc<PlatformBackGestureEvent>| {
                 log.borrow_mut().push(format!("{name} {:.2}", e.progress()));
                 if handle {
                     e.set_handled(true);
@@ -414,7 +414,7 @@ mod tests {
         };
         let requested = {
             let log = log.clone();
-            Rc::new(move |_: &Rc<RoutedEventArgs>| log.borrow_mut().push("back".to_string()))
+            Rc::new(move |_: &Rc<PlatformBackRequestedEvent>| log.borrow_mut().push("back".to_string()))
         };
         let subscriptions = vec![
             manager.back_gesture_started(sink("started", true)),
@@ -461,7 +461,7 @@ mod tests {
         manager.set_is_back_gesture_enabled(true);
         let started = Rc::new(Cell::new(0));
         let count = started.clone();
-        let _subscription = manager.back_gesture_started(Rc::new(move |_: &Rc<BackGestureEventArgs>| {
+        let _subscription = manager.back_gesture_started(Rc::new(move |_: &Rc<PlatformBackGestureEvent>| {
             count.set(count.get() + 1);
         }));
         assert!(!manager.begin(Point::new(2.0, 0.0), BackGestureEdge::Left));

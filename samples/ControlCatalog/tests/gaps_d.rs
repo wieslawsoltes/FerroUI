@@ -1,6 +1,7 @@
 //! Minimal reproductions of gaps of the framework found while porting the
 //! navigation page samples (see `gaps.rs`).
 
+use ferroui_base::media::MediaObjectExt;
 use super::support::*;
 use ferroui_base::media::ImageBrush;
 use ferroui_base::metadata::from_markup_value;

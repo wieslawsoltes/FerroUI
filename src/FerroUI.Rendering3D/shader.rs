@@ -74,7 +74,7 @@ pub const VERTEX_ATTRIBUTE_OFFSETS: [usize; 3] = [0, 12, 24];
 /// order of the machine), with the normal and texture coordinate the CPU reference takes for a
 /// vertex that has none (zero), and its triangles to `indices`: those whose three indices name a
 /// vertex, as the CPU reference draws them. Returns the number of indices appended.
-pub fn write_mesh(mesh: &ferroui_base::rendering::scene3d::MeshData, out: &mut Vec<u8>, indices: &mut Vec<u32>) -> usize {
+pub fn write_mesh(mesh: &ferroui_rendering_contracts::rendering::scene3d::MeshData, out: &mut Vec<u8>, indices: &mut Vec<u32>) -> usize {
     out.reserve(mesh.positions.len() * VERTEX_STRIDE);
     for (index, position) in mesh.positions.iter().enumerate() {
         let normal = mesh.normals.get(index).map_or([0.0; 3], |n| [n.x, n.y, n.z]);

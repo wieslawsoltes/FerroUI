@@ -5,12 +5,12 @@ use crate::top_level_impl::{
 };
 use crate::window_impl::WindowImpl;
 use crate::window_impl_base::{impl_window_base_contract, WindowBaseImpl, WindowBaseParent, WindowEventsParent};
-use ferroui_base::{PixelPoint, Size};
-use ferroui_controls::platform::{IPopupImpl, ITopLevelImpl, IWindowBaseImpl, PlatformThemeVariant};
-use ferroui_controls::primitives::popup_positioning::{
+use ferroui_geometry::{PixelPoint, Size};
+use ferroui_windowing_contracts::platform::{IPopupImpl, ITopLevelImpl, IWindowBaseImpl, PlatformThemeVariant};
+use ferroui_windowing_contracts::popup_positioning::{
     IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerPopupImplHelper,
 };
-use ferroui_controls::WindowResizeReason;
+use ferroui_windowing_contracts::WindowResizeReason;
 use ferroui_microcom::ComPtr;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};

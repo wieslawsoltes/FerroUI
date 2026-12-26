@@ -8,8 +8,8 @@ use ferroui_controls::{
 };
 use serde_json::{Value, json};
 fn run(test: impl FnOnce() + Send + 'static) {
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
-    ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+    ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
         ferroui_controls::AppBuilder::configure::<Application>().use_headless(Default::default())
     })
     .dispatch(

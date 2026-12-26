@@ -15,13 +15,13 @@ use crate::{
     VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformGraphics, VulkanPlatformSpecificOptions,
 };
 use ash::vk;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext,
     KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes, PlatformHandle,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::any::Any;
 use std::ffi::{c_void, CStr, CString};
 use std::rc::Rc;
@@ -504,7 +504,7 @@ fn the_external_objects_feature_names_what_it_imports() {
     let _guard = lock_live_tests();
     const TEST: &str = "external objects";
     let Some((context, vulkan, feature)) = external_objects(TEST) else { return };
-    use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities as Capabilities;
+    use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities as Capabilities;
     if cfg!(windows) {
         assert_eq!(
             feature.supported_image_handle_types(),
@@ -529,7 +529,7 @@ fn the_external_objects_feature_names_what_it_imports() {
         assert_eq!(luid.len(), 8);
     }
     // A handle of another kind is refused before anything is asked of the device.
-    let foreign: Rc<dyn ferroui_base::platform::IPlatformHandle> = Rc::new(PlatformHandle::new(1, Some("IOSurfaceRef")));
+    let foreign: Rc<dyn ferroui_rendering_contracts::platform::IPlatformHandle> = Rc::new(PlatformHandle::new(1, Some("IOSurfaceRef")));
     assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let _ = feature.import_semaphore(foreign.clone());
     }))

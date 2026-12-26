@@ -7,7 +7,8 @@ mod storage;
 mod host {
     use ferroboard_sample::{App, sample_options::SampleOptions, sample_storage::SampleStorage};
     use ferroui_base::{Ref, media::FontManagerOptions, utilities::CultureInfo};
-    use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions};
+    use ferroui_browser::BrowserPlatformOptions;
+    use ferroui_platform_integration::browser::{BrowserAppBuilder, BrowserSingleViewLifetime};
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_fonts_inter::AppBuilderExtension;
     use std::rc::Rc;
@@ -51,7 +52,7 @@ mod host {
             }
             if let Some(browser) = lifetime
                 .as_any()
-                .downcast_ref::<ferroui_browser::BrowserSingleViewLifetime>()
+                .downcast_ref::<BrowserSingleViewLifetime>()
                 && let Some(view) = browser.view()
             {
                 view.dispose();

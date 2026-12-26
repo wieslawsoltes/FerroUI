@@ -5,8 +5,8 @@
 use super::at_spi_constants::{BUS_NAME_REGISTRY, REGISTRY_PATH};
 use super::dbus::proxies::OrgA11yAtspiRegistryProxy;
 use crate::signal_watch::watch_stream;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::Subscription;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::Subscription;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;

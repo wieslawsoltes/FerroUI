@@ -14,9 +14,9 @@ use ferroui_base::{
         FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFolder,
         IStorageProvider, OpenFilePickerResult, SaveFilePickerResult,
     },
-    FerroLocator, Ref, WeakRef,
+    FerroLocator, Ref,
 };
-use ferroui_controls::{platform::IStorageProviderFactory, MenuItem, TextBlock, TopLevel, Window};
+use ferroui_controls::{platform::{IStorageProviderFactory, ITopLevelImpl}, MenuItem, TextBlock, Window};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -117,11 +117,13 @@ impl BclStorageProvider for PickerProvider {
 }
 struct ProviderFactory {
     provider: Rc<PickerProvider>,
-    parents: RefCell<Vec<WeakRef<TopLevel>>>,
+    parents: RefCell<Vec<usize>>,
 }
 impl IStorageProviderFactory for ProviderFactory {
-    fn create_provider(&self, parent: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
-        self.parents.borrow_mut().push(parent.downgrade());
+    fn create_provider(&self, parent: &dyn ITopLevelImpl) -> Rc<dyn IStorageProvider> {
+        self.parents
+            .borrow_mut()
+            .push(parent as *const dyn ITopLevelImpl as *const () as usize);
         self.provider.clone()
     }
 }
@@ -291,8 +293,8 @@ fn native_picker_file_menu_roundtrip_restores_views_locators_and_commands_under_
             ));
             assert_eq!(fixture.factory.parents.borrow().len(), 1);
             assert_eq!(
-                fixture.factory.parents.borrow()[0].upgrade().unwrap(),
-                window.clone().upcast::<TopLevel>()
+                fixture.factory.parents.borrow()[0],
+                &*window.platform_impl().unwrap() as *const dyn ITopLevelImpl as *const () as usize
             );
             let options = provider.save_options.borrow();
             assert_eq!(options.len(), 1);

@@ -110,7 +110,9 @@ impl RemoteDesignerEntryPoint {
                     || {
                         let options = ferroui_base::FerroLocator::current()
                             .get_service::<ferroui_win32::Win32PlatformOptions>();
-                        ferroui_win32::Win32Platform::initialize(options.as_deref().cloned().unwrap_or_default());
+                        ferroui_platform_integration::initialize_win32_platform(
+                            options.as_deref().cloned(),
+                        );
                     },
                     "Win32",
                 ));

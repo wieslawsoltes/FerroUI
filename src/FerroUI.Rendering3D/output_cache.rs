@@ -8,8 +8,8 @@
 
 use crate::brush::scene_texture_inputs;
 use crate::cpu::{CpuRasterizer, CpuRenderOptions, Scene3DImage};
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use std::sync::{Arc, Weak};
 
 /// What an output was made for.

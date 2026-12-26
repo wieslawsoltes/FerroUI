@@ -3,8 +3,6 @@ use crate::{
     AcrylicPlatformCompensationLevels, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
     WindowState, WindowTransparencyLevel,
 };
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{IInputRoot, PointerPressedEventArgs};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
 use ferroui_base::reactive::IDisposable;
@@ -77,11 +75,11 @@ impl ITopLevelImpl for TestWindowImpl {
         Vec::new()
     }
 
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>> {
         None
     }
 
-    fn set_input(&self, _value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {}
+    fn set_input(&self, _value: Option<Rc<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>>) {}
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
         self.paint.borrow().clone()
@@ -110,8 +108,6 @@ impl ITopLevelImpl for TestWindowImpl {
     }
 
     fn set_transparency_level_changed(&self, _value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {}
-
-    fn set_input_root(&self, _input_root: Rc<dyn IInputRoot>) {}
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
         Point::new(f64::from(point.x - self.position.get().x), f64::from(point.y - self.position.get().y))
@@ -287,9 +283,9 @@ impl IWindowImpl for TestWindowImpl {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {}
+    fn begin_move_drag(&self, _e: &ferroui_base::input::WindowDragTrigger) {}
 
-    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &PointerPressedEventArgs) {}
+    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &ferroui_base::input::WindowDragTrigger) {}
 
     fn resize(&self, client_size: Size, reason: WindowResizeReason) {
         self.client_size.set(client_size);

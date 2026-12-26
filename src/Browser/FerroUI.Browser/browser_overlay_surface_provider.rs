@@ -7,11 +7,11 @@
 //! the overlay container and synchronous [`PixelRegion`] hit-testing toggling
 //! pointer capture so underlying DOM elements remain seamlessly interactive.
 
-use ferroui_base::platform::IDrawingContextImpl;
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::platform::IDrawingContextImpl;
+use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
 };
-use ferroui_base::{PixelPoint, PixelRect, PixelRegion};
+use ferroui_rendering_contracts::{PixelPoint, PixelRect, PixelRegion};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -287,7 +287,7 @@ impl INativeOverlaySurfaceProvider for BrowserOverlaySurfaceProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::{
+    use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
 

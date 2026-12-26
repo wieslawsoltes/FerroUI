@@ -9,9 +9,10 @@
 //! `ANativeWindow_release` strictly AFTER `wgpu::Surface` is destroyed) across Android activity
 //! pause/resume (`surfaceDestroyed` / `surfaceCreated`), rotation, and `onTrimMemory`.
 
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize};
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::{FerroLocator, IOptionalFeatureProvider, LocatorExtensions};
+use ferroui_rendering_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
     DawnPlatformSpecificOptions, DawnStatus, DawnSurfaceAcquireError, DawnSurfaceConfiguration, DawnTextureFormat,
@@ -643,7 +644,7 @@ impl IDawnSurfacePlatformSurfaceFactory for AndroidDawnSurfaceFactory {
 
         #[cfg(target_os = "android")]
         if let Some(handle) = surface_view_handle(&**surface) {
-            use ferroui_controls::platform::INativePlatformHandleSurface;
+            use ferroui_graphics_contracts::platform::INativePlatformHandleSurface;
             let initial_window = handle
                 .native_window()
                 .map(|w| Box::new(NdkNativeWindowGuard::new(w)) as Box<dyn AndroidNativeWindowGuard>);
@@ -766,7 +767,7 @@ fn sanitize_scaling(scaling: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::reactive::Disposable;
+    use ferroui_platform_core::Disposable;
     use ferroui_dawn::{DawnAdapterInfo, DawnPresentMode, IDawnDevice};
 
     struct StubAndroidDevice {
@@ -805,7 +806,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             self.lost.load(Ordering::Acquire)
         }
-        fn lock(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn lock(&self) -> Rc<dyn ferroui_platform_core::IDisposable> {
             Disposable::empty()
         }
         fn dispose(&self) {

@@ -18,7 +18,7 @@ use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::input::IInputManager;
 use ferroui_base::language_binding::ClassesChange;
-use ferroui_base::media::{IBrush, ITransform};
+use ferroui_base::media::{IBrush, ITransform, MediaObjectExt};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};

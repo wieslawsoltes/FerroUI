@@ -119,6 +119,10 @@ typedef struct FerroHeadlessVncFramebufferUpdateRequest {
 extern "C" {
 #endif
 
+// Calls `ferroui_headless_vnc::translate_key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_headless_vnc_translate_key(FerroHeadlessVncKeySym key, int32_t* out, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_headless_vnc::remote_viewing::logging::ILogger::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_logger_is_enabled(FerroHandle this, int32_t log_level, bool* out);
@@ -251,21 +255,29 @@ FerroStatus ferro_vnc_encoder_type_name(FerroHandle this, char* buffer, int64_t 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vnc_transport_close(FerroHandle this);
 
-// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_headless_vnc_framebuffer_source_new(FerroHandle session, FerroHandle window, FerroHandle* out);
+FerroStatus ferro_standalone_vnc_framebuffer_source_new(FerroHandle session, FerroHandle window, const char* framebuffer_name, int64_t framebuffer_name_length, FerroHandle* out);
 
-// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::window`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_headless_vnc_framebuffer_source_window(FerroHandle this, FerroHandle* out);
+FerroStatus ferro_standalone_vnc_framebuffer_source_window(FerroHandle this, FerroHandle* out);
 
-// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::set_window`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::set_window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_headless_vnc_framebuffer_source_set_window(FerroHandle this, FerroHandle value);
+FerroStatus ferro_standalone_vnc_framebuffer_source_set_window(FerroHandle this, FerroHandle value);
 
-// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::framebuffer`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::framebuffer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_headless_vnc_framebuffer_source_framebuffer(FerroHandle this, FerroHandle* out);
+FerroStatus ferro_standalone_vnc_framebuffer_source_framebuffer(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_headless_vnc::HeadlessVncServer::framebuffer_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_vnc_server_framebuffer_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_headless_vnc::HeadlessVncServer::stop`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_vnc_server_stop(FerroHandle this);
 
 // Calls `ferroui_headless_vnc::remote_viewing::logging::EventId::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

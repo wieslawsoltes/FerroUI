@@ -3,9 +3,9 @@
 
 use crate::font::{CatalogFace, FaceStyle, FontCatalog, FontFace};
 use crate::typeface::ProGpuTypeface;
-use ferroui_base::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
-use ferroui_base::platform::IFontManagerImpl;
-use ferroui_base::utilities::{current_ui_locale, Locale};
+use ferroui_rendering_contracts::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
+use ferroui_rendering_contracts::platform::IFontManagerImpl;
+use ferroui_rendering_contracts::utilities::{current_ui_locale, Locale};
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::io::Read;

@@ -11,6 +11,7 @@ use crate::metadata::{MarkupType, MarkupTyped};
 use std::rc::Rc;
 
 ferro_markup_type!(interface dyn crate::media::IBrush as "IBrush" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::IBrush>, Option<Rc<dyn crate::media::IBrush>>],
     this: Rc<dyn crate::media::IBrush>,
@@ -27,25 +28,8 @@ ferro_markup_type!(interface dyn crate::media::IBrush as "IBrush" {
 // The brush contracts that are the declared types of static values (`Brushes`):
 // a value of one of them is a brush, through the casts registered below.
 
-impl PartialEq for dyn crate::media::ISolidColorBrush {
-    fn eq(&self, other: &Self) -> bool {
-        crate::media::IBrush::equals(self, other as &dyn crate::media::IBrush)
-    }
-}
-
-impl PartialEq for dyn crate::media::IImmutableBrush {
-    fn eq(&self, other: &Self) -> bool {
-        crate::media::IBrush::equals(self, other as &dyn crate::media::IBrush)
-    }
-}
-
-impl PartialEq for dyn crate::media::IImmutableSolidColorBrush {
-    fn eq(&self, other: &Self) -> bool {
-        crate::media::IBrush::equals(self, other as &dyn crate::media::IBrush)
-    }
-}
-
 ferro_markup_type!(interface dyn crate::media::ISolidColorBrush as "ISolidColorBrush" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::ISolidColorBrush>, Option<Rc<dyn crate::media::ISolidColorBrush>>],
     this: Rc<dyn crate::media::ISolidColorBrush>,
@@ -56,12 +40,14 @@ ferro_markup_type!(interface dyn crate::media::ISolidColorBrush as "ISolidColorB
 });
 
 ferro_markup_type!(interface dyn crate::media::IImmutableBrush as "IImmutableBrush" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::IImmutableBrush>, Option<Rc<dyn crate::media::IImmutableBrush>>],
     interfaces: [Rc<dyn crate::media::IBrush>],
 });
 
 ferro_markup_type!(interface dyn crate::media::IImmutableSolidColorBrush as "IImmutableSolidColorBrush" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [
         Rc<dyn crate::media::IImmutableSolidColorBrush>,
@@ -80,6 +66,7 @@ ferro_markup_type!(interface dyn crate::media::IImage as "IImage" {
 });
 
 ferro_markup_type!(interface dyn crate::media::IImageBrushSource as "IImageBrushSource" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::IImageBrushSource>, Option<Rc<dyn crate::media::IImageBrushSource>>],
 });
@@ -94,6 +81,7 @@ ferro_markup_type!(interface dyn crate::media::imaging::IBitmap as "IBitmap" {
 // The collection of the fonts of the system (`FontManager.SystemFonts`): a read-only list of
 // font families, which a binding delivers to the items of an items control.
 ferro_markup_type!(interface dyn crate::media::fonts::IFontCollection as "IFontCollection" {
+    external_fns: true,
     namespace: "FerroUI.Media.Fonts",
     handles: [Rc<dyn crate::media::fonts::IFontCollection>, Option<Rc<dyn crate::media::fonts::IFontCollection>>],
     this: Rc<dyn crate::media::fonts::IFontCollection>,
@@ -104,6 +92,7 @@ ferro_markup_type!(interface dyn crate::media::fonts::IFontCollection as "IFontC
 });
 
 ferro_markup_type!(interface dyn crate::media::ITransform as "ITransform" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::ITransform>, Option<Rc<dyn crate::media::ITransform>>],
     // The transform converter of the managed original: a list of transform operations.
@@ -114,21 +103,25 @@ ferro_markup_type!(interface dyn crate::media::ITransform as "ITransform" {
 });
 
 ferro_markup_type!(interface dyn crate::media::IPen as "IPen" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::IPen>, Option<Rc<dyn crate::media::IPen>>],
 });
 
 ferro_markup_type!(interface dyn crate::media::IDashStyle as "IDashStyle" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::IDashStyle>, Option<Rc<dyn crate::media::IDashStyle>>],
 });
 
 ferro_markup_type!(interface dyn crate::media::IExperimentalAcrylicMaterial as "IExperimentalAcrylicMaterial" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::IExperimentalAcrylicMaterial>, Option<Rc<dyn crate::media::IExperimentalAcrylicMaterial>>],
 });
 
 ferro_markup_type!(interface dyn crate::media::effects::IEffect as "IEffect" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<dyn crate::media::effects::IEffect>, Option<Rc<dyn crate::media::effects::IEffect>>],
     parse: crate::media::effects::Effect::parse,
@@ -248,6 +241,7 @@ ferro_markup_type!(interface dyn crate::data::converters::IMultiValueConverter a
 });
 
 ferro_markup_type!(interface dyn crate::animation::easings::IEasing as "IEasing" {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<dyn crate::animation::easings::IEasing>, Option<Rc<dyn crate::animation::easings::IEasing>>],
 });
@@ -287,6 +281,7 @@ ferro_markup_type!(interface dyn crate::animation::IClock as "IClock" {
 // The storage provider of a top level (`TopLevel.StorageProvider`), which a binding hands to
 // the storage provider of a picker (`{Binding $parent[TopLevel].StorageProvider}`).
 ferro_markup_type!(interface dyn crate::platform::storage::IStorageProvider as "IStorageProvider" {
+    external_fns: true,
     namespace: "FerroUI.Platform.Storage",
     handles: [
         Rc<dyn crate::platform::storage::IStorageProvider>,

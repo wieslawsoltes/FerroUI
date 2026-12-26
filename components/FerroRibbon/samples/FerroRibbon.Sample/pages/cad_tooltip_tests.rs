@@ -15,7 +15,7 @@ use ferroui_base::{
     threading::Dispatcher,
 };
 use ferroui_controls::{Control, ToolTip, Window};
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use serde_json::{Value, json};
 use std::{cell::Cell, rc::Rc};
 

@@ -19,8 +19,8 @@ use std::any::Any;
 use std::io::Read;
 use std::rc::Rc;
 
-const INTER_FONT: &[u8] = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
-const INTER_VARIABLE_FONT: &[u8] = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+const INTER_FONT: &[u8] = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
+const INTER_VARIABLE_FONT: &[u8] = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
 
 const TRAK: OpenTypeTag = OpenTypeTag::from_chars('t', 'r', 'a', 'k');
 const WGHT: OpenTypeTag = OpenTypeTag::from_chars('w', 'g', 'h', 't');

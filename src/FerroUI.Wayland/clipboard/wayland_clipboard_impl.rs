@@ -6,15 +6,16 @@ use super::wayland_mime_mapper;
 use super::wayland_outgoing_transfer::WaylandOutgoingTransfer;
 use crate::server::wayland_worker::WaylandWorker;
 use crate::server::wayland_marshallers::UiThreadRef;
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     with_chromium_clipboard_formats, ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl,
 };
-use ferroui_base::input::{AsyncDataTransferExtensions, DataFormat, DataTransfer, IAsyncDataTransfer, LocalBoxFuture};
-use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions};
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::input::{AsyncDataTransferExtensions, DataFormat, DataTransfer, IAsyncDataTransfer};
+use ferroui_rendering_contracts::media::imaging::{Bitmap, PngBitmapEncoderOptions};
 use ferroui_linux_common::selections::uri_list_helper;
-use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::HandlerList;
+use ferroui_platform_core::{Disposable, Subscription};
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::utilities::HandlerList;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -166,8 +167,8 @@ pub(crate) async fn serialize_for_mime_async(transfer: &Rc<dyn IAsyncDataTransfe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::platform::chromium_clipboard::ChromiumClipboard;
-    use ferroui_base::input::{DataFormatKind, DataTransferItem};
+    use ferroui_windowing_contracts::input::platform::chromium_clipboard::ChromiumClipboard;
+    use ferroui_windowing_contracts::input::{DataFormatKind, DataTransferItem};
     use std::future::Future;
     use std::task::{Context, Poll, Waker};
 

@@ -16,7 +16,7 @@ use ferroui_controls::{
     AppBuilder, Application, Border, IItemsList, ItemsChangedEventArgs, ItemsChangedHandler,
     ItemsSource, ItemsView, Panel, TextBlock, TypedItems, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };

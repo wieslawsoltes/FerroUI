@@ -5,7 +5,7 @@
 //! intentionally not exposed.
 
 use crate::server::cross_thread_result::CrossThreadResult;
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 
 pub trait IWaylandXdgTopLevelExport: IDisposable {
     /// Resolves to the raw compositor-issued handle string (no protocol prefix), or

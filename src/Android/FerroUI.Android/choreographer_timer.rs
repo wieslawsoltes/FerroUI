@@ -5,7 +5,7 @@
 //! which waits for the frame and calls the tick.
 
 use crate::interop::ndk::{looper_loop, looper_prepare, Choreographer, IFrameCallback};
-use ferroui_base::rendering::{IRenderTimer, RenderTimerTick};
+use ferroui_platform_core::rendering::{IRenderTimer, RenderTimerTick};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;

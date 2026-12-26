@@ -1,7 +1,7 @@
 //! What a compositor says about a popup between two `xdg_surface.configure`
 //! events (the port of `XdgPopupConfigureBatch.cs`).
 
-use ferroui_base::PixelRect;
+use ferroui_geometry::PixelRect;
 
 /// Worker-side accumulator for a single xdg_popup configure batch, sealed by
 /// the wrapping xdg_surface.configure(serial). Mirrors `XdgConfigureBatch`

@@ -1,6 +1,6 @@
 //! Optional inspection server. Feature activation alone does not open a listener.
 use ferroui_controls::AppBuilder;
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
 use ferroui_mcp::{Options, Permissions, ServerHandle, Transport};
 use std::{cell::RefCell, rc::Rc};
 ferroui_base::ferro_thread_local! { static SERVER:RefCell<Option<ServerHandle>>=const {RefCell::new(None)}; }

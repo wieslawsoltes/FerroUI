@@ -2,105 +2,70 @@
 //! `WindowImplBase.Keyboard.cs`). On Wayland the client repeats a key that is
 //! held: the compositor only says at which rate and after which delay.
 
-use crate::window_impl_base::{RawEvent, Sink};
-use ferroui_base::input::raw::{IRawInputEventArgs, RawInputEventArgs, RawKeyEventArgs, RawKeyEventType};
 use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
-use ferroui_base::input::{IInputDevice, IInputRoot, Key, KeyDeviceType, RawInputModifiers};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
-use std::any::{Any, TypeId};
+use crate::window_impl_base::{RawEvent, Sink, WaylandInternalEvent};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawKeyEvent,
+    PlatformRawTextEvent, RawKeyEventType, WindowId,
+};
+use ferroui_windowing_contracts::input::{Key, KeyDeviceType, RawInputModifiers};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
-/// The keyboard left the surface: an event of the queue of the sink, which stops the key
-/// repeat in the order of the other events and goes no further.
-pub(crate) struct RawKeyboardLeaveEventArgs {
-    base: RawInputEventArgs,
+/// Creates an internal sentinel event carried through `RawEventGrouper` in FIFO order.
+fn internal_sentinel(window_id: WindowId, marker: WaylandInternalEvent) -> RawEvent {
+    Rc::new(
+        PlatformRawInputEvent::new(
+            window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Keyboard,
+            0,
+            PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(String::new())),
+        )
+        .with_device_hint(Some(Rc::new(marker) as Rc<dyn Any>)),
+    )
 }
 
-impl RawKeyboardLeaveEventArgs {
-    fn new(device: Rc<dyn IInputDevice>, timestamp: u64, root: Rc<dyn IInputRoot>) -> Self {
-        Self { base: RawInputEventArgs::new(device, timestamp, root) }
-    }
-}
-
-impl IRawInputEventArgs for RawKeyboardLeaveEventArgs {
-    fn as_raw_input_event_args(&self) -> &RawInputEventArgs {
-        &self.base
-    }
-
-    fn query_args(&self, type_id: TypeId) -> Option<&dyn Any> {
-        if type_id == TypeId::of::<RawKeyboardLeaveEventArgs>() {
-            Some(self)
-        } else {
-            IRawInputEventArgs::query_args(&self.base, type_id)
-        }
-    }
-}
-
-/// A change of the values of the key that is held down (`RawHeldKeyChangedEventArgs`, 12.2.0):
-/// queued like the key down, so that it cannot overtake the key down that starts the repeat.
-pub(crate) struct RawHeldKeyChangedEventArgs {
-    base: RawInputEventArgs,
-    modifiers: RawInputModifiers,
-    key: WaylandKeyInfo,
-}
-
-impl RawHeldKeyChangedEventArgs {
-    fn new(
-        device: Rc<dyn IInputDevice>,
-        root: Rc<dyn IInputRoot>,
-        modifiers: RawInputModifiers,
-        key: WaylandKeyInfo,
-    ) -> Self {
-        Self { base: RawInputEventArgs::new(device, 0, root), modifiers, key }
-    }
-}
-
-impl IRawInputEventArgs for RawHeldKeyChangedEventArgs {
-    fn as_raw_input_event_args(&self) -> &RawInputEventArgs {
-        &self.base
-    }
-
-    fn query_args(&self, type_id: TypeId) -> Option<&dyn Any> {
-        if type_id == TypeId::of::<RawHeldKeyChangedEventArgs>() {
-            Some(self)
-        } else {
-            IRawInputEventArgs::query_args(&self.base, type_id)
-        }
-    }
-}
-
-/// The raw key event of a resolved key (`CreateKeyEventArgs`).
+/// The standalone raw key event of a resolved key (`CreateKeyEventArgs`).
 pub(crate) fn key_event_args(
-    device: Rc<dyn IInputDevice>,
+    window_id: WindowId,
     timestamp: u64,
-    root: Rc<dyn IInputRoot>,
     type_: RawKeyEventType,
     modifiers: RawInputModifiers,
     key: &WaylandKeyInfo,
-) -> RawKeyEventArgs {
-    let args = RawKeyEventArgs::new(
-        device,
-        timestamp,
-        root,
-        type_,
-        key.key,
+) -> RawEvent {
+    let mut event = PlatformRawKeyEvent {
+        event_type: type_,
+        key: key.key,
         modifiers,
-        key.physical_key,
-        key.key_symbol.clone(),
-        KeyDeviceType::Keyboard,
-    )
-    .with_platform_input_event_cookie(key.native.clone().map(|native| Rc::new(native) as Rc<dyn Any>));
-    key.apply_to(&args);
-    args
+        physical_key: key.physical_key,
+        key_device_type: KeyDeviceType::Keyboard,
+        key_symbol: key.key_symbol.clone(),
+        key_text: None,
+        alternate_key_text: None,
+        consumed_modifiers: None,
+        platform_key_info: None,
+        platform_event_cookie: None,
+        platform_cookie_data: key.native.clone().map(|native| Rc::new(native) as Rc<dyn Any>),
+    };
+    key.apply_to(&mut event);
+    Rc::new(PlatformRawInputEvent::new(
+        window_id,
+        InputDeviceId::PRIMARY,
+        InputDeviceKind::Keyboard,
+        timestamp,
+        PlatformRawInputEventKind::Key(event),
+    ))
 }
 
 /// Whether a key event is of the key `repeat` repeats: keys are matched by their key code
 /// (12.2.0), since the key of a held key can change with the modifiers.
-pub(crate) fn is_repeated_key(repeat: &WaylandKeyInfo, args: &RawKeyEventArgs) -> bool {
-    args.platform_key_info().is_some_and(|info| info.scan_code == repeat.platform_key_info.scan_code)
+pub(crate) fn is_repeated_key(repeat: &WaylandKeyInfo, args: &PlatformRawKeyEvent) -> bool {
+    args.platform_key_info.as_ref().is_some_and(|info| info.scan_code == repeat.platform_key_info.scan_code)
 }
 
 /// The interval between two repeats of a key at a rate in keys a second.
@@ -151,29 +116,33 @@ impl KeyRepeat {
     /// Looks at an event of the queue before it is raised. Returns whether the event is
     /// consumed.
     pub(crate) fn handle_keyboard_dispatch(&self, args: &RawEvent) -> bool {
-        if args.downcast_ref::<RawKeyboardLeaveEventArgs>().is_some() {
-            self.stop();
-            return true;
-        }
-
-        if let Some(held) = args.downcast_ref::<RawHeldKeyChangedEventArgs>() {
-            let mut repeat_key = self.repeat_key.borrow_mut();
-            let scan_code = held.key.platform_key_info.scan_code;
-            if repeat_key.as_ref().is_some_and(|k| k.platform_key_info.scan_code == scan_code) {
-                let mut updated = held.key.clone();
-                if let Some(native) = updated.native.as_mut() {
-                    native.repeat = true;
+        if let Some(internal) = args.device_hint.as_deref().and_then(|hint| hint.downcast_ref::<WaylandInternalEvent>()) {
+            match internal {
+                WaylandInternalEvent::KeyboardLeave => {
+                    self.stop();
+                    return true;
                 }
-                *repeat_key = Some(updated);
-                self.repeat_modifiers.set(held.modifiers);
+                WaylandInternalEvent::HeldKeyChanged { modifiers, key } => {
+                    let mut repeat_key = self.repeat_key.borrow_mut();
+                    let scan_code = key.platform_key_info.scan_code;
+                    if repeat_key.as_ref().is_some_and(|k| k.platform_key_info.scan_code == scan_code) {
+                        let mut updated = key.clone();
+                        if let Some(native) = updated.native.as_mut() {
+                            native.repeat = true;
+                        }
+                        *repeat_key = Some(updated);
+                        self.repeat_modifiers.set(*modifiers);
+                    }
+                    return true;
+                }
+                _ => {}
             }
-            return true;
         }
 
-        if let Some(key_args) = args.downcast_ref::<RawKeyEventArgs>() {
-            if key_args.type_() == RawKeyEventType::KeyDown {
+        if let PlatformRawInputEventKind::Key(key_args) = args.kind() {
+            if key_args.event_type == RawKeyEventType::KeyDown {
                 self.start(key_args);
-            } else if key_args.type_() == RawKeyEventType::KeyUp
+            } else if key_args.event_type == RawKeyEventType::KeyUp
                 && self.repeat_key.borrow().as_ref().is_some_and(|repeat| is_repeated_key(repeat, key_args))
             {
                 self.stop();
@@ -183,7 +152,7 @@ impl KeyRepeat {
         false
     }
 
-    fn start(&self, key_args: &RawKeyEventArgs) {
+    fn start(&self, key_args: &PlatformRawKeyEvent) {
         self.stop();
 
         if self.key_repeat_rate.get() <= 0 {
@@ -191,29 +160,29 @@ impl KeyRepeat {
         }
 
         // Modifier keys don't repeat
-        if !key_repeats(key_args.key()) {
+        if !key_repeats(key_args.key) {
             return;
         }
 
         // Every key of this backend has its platform data; one without is not repeated.
-        let Some(platform_key_info) = key_args.platform_key_info() else {
+        let Some(platform_key_info) = key_args.platform_key_info.clone() else {
             return;
         };
-        let native = key_args.platform_input_event_cookie().and_then(|cookie| {
+        let native = key_args.platform_cookie_data.as_ref().and_then(|cookie| {
             let key = cookie.downcast_ref::<crate::WaylandKeyEvent>()?;
             Some(crate::WaylandKeyEvent { repeat: true, ..key.clone() })
         });
         *self.repeat_key.borrow_mut() = Some(WaylandKeyInfo {
-            key: key_args.key(),
-            physical_key: key_args.physical_key(),
-            key_symbol: key_args.key_symbol(),
-            key_text: key_args.key_text(),
-            alternate_key_text: key_args.alternate_key_text(),
-            consumed_modifiers: key_args.consumed_modifiers(),
+            key: key_args.key,
+            physical_key: key_args.physical_key,
+            key_symbol: key_args.key_symbol.clone(),
+            key_text: key_args.key_text.clone(),
+            alternate_key_text: key_args.alternate_key_text.clone(),
+            consumed_modifiers: key_args.consumed_modifiers,
             platform_key_info,
             native,
         });
-        self.repeat_modifiers.set(key_args.modifiers());
+        self.repeat_modifiers.set(key_args.modifiers);
 
         let timer = DispatcherTimer::with_interval(
             repeat_interval(self.key_repeat_rate.get()),
@@ -222,11 +191,13 @@ impl KeyRepeat {
             &Dispatcher::ui_thread(),
         );
         let sink = self.sink.clone();
-        let tick = timer.tick(move |_| {
-            if let Some(sink) = sink.upgrade() {
-                sink.key_repeat.on_tick();
-            }
-        }).detach();
+        let tick = timer
+            .tick(move |_| {
+                if let Some(sink) = sink.upgrade() {
+                    sink.key_repeat.on_tick();
+                }
+            })
+            .detach();
         // Start with the initial delay, then switch to repeat interval on first tick
         timer.set_interval(Duration::from_millis(self.key_repeat_delay.get().max(0) as u64));
         timer.start();
@@ -247,7 +218,7 @@ impl KeyRepeat {
             self.stop();
             return;
         };
-        let (Some(parent), Some(input_root)) = (sink.parent(), sink.input_root()) else {
+        let Some(parent) = sink.parent() else {
             self.stop();
             return;
         };
@@ -268,14 +239,13 @@ impl KeyRepeat {
         // Deviation (12.2.0 `8dae868308`): the repeat is raised on the window directly, as
         // before, so it never reaches `handle_keyboard_dispatch` and needs no marker type
         // (upstream's `RepeatedRawKeyEventArgs`) to keep it from restarting the repeat.
-        parent.base().raise_input(Rc::new(key_event_args(
-            parent.base().keyboard(),
+        parent.base().raise_input(key_event_args(
+            parent.base().window_id,
             0,
-            input_root,
             RawKeyEventType::KeyDown,
             self.repeat_modifiers.get(),
             &repeat_key,
-        )));
+        ));
     }
 }
 
@@ -284,42 +254,42 @@ impl Sink {
         if self.is_disposed() {
             return;
         }
-        let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
+        let Some(parent) = self.parent() else {
             return;
         };
-        let keyboard = parent.base().keyboard();
-        let args = key_event_args(keyboard, timestamp, input_root, RawKeyEventType::KeyDown, modifiers, &key);
-        self.schedule_input(Rc::new(args));
+        let args = key_event_args(parent.base().window_id, timestamp, RawKeyEventType::KeyDown, modifiers, &key);
+        self.schedule_input(args);
     }
 
     pub(crate) fn on_key_up(&self, timestamp: u64, modifiers: RawInputModifiers, key: WaylandKeyInfo) {
         if self.is_disposed() {
             return;
         }
-        let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
+        let Some(parent) = self.parent() else {
             return;
         };
-        let keyboard = parent.base().keyboard();
-        let args = key_event_args(keyboard, timestamp, input_root, RawKeyEventType::KeyUp, modifiers, &key);
-        self.schedule_input(Rc::new(args));
+        let args = key_event_args(parent.base().window_id, timestamp, RawKeyEventType::KeyUp, modifiers, &key);
+        self.schedule_input(args);
     }
 
     pub(crate) fn on_held_key_changed(&self, modifiers: RawInputModifiers, key: WaylandKeyInfo) {
         if self.is_disposed() {
             return;
         }
-        let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
+        let Some(parent) = self.parent() else {
             return;
         };
-        let held = RawHeldKeyChangedEventArgs::new(parent.base().keyboard(), input_root, modifiers, key);
-        self.schedule_input(Rc::new(held));
+        self.schedule_input(internal_sentinel(
+            parent.base().window_id,
+            WaylandInternalEvent::HeldKeyChanged { modifiers, key },
+        ));
     }
 
     pub(crate) fn on_keyboard_leave(&self) {
-        let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
+        let Some(parent) = self.parent() else {
             return;
         };
-        self.schedule_input(Rc::new(RawKeyboardLeaveEventArgs::new(parent.base().keyboard(), 0, input_root)));
+        self.schedule_input(internal_sentinel(parent.base().window_id, WaylandInternalEvent::KeyboardLeave));
     }
 
     pub(crate) fn on_key_repeat_info(&self, rate: i32, delay: i32) {

@@ -3,8 +3,8 @@
 //! shades, high contrast and its system colours), the preferred language of the user, and the
 //! text size and scroll bar settings (#1832).
 
-use ferroui_base::media::Color;
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::Color;
+use ferroui_windowing_contracts::platform::{
     AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,
 };
 
@@ -185,21 +185,22 @@ mod imp {
         TypedEventHandlerUISettingsAutoHideScrollBarsChanged, TypedEventHandlerUISettingsAutoHideScrollBarsChangedImpl,
         TypedEventHandlerUISettingsObject, TypedEventHandlerUISettingsObjectImpl, UIColorType, WinRTApiInformation,
     };
-    use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-    use ferroui_base::input::PointerType;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
-    use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_base::{FerroLocator, Size};
+    use ferroui_windowing_contracts::input::platform::PlatformHotkeyConfiguration;
+    use ferroui_windowing_contracts::input::PointerType;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_geometry::Size;
+    use ferroui_platform_core::{FerroLocator, IDisposable};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_windowing_contracts::platform::{
+        DefaultPlatformSettings, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues,
+    };
     use std::sync::Arc;
     use ferroui_microcom::{ComPtr, HResult, Interface};
     use std::cell::{Cell, OnceCell, RefCell};
     use std::rc::Rc;
     use std::time::Duration;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static UI_SETTINGS_SUPPORTED: OnceCell<bool> = const { OnceCell::new() };
         static GLOBALIZATION_SUPPORTED: OnceCell<bool> = const { OnceCell::new() };
     }

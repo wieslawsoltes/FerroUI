@@ -70,7 +70,7 @@
 //! bundle. The iOS platform (`ferroui-ios`) has a service of the same design, which the two
 //! platform crates do not share a crate for.
 
-use ferroui_base::platform::notifications::{
+use ferroui_windowing_contracts::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationButtonStyle, AppNotificationPriority,
     AppNotificationScenario, AppNotificationSetting, AppNotificationTextBox,
 };
@@ -440,10 +440,10 @@ impl RemovalPlan {
 mod appkit {
     use super::*;
     use block2::RcBlock;
-    use ferroui_base::platform::notifications::{
+    use ferroui_windowing_contracts::platform::notifications::{
         AppNotificationError, AppNotificationManager, IAppNotificationManagerImpl,
     };
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
     use objc2::encode::{Encode, Encoding};
     use objc2::rc::Retained;
     use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
@@ -549,7 +549,7 @@ mod appkit {
         activations: Activations,
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static STATE: RefCell<State> = RefCell::new(State::default());
     }
 
@@ -849,7 +849,7 @@ mod appkit {
 
         /// Registers the notification center as the notification service of the application.
         pub fn register() {
-            ferroui_base::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
+            ferroui_windowing_contracts::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
         }
 
         /// The identifier of the category of `actions`, registered with the center when it is new;
@@ -1154,7 +1154,7 @@ mod appkit {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::notifications::{
+    use ferroui_windowing_contracts::platform::notifications::{
         AppNotificationBuilder, AppNotificationButton, AppNotificationProgressBar,
     };
 
@@ -1399,7 +1399,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn only_images_of_the_local_file_system_are_attached_as_copies() {
-        use ferroui_base::platform::notifications::AppNotificationImageCrop;
+        use ferroui_windowing_contracts::platform::notifications::AppNotificationImageCrop;
 
         let notification = AppNotificationBuilder::new()
             .add_text("Photo")
@@ -1440,7 +1440,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn without_an_application_bundle_nothing_is_supported() {
-        use ferroui_base::platform::notifications::{AppNotificationError, IAppNotificationManagerImpl};
+        use ferroui_windowing_contracts::platform::notifications::{AppNotificationError, IAppNotificationManagerImpl};
         use std::task::{Context, Poll, Waker};
 
         let target = MacOSAppNotificationManager::new();

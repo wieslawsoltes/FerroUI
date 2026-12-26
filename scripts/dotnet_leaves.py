@@ -141,8 +141,35 @@ POINTER = re.compile(r"\.\w+\)\s*\(|\)\?\.\w+\)\(")
 # ---- the functions of the C ABI ------------------------------------------------------------------------------------------
 
 
+REEXPORTED_CRATES = {
+    "ferroui_base": (
+        "FerroUI.Base",
+        "FerroUI.System",
+        "FerroUI.Geometry",
+        "FerroUI.Platform.Core",
+        "FerroUI.Graphics.Contracts",
+        "FerroUI.Rendering.Contracts",
+        "FerroUI.Accessibility.Contracts",
+        "FerroUI.Windowing.Contracts",
+        "FerroUI.Markup.Syntax",
+    ),
+    "ferroui_controls": (
+        "FerroUI.Controls",
+        "FerroUI.Accessibility.Contracts",
+        "FerroUI.Windowing.Contracts",
+        "FerroUI.Platform.Core",
+    ),
+}
+
+
 def sources(crate: str) -> list:
-    return [path for path in sorted((ROOT / "src" / CRATES[crate]).rglob("*.rs")) if "test" not in path.stem and "tests" not in path.parts]
+    dirs = REEXPORTED_CRATES.get(crate, (CRATES[crate],))
+    return [
+        path
+        for directory in dirs
+        for path in sorted((ROOT / "src" / directory).rglob("*.rs"))
+        if "test" not in path.stem and "tests" not in path.parts
+    ]
 
 
 @functools.lru_cache(None)
@@ -173,7 +200,7 @@ def values(crate: str) -> tuple:
     """The functions of the types of a crate that are values, by the type and their name, and those of no type by their file and name. A value is copied: it
     has no reference to an object, no cell and no function that remembers something."""
     of_types, of_files, types = collections.defaultdict(list), collections.defaultdict(list), set()
-    for path in sources(crate) + (sources("ferroui_base") if crate != "ferroui_base" else []):
+    for path in dict.fromkeys(sources(crate) + (sources("ferroui_base") if crate != "ferroui_base" else [])):
         text = path.read_text(encoding="utf-8")
         types |= set(re.findall(r"#\[derive\([^)]*\bCopy\b[^)]*\)\]\n(?:\s*(?:#\[[^\]]*\]|///[^\n]*)\n)*\s*pub(?:\([^)]*\))? (?:struct|enum) (\w+)", text))
         types |= set(re.findall(r"^    (?:pub )?(?:struct|enum|flags) (\w+): \w+ \{", text, re.M))
@@ -216,7 +243,7 @@ def reckons(crate: str, name: str, member: str) -> str:
                     waiting.append((one.owner, other))
                 elif (before[-1], other) in of_types or before[-1] in types and before[-1] != "Default":
                     waiting.append((before[-1], other))
-                elif before[-1][0].islower() and (files := [file for file, one_name in of_files if one_name == other and pathlib.Path(file).stem == before[-1]]):
+                elif before[-1][0].islower() and (files := [file for file, one_name in of_files if one_name == other and (pathlib.Path(file).stem == before[-1] or pathlib.Path(file).parent.name == before[-1])]):
                     waiting += [(":" + file, other) for file in files]
                 elif other not in SUMS or not re.fullmatch(r"[fiu]\d+|[iu]size|char|bool|Option|Some|Self|mem|cmp|Ord|PartialOrd|PartialEq|Into|From|Default", before[-1]):
                     return f"{'::'.join(before)}::{other} in {one.name}"

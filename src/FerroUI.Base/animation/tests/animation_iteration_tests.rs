@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use super::*;
 use crate::animation::easings::{LinearEasing, SineEaseInOut};
 use crate::media::{ScaleTransform, TransformGroup};

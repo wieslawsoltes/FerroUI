@@ -1,7 +1,7 @@
 //! Conversions between the geometry and the colours of Core Graphics and
 //! UIKit and those of the framework.
 
-use ferroui_base::media::Color;
+use ferroui_rendering_contracts::media::Color;
 
 /// A component of a colour as UIKit takes it, between 0 and 1.
 pub fn color_component(c: u8) -> f32 {
@@ -19,8 +19,8 @@ pub use uikit::{to_cg_rect, to_point, to_rect, to_size, to_ui_color};
 #[cfg(target_os = "ios")]
 mod uikit {
     use super::color_components;
-    use ferroui_base::media::Color;
-    use ferroui_base::{Point, Rect, Size};
+    use ferroui_rendering_contracts::media::Color;
+    use ferroui_geometry::{Point, Rect, Size};
     use objc2::rc::Retained;
     use objc2_core_foundation::{CGFloat, CGPoint, CGRect, CGSize};
     use objc2_ui_kit::UIColor;

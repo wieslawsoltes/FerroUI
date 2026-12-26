@@ -24,7 +24,8 @@ use ferroui_base::media::{
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::FerroLocator;
-use ferroui_controls::automation::peers::ControlAutomationPeer;
+use ferroui_controls::automation::{accessibility_node_for_peer, peer_from_accessibility_node};
+use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::documents::{
     CharacterFormat, Hyperlink, InlineUIContainer, Paragraph, RichTextDocument, Run,
 };
@@ -34,6 +35,10 @@ use ferroui_microcom::{ComPtr, HResult, IUnknown};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+
+fn peer_from_identity(identity: usize) -> Option<ferroui_base::Ref<AutomationPeer>> {
+    AutomationNode::peer_from_identity(identity).and_then(|node| peer_from_accessibility_node(&*node))
+}
 
 struct TextEditRecord {
     change_type: TextEditChangeType,
@@ -148,7 +153,7 @@ impl Drop for RecordingScope {
 
 fn native_node(control: &Control) -> ComPtr<IRawElementProviderSimple> {
     let peer = ControlAutomationPeer::create_peer_for_element(control);
-    AutomationNode::get_or_create(Some(&peer)).unwrap()
+    AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).unwrap()
 }
 
 fn on_worker<R: Send + 'static>(call: impl FnOnce() -> R + Send + 'static) -> R {
@@ -472,7 +477,7 @@ fn native_text_ranges_follow_edits_and_reject_replacement_disconnection_and_fore
     );
     let fresh = provider.get_document_range().unwrap().unwrap();
     let peer = ControlAutomationPeer::create_peer_for_element(&editor);
-    AutomationNode::release(&peer);
+    AutomationNode::release(&accessibility_node_for_peer(&peer));
     assert_eq!(fresh.get_text(-1).map(|_| ()), Err(ELEMENT_NOT_AVAILABLE));
 
     let next = native_node(&editor)
@@ -892,10 +897,10 @@ fn native_public_text_edit_event_lazily_creates_a_provider_without_a_text_patter
     assert_eq!(events[0].changed_data, ["候\0😀", ""]);
     assert_eq!(events[0].change_type, TextEditChangeType::AutoCorrect);
     assert_eq!(
-        AutomationNode::peer_from_identity(events[0].identity),
+        peer_from_identity(events[0].identity),
         Some(peer.clone())
     );
-    let native = AutomationNode::get_or_create(Some(&peer)).unwrap();
+    let native = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).unwrap();
     assert_eq!(
         events[0].identity,
         native.cast::<IUnknown>().unwrap().as_ptr() as usize
@@ -924,7 +929,7 @@ fn native_public_text_edit_events_source_has_one_hop_and_uses_the_target_identit
     let events = recording.0.text_edits.borrow();
     assert_eq!(events.len(), 1);
     assert_eq!(
-        AutomationNode::peer_from_identity(events[0].identity),
+        peer_from_identity(events[0].identity),
         Some(source)
     );
 }
@@ -938,7 +943,7 @@ fn native_rich_first_composition_creates_both_peer_and_provider() {
     editor.set_preedit_text(Some("first"), None).unwrap();
     let peer = ControlAutomationPeer::from_element(&editor).unwrap();
     let first_identity = recording.0.text_edits.borrow()[0].identity;
-    assert_eq!(AutomationNode::peer_from_identity(first_identity), Some(peer));
+    assert_eq!(peer_from_identity(first_identity), Some(peer));
     editor.set_preedit_text(Some("second"), None).unwrap();
     editor.cancel_composition().unwrap();
     let events = recording.0.text_edits.borrow();
@@ -969,7 +974,7 @@ fn native_rich_peer_first_composition_activates_text_edit_delivery_without_dupli
     // subscriptions must not forward the current or subsequent cause twice.
     let first_identity = recording.0.text_edits.borrow()[0].identity;
     assert_eq!(
-        AutomationNode::peer_from_identity(first_identity),
+        peer_from_identity(first_identity),
         Some(peer)
     );
     editor.set_preedit_text(Some("候補文字"), None).unwrap();
@@ -1019,8 +1024,8 @@ fn native_public_text_edit_can_reactivate_a_released_node_without_old_subscripti
     let peer = ControlAutomationPeer::create_peer_for_element(&editor);
     editor.set_preedit_text(Some("first"), None).unwrap();
     let retired = recording.0.text_edits.borrow()[0].identity;
-    let retained_node = AutomationNode::get_or_create(Some(&peer)).unwrap();
-    AutomationNode::release(&peer);
+    let retained_node = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).unwrap();
+    AutomationNode::release(&accessibility_node_for_peer(&peer));
     editor.set_preedit_text(Some("second"), None).unwrap();
     editor.cancel_composition().unwrap();
     let events = recording.0.text_edits.borrow();
@@ -1047,7 +1052,7 @@ fn native_public_text_edit_reentrant_release_and_source_change_preserve_each_eve
     let source = ControlAutomationPeer::create_peer_for_element(&b);
     let next = ControlAutomationPeer::create_peer_for_element(&c);
     original.set_events_source(Some(source.clone()));
-    let expected = AutomationNode::get_or_create(Some(&source)).unwrap();
+    let expected = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&source))).unwrap();
     let old_identity = expected.cast::<IUnknown>().unwrap().as_ptr() as usize;
     let entered = Rc::new(Cell::new(false));
     let original_weak = original.downgrade();
@@ -1055,7 +1060,7 @@ fn native_public_text_edit_reentrant_release_and_source_change_preserve_each_eve
     let next_weak = next.downgrade();
     *recording.0.text_edit_callback.borrow_mut() = Some(Rc::new(move || {
         if !entered.replace(true) {
-            AutomationNode::release(&source_weak.upgrade().unwrap());
+            AutomationNode::release(&accessibility_node_for_peer(&source_weak.upgrade().unwrap()));
             let peer = original_weak.upgrade().unwrap();
             peer.set_events_source(next_weak.upgrade());
             peer.raise_text_edit_text_changed_event(
@@ -1070,7 +1075,7 @@ fn native_public_text_edit_reentrant_release_and_source_change_preserve_each_eve
     assert_eq!(events[0].identity, old_identity);
     assert_eq!(events[0].changed_data, ["outer"]);
     assert_eq!(
-        AutomationNode::peer_from_identity(events[1].identity),
+        peer_from_identity(events[1].identity),
         Some(next)
     );
     assert_eq!(events[1].changed_data, ["nested"]);
@@ -1143,14 +1148,20 @@ fn the_identity_of_a_node_is_indexed_until_the_node_is_released() {
     let peers: Vec<_> = controls.iter().map(|button| ControlAutomationPeer::create_peer_for_element(button)).collect();
     let identities: Vec<usize> = peers
         .iter()
-        .map(|peer| AutomationNode::get_or_create(Some(peer)).unwrap().cast::<IUnknown>().unwrap().as_ptr() as usize)
+        .map(|peer| {
+            AutomationNode::get_or_create(Some(&accessibility_node_for_peer(peer)))
+                .unwrap()
+                .cast::<IUnknown>()
+                .unwrap()
+                .as_ptr() as usize
+        })
         .collect();
     for (peer, identity) in peers.iter().zip(&identities) {
-        assert_eq!(AutomationNode::peer_from_identity(*identity), Some(peer.clone()));
+        assert_eq!(peer_from_identity(*identity), Some(peer.clone()));
     }
     // An identity no node has, and a node that was released, resolve to nothing.
-    assert_eq!(AutomationNode::peer_from_identity(1), None);
-    AutomationNode::release(&peers[3]);
-    assert_eq!(AutomationNode::peer_from_identity(identities[3]), None);
-    assert_eq!(AutomationNode::peer_from_identity(identities[4]), Some(peers[4].clone()));
+    assert_eq!(peer_from_identity(1), None);
+    AutomationNode::release(&accessibility_node_for_peer(&peers[3]));
+    assert_eq!(peer_from_identity(identities[3]), None);
+    assert_eq!(peer_from_identity(identities[4]), Some(peers[4].clone()));
 }

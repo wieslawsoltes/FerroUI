@@ -9,8 +9,8 @@
 //! a `TextView`. A read-only target keeps the read-only start.
 
 use crate::platform::platform_support::get_next_request_code;
-use ferroui_base::platform::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuRequest};
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::platform::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuRequest};
+use ferroui_geometry::Rect;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -190,7 +190,7 @@ mod imp {
     use crate::i_activity_result_handler::{ActivityResultHandler, Intent, RESULT_OK};
     use crate::interop::java::{call_boolean, call_object, call_void, string_of, JavaObject, JavaValue};
     use crate::platform::platform_support::add_activity_result;
-    use ferroui_base::Rect;
+    use ferroui_geometry::Rect;
     use std::rc::Rc;
 
     /// `Intent.EXTRA_PROCESS_TEXT`.
@@ -292,7 +292,7 @@ mod imp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::TextMenuKind;
+    use ferroui_windowing_contracts::platform::TextMenuKind;
     use std::rc::Rc;
 
     struct View(Rc<RefCell<Vec<String>>>, bool);

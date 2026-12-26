@@ -181,8 +181,8 @@ pub(crate) mod test_support {
     use std::task::Waker;
     use crate::selections::i_x_event_waiter::{IXEventWaiter, XEventPredicate};
     use crate::xlib::XEvent;
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::reactive::IDisposable;
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_platform_core::IDisposable;
     use std::cell::Cell;
     use std::collections::VecDeque;
 

@@ -1,7 +1,7 @@
 use crate::interop::completion_helper::{PromiseError, PromiseFuture};
 use crate::interop::{storage_helper, stream_helper, JsObject};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::threading::Dispatcher;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::Dispatcher;
 use std::cell::RefCell;
 use std::future::Future;
 use std::io::{self, Seek, SeekFrom, Write};
@@ -309,7 +309,7 @@ impl PendingClose {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static PENDING_CLOSES: RefCell<Vec<Rc<PendingClose>>> = const { RefCell::new(Vec::new()) };
 }
 

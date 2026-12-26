@@ -1,16 +1,15 @@
 use crate::interop::dom_helper;
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::{PlatformScrolling, PointerType};
-use ferroui_base::media::Color;
-use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
-    PlatformThemeVariant, SystemColors,
+use ferroui_geometry::Size;
+use ferroui_graphics_contracts::Color;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::platform::PlatformHotkeyConfiguration;
+use ferroui_windowing_contracts::input::PointerType;
+use ferroui_windowing_contracts::platform::{
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformAccessibilitySettings, IPlatformSettings,
+    PlatformAccessibilityValues, PlatformColorValues, PlatformContrast, PlatformThemeVariant, SystemColors,
 };
-use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Size;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -53,9 +52,9 @@ impl IPageSettings for PageSettings {
     }
 }
 
-/// The platform a browser runs on, as far as scrolling goes (#1844).
+/// The platform a browser runs on, as reported by its user agent (#1844).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum UserAgentPlatform {
+pub enum UserAgentPlatform {
     Android,
     /// iOS and iPadOS.
     Ios,
@@ -70,19 +69,6 @@ impl UserAgentPlatform {
             2 => Self::Ios,
             3 => Self::MacOs,
             _ => Self::Other,
-        }
-    }
-
-    /// The scrolling of the platform, its row of the target table: the fling and the stretch of
-    /// Android (Chrome draws the stretch on Android 12 and later, which reports itself as Android
-    /// 10 in its reduced user agent, so the glow of older versions is not chosen), the
-    /// deceleration and the rubber band of iOS, iPadOS and macOS, and the standard inertia
-    /// without an effect elsewhere.
-    fn scrolling(self) -> PlatformScrolling {
-        match self {
-            Self::Android => PlatformScrolling::ANDROID,
-            Self::Ios | Self::MacOs => PlatformScrolling::APPLE,
-            Self::Other => PlatformScrolling::STANDARD,
         }
     }
 }
@@ -254,21 +240,14 @@ impl BrowserPlatformSettings {
         }
     }
 
-    fn user_agent_platform(&self) -> UserAgentPlatform {
+    /// The platform of the user agent, asked once when first queried (#1844).
+    pub fn user_agent_platform(&self) -> UserAgentPlatform {
         if let Some(platform) = self.user_agent_platform.get() {
             return platform;
         }
         let platform = UserAgentPlatform::from_code(self.page.user_agent_platform());
         self.user_agent_platform.set(Some(platform));
         platform
-    }
-
-    /// The scrolling of the platform the browser runs on (#1844), which the backend registers with
-    /// the service locator for `ScrollViewer`'s `Platform` ([`PlatformScrolling`]): the target of a
-    /// browser build says nothing of the system, so the user agent tells it, asked when scrolling
-    /// first needs it. Not in the original.
-    pub(crate) fn scrolling(&self) -> PlatformScrolling {
-        self.user_agent_platform().scrolling()
     }
 
     fn update_color_values(&self) {
@@ -386,7 +365,6 @@ impl IPlatformAccessibilitySettings for BrowserPlatformSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::{OverscrollEffect, ScrollPhysicsKind};
 
     /// The contrast the page reports, as the accessibility settings answer it: through
     /// `get_accessibility_values`, which asks the page first.
@@ -567,13 +545,13 @@ mod tests {
     }
 
     #[test]
-    fn scrolling_follows_the_platform_of_the_user_agent_asked_once() {
-        for (code, physics, effect) in [
-            (1, ScrollPhysicsKind::Android, OverscrollEffect::Stretch),
-            (2, ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand),
-            (3, ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand),
-            (0, ScrollPhysicsKind::Standard, OverscrollEffect::None),
-            (9, ScrollPhysicsKind::Standard, OverscrollEffect::None),
+    fn user_agent_platform_is_mapped_and_asked_once() {
+        for (code, expected) in [
+            (1, UserAgentPlatform::Android),
+            (2, UserAgentPlatform::Ios),
+            (3, UserAgentPlatform::MacOs),
+            (0, UserAgentPlatform::Other),
+            (9, UserAgentPlatform::Other),
         ] {
             let queries = Rc::new(Cell::new(0));
             let page = FixedPage {
@@ -585,11 +563,9 @@ mod tests {
                 platform: code,
             };
             let settings = BrowserPlatformSettings::with_page(Box::new(page));
-            assert_eq!(queries.get(), 0, "nothing is asked before scrolling needs it");
-            let scrolling = settings.scrolling();
-            assert_eq!((scrolling.physics, scrolling.overscroll_effect), (physics, effect), "{code}");
-            assert_eq!(scrolling.fling_velocity_range, None, "{code}");
-            assert_eq!(settings.scrolling(), scrolling, "{code}");
+            assert_eq!(queries.get(), 0, "nothing is asked before needed");
+            assert_eq!(settings.user_agent_platform(), expected, "{code}");
+            assert_eq!(settings.user_agent_platform(), expected, "{code}");
             assert_eq!(queries.get(), 100, "the platform is asked once");
         }
     }

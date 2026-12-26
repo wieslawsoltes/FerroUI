@@ -2,10 +2,10 @@ use crate::{
     DawnAdapterInfo, DawnBackendType, DawnError, DawnLimits, DawnOffscreenTexture, DawnTextureFormat,
     DawnTextureUsage, IDawnRenderTarget,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::Arc;

@@ -1,8 +1,8 @@
 use crate::i_activity_result_handler::IActivityResultHandler;
 use crate::i_android_navigation_service::IActivityNavigationService;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::BoxedValue;
-use ferroui_controls::application_lifetimes::ActivatedEventArgs;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::BoxedValue;
+use ferroui_windowing_contracts::platform::ActivatedEventArgs;
 use std::rc::Rc;
 
 /// An activity that shows content of the framework.

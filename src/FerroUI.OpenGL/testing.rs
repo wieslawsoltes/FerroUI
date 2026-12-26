@@ -28,7 +28,7 @@ struct State {
     program_log: String,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 

@@ -18,8 +18,9 @@ impl ManagedStorageProviderFactory {
 }
 
 impl IStorageProviderFactory for ManagedStorageProviderFactory {
-    fn create_provider(&self, top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
-        Rc::new(ManagedStorageProvider::new(Some(top_level), self.options.clone()))
+    fn create_provider(&self, top_level: &dyn ferroui_controls::platform::ITopLevelImpl) -> Rc<dyn IStorageProvider> {
+        let top_level = TopLevel::from_platform_impl(top_level);
+        Rc::new(ManagedStorageProvider::new(top_level.as_ref(), self.options.clone()))
     }
 }
 
@@ -93,13 +94,12 @@ mod tests {
     // Not from upstream: the upstream project has no tests.
     use super::*;
     use ferroui_controls::platform::MountedVolumeInfo;
-    use ferroui_base::collections::FerroList;
     use ferroui_base::reactive::{Disposable, IDisposable};
 
     struct NoVolumes;
 
     impl IMountedVolumeInfoProvider for NoVolumes {
-        fn listen(&self, _mounted_drives: FerroList<MountedVolumeInfo>) -> Rc<dyn IDisposable> {
+        fn listen(&self, _on_volumes: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<dyn IDisposable> {
             Disposable::empty()
         }
     }

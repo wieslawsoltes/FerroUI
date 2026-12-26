@@ -90,6 +90,8 @@ pub use locked_framebuffer::LockedFramebuffer;
 pub use picture_render_target::PictureRenderTarget;
 pub use pipeline_records::register_pipeline_record;
 pub use platform_render_interface::PlatformRenderInterface;
+/// Zero-locator alias for [`PlatformRenderInterface`].
+pub type SkiaRenderInterface = PlatformRenderInterface;
 pub use rectangle_geometry_impl::RectangleGeometryImpl;
 pub use render_target_bitmap_impl::RenderTargetBitmapImpl;
 #[cfg(feature = "media3d")]

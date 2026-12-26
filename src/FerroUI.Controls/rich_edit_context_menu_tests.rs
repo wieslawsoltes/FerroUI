@@ -12,9 +12,7 @@ use crate::{
     PlacementMode, RichEditBox, StackPanel, Window,
 };
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputMethodClient, TextInputMethodConnection, TextInputOptions,
-};
+use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodConnection};
 use ferroui_base::input::{
     ContextRequestedEventArgs, IPointer, InputElement, Key, KeyEventArgs, KeyGesture, KeyModifiers,
     MouseButton, Pointer, PointerPointProperties, PointerPressedEventArgs,
@@ -35,20 +33,21 @@ mod input_focus_tests;
 
 #[derive(Default)]
 struct RecordingInputMethod {
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>>,
     connection: RefCell<Option<Rc<TextInputMethodConnection>>>,
     resets: Cell<usize>,
 }
 
 impl ITextInputMethodImpl for RecordingInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>) {
         *self.connection.borrow_mut() = client
             .as_ref()
+            .and_then(|client| ferroui_base::input::text_input::unwrap_text_input_method_client(&**client))
             .and_then(|client| client.input_method_connection());
         *self.client.borrow_mut() = client;
     }
     fn set_cursor_rect(&self, _: Rect) {}
-    fn set_options(&self, _: &TextInputOptions) {}
+    fn set_options(&self, _: &ferroui_base::input::text_input::TextInputOptionsData) {}
     fn reset(&self) {
         self.resets.set(self.resets.get() + 1);
         let client = self.client.borrow().clone();

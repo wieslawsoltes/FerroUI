@@ -4,9 +4,9 @@ use crate::interop::canvas_helper::{
     RENDER_TARGET_KIND_WEB_GPU,
 };
 use crate::interop::{non_null, JsObject};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -46,7 +46,7 @@ extern "C" {
 /// the WebGL contexts it creates refuse a major performance caveat
 /// ([`BrowserPlatformOptions::fail_if_major_performance_caveat`](crate::BrowserPlatformOptions::fail_if_major_performance_caveat)).
 /// The canvases it hands to a render worker carry the value to the worker's registry.
-pub(crate) fn set_fail_if_major_performance_caveat(value: bool) {
+pub fn set_fail_if_major_performance_caveat(value: bool) {
     js_set_fail_if_major_performance_caveat(value);
 }
 
@@ -158,7 +158,7 @@ impl BrowserRenderTarget {
 /// How a thread asks the registry of its script for a render target.
 type ScriptRenderTargets = fn(i32) -> Option<BrowserRenderTarget>;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The render targets of this thread, by their id in the registry of the
     /// script side. Each thread has a table of its own: a render target
     /// exists on the thread whose script created it (the page, or the worker
@@ -279,7 +279,7 @@ pub(crate) fn present(js: &JsObject, size: PixelSize, scaling: f64) {
 mod tests {
     use super::*;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// How often the thread of a test asked its script for a target.
         static ASKED: Cell<u32> = const { Cell::new(0) };
     }

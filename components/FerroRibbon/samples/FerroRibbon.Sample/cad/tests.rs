@@ -142,7 +142,7 @@ fn original718_layers_match_core_and_are_accepted_by_native_geometry_and_present
     use ferroribbon_core::model::RibbonIconLayer;
     use ferroui_base::{media::Geometry, threading::CancellationToken};
     use ferroui_controls::{AppBuilder, Application, Canvas, Viewbox};
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     fn build() -> AppBuilder {

@@ -48,8 +48,6 @@ mod typeface;
 mod window_surface;
 
 pub use app::{create_standalone, initialize, initialize_direct_ot_text_shaping, initialize_text_shaping};
-#[cfg(feature = "app-builder")]
-pub use app::ProGpuApplicationExtensions;
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};

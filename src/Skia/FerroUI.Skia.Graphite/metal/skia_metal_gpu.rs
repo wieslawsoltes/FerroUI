@@ -1,13 +1,13 @@
 use super::{AutoReleasePool, SkiaMetalExternalObjectsFeature};
 use crate::graphite::{default_graphite_gpu_budget, GraphiteGrContext, PipelinedLayerSurface};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider,
     IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_metal::{
     try_get_metal_surface, IMetalDevice, IMetalExternalObjectsFeature,
     IMetalPlatformSurfaceRenderTarget, IMetalPlatformSurfaceRenderingSession,
@@ -151,7 +151,7 @@ impl ISkiaGpu for GraphiteMetalSkiaGpu {
     ) -> Option<Rc<dyn ISkiaGpuRenderTarget>> {
         for surface in surfaces {
             if let Some(metal_surface) = try_get_metal_surface(&**surface) {
-                ferroui_base::start_time!(Surface);
+                ferroui_rendering_contracts::start_time!(Surface);
                 let target = metal_surface.create_metal_render_target(self.device.clone());
                 return Some(Rc::new(GraphiteMetalRenderTarget::new(self.context.clone(), target)));
             }
@@ -197,7 +197,7 @@ impl ISkiaGpu for GraphiteMetalSkiaGpu {
     fn draw_scene_3d(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
-        scene: &std::sync::Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &std::sync::Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: PixelSize,
         scale: f64,
         antialiased: bool,
@@ -233,25 +233,25 @@ impl ISkiaGpuRenderTarget for GraphiteMetalRenderTarget {
         &self,
         _scene_info: &RenderTargetSceneInfo,
         surface_props: &skia_safe::SurfaceProps,
-    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, ferroui_base::platform::RenderTargetError> {
+    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, ferroui_rendering_contracts::platform::RenderTargetError> {
         let Some(target) = self.target.borrow().clone() else {
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "SkiaMetalRenderTarget has been disposed",
             )
             .into());
         };
         let Some(context) = self.context.borrow().clone() else {
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "SkiaMetalGpu has been disposed",
             )
             .into());
         };
         let state = target.state();
         if state.is_corrupted {
-            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new().into());
         }
         if !state.is_ready {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
 
         let auto_release_pool = AutoReleasePool::new();
@@ -261,7 +261,7 @@ impl ISkiaGpuRenderTarget for GraphiteMetalRenderTarget {
         if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
             session.dispose();
             auto_release_pool.dispose();
-            return Err(ferroui_base::RenderTargetNotReadyError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new_with_message(
                 "The Metal surface has no drawable.",
             )
             .into());
@@ -278,7 +278,7 @@ impl ISkiaGpuRenderTarget for GraphiteMetalRenderTarget {
         let Some(surface) = surface else {
             session.dispose();
             auto_release_pool.dispose();
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "Unable to create a Skia surface for the Metal texture.",
             )
             .into());
@@ -379,11 +379,11 @@ pub(super) unsafe fn make_context(
     gpu_budget: usize,
 ) -> Option<skia_safe::gpu::graphite::Context> {
     {
-        ferroui_base::start_time!(ShaderLibraries);
+        ferroui_rendering_contracts::start_time!(ShaderLibraries);
         // Shader libraries made ahead, before the device compiles its first text.
         super::shader_libraries::install(device);
     }
-    ferroui_base::start_time!(Context);
+    ferroui_rendering_contracts::start_time!(Context);
     // SAFETY: the caller's.
     let backend_context = unsafe { BackendContext::new(device, queue) };
     let mut context = context_factory::make_metal(&backend_context, &ordered_recordings_options(gpu_budget))?;

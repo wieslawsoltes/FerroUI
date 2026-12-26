@@ -25,7 +25,7 @@ use ferroui_controls::{
     templates::FuncControlTemplate,
     AppBuilder, Application, Border, Grid, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

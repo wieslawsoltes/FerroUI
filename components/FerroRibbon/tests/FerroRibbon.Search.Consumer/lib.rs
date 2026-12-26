@@ -26,8 +26,8 @@ mod tests {
     use super::compiled_xaml;
     #[test]
     fn search_record_binding_uses_only_public_library_exports() {
-        use ferroui_headless::FerroHeadlessPlatformExtensions;
-        ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+        use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+        ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
             ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>()
                 .use_headless(Default::default())
         })
@@ -96,7 +96,7 @@ mod typed_action_tests {
         BoxedValue,
         metadata::{MarkupDelegate, MarkupTyped, from_markup_value},
     };
-    use ferroui_headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
+    use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
     use std::{cell::Cell, rc::Rc};
 
     #[test]
@@ -161,8 +161,8 @@ mod native_search_ui_tests {
             threading::{CancellationToken, Dispatcher},
         };
         use ferroui_controls::{Control, TextBox};
-        use ferroui_headless::FerroHeadlessPlatformExtensions;
-        ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+        use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+        ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
             ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>()
                 .use_headless(Default::default())
         })

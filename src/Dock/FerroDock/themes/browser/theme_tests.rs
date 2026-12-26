@@ -11,7 +11,7 @@ use ferroui_base::{
     Thickness,
 };
 use ferroui_controls::{AppBuilder, Application, Control, Panel, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

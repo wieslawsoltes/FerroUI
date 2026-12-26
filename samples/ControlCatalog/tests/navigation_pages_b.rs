@@ -1,6 +1,7 @@
 //! Tests of the scroll-aware and transitions samples of `NavigationPage` and of the navigation
 //! and connected animation demo pages. Not ports: the upstream sample has no tests.
 
+use ferroui_base::media::MediaObjectExt;
 use super::support::*;
 use crate::pages::{
     ConnectedAnimationDemoPage, NavigationDemoPage, NavigationPageScrollAwarePage, NavigationPageTransitionsPage,

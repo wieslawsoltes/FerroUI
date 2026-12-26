@@ -2,7 +2,7 @@
 //! toolkit.
 
 use crate::interop::unmanaged_methods::RECT;
-use ferroui_base::PixelRect;
+use ferroui_geometry::PixelRect;
 
 /// The conversions of the structures of the system.
 pub trait Win32TypeExtensions {

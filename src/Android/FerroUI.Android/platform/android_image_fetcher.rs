@@ -1,5 +1,5 @@
 //! The fetcher of `http:` and `https:` images on Android (#1906): the [`IImageFetcher`] that
-//! [`BitmapImage`](ferroui_base::media::imaging::BitmapImage) asks for the bytes of a URL.
+//! [`BitmapImage`](ferroui_rendering_contracts::media::imaging::BitmapImage) asks for the bytes of a URL.
 //!
 //! The download runs on `HttpURLConnection` of the system, through the Java helper
 //! `org.ferroui.android.ImageFetch`, on a few worker threads of this module (started on the first
@@ -14,7 +14,7 @@
 //! configuration allows cleartext traffic (refused by default since API 28: the image fails with
 //! [`ImageFetchError::Forbidden`]).
 
-use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
+use ferroui_rendering_contracts::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
@@ -285,7 +285,7 @@ mod imp {
         bounded_byte_array_of, call_int, call_long, call_object, call_void, new_object, string_of, JavaClass,
         JavaObject, JavaValue,
     };
-    use ferroui_base::media::imaging::{ImageFetchError, ImageFetchSink};
+    use ferroui_rendering_contracts::media::imaging::{ImageFetchError, ImageFetchSink};
     use std::sync::Arc;
 
     /// The largest chunk `ImageFetch.readChunk` answers with (its `CHUNK_SIZE`).

@@ -13,8 +13,8 @@
 //!    scan-resistant inactive GPU cache bounded strictly below GPUI's 64 MiB LRU pool (Desktop:
 //!    8 MiB Small + 24 MiB Main = 32 MiB; Mobile: 4 + 12 = 16 MiB; Browser: 3 + 9 = 12 MiB).
 
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::platform::{AlphaFormat, PixelFormat};
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::platform::{AlphaFormat, PixelFormat};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 // ---------------------------------------------------------------------------

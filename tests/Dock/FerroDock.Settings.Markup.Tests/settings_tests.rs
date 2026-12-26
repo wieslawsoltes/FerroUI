@@ -8,7 +8,7 @@ use ferroui_base::controls::ResourceKey;
 use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
 use ferroui_base::{threading::CancellationToken, Ref};
 use ferroui_controls::{AppBuilder, Application, Border, Grid};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

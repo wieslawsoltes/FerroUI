@@ -3,13 +3,13 @@
 use crate::font::FontFace;
 use crate::notes;
 use crate::typeface::ProGpuTypeface;
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::text_formatting::unicode::Codepoint;
-use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
-use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
-use ferroui_base::platform::ITextShaperImpl;
-use ferroui_base::utilities::{current_locale, Locale, ReadOnlyMemory};
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::text_formatting::unicode::Codepoint;
+use ferroui_rendering_contracts::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
+use ferroui_rendering_contracts::media::{GlyphTypeface, ITextShaperTypeface};
+use ferroui_rendering_contracts::platform::ITextShaperImpl;
+use ferroui_rendering_contracts::utilities::{current_locale, Locale, ReadOnlyMemory};
+use ferroui_rendering_contracts::Vector;
 use crate::native_abi::progpu::*;
 use std::any::Any;
 use std::cell::RefCell;
@@ -78,7 +78,7 @@ fn shape_cache_hash(
     (h ^ (h >> 32)) | 1
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static BUFFERS: RefCell<Buffers> = RefCell::new(Buffers::default());
     static SHAPER_CONTEXTS: RefCell<HashMap<u64, Weak<ShaperContext>>> = RefCell::new(HashMap::new());
 }

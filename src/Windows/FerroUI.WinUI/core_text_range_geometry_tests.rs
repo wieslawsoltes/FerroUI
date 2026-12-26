@@ -1,6 +1,6 @@
 use super::*;
 use ferroui_base::input::text_input::TextInputMethodClientEvents;
-use ferroui_base::{Ref, Visual};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -11,12 +11,9 @@ struct RangeClient {
     reply: RefCell<Option<Result<TextInputMethodRangeGeometry, TextInputMethodError>>>,
 }
 
-impl TextInputMethodClient for RangeClient {
+impl ITextInputMethodClient for RangeClient {
     fn events(&self) -> &TextInputMethodClientEvents {
         &self.events
-    }
-    fn text_view_visual(&self) -> Option<Ref<Visual>> {
-        None
     }
     fn supports_preedit(&self) -> bool {
         false
@@ -45,6 +42,9 @@ impl TextInputMethodClient for RangeClient {
             .borrow_mut()
             .take()
             .unwrap_or(Err(TextInputMethodError::Unsupported))
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
     }
 }
 

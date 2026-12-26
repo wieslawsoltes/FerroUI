@@ -1,4 +1,4 @@
-//! Exports `NativeMenu` trees to the system: the application menu, the
+//! Exports [`INativeMenuModel`] trees to the system: the application menu, the
 //! menu of a window, of a tray icon and of the dock.
 
 use crate::ferro_native_platform_extensions::MacOSPlatformOptions;
@@ -6,16 +6,38 @@ use crate::frn_menu::{FrnMenu, IMenuFactory};
 use crate::frn_string::to_c_string;
 use crate::helpers::ComResultExt;
 use crate::interop::*;
-use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
-use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
-use ferroui_controls::platform::{INativeMenuExporter, ITopLevelNativeMenuExporter};
-use ferroui_controls::{Application, NativeDock, NativeMenu, NativeMenuItem, NativeMenuItemSeparator};
 use ferroui_microcom::ComPtr;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{application_name, Disposable, FerroLocator, IDisposable, LocatorExtensions};
+use ferroui_windowing_contracts::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_windowing_contracts::menu::{
+    INativeMenuExporter, INativeMenuItemModel, INativeMenuModel, ITopLevelNativeMenuExporter, NativeMenuItemModel,
+    NativeMenuModel,
+};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+
+type DefaultAppMenuProvider = Rc<dyn Fn() -> Option<Rc<dyn INativeMenuModel>>>;
+type AppMenuQuitHandler = Rc<dyn Fn()>;
+
+ferroui_platform_core::ferro_thread_local! {
+    static DEFAULT_APP_MENU_PROVIDER: RefCell<Option<DefaultAppMenuProvider>> = const { RefCell::new(None) };
+    static APP_MENU_QUIT_HANDLER: RefCell<Option<AppMenuQuitHandler>> = const { RefCell::new(None) };
+}
+
+/// Registers an optional host callback that supplies the application's menu model when
+/// [`FerroNativeMenuExporter`] resets the macOS application menu (used by
+/// `ferroui-platform-integration` to mirror `NativeMenu::get_menu(&app)`).
+pub fn register_default_app_menu_provider(provider: Option<DefaultAppMenuProvider>) {
+    DEFAULT_APP_MENU_PROVIDER.with(|slot| *slot.borrow_mut() = provider);
+}
+
+/// Registers an optional host callback invoked when the user activates the default
+/// `Quit <App>` item in the macOS application menu.
+pub fn register_app_menu_quit_handler(handler: Option<AppMenuQuitHandler>) {
+    APP_MENU_QUIT_HANDLER.with(|slot| *slot.borrow_mut() = handler);
+}
 
 /// What a menu is exported to.
 pub(crate) enum MenuTarget {
@@ -25,18 +47,61 @@ pub(crate) enum MenuTarget {
     Dock,
 }
 
-/// Exports a `NativeMenu` to one target and keeps the native menu in sync.
+/// Combines a user-provided application menu model with the standard macOS
+/// application menu items (Services, Hide, Hide Others, Show All, Quit) without
+/// mutating the user's model.
+struct AppMenuWithStandardItems {
+    inner: Rc<dyn INativeMenuModel>,
+    standard_items: Vec<Rc<dyn INativeMenuItemModel>>,
+}
+
+impl INativeMenuModel for AppMenuWithStandardItems {
+    fn id(&self) -> usize {
+        self.inner.id()
+    }
+
+    fn items(&self) -> Vec<Rc<dyn INativeMenuItemModel>> {
+        let mut items = self.inner.items();
+        items.extend(self.standard_items.iter().cloned());
+        items
+    }
+
+    fn subscribe_items_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.subscribe_items_changed(handler)
+    }
+
+    fn raise_needs_update(&self) {
+        self.inner.raise_needs_update();
+    }
+
+    fn raise_opening(&self) {
+        self.inner.raise_opening();
+    }
+
+    fn raise_closed(&self) {
+        self.inner.raise_closed();
+    }
+
+    fn is_services_submenu(&self) -> bool {
+        self.inner.is_services_submenu()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self.inner.as_any()
+    }
+}
+
+/// Exports an [`INativeMenuModel`] to one target and keeps the native menu in sync.
 pub struct FerroNativeMenuExporter {
     weak_self: Weak<FerroNativeMenuExporter>,
     factory: Rc<dyn IMenuFactory>,
     target: MenuTarget,
     reset_queued: Cell<bool>,
     exported: Cell<bool>,
-    menu: RefCell<Option<Ref<NativeMenu>>>,
+    menu: RefCell<Option<Rc<dyn INativeMenuModel>>>,
     native_menu: RefCell<Option<Rc<FrnMenu>>>,
+    app_menu_holder: RefCell<Option<(usize, Rc<NativeMenuModel>, Rc<NativeMenuItemModel>)>>,
     application_commands: Option<ComPtr<IFrnApplicationCommands>>,
-    /// The subscription to the dock menu of the application.
-    dock_menu_subscription: RefCell<Option<Subscription>>,
 }
 
 fn mac_options() -> MacOSPlatformOptions {
@@ -58,8 +123,8 @@ impl FerroNativeMenuExporter {
             exported: Cell::new(false),
             menu: RefCell::new(None),
             native_menu: RefCell::new(None),
+            app_menu_holder: RefCell::new(None),
             application_commands,
-            dock_menu_subscription: RefCell::new(None),
         })
     }
 
@@ -92,36 +157,13 @@ impl FerroNativeMenuExporter {
         Self::with_commands(factory, MenuTarget::TrayIcon(tray_icon))
     }
 
-    /// The exporter of the dock menu: follows the dock menu of the
-    /// application.
+    /// The exporter of the dock menu.
     pub(crate) fn for_dock(factory: &ComPtr<IFerroNativeFactory>) -> Rc<FerroNativeMenuExporter> {
         Self::for_dock_with(Rc::new(factory.clone()))
     }
 
     pub(crate) fn for_dock_with(factory: Rc<dyn IMenuFactory>) -> Rc<FerroNativeMenuExporter> {
-        let this = Self::new(factory, MenuTarget::Dock, false, None);
-
-        if mac_options().disable_native_menus {
-            return this;
-        }
-
-        let weak = Rc::downgrade(&this);
-        let subscription = NativeDock::menu_property().changed().subscribe(move |args| {
-            if args.sender().is::<Application>() {
-                if let Some(this) = weak.upgrade() {
-                    this.set_native_menu(args.get_new_value::<Option<Ref<NativeMenu>>>());
-                }
-            }
-        });
-        *this.dock_menu_subscription.borrow_mut() = Some(subscription);
-
-        if let Some(app) = Application::current() {
-            if let Some(dock_menu) = NativeDock::get_menu(&app) {
-                this.set_native_menu(Some(dock_menu));
-            }
-        }
-
-        this
+        Self::new(factory, MenuTarget::Dock, false, None)
     }
 
     pub(crate) fn update_if_needed(&self) {
@@ -130,94 +172,83 @@ impl FerroNativeMenuExporter {
         }
     }
 
-    /// The name of the application in its menu ("About", "Hide" and "Quit"): the name of the
-    /// current application (`Application::name`, `ferro_app_set_name` in the C ABI), else
-    /// "FerroUI" (#2168).
-    fn application_name() -> String {
-        Application::current().and_then(|app| app.name()).unwrap_or_else(|| "FerroUI".to_string())
+    /// The name of the application in its menu ("About", "Hide" and "Quit"): the registered
+    /// application name (`ferroui_platform_core::application_name()`), else "FerroUI" (#2168).
+    fn resolved_application_name() -> String {
+        application_name().unwrap_or_else(|| "FerroUI".to_string())
     }
 
-    /// An item of the application menu that runs a command of the system (About, Hide, Hide
-    /// Others, Show All) when the system gives the application its commands. One closure type for
-    /// every such item.
     fn command_item(
         header: &str,
         gesture: Option<KeyGesture>,
         commands: Option<ComPtr<IFrnApplicationCommands>>,
         run: fn(&ComPtr<IFrnApplicationCommands>),
-    ) -> Ref<NativeMenuItem> {
-        let item = NativeMenuItem::with_header(header);
+    ) -> Rc<NativeMenuItemModel> {
+        let item = Rc::new(NativeMenuItemModel::new(header));
         if gesture.is_some() {
             item.set_gesture(gesture);
         }
-        // The subscription lives as long as the item.
-        item.click(move |_| {
+        item.set_on_click(Some(Rc::new(move || {
             if let Some(commands) = &commands {
                 run(commands);
             }
-        })
-        .detach();
+        })));
         item
     }
 
-    /// The application menu of an application that sets none: "About {name}", which shows the
-    /// standard About panel of the system with the name of the application and the version of its
-    /// bundle (`CFBundleShortVersionString` of its `Info.plist`, which the system reads when no
-    /// version is given; #2168) (#612: a dialog written in markup here linked the dialogs, their
-    /// markup and the controls they use into every application).
-    fn create_default_app_menu(commands: Option<ComPtr<IFrnApplicationCommands>>) -> Ref<NativeMenu> {
-        let result = NativeMenu::new();
-        result.add(Self::command_item(&format!("About {}", Self::application_name()), None, commands, |commands| {
-            commands.show_about_panel(Some(&to_c_string(&Self::application_name())), None).check();
+    fn create_default_app_menu(commands: Option<ComPtr<IFrnApplicationCommands>>) -> Rc<dyn INativeMenuModel> {
+        let result = Rc::new(NativeMenuModel::new());
+        let name = Self::resolved_application_name();
+        result.add_item(Self::command_item(&format!("About {name}"), None, commands, |commands| {
+            commands.show_about_panel(Some(&to_c_string(&Self::resolved_application_name())), None).check();
         }));
         result
     }
 
-    fn populate_standard_osx_menu_items(&self, app_menu: &Ref<NativeMenu>) {
-        app_menu.add(NativeMenuItemSeparator::new());
+    fn standard_osx_menu_items(&self) -> Vec<Rc<dyn INativeMenuItemModel>> {
+        let mut items: Vec<Rc<dyn INativeMenuItemModel>> = Vec::new();
+        items.push(Rc::new(NativeMenuItemModel::separator()));
 
-        let services_menu = NativeMenuItem::with_header("Services");
-        let services_sub_menu = NativeMenu::new();
-        services_sub_menu.set_value(MacOSNativeMenuCommands::is_services_submenu_property(), true);
-        services_menu.set_menu(Some(services_sub_menu));
+        let services_menu = Rc::new(NativeMenuItemModel::new("Services"));
+        let services_sub_menu = Rc::new(NativeMenuModel::new());
+        services_sub_menu.set_is_services_submenu(true);
+        services_menu.set_submenu(Some(services_sub_menu));
+        items.push(services_menu);
 
-        app_menu.add(services_menu);
+        items.push(Rc::new(NativeMenuItemModel::separator()));
 
-        app_menu.add(NativeMenuItemSeparator::new());
-
-        let application_name = Self::application_name();
+        let application_name = Self::resolved_application_name();
         let commands = &self.application_commands;
-        app_menu.add(Self::command_item(
+        items.push(Self::command_item(
             &format!("Hide {application_name}"),
             Some(KeyGesture::new(Key::H, KeyModifiers::META)),
             commands.clone(),
             |commands| commands.hide_app().check(),
         ));
-        app_menu.add(Self::command_item(
+        items.push(Self::command_item(
             "Hide Others",
             Some(KeyGesture::new(Key::Q, KeyModifiers::META | KeyModifiers::ALT)),
             commands.clone(),
             |commands| commands.hide_others().check(),
         ));
-        app_menu.add(Self::command_item("Show All", None, commands.clone(), |commands| commands.show_all().check()));
+        items.push(Self::command_item(
+            "Show All",
+            None,
+            commands.clone(),
+            |commands| commands.show_all().check(),
+        ));
 
-        app_menu.add(NativeMenuItemSeparator::new());
+        items.push(Rc::new(NativeMenuItemModel::separator()));
 
-        let quit_item = NativeMenuItem::with_header(&format!("Quit {application_name}"));
+        let quit_item = Rc::new(NativeMenuItemModel::new(format!("Quit {application_name}")));
         quit_item.set_gesture(Some(KeyGesture::new(Key::Q, KeyModifiers::META)));
-        quit_item.click(|_| {
-            let lifetime = Application::current().and_then(|app| app.application_lifetime());
-            let Some(lifetime) = lifetime else {
-                return;
-            };
-            if let Some(lifetime) = lifetime.as_classic_desktop_style_application_lifetime() {
-                lifetime.try_shutdown(0);
-            } else if let Some(controlled_lifetime) = lifetime.as_controlled_application_lifetime() {
-                controlled_lifetime.shutdown(0);
+        quit_item.set_on_click(Some(Rc::new(|| {
+            if let Some(handler) = APP_MENU_QUIT_HANDLER.with(|slot| slot.borrow().clone()) {
+                handler();
             }
-        }).detach();
-
-        app_menu.add(quit_item);
+        })));
+        items.push(quit_item);
+        items
     }
 
     fn do_layout_reset(&self, force_update: bool) {
@@ -231,20 +262,13 @@ impl FerroNativeMenuExporter {
             let menu = self.menu.borrow().clone();
             match &self.target {
                 MenuTarget::Application => {
-                    let app = Application::current();
-                    let app_menu = app.as_ref().and_then(|app| NativeMenu::get_menu(app));
-
-                    let app_menu = match app_menu {
-                        Some(app_menu) => app_menu,
-                        None => {
-                            let app_menu = Self::create_default_app_menu(self.application_commands.clone());
-
-                            if let Some(app) = &app {
-                                NativeMenu::set_menu(app, Some(app_menu.clone()));
-                            }
-                            app_menu
-                        }
-                    };
+                    let app_menu = menu
+                        .or_else(|| {
+                            DEFAULT_APP_MENU_PROVIDER
+                                .with(|slot| slot.borrow().clone())
+                                .and_then(|provider| provider())
+                        })
+                        .unwrap_or_else(|| Self::create_default_app_menu(self.application_commands.clone()));
 
                     self.set_app_menu(&app_menu);
                 }
@@ -292,11 +316,7 @@ impl FerroNativeMenuExporter {
         self.weak_self.upgrade().expect("the exporter is alive while it is borrowed")
     }
 
-    /// The native menu that mirrors `menu`, and whether it was just created.
-    /// The native menu of a menu that `menu` replaced (#2041) is detached from
-    /// that menu and released: its items and its changes no longer reach the
-    /// native side.
-    fn mirror(&self, menu: &Ref<NativeMenu>) -> (Rc<FrnMenu>, bool) {
+    fn mirror(&self, menu: &Rc<dyn INativeMenuModel>) -> (Rc<FrnMenu>, bool) {
         let current = self.native_menu.borrow().clone();
         if let Some(current) = current {
             if current.mirrors(menu) {
@@ -311,10 +331,7 @@ impl FerroNativeMenuExporter {
         (native_menu, true)
     }
 
-    /// Updates the native menu of `menu`, which is created on first use and
-    /// when `menu` replaced the exported menu; returns it when it was just
-    /// created and still has to be handed to its target.
-    fn ensure_native_menu(&self, menu: &Ref<NativeMenu>) -> Option<Rc<FrnMenu>> {
+    fn ensure_native_menu(&self, menu: &Rc<dyn INativeMenuModel>) -> Option<Rc<FrnMenu>> {
         let (native_menu, created) = self.mirror(menu);
 
         native_menu.update(&*self.factory, menu);
@@ -324,32 +341,36 @@ impl FerroNativeMenuExporter {
 
     /// Exports the application menu: `menu` becomes the submenu of the
     /// first item of the menu bar.
-    fn set_app_menu(&self, menu: &Ref<NativeMenu>) {
-        let menu_item = menu.parent();
+    fn set_app_menu(&self, menu: &Rc<dyn INativeMenuModel>) {
+        let menu_id = menu.id();
+        let effective_menu: Rc<dyn INativeMenuModel> = if mac_options().disable_default_application_menu_items {
+            menu.clone()
+        } else {
+            Rc::new(AppMenuWithStandardItems {
+                inner: menu.clone(),
+                standard_items: self.standard_osx_menu_items(),
+            })
+        };
 
-        let app_menu_holder = menu_item.as_ref().and_then(|menu_item| menu_item.parent());
-        let had_holder = app_menu_holder.is_some();
+        let holder: Rc<dyn INativeMenuModel> = {
+            let mut slot = self.app_menu_holder.borrow_mut();
+            let reuse = slot.as_ref().is_some_and(|(id, _, _)| *id == menu_id);
+            if reuse {
+                let (_, holder, item) = slot.as_ref().unwrap();
+                item.set_submenu(Some(effective_menu));
+                holder.clone()
+            } else {
+                let holder = Rc::new(NativeMenuModel::new());
+                let item = Rc::new(NativeMenuItemModel::new(""));
+                item.set_submenu(Some(effective_menu));
+                holder.add_item(item.clone());
+                *slot = Some((menu_id, holder.clone(), item));
+                holder
+            }
+        };
 
-        let menu_item = menu_item.unwrap_or_else(NativeMenuItem::new);
-
-        let app_menu_holder = app_menu_holder.unwrap_or_else(|| {
-            let app_menu_holder = NativeMenu::new();
-
-            app_menu_holder.add(menu_item.clone());
-            app_menu_holder
-        });
-
-        menu_item.set_menu(Some(menu.clone()));
-
-        let (native_menu, created) = self.mirror(&app_menu_holder);
-
-        // The standard items are added once to a menu: on the first export, and to a menu that
-        // replaced the application menu and was not exported before.
-        if created && (!self.exported.get() || !had_holder) && !mac_options().disable_default_application_menu_items {
-            self.populate_standard_osx_menu_items(menu);
-        }
-
-        native_menu.update(&*self.factory, &app_menu_holder);
+        let (native_menu, created) = self.mirror(&holder);
+        native_menu.update(&*self.factory, &holder);
 
         if created {
             self.factory.set_app_menu(native_menu.native());
@@ -388,7 +409,7 @@ impl FerroNativeMenuExporter {
 }
 
 impl INativeMenuExporter for FerroNativeMenuExporter {
-    fn set_native_menu(&self, menu: Option<Ref<NativeMenu>>) {
+    fn set_native_menu(&self, menu: Option<Rc<dyn INativeMenuModel>>) {
         if matches!(self.target, MenuTarget::Dock) {
             let has_menu = menu.is_some();
             *self.menu.borrow_mut() = menu;
@@ -397,7 +418,8 @@ impl INativeMenuExporter for FerroNativeMenuExporter {
                 self.do_layout_reset(true);
             }
         } else {
-            *self.menu.borrow_mut() = Some(menu.unwrap_or_else(NativeMenu::new));
+            let menu = menu.unwrap_or_else(|| Rc::new(NativeMenuModel::new()) as Rc<dyn INativeMenuModel>);
+            *self.menu.borrow_mut() = Some(menu);
             self.do_layout_reset(true);
         }
     }
@@ -411,13 +433,5 @@ impl ITopLevelNativeMenuExporter for FerroNativeMenuExporter {
     /// Never raised, as in the reference implementation.
     fn on_is_native_menu_exported_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         Disposable::empty()
-    }
-}
-
-impl Drop for FerroNativeMenuExporter {
-    fn drop(&mut self) {
-        if let Some(subscription) = self.dock_menu_subscription.borrow_mut().take() {
-            subscription.dispose();
-        }
     }
 }

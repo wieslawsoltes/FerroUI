@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-graphics-contracts"
-description = "Backend-neutral GPU graphics, render surface, and external-memory interop contracts for FerroUI"
+description = "Backend-neutral GPU graphics, render surface, framebuffer, color, bitmap, and external-memory shared-frame contracts for FerroUI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,9 +14,19 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+# Provides dummy refused image/semaphore/bitmap stubs used when a language binding catches refusals.
+language-binding = ["ferroui-platform-core/language-binding"]
+
 [dependencies]
-ferroui-base.workspace = true
-ferroui-geometry.workspace = true
+bitflags.workspace = true
+ferroui-geometry = { workspace = true, features = ["styled-value"] }
+ferroui-platform-core.workspace = true
+ferroui-system = { workspace = true, features = ["locale", "url"] }
+
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+bitflags = { workspace = true, features = ["std"] }
 
 [package.metadata.release]
 group = "rendering"

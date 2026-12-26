@@ -1,7 +1,7 @@
 use super::{sk_image_info, sk_image_layout};
 use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::{ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaSurfaceOrigin};
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
+use ferroui_rendering_contracts::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
 use ferroui_vulkan::{IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget, VulkanImageInfo};
 use skia_safe::gpu::vk::mutable_texture_states;
 use skia_safe::gpu::{backend_render_targets, surfaces, BackendRenderTarget, FlushInfo, SurfaceOrigin};
@@ -140,7 +140,7 @@ impl ISkiaGpuRenderTarget for VulkanSkiaRenderTarget {
         let size = session.size();
         let scaling = session.scaling();
         if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
 
         // No reset of the context: Ganesh on Vulkan keeps no state of the API that FerroUI's commands change, and the

@@ -3,8 +3,9 @@
 use ferroui_base::media::imaging::{IBitmap, PngBitmapEncoderOptions, RenderTargetBitmap};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{PixelSize, Ref, Vector, Visual};
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::VelloApplicationExtensions;
+use ferroui_vello::{VelloOptions, VelloRenderingMode};
 use livecharts_demo::{app_builder, DemoView, VIEW_SIZE};
 use std::path::PathBuf;
 use std::rc::Rc;

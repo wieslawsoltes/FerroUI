@@ -5,11 +5,11 @@ use crate::helpers::pixel_format_helper;
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::immutable_bitmap::ImmutableBitmap;
 use crate::text_rendering_settings::TextRenderingSettings;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels, PixelFormat, RenderTargetProperties,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
     images, surfaces, AlphaType, Canvas, ClipOp, Data, IRect, Image, ImageInfo, Paint, Rect, SamplingOptions, Surface,
@@ -332,7 +332,7 @@ impl SurfaceRenderTarget {
     /// # Panics
     /// Panics when the render target has no render context affinity or its
     /// contents cannot be read back.
-    pub fn create_non_affined_snapshot(&self) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    pub fn create_non_affined_snapshot(&self) -> std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         if !self.has_render_context_affinity() {
             panic!("The render target has no render context affinity");
         }
@@ -438,7 +438,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
     fn record_in_bands(
         &self,
         dirty_rows: Option<(i32, i32)>,
-        draw_band: &mut dyn FnMut(ferroui_base::platform::LtrbRect, &mut dyn IDrawingContextImpl),
+        draw_band: &mut dyn FnMut(ferroui_rendering_contracts::platform::LtrbRect, &mut dyn IDrawingContextImpl),
     ) -> bool {
         let handled = self.surface.record_in_bands(dirty_rows, &mut |(left, top, right, bottom), canvas| {
             let create_info = CreateInfo {
@@ -455,7 +455,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             };
             let mut context = DrawingContextImpl::new(create_info, Vec::new());
             draw_band(
-                ferroui_base::platform::LtrbRect::new(left as f64, top as f64, right as f64, bottom as f64),
+                ferroui_rendering_contracts::platform::LtrbRect::new(left as f64, top as f64, right as f64, bottom as f64),
                 &mut context,
             );
             context.dispose();
@@ -485,7 +485,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             || self.frame_text_rendering.as_ref().is_some_and(|frame| frame.get() != self.text_rendering)
     }
 
-    fn create_shared_snapshot(&self) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    fn create_shared_snapshot(&self) -> std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         let image = match &self.gr_context {
             // The image of a surface of a GPU context belongs to that
             // context and to its thread, and a shared snapshot leaves both
@@ -550,7 +550,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
     #[cfg(feature = "frame-capture")]
     fn compare_frame_matches_on_gpu(
         &self,
-        reference: &ferroui_base::platform::SharedBitmapImpl,
+        reference: &ferroui_rendering_contracts::platform::SharedBitmapImpl,
         tolerance: u8,
     ) -> Option<bool> {
         self.compare_frame_matches_on_gpu_impl(reference, tolerance)
@@ -564,7 +564,7 @@ impl SurfaceRenderTarget {
     /// framebuffer (#2368).
     fn compare_frame_matches_on_gpu_impl(
         &self,
-        reference: &ferroui_base::platform::SharedBitmapImpl,
+        reference: &ferroui_rendering_contracts::platform::SharedBitmapImpl,
         tolerance: u8,
     ) -> Option<bool> {
         use crate::runtime_effects::{self, ProgramKind, Uniforms};
@@ -703,7 +703,7 @@ half4 main(float2 coord) {
 }
 
 #[cfg(feature = "frame-capture")]
-fn reference_skia_image(reference: &ferroui_base::platform::SharedBitmapImpl) -> Option<Image> {
+fn reference_skia_image(reference: &ferroui_rendering_contracts::platform::SharedBitmapImpl) -> Option<Image> {
     if let Some(immutable) = reference.as_any().downcast_ref::<ImmutableBitmap>() {
         return Some(immutable.image());
     }
@@ -712,9 +712,9 @@ fn reference_skia_image(reference: &ferroui_base::platform::SharedBitmapImpl) ->
     let size = lock.size();
     let color_type = pixel_format_helper::resolve_color_type(Some(lock.format()));
     let alpha_type = match lock.alpha_format() {
-        ferroui_base::platform::AlphaFormat::Opaque => AlphaType::Opaque,
-        ferroui_base::platform::AlphaFormat::Premul => AlphaType::Premul,
-        ferroui_base::platform::AlphaFormat::Unpremul => AlphaType::Unpremul,
+        ferroui_rendering_contracts::platform::AlphaFormat::Opaque => AlphaType::Opaque,
+        ferroui_rendering_contracts::platform::AlphaFormat::Premul => AlphaType::Premul,
+        ferroui_rendering_contracts::platform::AlphaFormat::Unpremul => AlphaType::Unpremul,
     };
     let info = ImageInfo::new((size.width, size.height), color_type, alpha_type, None);
     let row_bytes = lock.row_bytes() as usize;

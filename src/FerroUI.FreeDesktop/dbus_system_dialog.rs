@@ -3,11 +3,11 @@
 
 use crate::dbus_helper::DBusHelper;
 use crate::i_portal_parent_lease::IPortalParentLease;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::file_io::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::file_io::{
     BclStorageFile, BclStorageFolder, BclStorageProvider, FileSystemInfo, StorageProviderHelpers,
 };
-use ferroui_base::platform::storage::{
+use ferroui_windowing_contracts::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFile,
     IStorageFolder, IStorageItem, IStorageProvider, OpenFilePickerResult, SaveFilePickerResult,
 };

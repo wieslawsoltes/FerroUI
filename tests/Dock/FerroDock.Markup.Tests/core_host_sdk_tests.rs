@@ -1,4 +1,5 @@
 //! Original native hosts and application container contracts through a separate consumer.
+use ferroui_base::media::MediaObjectExt;
 use crate::markup_extension_tests::run;
 use ferrodock::controls::HostWindow;
 use ferrodock_model::core::*;

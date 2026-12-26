@@ -1,3 +1,4 @@
+use crate::media::{CompositionResourceExt, MediaObjectExt};
 use crate::media::immutable::{ImmutableDashStyle, ImmutablePen};
 use crate::media::{
     BrushExtensions, DashStyle, IBrush, IDashStyle, IPen, MediaCollection, PenLineCap, PenLineJoin, SolidColorBrush,

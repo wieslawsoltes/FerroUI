@@ -9,6 +9,7 @@
 //! adds. The concrete classes are typed handles around the same `Rc`
 //! (`CompositionDrawListVisual`, `CompositionSolidColorVisual`, ...).
 
+use crate::media::{BrushCompositionExt, CompositionResourceExt};
 use super::animations::{ICompositionAnimation, ICompositionAnimationBase, ImplicitAnimationCollection};
 use super::composition_custom_visual::CustomVisualData;
 use super::composition_draw_list_visual::DrawListData;

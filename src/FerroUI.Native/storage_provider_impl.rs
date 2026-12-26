@@ -1,8 +1,8 @@
 use crate::storage_provider_api::StorageProviderApi;
 use crate::top_level_impl::TopLevelImpl;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::file_io::{try_get_well_known_folder_core, BclStorageFolder};
-use ferroui_base::platform::storage::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::file_io::{try_get_well_known_folder_core, BclStorageFolder};
+use ferroui_windowing_contracts::storage::{
     FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageBookmarkFile,
     IStorageBookmarkFolder, IStorageFile, IStorageFolder, IStorageProvider, OpenFilePickerResult,
     SaveFilePickerResult, WellKnownFolder,

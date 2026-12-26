@@ -91,18 +91,18 @@ mod imp {
     use crate::interop::unmanaged_methods::{self, DVASPECT, FORMATETC, HRESULT, STATFLAG_NONAME, STATSTG, STGMEDIUM, TYMED};
     use crate::ole_data_object_helper;
     use crate::win32_com::{DropEffect, IDataObject, IDataObjectAsyncCapability, IStream};
-    use ferroui_base::input::{DataFormat, DataFormatOf, LocalBoxFuture};
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::storage::{IStorageFile, IStorageFolder, IStorageItem, StorageItemProperties};
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::utilities::UriRef;
+    use ferroui_windowing_contracts::input::{DataFormat, DataFormatOf, LocalBoxFuture};
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::storage::{IStorageFile, IStorageFolder, IStorageItem, StorageItemProperties};
+    use ferroui_platform_core::IDisposable;
+    use ferroui_platform_core::utilities::UriRef;
     use ferroui_microcom::{ComPtr, Interface};
     use std::cell::{Cell, RefCell};
     use std::ffi::c_void;
     use std::io::{self, Read, Seek, SeekFrom, Write};
     use std::rc::Rc;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static FILE_GROUP_DESCRIPTOR_FORMAT: DataFormatOf<Rc<[u8]>> =
             DataFormat::create_bytes_platform_format("FileGroupDescriptorW");
         static FILE_CONTENTS_FORMAT: DataFormatOf<Rc<[u8]>> = DataFormat::create_bytes_platform_format("FileContents");
@@ -625,7 +625,7 @@ pub(crate) mod tests {
             assert_eq!(url.as_str(), virtual_file_uri(name));
             assert_eq!(
                 None,
-                ferroui_base::platform::storage::file_io::StorageProviderHelpers::try_get_path_from_file_uri(Some(&url))
+                ferroui_windowing_contracts::storage::file_io::StorageProviderHelpers::try_get_path_from_file_uri(Some(&url))
             );
         }
     }

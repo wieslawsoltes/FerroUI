@@ -7,12 +7,12 @@ use crate::interop::unmanaged_methods::{
     ClassStyles, GetAncestorFlags, HitTestValues, MouseActivate, WindowStyles, WindowsMessage, CW_USEDEFAULT, MONITOR,
 };
 use crate::window_impl::{WindowImpl, WindowKind, WindowProperties};
-use ferroui_base::{PixelPoint, Size};
-use ferroui_controls::platform::{IPopupImpl, ITopLevelImpl, IWindowBaseImpl, IWindowImpl};
-use ferroui_controls::primitives::popup_positioning::{
+use ferroui_geometry::{PixelPoint, Size};
+use ferroui_windowing_contracts::platform::{IPopupImpl, ITopLevelImpl, IWindowBaseImpl, IWindowImpl};
+use ferroui_windowing_contracts::popup_positioning::{
     IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerPopupImplHelper,
 };
-use ferroui_controls::{WindowDecorations, WindowResizeReason, WindowState};
+use ferroui_windowing_contracts::platform::{WindowDecorations, WindowResizeReason, WindowState};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

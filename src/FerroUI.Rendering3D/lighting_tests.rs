@@ -1,9 +1,9 @@
 use super::*;
 use crate::test_scenes::{diffuse, layer, model, orthographic, quad, snapshot};
 use crate::uniforms::{DrawUniforms, Face, FrameUniforms, LightUniforms};
-use ferroui_base::media::Color;
-use ferroui_base::numerics::Vector3;
-use ferroui_base::rendering::scene3d::{Scene3DLight, Scene3DMaterialKind};
+use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::numerics::Vector3;
+use ferroui_rendering_contracts::rendering::scene3d::{Scene3DLight, Scene3DMaterialKind};
 
 const WHITE: Color = Color::from_argb(255, 255, 255, 255);
 

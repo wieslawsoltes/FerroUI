@@ -44,14 +44,6 @@ theorem android_view_control_handle_android_view_control_handle_type_contract (s
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/Android/FerroUI.Android/application_lifetime.rs` (L16-L41): application_lifetime.rs (`ApplicationLifetime` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem application_lifetime_application_lifetime_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [219005153] = true ∧
-    ([219005153] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/Android/FerroUI.Android/back_pressed_callback.rs` (L14-L34): back_pressed_callback.rs (`BackPressedCallback` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem back_pressed_callback_back_pressed_callback_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [240723793] = true ∧
@@ -150,13 +142,6 @@ theorem lib_module_exports_contract (off len total subOff subLen : Nat)
     ([982368800, 391256228, 589959352, 205473008, 910839677, 639840175, 992053075, 128341286, 693288540, 261415762, 995928572, 264393945, 444656939, 722117373, 309109006, 151004895] : List Nat).length = 16 ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/Android/FerroUI.Android/live_inspector.rs` (L27-L47): live_inspector.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem live_inspector_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
 /-- `src/Android/FerroUI.Android/log.rs` (L16-L27): log.rs (`LogPriority`): 6 enum discriminants are pairwise distinct and clamping raw tags into [2, 7] is bounded & idempotent. -/
 theorem log_log_priority_discriminants_valid (raw : Nat) :

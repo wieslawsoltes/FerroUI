@@ -6,8 +6,8 @@
 
 use crate::frn_string::to_c_string;
 use crate::interop::*;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::platform::{
     CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration,
     PasskeyRequestOptions,
 };

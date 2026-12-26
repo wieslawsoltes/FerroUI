@@ -1,16 +1,12 @@
 //! The contracts of the file dialogs of a platform.
 
-mod i_mounted_volume_info_provider;
-mod i_storage_provider_factory;
 mod managed_storage_fallback;
-mod managed_system_dialogs_preference;
-mod mounted_drive_info;
 
-pub use i_mounted_volume_info_provider::IMountedVolumeInfoProvider;
-pub use i_storage_provider_factory::IStorageProviderFactory;
-pub use managed_storage_fallback::{managed_storage_fallback, MANAGED_STORAGE_FALLBACK_KEY};
-pub use managed_system_dialogs_preference::ManagedSystemDialogsPreference;
-pub use mounted_drive_info::MountedVolumeInfo;
+pub use ferroui_windowing_contracts::storage::{
+    IMountedVolumeInfoProvider, IStorageProviderFactory, ManagedSystemDialogsPreference, MountedVolumeInfo,
+    MANAGED_STORAGE_FALLBACK_KEY,
+};
+pub use managed_storage_fallback::{managed_storage_fallback, ManagedStorageFallbackFactory};
 
 #[cfg(test)]
 mod tests {

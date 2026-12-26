@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-headless-vnc"
-description = "The VNC server of the headless platform of FerroUI: an application runs without a screen and is seen and driven through a VNC viewer"
+description = "The standalone VNC (RFB) server for the headless platform of FerroUI: renders without a screen and streams frames and input over VNC"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,12 +15,12 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["harfbuzz"]
-harfbuzz = ["ferroui-headless/harfbuzz"]
+default = []
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-geometry.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-windowing-contracts.workspace = true
 ferroui-headless = { path = "../FerroUI.Headless", version = "=0.7.0-preview.1", default-features = false }
 bitflags.workspace = true
 # The RFB server (`remote_viewing/`, a port of the parts of RemoteViewing the original uses;
@@ -32,10 +32,13 @@ des.workspace = true
 getrandom.workspace = true
 
 [dev-dependencies]
-# The tests run the server with an application that renders with Skia and has the Simple theme,
-# and write the frames their client receives as PNG files.
-ferroui-skia.workspace = true
-ferroui-themes-simple.workspace = true
+# Integration tests run the VNC server with an AppBuilder application using Skia + SimpleTheme.
+# Path-only dev-dependencies avoid publish-time cycles back to higher-layer crates.
+ferroui-base = { path = "../../FerroUI.Base" }
+ferroui-controls = { path = "../../FerroUI.Controls" }
+ferroui-skia = { path = "../../Skia/FerroUI.Skia" }
+ferroui-platform-integration = { path = "../../FerroUI.Platform.Integration", features = ["skia", "headless-vnc", "headless-harfbuzz"] }
+ferroui-themes-simple = { path = "../../FerroUI.Themes.Simple" }
 png.workspace = true
 
 # The group of the crate in the table of the README (docs/release.md).

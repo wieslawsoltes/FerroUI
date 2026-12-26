@@ -16,7 +16,7 @@ use ferroui_base::media::text_formatting::{
 };
 use ferroui_base::media::{
     Brushes, CharacterHit, Colors, DrawingImage, FontWeight, Geometry, GeometryDrawing, GlyphInfoList, GlyphRun,
-    GlyphTypeface, IBrush, IImage, SolidColorBrush, TextWrapping,
+    GlyphRunGeometryExt, GlyphTypeface, IBrush, IImage, SolidColorBrush, TextWrapping,
 };
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::{

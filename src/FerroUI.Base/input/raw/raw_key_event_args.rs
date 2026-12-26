@@ -1,16 +1,9 @@
 use std::any::Any;
 use super::raw_input_event_args::raw_input_event_args;
-use super::RawInputEventArgs;
+use super::{RawInputEventArgs, RawKeyEventType};
 use crate::input::{IInputDevice, IInputRoot, Key, KeyDeviceType, PhysicalKey, PlatformKeyInfo, RawInputModifiers};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-
-/// The kinds of raw key events.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum RawKeyEventType {
-    KeyDown,
-    KeyUp,
-}
 
 /// A raw keyboard event.
 pub struct RawKeyEventArgs {

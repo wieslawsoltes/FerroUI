@@ -17,7 +17,7 @@
 
 use crate::IVulkanPlatformGraphicsContext;
 use ash::vk::{self, Handle};
-use ferroui_base::platform::PlatformGraphicsDrmFormat;
+use ferroui_rendering_contracts::platform::PlatformGraphicsDrmFormat;
 use std::ffi::{c_void, CStr};
 use std::os::fd::{AsRawFd, BorrowedFd, IntoRawFd};
 use std::sync::atomic::{AtomicBool, Ordering};

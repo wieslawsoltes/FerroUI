@@ -8,8 +8,8 @@ use crate::selections::selection_helper::XlibSelectionConnection;
 use crate::selections::selection_read_session::SelectionReadSession;
 use crate::x11_info::X11Info;
 use crate::xlib::{Atom, XDisplay, XID};
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem};
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem};
+use ferroui_windowing_contracts::input::DataFormat;
 use std::any::Any;
 use std::rc::Rc;
 

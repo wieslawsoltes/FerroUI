@@ -35,8 +35,8 @@ fn font(path: &str) -> Vec<u8> {
     std::fs::read(&full).unwrap_or_else(|error| panic!("{}: {error}", full.display()))
 }
 
-const INTER: &str = "FerroUI.Base/test_assets/fonts/Inter-Regular.ttf";
-const VARIABLE: &str = "FerroUI.Base/test_assets/fonts/InterVariable.ttf";
+const INTER: &str = "FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf";
+const VARIABLE: &str = "FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf";
 
 fn same(data: &[u8]) -> Vec<u8> {
     data.to_vec()

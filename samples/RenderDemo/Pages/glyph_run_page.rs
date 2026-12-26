@@ -5,7 +5,7 @@ use crate::markup::{user_control_class, xaml_class};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::media::{Brushes, DrawingContext, GlyphRun, GlyphTypeface, IBrush, Typeface};
+use ferroui_base::media::{Brushes, DrawingContext, GlyphRun, GlyphRunGeometryExt, GlyphTypeface, IBrush, Typeface};
 use ferroui_base::threading::DispatcherTimer;
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::{

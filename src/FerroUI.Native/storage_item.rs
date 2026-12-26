@@ -1,12 +1,12 @@
 use crate::storage_provider_api::StorageProviderApi;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::file_io::{BclStorageItem, FileSystemInfo, SecurityScopedStream};
-use ferroui_base::platform::storage::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::file_io::{BclStorageItem, FileSystemInfo, SecurityScopedStream};
+use ferroui_windowing_contracts::storage::{
     IStorageBookmarkFile, IStorageBookmarkFolder, IStorageBookmarkItem, IStorageFile, IStorageFolder, IStorageItem,
     IStorageItemWithFileSystemInfo, StorageItemProperties,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::UriRef;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::utilities::UriRef;
 use std::any::Any;
 use std::io::{self, Read, Write};
 use std::rc::Rc;

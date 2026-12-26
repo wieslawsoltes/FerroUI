@@ -2,9 +2,8 @@
 //! port of `LinuxMountedVolumeInfoProvider.cs`).
 
 use crate::linux_mounted_volume_info_listener::LinuxMountedVolumeInfoListener;
-use ferroui_base::collections::FerroList;
-use ferroui_base::reactive::IDisposable;
-use ferroui_controls::platform::{IMountedVolumeInfoProvider, MountedVolumeInfo};
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::platform::{IMountedVolumeInfoProvider, MountedVolumeInfo};
 use std::rc::Rc;
 
 #[derive(Default)]
@@ -17,7 +16,7 @@ impl LinuxMountedVolumeInfoProvider {
 }
 
 impl IMountedVolumeInfoProvider for LinuxMountedVolumeInfoProvider {
-    fn listen(&self, mounted_drives: FerroList<MountedVolumeInfo>) -> Rc<dyn IDisposable> {
-        LinuxMountedVolumeInfoListener::new(mounted_drives)
+    fn listen(&self, on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<dyn IDisposable> {
+        LinuxMountedVolumeInfoListener::new(on_changed)
     }
 }

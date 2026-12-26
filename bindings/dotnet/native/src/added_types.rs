@@ -9,7 +9,7 @@ pub(crate) const COUNT: i64 = 6;
 #[cfg(feature = "opengl")]
 pub(crate) fn opengl(id: i64) -> Option<&'static TypeInfo> {
     Some(match id {
-        -1 => ferroui_opengl::controls::OpenGlControlBase::TYPE,
+        -1 => ferroui_controls_opengl::controls::OpenGlControlBase::TYPE,
         _ => return None,
     })
 }

@@ -209,7 +209,7 @@ mod tests {
     /// values are the ones of the system.
     #[test]
     fn the_enumerations_of_the_controls_that_cross_as_numbers() {
-        use ferroui_controls::automation::provider::{ScrollAmount, ToggleState};
+        use ferroui_accessibility_contracts::{ScrollAmount, ToggleState};
         assert_eq!([0, 1, 2], [ToggleState::Off as i32, ToggleState::On as i32, ToggleState::Indeterminate as i32]);
         assert_eq!(
             [0, 1, 2, 3, 4],

@@ -23,13 +23,24 @@ mod plain;
 mod rich_text;
 mod values;
 mod well_known;
+mod windowing_contracts;
 
 #[cfg(test)]
 mod markup_types_tests;
 
 /// The lists of the types declared in this module, by area.
-pub(crate) const TYPE_LISTS: &[&[&MarkupType]] = 
-    &[enums::TYPES, values::TYPES, named_values::TYPES, contracts::TYPES, plain::TYPES, classes::TYPES, well_known::TYPES, animation::TYPES, rich_text::TYPES];
+pub(crate) const TYPE_LISTS: &[&[&MarkupType]] = &[
+    enums::TYPES,
+    values::TYPES,
+    named_values::TYPES,
+    contracts::TYPES,
+    plain::TYPES,
+    classes::TYPES,
+    well_known::TYPES,
+    animation::TYPES,
+    rich_text::TYPES,
+    windowing_contracts::TYPES,
+];
 
 /// Adds the types declared in this module to the process-wide table of
 /// types with markup metadata. Called once by `register_types()`.
@@ -70,4 +81,7 @@ pub(crate) fn register_value_type_table() {
     well_known::register_value_type_table();
     animation::register_value_type_table();
     rich_text::register_value_type_table();
+    windowing_contracts::register_value_type_table();
 }
+
+pub(crate) use values::register_decimal_value_type;

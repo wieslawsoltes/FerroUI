@@ -6,42 +6,12 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIControls.AutomationFilesPart01
 
-/-- `src/FerroUI.Controls/automation/automation_element_identifiers.rs` (L4-L29): automation_element_identifiers.rs (`AutomationElementIdentifiers` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem automation_automation_element_identifiers_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [636071026] = true ∧
-    ([636071026] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Controls/automation/automation_error.rs` (L13-L22): automation_error.rs (`AutomationError`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem automation_automation_error_automation_error_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Controls/automation/automation_live_setting.rs` (L4-L12): automation_live_setting.rs (`AutomationLiveSetting`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem automation_automation_live_setting_automation_live_setting_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
 /-- `src/FerroUI.Controls/automation/automation_properties.rs` (L12-L21): automation_properties.rs (`AccessibilityView`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
 theorem automation_automation_properties_accessibility_view_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Controls/automation/automation_property.rs` (L5-L30): automation_property.rs (`AutomationProperty` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem automation_automation_property_automation_property_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [14128226] = true ∧
-    ([14128226] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
 /-- `src/FerroUI.Controls/automation/automation_property_changed_event_args.rs` (L6-L31): automation_property_changed_event_args.rs (`AutomationPropertyChangedEventArgs` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem automation_automation_property_changed_event_args_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
@@ -51,29 +21,6 @@ theorem automation_automation_property_changed_event_args_type_contract (s : Fer
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Controls/automation/element_not_enabled_exception.rs` (L6-L31): element_not_enabled_exception.rs (`ElementNotEnabledError` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem automation_element_not_enabled_exception_element_not_enabled_error_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [258608430] = true ∧
-    ([258608430] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Controls/automation/expand_collapse_pattern_identifiers.rs` (L4-L12): expand_collapse_pattern_identifiers.rs (`ExpandCollapsePatternIdentifiers` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem automation_expand_collapse_pattern_identifiers_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [208566487] = true ∧
-    ([208566487] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Controls/automation/expand_collapse_state.rs` (L5-L14): expand_collapse_state.rs (`ExpandCollapseState`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem automation_expand_collapse_state_expand_collapse_state_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
 /-- `src/FerroUI.Controls/automation/i_automation_event_sink.rs` (L13-L19): i_automation_event_sink.rs (`IAutomationEventSink` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem automation_i_automation_event_sink_iautomation_event_sink_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [452519126] = true ∧
@@ -81,13 +28,6 @@ theorem automation_i_automation_event_sink_iautomation_event_sink_type_contract 
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Controls/automation/is_offscreen_behavior.rs` (L4-L13): is_offscreen_behavior.rs (`IsOffscreenBehavior`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem automation_is_offscreen_behavior_is_offscreen_behavior_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
 /-- `src/FerroUI.Controls/automation/mod.rs` (L4-L24): mod.rs: 16 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem automation_mod_module_exports_contract (off len total subOff subLen : Nat)

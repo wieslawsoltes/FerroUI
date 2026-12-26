@@ -6,14 +6,6 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIOpenGL.RootFiles
 
-/-- `src/FerroUI.OpenGL/build.rs` (L12-L15): build.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem build_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [400718737] = true ∧
-    ([400718737] : List Nat).length = 1 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
 /-- `src/FerroUI.OpenGL/entry_points.rs` (L16-L36): entry_points.rs: 4 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem entry_points_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
@@ -110,22 +102,6 @@ theorem open_gl_exception_open_gl_error_type_contract (s : FerroLean.Core.Models
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.OpenGL/register_types.rs` (L32-L41): register_types.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem register_types_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [961482209] = true ∧
-    ([961482209] : List Nat).length = 1 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/FerroUI.OpenGL/rust_paths.rs` (L1-L19): rust_paths.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem rust_paths_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [506193230] = true ∧
-    ([506193230] : List Nat).length = 1 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/FerroUI.OpenGL/scene3d.rs` (L263-L270): scene3d.rs (`Blend`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
 theorem scene3d_blend_discriminants_valid (raw : Nat) :

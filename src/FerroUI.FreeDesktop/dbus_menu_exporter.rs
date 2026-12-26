@@ -10,22 +10,23 @@
 use crate::dbus_helper::DBusHelper;
 use crate::event::Event;
 use crate::ui_thread_object::UiThreadHandle;
-use ferroui_base::collections::CollectionChangedHandler;
-use ferroui_base::input::KeyModifiers;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
-use ferroui_controls::platform::{INativeMenuExporter, IPlatformIconLoader, ITopLevelNativeMenuExporter};
-use ferroui_controls::{MenuItemToggleType, NativeMenu, NativeMenuItem, NativeMenuItemBase, NativeMenuItemSeparator};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{Disposable, FerroLocator, IDisposable, LocatorExtensions, Subscription};
+use ferroui_windowing_contracts::input::KeyModifiers;
+use ferroui_windowing_contracts::menu::{
+    INativeMenuExporter, INativeMenuItemModel, INativeMenuModel, ITopLevelNativeMenuExporter, MenuItemToggleType,
+    NativeMenuModel,
+};
+use ferroui_windowing_contracts::platform::IPlatformIconLoader;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use zbus::object_server::SignalEmitter;
 use zbus::proxy::CacheProperties;
 use zbus::wire::StructureBuilder;
-use zbus::{ObjectPath, Variant};
 use zbus::Connection;
+use zbus::{ObjectPath, Variant};
 
 /// `com.canonical.AppMenu.Registrar` (the proxy the reference generates
 /// from `DBusXml/com.canonical.AppMenu.Registrar.xml`), with the members
@@ -163,25 +164,24 @@ impl DBusMenuObject {
     async fn layout_updated(emitter: &SignalEmitter<'_>, revision: u32, parent: i32) -> zbus::Result<()>;
 }
 
-/// An item and the menu it opens, as the calls address them
-/// (`(NativeMenuItemBase? item, NativeMenu? menu)`).
-type ItemAndMenu = (Option<Ref<NativeMenuItemBase>>, Option<Ref<NativeMenu>>);
+/// An item and the menu it opens, as the calls address them.
+type ItemAndMenu = (Option<Rc<dyn INativeMenuItemModel>>, Option<Rc<dyn INativeMenuModel>>);
 
 /// `DBusMenuExporterImpl`.
 pub struct DBusMenuExporterImpl {
     connection: Connection,
     path: String,
-    ids_to_items: RefCell<HashMap<i32, Ref<NativeMenuItemBase>>>,
-    items_to_ids: RefCell<HashMap<Ref<NativeMenuItemBase>, i32>>,
+    ids_to_items: RefCell<HashMap<i32, Rc<dyn INativeMenuItemModel>>>,
+    items_to_ids: RefCell<HashMap<usize, i32>>,
     /// The subscriptions to the property changes of the items that have
     /// an identifier.
     item_subscriptions: RefCell<Vec<Subscription>>,
-    /// The menus of items whose collection of items is listened to.
-    menus: RefCell<Vec<(Ref<NativeMenu>, u64)>>,
+    /// The menus of items whose collection of items is listened to, keyed by `menu.id()`.
+    menus: RefCell<Vec<(usize, Subscription)>>,
     xid: u32,
     app_menu: bool,
     registrar: RefCell<Option<RegistrarProxy<'static>>>,
-    menu: RefCell<Option<(Ref<NativeMenu>, u64)>>,
+    menu: RefCell<Option<(Rc<dyn INativeMenuModel>, Subscription)>>,
     disposed: Cell<bool>,
     revision: Cell<u32>,
     reset_queued: Cell<bool>,
@@ -215,7 +215,7 @@ impl DBusMenuExporterImpl {
             handle: RefCell::new(None),
             this: this.clone(),
         });
-        exporter.set_native_menu(Some(NativeMenu::new()));
+        exporter.set_native_menu(Some(Rc::new(NativeMenuModel::new())));
         exporter.initialize_async();
         exporter
     }
@@ -309,10 +309,7 @@ impl DBusMenuExporterImpl {
     fn do_layout_reset(&self) {
         self.reset_queued.set(false);
         drop(self.item_subscriptions.take());
-        let menus = std::mem::take(&mut *self.menus.borrow_mut());
-        for (menu, token) in menus {
-            menu.items().remove_collection_changed(token);
-        }
+        drop(self.menus.take());
         self.ids_to_items.borrow_mut().clear();
         self.items_to_ids.borrow_mut().clear();
         self.revision.set(self.revision.get().wrapping_add(1));
@@ -351,9 +348,9 @@ impl DBusMenuExporterImpl {
         );
     }
 
-    fn items_changed_handler(&self) -> Rc<CollectionChangedHandler<Ref<NativeMenuItemBase>>> {
+    fn items_changed_handler(&self) -> Rc<dyn Fn()> {
         let this = self.this.clone();
-        Rc::new(move |_| {
+        Rc::new(move || {
             if let Some(this) = this.upgrade() {
                 this.queue_reset();
             }
@@ -365,44 +362,46 @@ impl DBusMenuExporterImpl {
             return (None, self.menu.borrow().as_ref().map(|(menu, _)| menu.clone()));
         }
         let item = self.ids_to_items.borrow().get(&id).cloned();
-        let menu = item.as_ref().and_then(menu_of);
+        let menu = item.as_ref().and_then(|item| item.submenu());
         (item, menu)
     }
 
-    fn ensure_subscribed(&self, menu: Option<Ref<NativeMenu>>) {
+    fn ensure_subscribed(&self, menu: Option<Rc<dyn INativeMenuModel>>) {
         let Some(menu) = menu else {
             return;
         };
-        if self.menus.borrow().iter().any(|(known, _)| *known == menu) {
+        let menu_id = menu.id();
+        if self.menus.borrow().iter().any(|(known_id, _)| *known_id == menu_id) {
             return;
         }
-        let token = menu.items().add_collection_changed(self.items_changed_handler());
-        self.menus.borrow_mut().push((menu, token));
+        let subscription = Subscription::new(menu.subscribe_items_changed(self.items_changed_handler()));
+        self.menus.borrow_mut().push((menu_id, subscription));
     }
 
-    fn get_id(&self, item: &Ref<NativeMenuItemBase>) -> i32 {
-        if let Some(id) = self.items_to_ids.borrow().get(item) {
+    fn get_id(&self, item: &Rc<dyn INativeMenuItemModel>) -> i32 {
+        let key = item.id();
+        if let Some(id) = self.items_to_ids.borrow().get(&key) {
             return *id;
         }
         let id = self.next_id.get();
         self.next_id.set(id.wrapping_add(1));
         self.ids_to_items.borrow_mut().insert(id, item.clone());
-        self.items_to_ids.borrow_mut().insert(item.clone(), id);
+        self.items_to_ids.borrow_mut().insert(key, id);
         let this = self.this.clone();
-        let subscription = item.property_changed(move |_| {
+        let subscription = item.subscribe_changed(Rc::new(move || {
             if let Some(this) = this.upgrade() {
                 this.queue_reset();
             }
-        }).detach();
+        }));
         self.item_subscriptions.borrow_mut().push(Subscription::new(subscription));
-        self.ensure_subscribed(menu_of(item));
+        self.ensure_subscribed(item.submenu());
         id
     }
 
     fn get_layout(
         &self,
-        item: Option<&Ref<NativeMenuItemBase>>,
-        menu: Option<&Ref<NativeMenu>>,
+        item: Option<&Rc<dyn INativeMenuItemModel>>,
+        menu: Option<&Rc<dyn INativeMenuModel>>,
         depth: i32,
         property_names: &[String],
     ) -> MenuLayout {
@@ -410,9 +409,14 @@ impl DBusMenuExporterImpl {
         let props = get_properties(&(item.cloned(), menu.cloned()), property_names);
         let mut children = Vec::new();
         if let Some(menu) = menu.filter(|_| depth != 0) {
-            for ch in menu.items().snapshot().iter() {
-                let layout =
-                    self.get_layout(Some(ch), menu_of(ch).as_ref(), if depth == -1 { -1 } else { depth - 1 }, property_names);
+            for ch in menu.items() {
+                let submenu = ch.submenu();
+                let layout = self.get_layout(
+                    Some(&ch),
+                    submenu.as_ref(),
+                    if depth == -1 { -1 } else { depth - 1 },
+                    property_names,
+                );
                 let child = StructureBuilder::new().add_field(layout.0).add_field(layout.1).add_field(layout.2).build();
                 if let Ok(child) = child {
                     children.push(Variant::Structure(child));
@@ -425,17 +429,12 @@ impl DBusMenuExporterImpl {
 
     fn handle_event(&self, id: i32, event_id: &str) {
         if event_id == "clicked" {
-            let item = self.get_menu(id).0.and_then(|item| item.cast::<NativeMenuItem>());
-            if let Some(item) = item.filter(|item| item.is_enabled()) {
-                item.to_exporter_events_bridge().raise_clicked();
+            let item = self.get_menu(id).0;
+            if let Some(item) = item.filter(|item| !item.is_separator() && item.is_enabled()) {
+                item.raise_clicked();
             }
         }
     }
-}
-
-/// The menu an item opens (`(item as NativeMenuItem)?.Menu`).
-fn menu_of(item: &Ref<NativeMenuItemBase>) -> Option<Ref<NativeMenu>> {
-    item.cast::<NativeMenuItem>().and_then(|item| item.menu())
 }
 
 const ALL_PROPERTIES: [&str; 9] =
@@ -445,88 +444,90 @@ fn get_property(i: &ItemAndMenu, name: &str) -> Option<Variant<'static>> {
     let (it, menu) = i;
     let it = it.as_ref()?;
 
-    if it.is::<NativeMenuItemSeparator>() {
+    if it.is_separator() {
         if name == "type" {
             return Some(Variant::from("separator"));
         }
-    } else if let Some(item) = it.cast::<NativeMenuItem>() {
-        if name == "type" {
+        return None;
+    }
+
+    if name == "type" {
+        return None;
+    }
+    if name == "label" {
+        return Some(Variant::from(it.header().unwrap_or_else(|| "<null>".to_string())));
+    }
+    if name == "enabled" {
+        if it.submenu().is_some_and(|submenu| submenu.items().is_empty()) {
+            return Some(Variant::Bool(false));
+        }
+        if !it.is_enabled() {
+            return Some(Variant::Bool(false));
+        }
+        return None;
+    }
+
+    if name == "visible" {
+        return Some(Variant::Bool(it.is_visible()));
+    }
+
+    if name == "shortcut" {
+        let gesture = it.gesture()?;
+        if gesture.key_modifiers().is_empty() {
             return None;
         }
-        if name == "label" {
-            return Some(Variant::from(item.header().unwrap_or_else(|| "<null>".to_string())));
+        let mut lst: Vec<String> = Vec::new();
+        let modifiers = gesture.key_modifiers();
+        if modifiers.contains(KeyModifiers::CONTROL) {
+            lst.push("Control".to_string());
         }
-        if name == "enabled" {
-            if item.menu().is_some_and(|menu| menu.items().snapshot().is_empty()) {
-                return Some(Variant::Bool(false));
-            }
-            if !item.is_enabled() {
-                return Some(Variant::Bool(false));
-            }
-            return None;
+        if modifiers.contains(KeyModifiers::ALT) {
+            lst.push("Alt".to_string());
         }
-
-        if name == "visible" {
-            return Some(Variant::Bool(item.is_visible()));
+        if modifiers.contains(KeyModifiers::SHIFT) {
+            lst.push("Shift".to_string());
         }
-
-        if name == "shortcut" {
-            let gesture = item.gesture()?;
-            if gesture.key_modifiers().is_empty() {
-                return None;
-            }
-            let mut lst: Vec<String> = Vec::new();
-            let modifiers = gesture.key_modifiers();
-            if modifiers.contains(KeyModifiers::CONTROL) {
-                lst.push("Control".to_string());
-            }
-            if modifiers.contains(KeyModifiers::ALT) {
-                lst.push("Alt".to_string());
-            }
-            if modifiers.contains(KeyModifiers::SHIFT) {
-                lst.push("Shift".to_string());
-            }
-            if modifiers.contains(KeyModifiers::META) {
-                lst.push("Super".to_string());
-            }
-            lst.push(gesture.key().to_string());
-            return Some(Variant::new(vec![lst]));
+        if modifiers.contains(KeyModifiers::META) {
+            lst.push("Super".to_string());
         }
+        lst.push(gesture.key().to_string());
+        return Some(Variant::new(vec![lst]));
+    }
 
-        if name == "toggle-type" {
-            if item.toggle_type() == MenuItemToggleType::CheckBox {
-                return Some(Variant::from("checkmark"));
-            }
-            if item.toggle_type() == MenuItemToggleType::Radio {
-                return Some(Variant::from("radio"));
-            }
+    if name == "toggle-type" {
+        if it.toggle_type() == MenuItemToggleType::CheckBox {
+            return Some(Variant::from("checkmark"));
         }
-
-        if name == "toggle-state" && item.toggle_type() != MenuItemToggleType::None {
-            return Some(Variant::I32(i32::from(item.is_checked())));
+        if it.toggle_type() == MenuItemToggleType::Radio {
+            return Some(Variant::from("radio"));
         }
+    }
 
-        if name == "icon-data" {
-            if let Some(icon) = item.icon() {
-                let loader = FerroLocator::current().get_service::<dyn IPlatformIconLoader>();
+    if name == "toggle-state" && it.toggle_type() != MenuItemToggleType::None {
+        return Some(Variant::I32(i32::from(it.is_checked())));
+    }
 
-                if let Some(loader) = loader {
-                    let icon = loader.load_icon_from_bitmap(icon.platform_impl().item());
-                    let mut ms = Vec::new();
-                    // An icon that cannot be encoded is no icon.
-                    if icon.save(&mut ms).is_ok() {
-                        return Some(Variant::new(ms));
-                    }
+    if name == "icon-data" {
+        if let Some(icon) = it.icon_bitmap() {
+            if let Some(loader) = FerroLocator::current().get_service::<dyn IPlatformIconLoader>() {
+                let loaded = loader.load_icon_from_bitmap(icon.platform_impl().item());
+                let mut ms = Vec::new();
+                // An icon that cannot be encoded is no icon.
+                if loaded.save(&mut ms).is_ok() {
+                    return Some(Variant::new(ms));
                 }
             }
         }
-
-        if name == "children-display" {
-            if menu.is_some() {
-                return Some(Variant::from("submenu"));
-            }
-            return None;
+        if let Some(png) = it.icon_png() {
+            return Some(Variant::new(png));
         }
+    }
+
+    if name == "children-display" {
+        if menu.is_some() {
+            return Some(Variant::from("submenu"));
+        }
+        return None;
     }
 
     None
@@ -581,14 +582,12 @@ impl IDisposable for DBusMenuExporterImpl {
 }
 
 impl INativeMenuExporter for DBusMenuExporterImpl {
-    fn set_native_menu(&self, menu: Option<Ref<NativeMenu>>) {
-        let menu = menu.unwrap_or_else(NativeMenu::new);
+    fn set_native_menu(&self, menu: Option<Rc<dyn INativeMenuModel>>) {
+        let menu: Rc<dyn INativeMenuModel> = menu.unwrap_or_else(|| Rc::new(NativeMenuModel::new()));
 
-        if let Some((old, token)) = self.menu.borrow_mut().take() {
-            old.items().remove_collection_changed(token);
-        }
-        let token = menu.items().add_collection_changed(self.items_changed_handler());
-        *self.menu.borrow_mut() = Some((menu, token));
+        drop(self.menu.borrow_mut().take());
+        let subscription = Subscription::new(menu.subscribe_items_changed(self.items_changed_handler()));
+        *self.menu.borrow_mut() = Some((menu, subscription));
 
         self.do_layout_reset();
     }

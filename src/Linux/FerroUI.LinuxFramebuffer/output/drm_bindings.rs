@@ -4,7 +4,7 @@
 use super::drm::lib_drm::{drmModeConnector, drmModeCrtc, drmModeEncoder, drmModeModeInfo, DrmModeType};
 use super::drm::{DrmModeConnection, DrmModeSubPixel};
 use crate::DrmConnectorType;
-use ferroui_base::{PixelSize, Size};
+use ferroui_geometry::{PixelSize, Size};
 use std::collections::HashMap;
 use std::ffi::CStr;
 use std::sync::atomic::{AtomicI32, Ordering};

@@ -8,9 +8,11 @@
 //! (#2407) requires zero structural changes.
 
 use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
+use ferroui_geometry::PixelSize;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
     DawnPlatformSpecificOptions, DawnStatus, DawnSurfaceAcquireError, DawnSurfaceConfiguration, DawnTextureFormat,
@@ -623,8 +625,8 @@ impl IDawnPlatformSurface for WaylandDawnSurface {
         if let Some(surface_id) = self.state.worker_surface_id {
             use super::i_wayland_framebuffer_surface::WaylandRenderSurfaceTarget;
             use crate::server::wayland_worker::with_worker_thread;
-            use ferroui_base::platform::RenderTargetSceneInfo;
-            use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+            use ferroui_graphics_contracts::platform::RenderTargetSceneInfo;
+            use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
             let transparency = match self.current_configuration().map(|c| c.alpha_mode) {
                 Some(DawnCompositeAlphaMode::Opaque) => CompositionTransparencyLevel::None,
                 _ => CompositionTransparencyLevel::Transparent,
@@ -799,7 +801,7 @@ fn sanitize_scaling(scaling: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::reactive::Disposable;
+    use ferroui_platform_core::Disposable;
     use ferroui_dawn::{DawnAdapterInfo, DawnPresentMode, IDawnDevice};
 
     struct StubWaylandDevice {
@@ -838,7 +840,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             self.lost.load(Ordering::Acquire)
         }
-        fn lock(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn lock(&self) -> Rc<dyn ferroui_platform_core::IDisposable> {
             Disposable::empty()
         }
         fn dispose(&self) {

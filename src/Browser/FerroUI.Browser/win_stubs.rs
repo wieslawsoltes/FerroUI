@@ -1,4 +1,4 @@
-use ferroui_controls::platform::{IPlatformIconLoader, IWindowIconImpl};
+use ferroui_windowing_contracts::platform::{IPlatformIconLoader, IWindowIconImpl};
 use std::io;
 use std::rc::Rc;
 
@@ -23,7 +23,7 @@ impl IPlatformIconLoader for IconLoaderStub {
         Ok(Rc::new(IconStub))
     }
 
-    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
+    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
         Rc::new(IconStub)
     }
 }
@@ -68,7 +68,7 @@ impl IPlatformIconLoader for BrowserIconLoader {
         Ok(Rc::new(BrowserWindowIcon::from_bytes(bytes)))
     }
 
-    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
+    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
         Ok::<_, io::Error>(Rc::new(BrowserWindowIcon::from_bytes(Vec::new()))).unwrap()
     }
 }

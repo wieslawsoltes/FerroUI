@@ -187,7 +187,7 @@ series_extra_props = [('data_labels_max_width','DataLabelsMaxWidth','f64','170.0
  ('y_tool_tip_label_formatter','YToolTipLabelFormatter','Option<ChartPointFormatter>','None')]
 series = HEADER + IMPORTS + '''use crate::{ChartPoints, ChartPoint};
 use ferroui_base::{FerroObjectImplExt,FerroPropertyChangedEventArgs,Point};
-use ferroui_base::media::{Color,IBrush,PenLineCap,PenLineJoin};
+use ferroui_base::media::{Color,IBrush,MediaObjectExt,PenLineCap,PenLineJoin};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_livecharts::{Series as SeriesSnapshot, SeriesKind, BrushSpace,ChartPointFormatter,RadialAlignment,PolarLabelsPosition};

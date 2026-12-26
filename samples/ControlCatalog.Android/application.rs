@@ -47,7 +47,7 @@
 //! under the same tag.
 
 #[cfg(target_os = "android")]
-ferroui_android::android_application!(application::build);
+ferroui_platform_integration::android_application!(application::build);
 
 #[cfg(target_os = "android")]
 mod embed_sample_android;
@@ -69,13 +69,13 @@ mod application {
     use ferroui_android::interop::java::{call_int, call_object, string_of, JavaValue};
     use ferroui_android::log::{self, LogPriority};
     use ferroui_android::{
-        AndroidApplicationExtensions, AndroidPlatformOptions, AndroidRenderingMode, FerroActivity,
-        FerroAndroidApplication,
+        AndroidPlatformOptions, AndroidRenderingMode, FerroActivity, FerroAndroidApplication,
     };
     use ferroui_base::logging::LogEventLevel;
     use ferroui_base::metadata::from_markup_value;
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_controls::AppBuilder;
+    use ferroui_platform_integration::android::{AndroidApplicationExtensions, FerroViewExt};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::time::Duration;
@@ -127,8 +127,8 @@ mod application {
         let builder = if matches!(requested_renderer.as_deref(), Some("vello" | "vello-hybrid" | "vello-gpu"))
             || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu", feature = "progpu-rust")))
         {
-            use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-            use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+            use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+            use ferroui_vello::{VelloOptions, VelloRenderingMode};
             let vello_options = match requested_renderer.as_deref() {
                 Some("vello-hybrid") => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),
                 Some("vello-gpu") => VelloOptions::with_rendering_mode(VelloRenderingMode::Gpu),
@@ -142,7 +142,7 @@ mod application {
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
             || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "vello", feature = "progpu")))
         {
-            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
             builder.use_progpu_rust()
         } else {
             builder
@@ -151,7 +151,7 @@ mod application {
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
             || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "vello", feature = "progpu-rust")))
         {
-            use ferroui_progpu::ProGpuApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuApplicationExtensions;
             builder.use_progpu()
         } else {
             builder

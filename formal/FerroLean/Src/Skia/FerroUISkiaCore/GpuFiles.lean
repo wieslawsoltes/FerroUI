@@ -6,14 +6,6 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles
 
-/-- `src/Skia/FerroUI.Skia.Core/gpu/i_gl_skia_specific_options_feature.rs` (L6-L11): i_gl_skia_specific_options_feature.rs (`IGlSkiaSpecificOptionsFeature` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem gpu_i_gl_skia_specific_options_feature_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [590216024] = true ∧
-    ([590216024] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu.rs` (L5-L25): i_skia_gpu.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem gpu_i_skia_gpu_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

@@ -3,7 +3,7 @@ use ferroui_skia_core::gpu::{
     SkiaGpuBackend,
 };
 use ferroui_skia_core::image_memory::{effective_inactive_caps, VtS3FifoPolicy};
-use ferroui_base::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
 use skia_safe::gpu::{self, Budgeted, DirectContext, Mipmapped, SurfaceOrigin};
 use skia_safe::image::CachingHint;
 use skia_safe::{Image, ImageInfo, Surface, SurfaceProps};
@@ -504,8 +504,8 @@ impl ISkiaGrContext for GaneshGrContext {
         self
     }
 
-    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         let flush = self.flushes.get();
         match level {
             MemoryTrimLevel::Idle => {

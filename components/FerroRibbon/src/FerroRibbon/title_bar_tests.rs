@@ -209,7 +209,7 @@ fn native_chrome_roles_distinguish_drag_area_and_interactive_content() {
         let media = ferroui_base::media::MediaContext::instance();
         for _ in 0..10 {
             Dispatcher::ui_thread().run_jobs(None);
-            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+            ferroui_platform_integration::headless::FerroHeadlessPlatform::force_render_timer_tick(1);
             Dispatcher::ui_thread().run_jobs(None);
             if !media.has_composition_batches_in_flight() {
                 break;

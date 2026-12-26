@@ -1,6 +1,6 @@
-use super::{AtSpiCoordinateHelper, AtSpiNode, ITextProvider, ITextRangeProvider};
-use ferroui_base::Rect;
-use ferroui_base::media::text_formatting::unicode::GraphemeEnumerator;
+use super::{AtSpiCoordinateHelper, AtSpiNode, ITextPattern, ITextRangePattern};
+use ferroui_geometry::Rect;
+use ferroui_rendering_contracts::media::text_formatting::unicode::GraphemeEnumerator;
 use std::ops::Range;
 
 #[derive(Clone, Copy)]
@@ -18,7 +18,7 @@ impl Clip {
 
 pub(super) struct BoundsQuery<'a> {
     pub(super) node: &'a AtSpiNode,
-    pub(super) provider: &'a dyn ITextProvider,
+    pub(super) provider: &'a dyn ITextPattern,
     pub(super) area: Rect,
     pub(super) x_clip: Clip,
     pub(super) y_clip: Clip,
@@ -71,7 +71,7 @@ impl BoundsQuery<'_> {
         self.collect(&*range, boundaries, delimiter, included)
     }
 
-    fn collect(&self, range: &dyn ITextRangeProvider, boundaries: &[usize], delimiter: bool, included: &mut Vec<Range<usize>>) -> Option<()> {
+    fn collect(&self, range: &dyn ITextRangePattern, boundaries: &[usize], delimiter: bool, included: &mut Vec<Range<usize>>) -> Option<()> {
         // The native range's selection geometry may also contain a caret
         // rectangle on the following row. The delimiter belongs to its own row.
         let rectangles: Vec<_> = range.get_bounding_rectangles().ok()?.into_iter()

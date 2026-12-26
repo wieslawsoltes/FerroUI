@@ -3,10 +3,10 @@
 
 use super::glx_context::GlxContext;
 use crate::xlib;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::PixelSize;
 use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
 use ferroui_opengl::gl_consts::GL_FRAMEBUFFER;
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};
@@ -84,11 +84,11 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
     fn try_begin_draw(
         &self,
         scene_info: &RenderTargetSceneInfo,
-    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_base::platform::RenderTargetError> {
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_graphics_contracts::platform::RenderTargetError> {
         let handle = self.info.handle();
         let size = scene_info.size;
         if handle == 0 || size.width <= 0 || size.height <= 0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_graphics_contracts::RenderTargetNotReadyError::new().into());
         }
         let deferred_display = self.context.display().deferred_display();
         if self.last_size.get() != Some(size) {
@@ -104,7 +104,7 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
         let old_context = self
             .context
             .make_current_with(handle as _)
-            .map_err(|error| ferroui_base::RenderTargetCorruptedError::new_with_message(error.to_string()))?;
+            .map_err(|error| ferroui_graphics_contracts::RenderTargetCorruptedError::new_with_message(error.to_string()))?;
 
         // Reset to default FBO first
         self.context.gl_interface().bind_framebuffer(GL_FRAMEBUFFER, 0);

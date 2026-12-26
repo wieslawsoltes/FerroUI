@@ -1,7 +1,7 @@
 use super::GlSkiaGpu;
 use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::{ISkiaGrContext, ISkiaSurface, SkiaSurfaceOrigin};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::gl_consts::*;
 use ferroui_opengl::{GlProfileType, IGlContext, OpenGlError};
 use skia_safe::gpu::gl::FramebufferInfo;
@@ -184,7 +184,7 @@ impl ISkiaSurface for FboSkiaSurface {
         gl.bind_framebuffer(GL_READ_FRAMEBUFFER, old_read);
     }
 
-    fn move_pixels(&self, moves: &[ferroui_base::platform::MovedPixels]) -> bool {
+    fn move_pixels(&self, moves: &[ferroui_rendering_contracts::platform::MovedPixels]) -> bool {
         moves.is_empty() || ferroui_skia_core::move_pixels_by_copy(&mut self.surface(), moves)
     }
 

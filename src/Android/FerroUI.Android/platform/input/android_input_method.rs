@@ -4,13 +4,13 @@
 use super::ferro_input_connection::FerroInputConnection;
 use super::text_edit_buffer::{ExtractedText, IAndroidInputMethod, IInputConnectionTopLevel, KeyEventToDispatch};
 use crate::i_init_editor_info::{EditorInfo, IInitEditorInfo, InitEditorInfo};
-use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputContentType, TextInputMethodClient, TextInputMethodConnection, TextInputOptions,
-    TextInputReturnKeyType, TextSelection,
+use ferroui_geometry::Rect;
+use ferroui_platform_core::Subscription;
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodConnection, ITextInputMethodImpl, TextInputContentType,
+    TextInputOptionsData, TextInputReturnKeyType, TextSelection,
 };
-use ferroui_base::input::InputScopeNameValue;
-use ferroui_base::reactive::Subscription;
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::input::InputScopeNameValue;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -83,7 +83,7 @@ pub(crate) struct AndroidInputMethod {
     this: Weak<AndroidInputMethod>,
     host: Rc<dyn IInputMethodHost>,
     api_level: i32,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     input_connection: RefCell<Option<Rc<FerroInputConnection>>>,
     /// The three subscriptions to the events of the client.
     client_events: RefCell<Vec<Subscription>>,
@@ -98,7 +98,7 @@ pub(crate) struct AndroidInputMethod {
     options_restart_connection: RefCell<Option<Weak<FerroInputConnection>>>,
     /// The editor info the system was last given for the current client, and the
     /// connection it was made for.
-    delivered_editor_info: RefCell<Option<(Weak<TextInputMethodConnection>, EditorInfo)>>,
+    delivered_editor_info: RefCell<Option<(Weak<dyn ITextInputMethodConnection>, EditorInfo)>>,
 }
 
 impl AndroidInputMethod {
@@ -120,7 +120,7 @@ impl AndroidInputMethod {
     }
 
     /// The connection of the client, when it is a client of the exact-edit connection.
-    fn client_connection(&self) -> Option<Rc<TextInputMethodConnection>> {
+    fn client_connection(&self) -> Option<Rc<dyn ITextInputMethodConnection>> {
         self.client()
             .and_then(|client| client.input_method_connection())
             .filter(|connection| connection.is_current())
@@ -132,8 +132,8 @@ impl AndroidInputMethod {
     /// composing region survives a restart for changed options.
     fn init_connection_editor_info(
         &self,
-        options: &TextInputOptions,
-        connection: &Rc<TextInputMethodConnection>,
+        options: &TextInputOptionsData,
+        connection: &Rc<dyn ITextInputMethodConnection>,
         top_level: &Rc<dyn IInputConnectionTopLevel>,
         out_attrs: &mut EditorInfo,
     ) -> Option<Rc<FerroInputConnection>> {
@@ -173,7 +173,7 @@ impl AndroidInputMethod {
     /// input scopes) changed while it has the keyboard, only when the editor info
     /// changes. Upstream installs the new function only, which every other client
     /// keeps (decision D5).
-    fn restart_for_changed_options(&self, options: &TextInputOptions) {
+    fn restart_for_changed_options(&self, options: &TextInputOptionsData) {
         let Some(connection) = self.client_connection() else {
             return;
         };
@@ -182,7 +182,9 @@ impl AndroidInputMethod {
         // Only the editor info of this binding counts: the manager publishes the options
         // of a new binding before it sets the client, which restarts the input anyway.
         let changed = self.delivered_editor_info.borrow().as_ref().is_some_and(|(delivered_for, delivered)| {
-            delivered_for.upgrade().is_some_and(|delivered_for| Rc::ptr_eq(&delivered_for, &connection))
+            delivered_for
+                .upgrade()
+                .is_some_and(|delivered_for| std::ptr::addr_eq(Rc::as_ptr(&delivered_for), Rc::as_ptr(&connection)))
                 && *delivered != next
         });
         if !changed || !self.is_active() {
@@ -255,7 +257,7 @@ impl AndroidInputMethod {
 
     /// Fills the description of the editor from the options of the text
     /// input, as the function the reference gives its view does.
-    pub(crate) fn fill_editor_info(options: &TextInputOptions, out_attrs: &mut EditorInfo, api_level: i32) {
+    pub(crate) fn fill_editor_info(options: &TextInputOptionsData, out_attrs: &mut EditorInfo, api_level: i32) {
         use input_types::*;
 
         out_attrs.input_type = match options.content_type.keyboard_content_type() {
@@ -325,7 +327,7 @@ impl AndroidInputMethod {
     /// - a password or PIN (content type or scope) also turns off suggestions and
     ///   personalized learning, as sensitive content does.
     pub(crate) fn fill_connection_editor_info(
-        options: &TextInputOptions,
+        options: &TextInputOptionsData,
         scope: Option<InputScopeNameValue>,
         out_attrs: &mut EditorInfo,
         api_level: i32,
@@ -460,7 +462,7 @@ fn input_type_for_scope(scope: InputScopeNameValue) -> i32 {
 }
 
 impl IAndroidInputMethod for AndroidInputMethod {
-    fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.client.borrow().clone()
     }
 
@@ -481,10 +483,8 @@ impl IAndroidInputMethod for AndroidInputMethod {
     }
 }
 
-impl ITextInputMethodImpl for AndroidInputMethod {
-    fn reset(&self) {}
-
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+impl AndroidInputMethod {
+    pub(crate) fn set_ui_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         self.client_generation.set(self.client_generation.get().wrapping_add(1));
         drop(self.options_restart_connection.take());
         drop(self.delivered_editor_info.take());
@@ -513,10 +513,10 @@ impl ITextInputMethodImpl for AndroidInputMethod {
                 })
             };
             *self.client_events.borrow_mut() = vec![
-                Subscription::new(client.surrounding_text_changed(handler(Self::client_surrounding_text_changed))),
-                Subscription::new(client.selection_changed(handler(Self::client_selection_changed))),
+                Subscription::new(client.events().subscribe_surrounding_text_changed(handler(Self::client_surrounding_text_changed))),
+                Subscription::new(client.events().subscribe_selection_changed(handler(Self::client_selection_changed))),
                 Subscription::new(
-                    client.input_pane_activation_requested(handler(Self::client_input_pane_activation_requested)),
+                    client.events().subscribe_input_pane_activation_requested(handler(Self::client_input_pane_activation_requested)),
                 ),
             ];
         } else {
@@ -525,10 +525,18 @@ impl ITextInputMethodImpl for AndroidInputMethod {
             self.host.hide_soft_input();
         }
     }
+}
+
+impl ITextInputMethodImpl for AndroidInputMethod {
+    fn reset(&self) {}
+
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
+        self.set_ui_client(client);
+    }
 
     fn set_cursor_rect(&self, _rect: Rect) {}
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         let restart_options = options;
         let this = self.this.clone();
         let options = options.clone();
@@ -595,7 +603,7 @@ mod tests {
         }
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         // The connection holds its top-level weakly: the tests keep them.
         static TOP_LEVELS: RefCell<Vec<Rc<dyn IInputConnectionTopLevel>>> = const { RefCell::new(Vec::new()) };
     }
@@ -652,7 +660,7 @@ mod tests {
         (host, input_method)
     }
 
-    pub(super) fn info(options: &TextInputOptions) -> EditorInfo {
+    pub(super) fn info(options: &TextInputOptionsData) -> EditorInfo {
         let mut out_attrs = EditorInfo::default();
         AndroidInputMethod::fill_editor_info(options, &mut out_attrs, 36);
         out_attrs
@@ -662,7 +670,7 @@ mod tests {
     fn a_client_takes_the_focus_restarts_the_input_and_shows_the_keyboard() {
         let (host, input_method) = input_method();
         let client = TestClient::new("abc", 1, 1);
-        input_method.set_client(Some(client.clone()));
+        input_method.set_ui_client(Some(client.clone()));
         assert!(input_method.is_active());
         assert_eq!(
             host.take_calls(),
@@ -670,7 +678,7 @@ mod tests {
         );
 
         // The client asks for the input pane again (a tap into a text box that has the focus).
-        client.raise_input_pane_activation_requested();
+        client.events().raise_input_pane_activation_requested();
         assert_eq!(host.take_calls(), vec![HostCall::ShowSoftInput]);
 
         input_method.set_client(None);
@@ -678,20 +686,20 @@ mod tests {
         assert_eq!(host.take_calls(), vec![HostCall::RestartInput, HostCall::HideSoftInput]);
 
         // The events of a client that was let go are not followed.
-        client.raise_input_pane_activation_requested();
-        client.raise_selection_changed();
+        client.events().raise_input_pane_activation_requested();
+        client.events().raise_selection_changed();
         assert!(host.take_calls().is_empty());
     }
 
     #[test]
     fn the_view_gets_no_connection_without_a_client_and_one_per_request_with_it() {
         let (host, input_method) = input_method();
-        input_method.set_options(&TextInputOptions::default());
+        input_method.set_options(&TextInputOptionsData::default());
         assert!(host.create_input_connection().is_none());
 
-        input_method.set_client(Some(TestClient::new("abc", 1, 1)));
+        input_method.set_ui_client(Some(TestClient::new("abc", 1, 1)));
         let (first, out_attrs) = host.create_input_connection().expect("a connection");
-        assert_eq!(out_attrs, info(&TextInputOptions::default()));
+        assert_eq!(out_attrs, info(&TextInputOptionsData::default()));
         let (second, _) = host.create_input_connection().expect("a connection");
         assert!(!Rc::ptr_eq(&first, &second));
     }
@@ -700,36 +708,36 @@ mod tests {
     fn a_change_of_the_client_is_reported_through_the_connection() {
         let (host, input_method) = input_method();
         let client = TestClient::new("abc", 1, 1);
-        input_method.set_options(&TextInputOptions::default());
-        input_method.set_client(Some(client.clone()));
+        input_method.set_options(&TextInputOptionsData::default());
+        input_method.set_ui_client(Some(client.clone()));
         let (connection, _) = host.create_input_connection().expect("a connection");
         host.take_calls();
 
         client.selection.set(TextSelection::new(2, 3));
-        client.raise_selection_changed();
+        client.events().raise_selection_changed();
         // The state of the connection, then the selection of the client as it is.
         assert_eq!(
             host.take_calls(),
             vec![HostCall::UpdateSelection(2, 3, -1, -1), HostCall::UpdateSelection(2, 3, -1, -1)]
         );
 
-        client.raise_surrounding_text_changed();
+        client.events().raise_surrounding_text_changed();
         assert_eq!(host.take_calls(), vec![HostCall::UpdateSelection(2, 3, -1, -1)]);
 
         // Not while the connection is in a batch or applies its commands.
         connection.begin_batch_edit();
-        client.raise_selection_changed();
-        client.raise_surrounding_text_changed();
+        client.events().raise_selection_changed();
+        client.events().raise_surrounding_text_changed();
         assert!(host.take_calls().is_empty());
         connection.end_batch_edit();
         host.take_calls();
         connection.set_is_in_update(true);
-        client.raise_selection_changed();
+        client.events().raise_selection_changed();
         assert!(host.take_calls().is_empty());
         connection.set_is_in_update(false);
 
         // A new client reports the state of the connection the view still has.
-        input_method.set_client(Some(TestClient::new("xyz", 0, 0)));
+        input_method.set_ui_client(Some(TestClient::new("xyz", 0, 0)));
         assert_eq!(
             host.take_calls(),
             vec![
@@ -744,7 +752,7 @@ mod tests {
     #[test]
     fn the_content_type_is_the_input_type() {
         use input_types::*;
-        let of = |content_type| info(&TextInputOptions { content_type, ..Default::default() }).input_type;
+        let of = |content_type| info(&TextInputOptionsData { content_type, ..Default::default() }).input_type;
         assert_eq!(of(TextInputContentType::Normal), CLASS_TEXT);
         assert_eq!(of(TextInputContentType::Alpha), CLASS_TEXT);
         assert_eq!(of(TextInputContentType::Social), CLASS_TEXT);
@@ -761,7 +769,7 @@ mod tests {
     #[test]
     fn the_return_key_is_the_action_of_the_editor() {
         let of = |return_key_type, multiline| {
-            info(&TextInputOptions { return_key_type, multiline, ..Default::default() }).ime_options
+            info(&TextInputOptionsData { return_key_type, multiline, ..Default::default() }).ime_options
         };
         let always = ime_flags::NO_FULLSCREEN | ime_flags::NO_EXTRACT_UI;
         assert_eq!(of(TextInputReturnKeyType::Default, false), 6 | always);
@@ -778,45 +786,45 @@ mod tests {
     #[test]
     fn the_other_options_are_flags() {
         use input_types::*;
-        let caps = info(&TextInputOptions { auto_capitalization: true, multiline: true, ..Default::default() });
+        let caps = info(&TextInputOptionsData { auto_capitalization: true, multiline: true, ..Default::default() });
         assert_eq!(caps.input_type, CLASS_TEXT | TEXT_FLAG_CAP_SENTENCES | TEXT_FLAG_MULTI_LINE);
         assert_eq!(caps.initial_caps_mode, CAPITALIZATION_MODE_SENTENCES);
 
         // No suggestions: the variation stays what it was, because a password variation changes
         // the keyboard and what the system does with the text.
-        let plain = info(&TextInputOptions { show_suggestions: Some(false), ..Default::default() });
+        let plain = info(&TextInputOptionsData { show_suggestions: Some(false), ..Default::default() });
         assert_eq!(plain.input_type, CLASS_TEXT | TEXT_FLAG_NO_SUGGESTIONS);
-        let email = info(&TextInputOptions {
+        let email = info(&TextInputOptionsData {
             show_suggestions: Some(false),
             content_type: TextInputContentType::Email,
             ..Default::default()
         });
         assert_eq!(email.input_type, CLASS_TEXT | TEXT_VARIATION_EMAIL_ADDRESS | TEXT_FLAG_NO_SUGGESTIONS);
-        let number = info(&TextInputOptions {
+        let number = info(&TextInputOptionsData {
             show_suggestions: Some(false),
             content_type: TextInputContentType::Digits,
             ..Default::default()
         });
         assert_eq!(number.input_type, CLASS_PHONE);
-        assert_eq!(info(&TextInputOptions { show_suggestions: Some(true), ..Default::default() }).input_type, 1);
+        assert_eq!(info(&TextInputOptionsData { show_suggestions: Some(true), ..Default::default() }).input_type, 1);
 
-        let sensitive = info(&TextInputOptions { is_sensitive: true, ..Default::default() });
+        let sensitive = info(&TextInputOptionsData { is_sensitive: true, ..Default::default() });
         assert_eq!(sensitive.input_type, CLASS_TEXT | TEXT_FLAG_NO_SUGGESTIONS);
         assert_ne!(sensitive.ime_options & ime_flags::NO_PERSONALIZED_LEARNING, 0);
         let mut old = EditorInfo::default();
         AndroidInputMethod::fill_editor_info(
-            &TextInputOptions { is_sensitive: true, ..Default::default() },
+            &TextInputOptionsData { is_sensitive: true, ..Default::default() },
             &mut old,
             25,
         );
         assert_eq!(old.ime_options & ime_flags::NO_PERSONALIZED_LEARNING, 0);
 
-        assert_eq!(info(&TextInputOptions::default()).hint_locales, None);
+        assert_eq!(info(&TextInputOptionsData::default()).hint_locales, None);
         let hints: Rc<[String]> = Rc::from(vec!["pl-PL".to_string(), "en".to_string()]);
-        let hinted = info(&TextInputOptions { locale_hints: Some(hints), ..Default::default() });
+        let hinted = info(&TextInputOptionsData { locale_hints: Some(hints), ..Default::default() });
         assert_eq!(hinted.hint_locales, Some(vec!["pl-PL".to_string(), "en".to_string()]));
         let empty: Rc<[String]> = Rc::from(Vec::new());
-        assert_eq!(info(&TextInputOptions { locale_hints: Some(empty), ..Default::default() }).hint_locales, None);
+        assert_eq!(info(&TextInputOptionsData { locale_hints: Some(empty), ..Default::default() }).hint_locales, None);
     }
 }
 

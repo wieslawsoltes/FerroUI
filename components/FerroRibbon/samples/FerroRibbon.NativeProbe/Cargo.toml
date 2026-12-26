@@ -28,5 +28,6 @@ ferroui-desktop = { workspace = true, optional = true }
 ferroui-build = { workspace = true }
 [dev-dependencies]
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz"] }
 [lints.rust]
 unsafe_code = "forbid"

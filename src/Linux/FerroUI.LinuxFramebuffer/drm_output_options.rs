@@ -1,9 +1,8 @@
 //! The options of the DRM output (the port of `DrmOutputOptions.cs`).
 
 use crate::DrmConnectorType;
-use ferroui_base::media::Color;
-use ferroui_base::platform::SurfaceOrientation;
-use ferroui_base::PixelSize;
+use ferroui_geometry::{PixelSize, SurfaceOrientation};
+use ferroui_graphics_contracts::Color;
 
 /// DRM Output Options
 #[derive(Clone, Debug, PartialEq)]

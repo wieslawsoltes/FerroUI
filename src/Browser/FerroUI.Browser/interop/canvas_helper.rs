@@ -1,6 +1,6 @@
 use super::JsObject;
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
-use ferroui_base::utilities::HandlerList;
+use ferroui_platform_core::utilities::HandlerList;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
@@ -72,7 +72,7 @@ pub const RENDER_TARGET_KIND_WEB_GPU: i32 = 3;
 /// The kind of a render target reported as rendered with Skia Graphite Dawn WebGPU (`emdawnwebgpu`).
 pub const RENDER_TARGET_KIND_DAWN_WEB_GPU: i32 = 4;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     // Per thread: the report arrives on the thread whose worker created the
     // render target, and that thread is the one that wants to hear of it.
     static RENDER_TARGET_REGISTERED: HandlerList<dyn Fn(i32, i32)> = HandlerList::new();
@@ -106,7 +106,7 @@ pub fn on_render_target_registered(target_id: i32, kind: i32) {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     // Per thread: the size of a canvas is observed on the thread of the page.
     static SIZE_CHANGED: HandlerList<dyn Fn(i32, f64, f64, f64)> = HandlerList::new();
 }

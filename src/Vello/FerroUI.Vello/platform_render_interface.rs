@@ -15,15 +15,15 @@ use crate::vello_options::{VelloOptions, VelloRenderingMode};
 use crate::vello_region_impl::VelloRegionImpl;
 use crate::vello_typeface::VelloTypeface;
 use crate::writeable_bitmap_impl::WriteableBitmapImpl;
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface};
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IGeometryImpl, IGlyphRunImpl, IPlatformGraphicsContext, IPlatformRenderInterface,
     IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IRenderTargetBitmapImpl, IStreamGeometryBuilder,
     IWriteableBitmapImpl, PixelFormat,
 };
-use ferroui_base::{PixelSize, Point, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Point, Rect, Vector};
 use kurbo::BezPath;
 use std::fs::File;
 use std::io::{self, Read};
@@ -39,11 +39,11 @@ pub struct PlatformRenderInterface {
 impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
-        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
+        ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         crate::scene::image_textures::set_image_texture_budget(options.max_gpu_resource_size_bytes);
         // The textures of images in the memory diagnostics of the developer tools (#1909).
         #[cfg(ferro_memory_diagnostics)]
-        ferroui_base::diagnostics::MemoryDiagnostics::register_source(
+        ferroui_rendering_contracts::diagnostics::MemoryDiagnostics::register_source(
             crate::scene::image_textures::memory_counters,
         );
         Self { rendering_modes: options.rendering_mode_order() }
@@ -156,12 +156,12 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         WriteableBitmapImpl::new(size, dpi, format, alpha_format)
     }
 
-    fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         let mut stream = File::open(file_name)?;
         self.load_bitmap(&mut stream)
     }
 
-    fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         Ok(Arc::new(ImmutableBitmap::from_stream(stream)?))
     }
 
@@ -197,7 +197,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         width: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> io::Result<Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         Ok(Arc::new(ImmutableBitmap::from_stream_to_size(stream, width, true, interpolation_mode)?))
     }
 
@@ -206,7 +206,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> io::Result<Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         Ok(Arc::new(ImmutableBitmap::from_stream_to_size(stream, height, false, interpolation_mode)?))
     }
 
@@ -215,7 +215,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         bitmap_impl: &dyn IBitmapImpl,
         destination_size: PixelSize,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         match bitmap_impl.as_any().downcast_ref::<ImmutableBitmap>() {
             Some(ibmp) => Arc::new(
                 ImmutableBitmap::resized(ibmp, destination_size, interpolation_mode)
@@ -233,7 +233,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         size: PixelSize,
         dpi: Vector,
         stride: i32,
-    ) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         Arc::new(
             ImmutableBitmap::from_pixels(size, dpi, stride, format, alpha_format, data)
                 .unwrap_or_else(|error| panic!("{error}")),
@@ -319,5 +319,5 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface { rendering_modes: Vec::new() };
 
 /// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
-static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
-    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);
+static BITMAP_DECODER: ferroui_rendering_contracts::platform::BitmapDecoder =
+    ferroui_rendering_contracts::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

@@ -25,10 +25,10 @@ mod uikit {
         is_text, is_text_uti, to_data_format, to_system_type, UT_TYPE_IMAGE, UT_TYPE_JPEG, UT_TYPE_PNG, UT_TYPE_TIFF,
     };
     use crate::storage::ios_storage_item::create_item;
-    use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
-    use ferroui_base::input::DataFormat;
-    use ferroui_base::media::imaging::Bitmap;
-    use ferroui_base::platform::storage::IStorageItem;
+    use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
+    use ferroui_windowing_contracts::input::DataFormat;
+    use ferroui_rendering_contracts::media::imaging::Bitmap;
+    use ferroui_windowing_contracts::storage::IStorageItem;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
     use objc2_foundation::{NSData, NSDictionary, NSString, NSURL};

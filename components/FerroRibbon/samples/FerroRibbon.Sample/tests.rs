@@ -2,7 +2,7 @@
 use super::*;
 use ferroui_base::{Rect, Size, threading::CancellationToken};
 use ferroui_controls::{AppBuilder, Application, Control, TextBox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };
@@ -1166,7 +1166,7 @@ fn actual_slider_changes_document_opacity_through_reactive_binding_and_raw_input
             threading::Dispatcher,
         };
         use ferroui_controls::Border;
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let vm = SampleViewModel::new(Rc::new(InMemoryDocument));
         let w = create_window(vm.clone());
         w.show();

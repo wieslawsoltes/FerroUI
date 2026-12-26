@@ -2,7 +2,6 @@
 //! transition to the progress that is actually applied.
 
 mod easing;
-mod i_easing;
 mod back_ease_in;
 mod back_ease_in_out;
 mod back_ease_out;
@@ -38,7 +37,7 @@ mod spline_easing;
 mod spring_easing;
 
 pub use easing::Easing;
-pub use i_easing::{IEasing, SharedEasing};
+pub use ferroui_windowing_contracts::easing::{IEasing, SharedEasing};
 pub use back_ease_in::BackEaseIn;
 pub use back_ease_in_out::BackEaseInOut;
 pub use back_ease_out::BackEaseOut;

@@ -14,13 +14,13 @@ use ferroui_base::rendering::ImmediateRenderer;
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::{CornerRadius, PixelSize, Ref, Thickness, Vector};
 use ferroui_controls::{AppBuilder, Application, Border, Control, StackPanel, TextBlock};
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession};
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession};
 use ferroui_metal::offscreen::OffscreenMetalGraphics;
 use ferroui_printing::{
     page_content_transform, PageMediaSize, PageRasterizer, PageResolution, PrintPage, PrintPageRoot, PrintTicket,
 };
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use std::rc::Rc;
 
 /// The share of pixels (in percent) of the page that may differ from the reference by more than

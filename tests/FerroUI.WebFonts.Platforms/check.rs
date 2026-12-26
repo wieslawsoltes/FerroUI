@@ -24,8 +24,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-pub const INTER: &[u8] = include_bytes!("../../src/FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
-pub const INTER_VARIABLE: &[u8] = include_bytes!("../../src/FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+pub const INTER: &[u8] = include_bytes!("../../src/FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
+pub const INTER_VARIABLE: &[u8] = include_bytes!("../../src/FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
 const TEXT: &str = "Hamburgefonstiv 0123";
 const SIZE: f64 = 16.0;
 

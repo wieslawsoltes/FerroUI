@@ -1,9 +1,8 @@
 use crate::interop::ferro_module;
-use ferroui_base::platform::{
+use ferroui_platform_core::platform::{
     AssetAssembly, IAssetLoader, IRuntimePlatform, RuntimePlatformInfo, StandardAssetLoader, StandardRuntimePlatform,
 };
-use ferroui_base::FerroLocator;
-use ferroui_controls::AppBuilder;
+use ferroui_platform_core::FerroLocator;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
@@ -12,11 +11,6 @@ use std::time::{Duration, SystemTime};
 pub struct BrowserRuntimePlatformServices;
 
 impl BrowserRuntimePlatformServices {
-    /// Selects the runtime platform of the browser for the application.
-    pub fn use_browser_runtime_platform_subsystem(builder: &AppBuilder) -> AppBuilder {
-        builder.use_runtime_platform_subsystem(|| Self::register(None), "BrowserRuntimePlatform")
-    }
-
     /// Registers the runtime platform and the asset loader with the current
     /// service locator. `assembly` is the default assembly of the asset
     /// loader.
@@ -30,7 +24,7 @@ impl BrowserRuntimePlatformServices {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static INFO: Cell<Option<RuntimePlatformInfo>> = const { Cell::new(None) };
 }
 
@@ -42,16 +36,10 @@ pub struct BrowserRuntimePlatform {
 }
 
 impl BrowserRuntimePlatform {
-    /// The platform information for a device of the given kind.
     fn runtime_info(is_mobile: bool, is_tv: bool) -> RuntimePlatformInfo {
         RuntimePlatformInfo { is_mobile: is_mobile && !is_tv, is_desktop: !is_mobile && !is_tv, is_tv }
     }
 
-    /// The instant of a reading of `Date.now()`, `milliseconds` since the
-    /// Unix epoch: `UNIX_EPOCH` plus the duration (minus it before 1970). A
-    /// reading that is not a number, or an instant the platform's
-    /// `SystemTime` cannot hold (before 1970 on `wasm32-unknown-unknown`), is
-    /// the epoch.
     fn system_time_of_date_now(milliseconds: f64) -> SystemTime {
         if !milliseconds.is_finite() {
             return SystemTime::UNIX_EPOCH;
@@ -85,11 +73,6 @@ impl IRuntimePlatform for BrowserRuntimePlatform {
         })
     }
 
-    // CLOCK-SEAM: the wall clock of the browser. A WebAssembly build reads the
-    // page's `Date.now()` and never `SystemTime::now()`, which
-    // `wasm32-unknown-unknown` does not have; the tests of the crate, which
-    // run on the host, read the clock of the standard runtime platform.
-    /// The current instant, from `Date.now()` of the page.
     fn get_utc_now(&self) -> SystemTime {
         if cfg!(target_arch = "wasm32") {
             Self::system_time_of_date_now(crate::interop::timer_helper::date_now())
@@ -102,11 +85,10 @@ impl IRuntimePlatform for BrowserRuntimePlatform {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::utilities::DateTime;
+    use ferroui_platform_core::utilities::DateTime;
 
     #[test]
     fn the_browser_runtime_platform_reports_utc_now_as_a_system_time() {
-        // A reading of `Date.now()` is the epoch plus its milliseconds.
         assert_eq!(
             SystemTime::UNIX_EPOCH + Duration::from_millis(1_717_236_000_123),
             BrowserRuntimePlatform::system_time_of_date_now(1_717_236_000_123.0)
@@ -117,15 +99,12 @@ mod tests {
             BrowserRuntimePlatform::system_time_of_date_now(1.5)
         );
         assert_eq!(SystemTime::UNIX_EPOCH, BrowserRuntimePlatform::system_time_of_date_now(f64::NAN));
-        // Before 1970, where the platform's system time can hold it.
         if let Some(before) = SystemTime::UNIX_EPOCH.checked_sub(Duration::from_secs(86_400)) {
             assert_eq!(before, BrowserRuntimePlatform::system_time_of_date_now(-86_400_000.0));
         }
-        // The date of the reading.
         let date = DateTime::try_from(BrowserRuntimePlatform::system_time_of_date_now(1_717_236_000_000.0)).unwrap();
         assert_eq!(DateTime::new_with_time(2024, 6, 1, 10, 0, 0), date);
 
-        // Through the trait; on the host, the tests read the system clock.
         let platform: &dyn IRuntimePlatform = &BrowserRuntimePlatform::default();
         let reference = SystemTime::now();
         let now = platform.get_utc_now();
@@ -142,7 +121,6 @@ mod tests {
             (true, true, (false, false, true)),
         ] {
             let info = BrowserRuntimePlatform::runtime_info(is_mobile, is_tv);
-
             assert_eq!(expected, (info.is_desktop, info.is_mobile, info.is_tv), "mobile={is_mobile} tv={is_tv}");
         }
     }

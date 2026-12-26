@@ -2,8 +2,10 @@
 //! The role is chosen before the first wl_surface commit and reused on remap.
 use crate::{wayland_top_level_factory::WaylandTopLevelFactory, window_impl::WindowImpl};
 use bitflags::bitflags;
-use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
-use ferroui_controls::{Window, WindowDecorations};
+use ferroui_geometry::PixelSize;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::platform::{ITopLevelImpl, IWindowImpl, WindowDecorations};
+use std::rc::Rc;
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1 as protocol, zwlr_layer_surface_v1 as surface,
 };
@@ -80,12 +82,7 @@ impl LayerConfig {
         }
     }
 
-    pub(crate) fn configured_size(
-        self,
-        width: u32,
-        height: u32,
-        output: ferroui_base::PixelSize,
-    ) -> ferroui_base::PixelSize {
+    pub(crate) fn configured_size(self, width: u32, height: u32, output: PixelSize) -> PixelSize {
         let axis = |configured: u32, requested: u32, available: i32| {
             if configured > 0 {
                 configured.min(i32::MAX as u32) as i32
@@ -95,10 +92,7 @@ impl LayerConfig {
                 available.max(1)
             }
         };
-        ferroui_base::PixelSize::new(
-            axis(width, self.width, output.width),
-            axis(height, self.height, output.height),
-        )
+        PixelSize::new(axis(width, self.width, output.width), axis(height, self.height, output.height))
     }
 
     pub(crate) fn validate(self) -> Result<(), String> {
@@ -148,13 +142,16 @@ pub(crate) struct LayerRole {
     pub config: LayerConfig,
 }
 
-/// Create and update a FerroUI Window with a native desktop-shell role.
-pub struct LayerWindow;
+/// Standalone layer-shell helpers creating and configuring Wayland [`IWindowImpl`]
+/// instances with a `zwlr_layer_shell_v1` role.
+///
+/// For `ferroui-controls::Window` integration, see `ferroui_platform_integration::wayland::LayerWindow`.
+pub struct LayerWindowImpl;
 
-impl LayerWindow {
+impl LayerWindowImpl {
     /// Complete, configured outputs, including their names, scale and logical bounds.
     /// This query reads the registry on its owner thread and works before the first UI
-    /// notification has been dispatched. Window::screens().changed signals later changes.
+    /// notification has been dispatched.
     pub fn outputs() -> Result<Vec<crate::screens::wayland_output_snapshot::WaylandOutputSnapshot>, String> {
         let factory = FerroLocator::current()
             .get_service::<WaylandTopLevelFactory>()
@@ -176,9 +173,8 @@ impl LayerWindow {
             .ok_or_else(|| "Wayland display is disconnected".into())
     }
 
-    /// Select an output by the name reported by wl_output or xdg-output. With None, the
-    /// compositor chooses. An unavailable protocol or named output is a recoverable error.
-    pub fn new(namespace: &str, output: Option<&str>, config: LayerConfig) -> Result<Ref<Window>, String> {
+    /// Creates a platform [`IWindowImpl`] bound to a `zwlr_layer_shell_v1` surface.
+    pub fn create(namespace: &str, output: Option<&str>, config: LayerConfig) -> Result<Rc<dyn IWindowImpl>, String> {
         if namespace.is_empty() || namespace.as_bytes().contains(&0) {
             return Err("Layer windows require a nonempty namespace without NUL".into());
         }
@@ -191,16 +187,15 @@ impl LayerWindow {
             output: output.map(str::to_owned),
             config,
         };
-        let window = Window::with_impl(factory.create_layer_window(role)?);
+        let window = factory.create_layer_window(role)?;
         window.set_window_decorations(WindowDecorations::None);
         Ok(window)
     }
 
-    /// Apply all placement and keyboard changes with one surface commit. Namespace and
-    /// output identity belong to the role and are fixed for the life of the window.
-    pub fn configure(window: &Window, config: LayerConfig) -> Result<(), String> {
+    /// Applies updated layer placement and keyboard interactivity to an existing
+    /// Wayland layer window implementation with one surface commit.
+    pub fn configure(platform: &dyn ITopLevelImpl, config: LayerConfig) -> Result<(), String> {
         config.validate()?;
-        let platform = window.platform_impl().ok_or("The layer window is closed")?;
         let native = platform
             .as_any()
             .downcast_ref::<WindowImpl>()
@@ -214,7 +209,6 @@ mod tests {
     use super::*;
     #[test]
     fn partial_configure_fills_each_unspecified_axis_independently() {
-        use ferroui_base::PixelSize;
         let panel = LayerConfig::panel(true, 40);
         assert_eq!(
             panel.configured_size(0, 0, PixelSize::new(800, 600)),

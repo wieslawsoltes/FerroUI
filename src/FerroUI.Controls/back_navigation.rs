@@ -394,12 +394,17 @@ impl TopLevel {
         *self.back_navigation().manager.borrow_mut() = Some(manager.clone());
         manager.set_is_back_gesture_enabled(SystemNavigationManager::get_is_back_gesture_enabled(self));
         let weak = self.to_ref().downgrade();
-        let handler = |kind: GestureEvent| -> Rc<dyn Fn(&Rc<BackGestureEventArgs>)> {
+        let handler = |kind: GestureEvent| -> Rc<dyn Fn(&Rc<ferroui_base::platform::PlatformBackGestureEvent>)> {
             let weak = weak.clone();
-            Rc::new(move |e: &Rc<BackGestureEventArgs>| {
+            Rc::new(move |e: &Rc<ferroui_base::platform::PlatformBackGestureEvent>| {
                 let Some(this) = weak.upgrade() else { return };
-                let e = e.clone();
-                let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_back_gesture(kind, &e));
+                let args = Rc::new(BackGestureEventArgs::new(e.progress(), e.position(), e.edge()));
+                args.set_handled(e.handled());
+                let platform_event = e.clone();
+                let _ = Dispatcher::ui_thread().invoke_local(move || {
+                    this.raise_back_gesture(kind, &args);
+                    platform_event.set_handled(args.handled());
+                });
             })
         };
         let _ = manager.back_gesture_started(handler(GestureEvent::Started));

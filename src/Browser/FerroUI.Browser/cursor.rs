@@ -1,7 +1,8 @@
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
-use ferroui_base::platform::{ICursorFactory, ICursorImpl};
-use ferroui_base::PixelPoint;
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_graphics_contracts::platform::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
+use ferroui_geometry::PixelPoint;
 use std::any::Any;
 use std::rc::Rc;
 

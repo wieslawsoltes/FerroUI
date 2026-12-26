@@ -23,9 +23,9 @@ use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, Button, Control, NewApplication, ShutdownMode,
     StackPanel, TextBox, Window,
 };
-use ferroui_headless::HeadlessWindowExtensions;
-use ferroui_headless_vnc::HeadlessVncPlatformExtensions;
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless_vnc::HeadlessVncPlatformExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
 use rfb_client::{RfbClient, DESKTOP_SIZE, RAW};
 use std::cell::RefCell;

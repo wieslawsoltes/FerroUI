@@ -11,7 +11,7 @@ use crate::at_spi::dbus::descriptions::EDITABLE_TEXT;
 use crate::at_spi::dbus::interface::{
     args, reply, CallResult, DBusError, DBusInterface, InterfaceDescription, MethodReply,
 };
-use ferroui_controls::automation::provider::{ITextProvider, IValueProvider};
+use ferroui_accessibility_contracts::IValuePattern;
 use std::ops::Range;
 use std::rc::{Rc, Weak};
 use zbus::Variant;
@@ -56,11 +56,11 @@ impl AtSpiEditableTextHandler {
     }
 
     /// The provider, when it can be written.
-    fn provider(node: &AtSpiNode) -> Option<Rc<dyn IValueProvider>> {
-        node.peer().get_provider::<dyn IValueProvider>().filter(|provider| !provider.is_read_only())
+    fn provider(node: &AtSpiNode) -> Option<Rc<dyn IValuePattern>> {
+        node.peer().as_value().filter(|provider| !provider.is_read_only())
     }
 
-    fn set(provider: &dyn IValueProvider, value: &str) -> Result<bool, DBusError> {
+    fn set(provider: &dyn IValuePattern, value: &str) -> Result<bool, DBusError> {
         provider.set_value(Some(value)).map_err(DBusError::failed)?;
         Ok(true)
     }
@@ -87,7 +87,7 @@ impl AtSpiEditableTextHandler {
         let clipboard_reply = move |applied| {
             if copy { reply(()) } else { reply((applied,)) }
         };
-        let Some(provider) = node.peer().get_provider::<dyn ITextProvider>() else {
+        let Some(provider) = node.peer().as_text() else {
             return Ok(clipboard_reply(false).into());
         };
         if start < 0 || end < start || (!paste && start == end) {
@@ -110,7 +110,7 @@ impl AtSpiEditableTextHandler {
     }
 
     fn replace_range(node: &AtSpiNode, positions: Range<i32>, text: &str) -> Result<Option<bool>, DBusError> {
-        let Some(provider) = node.peer().get_provider::<dyn ITextProvider>() else { return Ok(None) };
+        let Some(provider) = node.peer().as_text() else { return Ok(None) };
         if provider.utf16_offset_from_character(0).map_err(DBusError::failed)?.is_none() {
             return Ok(None);
         }

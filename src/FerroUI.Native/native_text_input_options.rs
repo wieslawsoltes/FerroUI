@@ -9,8 +9,8 @@
 //! Correction/prediction still require a separate exact replacement bridge and
 //! NSTextCheckingClient. This policy does not enable either service.
 
-use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
-use ferroui_base::input::InputScopeNameValue;
+use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputOptionsData};
+use ferroui_windowing_contracts::input::InputScopeNameValue;
 use std::cell::Cell;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -59,7 +59,7 @@ pub(crate) enum NativeTextContentType {
 }
 
 /// Whether the options ask for a secure entry.
-pub(crate) fn is_secure_entry(options: &TextInputOptions) -> bool {
+pub(crate) fn is_secure_entry(options: &TextInputOptionsData) -> bool {
     options.is_sensitive
         || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
 }
@@ -107,7 +107,7 @@ impl NativeTextContentType {
 
     /// The hint of the options and the first input scope of the owner of a
     /// connection client (`TextInputMethodConnection::effective_input_scope`).
-    pub(crate) fn from_options(options: &TextInputOptions, scope: Option<InputScopeNameValue>) -> Self {
+    pub(crate) fn from_options(options: &TextInputOptionsData, scope: Option<InputScopeNameValue>) -> Self {
         use InputScopeNameValue as Scope;
         let sensitive = options.is_sensitive
             || matches!(
@@ -242,12 +242,12 @@ mod tests {
     use super::*;
     use InputScopeNameValue as Scope;
 
-    fn of(options: &TextInputOptions, scope: Option<InputScopeNameValue>) -> NativeTextContentType {
+    fn of(options: &TextInputOptionsData, scope: Option<InputScopeNameValue>) -> NativeTextContentType {
         NativeTextContentType::from_options(options, scope)
     }
 
     fn scoped(scope: InputScopeNameValue) -> NativeTextContentType {
-        of(&TextInputOptions::default(), Some(scope))
+        of(&TextInputOptionsData::default(), Some(scope))
     }
 
     #[test]
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn native_input_scope_absent_falls_back_and_an_explicit_default_clears_the_content_type_hint() {
-        let options = TextInputOptions {
+        let options = TextInputOptionsData {
             content_type: TextInputContentType::Email,
             ..Default::default()
         };
@@ -286,23 +286,23 @@ mod tests {
             (TextInputContentType::Digits, NativeTextContentType::None),
             (TextInputContentType::Normal, NativeTextContentType::None),
         ] {
-            let options = TextInputOptions { content_type, ..Default::default() };
+            let options = TextInputOptionsData { content_type, ..Default::default() };
             assert_eq!(of(&options, None), expected, "{content_type:?}");
         }
     }
 
     #[test]
     fn a_secure_entry_is_a_password_a_pin_or_sensitive_content() {
-        assert!(is_secure_entry(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() }));
+        assert!(is_secure_entry(&TextInputOptionsData { is_sensitive: true, ..TextInputOptionsData::default() }));
         for content_type in [TextInputContentType::Password, TextInputContentType::Pin] {
-            assert!(is_secure_entry(&TextInputOptions { content_type, ..TextInputOptions::default() }));
+            assert!(is_secure_entry(&TextInputOptionsData { content_type, ..TextInputOptionsData::default() }));
         }
-        assert!(!is_secure_entry(&TextInputOptions::default()));
+        assert!(!is_secure_entry(&TextInputOptionsData::default()));
     }
 
     #[test]
     fn native_input_scope_sensitive_and_suggestion_policy_override_semantic_hints() {
-        let mut options = TextInputOptions {
+        let mut options = TextInputOptionsData {
             show_suggestions: Some(true),
             is_sensitive: true,
             ..Default::default()
@@ -317,7 +317,7 @@ mod tests {
         options.show_suggestions = Some(false);
         assert_eq!(of(&options, Some(Scope::EmailSmtpAddress)), NativeTextContentType::None);
         for secret in [Scope::Password, Scope::NumericPassword, Scope::NumericPin, Scope::AlphanumericPin] {
-            let options = TextInputOptions {
+            let options = TextInputOptionsData {
                 content_type: TextInputContentType::Email,
                 show_suggestions: Some(true),
                 ..Default::default()

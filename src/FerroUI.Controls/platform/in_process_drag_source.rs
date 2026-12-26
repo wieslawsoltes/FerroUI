@@ -1,11 +1,11 @@
 use crate::presentation_source::PresentationSource;
 use ferroui_base::input::platform::IPlatformDragSource;
 use ferroui_base::input::raw::{
-    IDragDropDevice, IRawInputEventArgs, RawDragEvent, RawDragEventType, RawKeyEventArgs, RawKeyEventType,
+    IDragDropDevice, IRawInputEventArgs, RawDragEventType, RawKeyEventArgs, RawKeyEventType,
     RawPointerEventArgs, RawPointerEventType,
 };
 use ferroui_base::input::{
-    Cursor, DragDropEffects, IDataTransfer, IInputManager, IInputRoot, Key, LocalBoxFuture, PointerPressedEventArgs,
+    Cursor, DragDropEffects, IDataTransfer, IInputManager, IInputRoot, Key, LocalBoxFuture,
     RawInputModifiers, StandardCursorType,
 };
 use ferroui_base::reactive::{AnonymousObserver, IObserver};
@@ -102,26 +102,16 @@ impl InProcessDragSource {
 impl IPlatformDragSource for InProcessDragSource {
     fn do_drag_drop_async(
         &self,
-        trigger_event: &PointerPressedEventArgs,
+        _top_level: Option<&dyn crate::platform::ITopLevelImpl>,
+        trigger: &ferroui_base::input::WindowDragTrigger,
         data_transfer: Rc<dyn IDataTransfer>,
         allowed_effects: DragDropEffects,
     ) -> LocalBoxFuture<DragDropEffects> {
         Dispatcher::ui_thread().verify_access();
-        trigger_event.pointer().capture(None);
 
         let state = &self.state;
         if state.dragged_data.borrow().is_none() {
-            let properties = trigger_event.get_current_point(None).properties;
-            let mut buttons = RawInputModifiers::NONE;
-            for (pressed, button) in [
-                (properties.is_left_button_pressed, RawInputModifiers::LEFT_MOUSE_BUTTON),
-                (properties.is_middle_button_pressed, RawInputModifiers::MIDDLE_MOUSE_BUTTON),
-                (properties.is_right_button_pressed, RawInputModifiers::RIGHT_MOUSE_BUTTON),
-            ] {
-                if pressed {
-                    buttons |= button;
-                }
-            }
+            let buttons = trigger.input_modifiers & MOUSE_INPUTMODIFIERS;
             if !buttons.is_empty() {
                 state.initial_input_modifiers.set(Some(buttons));
             }
@@ -162,26 +152,42 @@ impl State {
         pt: Point,
         modifiers: RawInputModifiers,
     ) -> DragDropEffects {
+        use ferroui_base::input::raw::{
+            InputDeviceId, InputDeviceKind, PlatformRawDragEvent, PlatformRawInputEvent, PlatformRawInputEventKind,
+        };
         self.last_position.set(pt);
 
         let dragged_data = self.dragged_data.borrow().clone().expect("a drag-and-drop operation is running");
-        let raw_event = Rc::new(RawDragEvent::new(
-            self.drag_drop.clone(),
-            type_,
-            root.clone(),
-            pt,
-            dragged_data,
-            self.allowed_effects.get(),
-            modifiers,
-        ));
-
         let source = PresentationSource::from_root_visual(&root.root_element());
-        let input = source.as_ref().and_then(|source| source.platform_impl()).and_then(|platform_impl| platform_impl.input());
+        let platform_impl = source.as_ref().and_then(|source| source.platform_impl());
+        let window_id = platform_impl
+            .as_ref()
+            .map(|p| p.window_id())
+            .unwrap_or_default();
+        let raw_event = Rc::new(
+            PlatformRawInputEvent::new(
+                window_id,
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::DragDrop,
+                0,
+                PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                    event_type: type_,
+                    location: Cell::new(pt),
+                    data_transfer: dragged_data,
+                    effects: Cell::new(self.allowed_effects.get()),
+                    input_modifiers: modifiers,
+                }),
+            )
+            .with_device_hint(Some(Rc::new(self.drag_drop.clone()))),
+        );
+
+        let input = platform_impl.and_then(|platform_impl| platform_impl.input());
         if let Some(input) = input {
             input(raw_event.clone());
         }
 
-        let effect = Self::get_preferred_effect(raw_event.effects() & self.allowed_effects.get(), modifiers);
+        let accepted = raw_event.drag_effects().unwrap_or(DragDropEffects::NONE);
+        let effect = Self::get_preferred_effect(accepted & self.allowed_effects.get(), modifiers);
         self.update_cursor(source, effect);
         effect
     }

@@ -1,4 +1,4 @@
-use ferroui_base::media::imaging::{BitmapEncoderOptions, CompressionLevel};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, CompressionLevel};
 use peniko::ImageData;
 use std::io::{self, Write};
 

@@ -10,23 +10,15 @@
 //! question of the accessibility protocol from its wrapper.
 
 #[cfg(any(target_os = "ios", test))]
-use ferroui_base::reactive::Subscription;
-#[cfg(any(target_os = "ios", test))]
-use ferroui_controls::platform::IPlatformHandle;
-#[cfg(any(target_os = "ios", test))]
-use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Ref};
-#[cfg(any(target_os = "ios", test))]
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, InteropAutomationPeer};
-#[cfg(any(target_os = "ios", test))]
-use ferroui_controls::automation::provider::{
-    IInvokeProvider, IRangeValueProvider, IScrollProvider, ISelectionItemProvider, IToggleProvider, IValueProvider,
-    ScrollAmount,
-};
-#[cfg(any(target_os = "ios", test))]
-use ferroui_controls::automation::{
-    AutomationElementIdentifiers, AutomationProperty, RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers,
+use ferroui_accessibility_contracts::{
+    AccessibilityNodeId, AccessibilityRole, AutomationElementIdentifiers, AutomationProperty, IAccessibilityNode,
+    ISelectionItemPattern, RangeValuePatternIdentifiers, ScrollAmount, SelectionItemPatternIdentifiers,
     ValuePatternIdentifiers,
 };
+#[cfg(any(target_os = "ios", test))]
+use ferroui_geometry::{PixelPoint, PixelRect, Point, Rect};
+#[cfg(any(target_os = "ios", test))]
+use ferroui_platform_core::{IDisposable, IPlatformHandle};
 #[cfg(any(target_os = "ios", test))]
 use std::cell::{Cell, RefCell};
 #[cfg(any(target_os = "ios", test))]
@@ -93,49 +85,49 @@ impl AccessibilityScrollDirection {
 /// does not have (`NSNotFound`).
 pub const NOT_FOUND: isize = isize::MAX;
 
-/// Whether a peer of the control type is a container of other elements
+/// Whether a node of the role is a container of other elements
 /// and not an element of its own.
 #[cfg(any(target_os = "ios", test))]
-pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
+pub(crate) fn is_container_type(control_type: AccessibilityRole) -> bool {
     matches!(
         control_type,
-        AutomationControlType::Calendar
-            | AutomationControlType::ComboBoxItem
-            | AutomationControlType::Custom
-            | AutomationControlType::DataGrid
-            | AutomationControlType::DataItem
-            | AutomationControlType::Document
-            | AutomationControlType::Expander
-            | AutomationControlType::Group
-            | AutomationControlType::List
-            | AutomationControlType::ListItem
-            | AutomationControlType::Menu
-            | AutomationControlType::MenuBar
-            | AutomationControlType::MenuItem
-            | AutomationControlType::Pane
-            | AutomationControlType::ScrollViewer
-            | AutomationControlType::SplitButton
-            | AutomationControlType::Tab
-            | AutomationControlType::TabItem
-            | AutomationControlType::Table
-            | AutomationControlType::TitleBar
-            | AutomationControlType::ToolBar
-            | AutomationControlType::Tree
-            | AutomationControlType::TreeItem
-            | AutomationControlType::Window
+        AccessibilityRole::Calendar
+            | AccessibilityRole::ComboBoxItem
+            | AccessibilityRole::Custom
+            | AccessibilityRole::DataGrid
+            | AccessibilityRole::DataItem
+            | AccessibilityRole::Document
+            | AccessibilityRole::Expander
+            | AccessibilityRole::Group
+            | AccessibilityRole::List
+            | AccessibilityRole::ListItem
+            | AccessibilityRole::Menu
+            | AccessibilityRole::MenuBar
+            | AccessibilityRole::MenuItem
+            | AccessibilityRole::Pane
+            | AccessibilityRole::ScrollViewer
+            | AccessibilityRole::SplitButton
+            | AccessibilityRole::Tab
+            | AccessibilityRole::TabItem
+            | AccessibilityRole::Table
+            | AccessibilityRole::TitleBar
+            | AccessibilityRole::ToolBar
+            | AccessibilityRole::Tree
+            | AccessibilityRole::TreeItem
+            | AccessibilityRole::Window
     )
 }
 
-/// The traits of a peer of the control type that is enabled or not.
+/// The traits of a node of the role that is enabled or not.
 #[cfg(any(target_os = "ios", test))]
-pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -> AccessibilityTraits {
+pub(crate) fn traits_of(control_type: AccessibilityRole, is_enabled: bool) -> AccessibilityTraits {
     let mut traits = AccessibilityTraits::empty();
 
     match control_type {
-        AutomationControlType::Button => traits |= AccessibilityTraits::BUTTON,
-        AutomationControlType::Header => traits |= AccessibilityTraits::HEADER,
-        AutomationControlType::Hyperlink => traits |= AccessibilityTraits::LINK,
-        AutomationControlType::Image => traits |= AccessibilityTraits::IMAGE,
+        AccessibilityRole::Button => traits |= AccessibilityTraits::BUTTON,
+        AccessibilityRole::Header => traits |= AccessibilityTraits::HEADER,
+        AccessibilityRole::Hyperlink => traits |= AccessibilityTraits::LINK,
+        AccessibilityRole::Image => traits |= AccessibilityTraits::IMAGE,
         _ => {}
     }
 
@@ -199,8 +191,7 @@ pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) ->
 #[cfg(any(target_os = "ios", test))]
 pub(crate) trait IWrapperView {
     /// A point of the root element of the top-level of the view in the
-    /// coordinates of the screen, or `None` while the top-level has no
-    /// input root.
+    /// coordinates of the screen.
     fn point_to_screen(&self, point: Point) -> Option<PixelPoint>;
 
     /// Tells assistive technology that a page was scrolled.
@@ -216,8 +207,8 @@ pub(crate) trait IWrapperView {
     fn native_control_view(&self, handle: &dyn IPlatformHandle) -> Option<usize>;
 }
 
-/// An accessibility element of a container: the wrapper of a peer, or the view of a native
-/// control, which is listed in place of its interop peer.
+/// An accessibility element of a container: the wrapper of a node, or the view of a native
+/// control, which is listed in place of its interop node.
 #[derive(Clone)]
 #[cfg(any(target_os = "ios", test))]
 pub(crate) enum AccessibilityChild {
@@ -259,24 +250,24 @@ fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 10] {
 }
 
 #[cfg(any(target_os = "ios", test))]
-fn peer_key(peer: &AutomationPeer) -> usize {
-    peer as *const AutomationPeer as usize
+fn node_key(node: &dyn IAccessibilityNode) -> AccessibilityNodeId {
+    node.node_id()
 }
 
-/// Wraps an automation peer for the accessibility of UIKit.
+/// Wraps an accessibility node for the accessibility of UIKit.
 #[cfg(any(target_os = "ios", test))]
 pub(crate) struct AutomationPeerWrapper {
     this: Weak<AutomationPeerWrapper>,
     view: Rc<dyn IWrapperView>,
-    peer: Ref<AutomationPeer>,
+    node: Rc<dyn IAccessibilityNode>,
     parent: Option<Weak<AutomationPeerWrapper>>,
     children_list: RefCell<Vec<AccessibilityChild>>,
-    /// The wrapper of each child, by the address of its peer, which the
+    /// The wrapper of each child, by the node id of its accessibility node, which the
     /// entry keeps alive.
-    children_map: RefCell<HashMap<usize, (Ref<AutomationPeer>, Rc<AutomationPeerWrapper>)>>,
+    children_map: RefCell<HashMap<AccessibilityNodeId, (Rc<dyn IAccessibilityNode>, Rc<AutomationPeerWrapper>)>>,
     is_container: bool,
-    /// The handlers on the events of the peer.
-    subscriptions: RefCell<Vec<Subscription>>,
+    /// The handlers on the events of the node.
+    subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
 
     // What the element answers with.
     accessibility_identifier: RefCell<Option<String>>,
@@ -300,27 +291,31 @@ impl AutomationPeerWrapper {
     fn new_child(
         parent: &Rc<AutomationPeerWrapper>,
         view: Rc<dyn IWrapperView>,
-        peer: Ref<AutomationPeer>,
+        node: Rc<dyn IAccessibilityNode>,
     ) -> Rc<Self> {
-        Self::create(Some(Rc::downgrade(parent)), view, peer)
+        Self::create(Some(Rc::downgrade(parent)), view, node)
     }
 
-    /// The wrapper of the root peer of a view.
-    pub(crate) fn new(view: Rc<dyn IWrapperView>, peer: Ref<AutomationPeer>) -> Rc<Self> {
-        Self::create(None, view, peer)
+    /// The wrapper of the root node of a view.
+    pub(crate) fn new(view: Rc<dyn IWrapperView>, node: Rc<dyn IAccessibilityNode>) -> Rc<Self> {
+        Self::create(None, view, node)
     }
 
-    fn create(parent: Option<Weak<AutomationPeerWrapper>>, view: Rc<dyn IWrapperView>, peer: Ref<AutomationPeer>) -> Rc<Self> {
-        let control_type = peer.get_automation_control_type();
+    fn create(
+        parent: Option<Weak<AutomationPeerWrapper>>,
+        view: Rc<dyn IWrapperView>,
+        node: Rc<dyn IAccessibilityNode>,
+    ) -> Rc<Self> {
+        let control_type = node.role();
         // Deviation (DEVIATIONS.md, Automation peers): an element with a landmark type is a
         // landmark container, which the reference does not have.
-        let is_landmark = peer.get_landmark_type().is_some();
+        let is_landmark = node.landmark_type().is_some();
         let is_container = is_container_type(control_type) || is_landmark;
 
         let this = Rc::new_cyclic(|this: &Weak<Self>| Self {
             this: this.clone(),
             view,
-            peer: peer.clone(),
+            node: node.clone(),
             parent,
             children_list: RefCell::new(Vec::new()),
             children_map: RefCell::new(HashMap::new()),
@@ -348,17 +343,17 @@ impl AutomationPeerWrapper {
         });
 
         let weak = Rc::downgrade(&this);
-        let children_changed = peer.children_changed(move || {
+        let children_changed = node.on_children_changed(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.update_children();
             }
-        });
+        }));
         let weak = Rc::downgrade(&this);
-        let property_changed = peer.property_changed(move |e| {
+        let property_changed = node.on_property_changed(Rc::new(move |e| {
             if let Some(this) = weak.upgrade() {
                 this.update_properties(&[e.property()]);
             }
-        });
+        }));
         *this.subscriptions.borrow_mut() = vec![children_changed, property_changed];
 
         this
@@ -434,7 +429,7 @@ impl AutomationPeerWrapper {
         let Some(wrapper) = element else {
             return NOT_FOUND;
         };
-        self.index_of(|child| matches!(child, AccessibilityChild::Wrapper(child) if child.peer == wrapper.peer))
+        self.index_of(|child| matches!(child, AccessibilityChild::Wrapper(child) if child.node.node_id() == wrapper.node.node_id()))
     }
 
     /// The index of the view of a native control, by its address, or [`NOT_FOUND`].
@@ -459,12 +454,14 @@ impl AutomationPeerWrapper {
 
         let mut children = Vec::new();
         let mut retained_children = HashSet::new();
-        for child in self.peer.get_children().iter() {
-            // The peer of a native control answers almost no member, so its view is listed
+        for child in self.node.children().iter() {
+            // The node of a native control answers almost no member, so its view is listed
             // instead of a wrapper.
-            if let Some(interop) = child.cast::<InteropAutomationPeer>() {
-                if let Some(view) = self.view.native_control_view(&*interop.native_control_handle()) {
-                    children.push(AccessibilityChild::NativeView(view));
+            if child.is_interop() {
+                if let Some(handle) = child.interop_platform_handle() {
+                    if let Some(view) = self.view.native_control_view(&*handle) {
+                        children.push(AccessibilityChild::NativeView(view));
+                    }
                 }
                 continue;
             }
@@ -473,7 +470,7 @@ impl AutomationPeerWrapper {
                 continue;
             }
 
-            let key = peer_key(child);
+            let key = node_key(&**child);
             let existing = self.children_map.borrow().get(&key).map(|(_, wrapper)| wrapper.clone());
             let wrapper = match existing {
                 Some(wrapper) => wrapper,
@@ -492,7 +489,8 @@ impl AutomationPeerWrapper {
 
         let removed: Vec<Rc<AutomationPeerWrapper>> = {
             let mut children_map = self.children_map.borrow_mut();
-            let keys: Vec<usize> = children_map.keys().copied().filter(|key| !retained_children.contains(key)).collect();
+            let keys: Vec<AccessibilityNodeId> =
+                children_map.keys().copied().filter(|key| !retained_children.contains(key)).collect();
             keys.into_iter().filter_map(|key| children_map.remove(&key)).map(|(_, wrapper)| wrapper).collect()
         };
         for wrapper in removed {
@@ -503,18 +501,18 @@ impl AutomationPeerWrapper {
     }
 
     fn update_automation_id(&self) {
-        *self.accessibility_identifier.borrow_mut() = self.peer.get_automation_id();
+        *self.accessibility_identifier.borrow_mut() = self.node.automation_id();
     }
 
     fn update_name(&self) {
-        *self.accessibility_label.borrow_mut() = Some(self.peer.get_name());
+        *self.accessibility_label.borrow_mut() = Some(self.node.name().unwrap_or_default());
     }
 
     /// The help text, then the full description (AutomationProperties.FullDescription), each when
     /// the element has it: UIKit has one hint.
     fn update_help_text(&self) {
-        let help = self.peer.get_help_text();
-        let hint = match self.peer.get_full_description() {
+        let help = self.node.help_text().unwrap_or_default();
+        let hint = match self.node.full_description() {
             Some(description) if help.is_empty() => description,
             Some(description) => format!("{help}\n{description}"),
             None => help,
@@ -523,7 +521,7 @@ impl AutomationPeerWrapper {
     }
 
     fn update_bounding_rectangle(&self) {
-        let bounds = self.peer.get_bounding_rectangle();
+        let bounds = self.node.bounding_rectangle();
         let native_rect = frame_of(
             self.view.point_to_screen(bounds.top_left()).unwrap_or_default(),
             self.view.point_to_screen(bounds.bottom_right()).unwrap_or_default(),
@@ -534,17 +532,16 @@ impl AutomationPeerWrapper {
     }
 
     fn update_is_read_only(&self) {
-        let peer = &self.peer;
-        let range_value_is_writable =
-            peer.get_provider::<dyn IRangeValueProvider>().is_some_and(|provider| !provider.is_read_only());
+        let node = &self.node;
+        let range_value_is_writable = node.as_range_value().is_some_and(|provider| !provider.is_read_only());
         self.accessibility_responds_to_user_interaction.set(
-            peer.is_enabled()
-                && (peer.get_provider::<dyn IValueProvider>().is_some_and(|provider| !provider.is_read_only())
+            node.is_enabled()
+                && (node.as_value().is_some_and(|provider| !provider.is_read_only())
                     || range_value_is_writable
                     || self.get_selection_item_provider().is_some()
-                    || peer.get_provider::<dyn IToggleProvider>().is_some()
-                    || peer.get_provider::<dyn IInvokeProvider>().is_some()
-                    || peer.get_provider::<dyn IScrollProvider>().is_some()),
+                    || node.as_toggle().is_some()
+                    || node.as_invoke().is_some()
+                    || node.as_scroll().is_some()),
         );
 
         let mut traits = self.accessibility_traits.get();
@@ -556,9 +553,9 @@ impl AutomationPeerWrapper {
     }
 
     fn update_value(&self) {
-        let new_value = match self.peer.get_provider::<dyn IRangeValueProvider>() {
+        let new_value = match self.node.as_range_value() {
             Some(provider) => Some(format_range_value(provider.value())),
-            None => self.peer.get_provider::<dyn IValueProvider>().and_then(|provider| provider.value()),
+            None => self.node.as_value().and_then(|provider| provider.value()),
         };
         if *self.accessibility_value.borrow() != new_value {
             *self.accessibility_value.borrow_mut() = new_value;
@@ -596,17 +593,17 @@ impl AutomationPeerWrapper {
         }
     }
 
-    /// Reads every property of the element from the peer.
+    /// Reads every property of the element from the node.
     pub(crate) fn update_all_properties(&self) {
         let keys: Vec<&'static AutomationProperty> = property_setters().iter().map(|(key, _)| *key).collect();
         self.update_properties(&keys);
-        let is_accessibility_element = !self.peer.is_offscreen() && self.peer.is_control_element();
+        let is_accessibility_element = !self.node.is_offscreen() && self.node.is_control_element();
         if self.is_container {
-            let is_named_selection_item = self.peer.get_provider::<dyn ISelectionItemProvider>().is_some()
-                && !self.peer.get_name().chars().all(char::is_whitespace);
+            let is_named_selection_item = self.node.as_selection_item().is_some()
+                && !self.node.name().unwrap_or_default().chars().all(char::is_whitespace);
             self.set_accessibility_container_type(if is_named_selection_item {
                 AccessibilityContainerType::None
-            } else if self.peer.get_landmark_type().is_some() {
+            } else if self.node.landmark_type().is_some() {
                 AccessibilityContainerType::Landmark
             } else {
                 AccessibilityContainerType::SemanticGroup
@@ -618,9 +615,9 @@ impl AutomationPeerWrapper {
     }
 
     /// Sets the traits of the element from the control type and the
-    /// state of the peer.
+    /// state of the node.
     pub(crate) fn update_traits(&self) {
-        let traits = traits_of(self.peer.get_automation_control_type(), self.peer.is_enabled());
+        let traits = traits_of(self.node.role(), self.node.is_enabled());
 
         self.accessibility_traits.set(traits);
         self.update_selected();
@@ -630,9 +627,9 @@ impl AutomationPeerWrapper {
     /// element is not enabled) makes the answer false, where the failure
     /// of the reference would leave a method UIKit called.
     pub(crate) fn accessibility_activate(&self) -> bool {
-        let selection_item_provider = self.peer.get_provider::<dyn ISelectionItemProvider>();
-        let toggle_provider = self.peer.get_provider::<dyn IToggleProvider>();
-        let invoke_provider = self.peer.get_provider::<dyn IInvokeProvider>();
+        let selection_item_provider = self.node.as_selection_item();
+        let toggle_provider = self.node.as_toggle();
+        let invoke_provider = self.node.as_invoke();
         if let Some(selection_item_provider) = selection_item_provider {
             let selected = selection_item_provider.select().is_ok();
             self.update_traits();
@@ -654,23 +651,23 @@ impl AutomationPeerWrapper {
 
     #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_is_focused(&self) -> bool {
-        self.peer.has_keyboard_focus()
+        self.node.has_keyboard_focus()
     }
 
     #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_did_become_focused(&self) {
-        self.peer.bring_into_view();
+        self.node.bring_into_view();
     }
 
     pub(crate) fn accessibility_decrement(&self) {
-        if let Some(provider) = self.peer.get_provider::<dyn IRangeValueProvider>() {
+        if let Some(provider) = self.node.as_range_value() {
             let value = provider.value();
             let _ = provider.set_value(value - provider.small_change());
         }
     }
 
     pub(crate) fn accessibility_increment(&self) {
-        if let Some(provider) = self.peer.get_provider::<dyn IRangeValueProvider>() {
+        if let Some(provider) = self.node.as_range_value() {
             let value = provider.value();
             let _ = provider.set_value(value + provider.small_change());
         }
@@ -678,7 +675,7 @@ impl AutomationPeerWrapper {
 
     #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_scroll(&self, direction: Option<AccessibilityScrollDirection>) -> bool {
-        if let Some(scroll_provider) = self.peer.get_provider::<dyn IScrollProvider>() {
+        if let Some(scroll_provider) = self.node.as_scroll() {
             let (horizontal_amount, vertical_amount, did_scroll) = scroll_amounts(direction);
 
             if scroll_provider.scroll(horizontal_amount, vertical_amount).is_ok() && did_scroll {
@@ -693,14 +690,14 @@ impl AutomationPeerWrapper {
         self.parent.as_ref().and_then(Weak::upgrade)
     }
 
-    fn get_selection_item_provider(&self) -> Option<Rc<dyn ISelectionItemProvider>> {
-        if let Some(provider) = self.peer.get_provider::<dyn ISelectionItemProvider>() {
+    fn get_selection_item_provider(&self) -> Option<Rc<dyn ISelectionItemPattern>> {
+        if let Some(provider) = self.node.as_selection_item() {
             return Some(provider);
         }
 
         let mut wrapper = self.parent();
         while let Some(current) = wrapper {
-            if let Some(provider) = current.peer.get_provider::<dyn ISelectionItemProvider>() {
+            if let Some(provider) = current.node.as_selection_item() {
                 return Some(provider);
             }
             wrapper = current.parent();
@@ -710,9 +707,11 @@ impl AutomationPeerWrapper {
     }
 
     /// Removes the handlers of the wrapper and of its children from
-    /// their peers.
+    /// their nodes.
     pub(crate) fn dispose(&self) {
-        drop(self.subscriptions.take());
+        for sub in self.subscriptions.take() {
+            sub.dispose();
+        }
 
         let children: Vec<Rc<AutomationPeerWrapper>> =
             self.children_map.borrow_mut().drain().map(|(_, (_, wrapper))| wrapper).collect();
@@ -724,12 +723,11 @@ impl AutomationPeerWrapper {
     }
 }
 
-/// `implicit operator AutomationPeer(AutomationPeerWrapper instance)`: the
-/// peer of the wrapper.
+/// Converts a wrapper to its underlying accessibility node.
 #[cfg(any(target_os = "ios", test))]
-impl From<&AutomationPeerWrapper> for Ref<AutomationPeer> {
+impl From<&AutomationPeerWrapper> for Rc<dyn IAccessibilityNode> {
     fn from(instance: &AutomationPeerWrapper) -> Self {
-        instance.peer.clone()
+        instance.node.clone()
     }
 }
 
@@ -741,8 +739,9 @@ mod uikit {
     use super::{AccessibilityChild, AccessibilityScrollDirection, AutomationPeerWrapper, IWrapperView, NOT_FOUND};
     use crate::ferro_view::FerroView;
     use crate::native_control_host_impl::UIViewControlHandle;
-    use ferroui_controls::platform::IPlatformHandle;
-    use ferroui_base::{PixelPoint, Point};
+    use ferroui_geometry::{PixelPoint, Point};
+    use ferroui_platform_core::IPlatformHandle;
+    use ferroui_windowing_contracts::platform::ITopLevelImpl;
     use objc2::rc::{Retained, Weak as ObjcWeak};
     use objc2::runtime::AnyObject;
     use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly};
@@ -767,8 +766,8 @@ mod uikit {
 
     impl IWrapperView for ViewWrapperHost {
         fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
-            let root = self.view.load()?.try_top_level()?.get_input_root()?.try_root_element()?;
-            Some(root.point_to_screen(point))
+            let view = self.view.load()?;
+            Some(view.top_level_impl().point_to_screen(point))
         }
 
         fn post_page_scrolled(&self) {
@@ -1015,12 +1014,16 @@ mod uikit {
 mod tests {
     // Not from the reference, which has no tests of this file.
     use super::*;
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_base::StyledElement;
-    use ferroui_controls::automation::peers::ControlAutomationPeer;
-    use ferroui_controls::automation::{AutomationProperties, IsOffscreenBehavior};
-    use ferroui_controls::primitives::RangeBase;
-    use ferroui_controls::{Button, CheckBox, Control, Slider, StackPanel, TextBox};
+    use ferroui_accessibility_contracts::{
+        AccessibilityLandmark, AccessibilityPropertyChangedEventArgs, AccessibilityPropertyValue, AccessibilityState,
+        AutomationError, IInvokePattern, IRangeValuePattern, ITogglePattern, IValuePattern, ProviderError, ToggleState,
+    };
+    use ferroui_platform_core::utilities::HandlerList;
+    use ferroui_platform_core::Disposable;
+    use std::any::Any;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_MOCK_ID: AtomicU64 = AtomicU64::new(1);
 
     /// A view whose root is at an offset on a screen of a scaling.
     struct TestView {
@@ -1060,68 +1063,422 @@ mod tests {
         }
     }
 
-    /// A control outside of a tree counts as off the screen; the tests
-    /// say that theirs are on it.
-    fn mark_onscreen(element: &StyledElement, name: &str) {
-        AutomationProperties::set_is_offscreen_behavior(element, IsOffscreenBehavior::Onscreen);
-        if !name.is_empty() {
-            AutomationProperties::set_name(element, Some(name));
+    struct MockNode {
+        this: Weak<MockNode>,
+        id: AccessibilityNodeId,
+        role: AccessibilityRole,
+        name: RefCell<Option<String>>,
+        automation_id: RefCell<Option<String>>,
+        help_text: RefCell<Option<String>>,
+        full_description: RefCell<Option<String>>,
+        landmark: Cell<Option<AccessibilityLandmark>>,
+        enabled: Cell<bool>,
+        offscreen: Cell<bool>,
+        control_element: Cell<bool>,
+        bounds: Cell<Rect>,
+        children: RefCell<Vec<Rc<MockNode>>>,
+        on_children: HandlerList<dyn Fn()>,
+        on_property: HandlerList<dyn Fn(&AccessibilityPropertyChangedEventArgs)>,
+        // Optional patterns
+        invoke_clicks: Option<Rc<Cell<u32>>>,
+        toggle_checked: Option<Rc<Cell<bool>>>,
+        text_value: Option<Rc<RefCell<Option<String>>>>,
+        text_masked: Cell<bool>,
+        range_value: Option<Rc<Cell<(f64, f64, f64, f64)>>>,
+    }
+
+    impl MockNode {
+        fn new(role: AccessibilityRole, name: &str) -> Rc<Self> {
+            Rc::new_cyclic(|this| Self {
+                this: this.clone(),
+                id: AccessibilityNodeId(NEXT_MOCK_ID.fetch_add(1, Ordering::Relaxed)),
+                role,
+                name: RefCell::new((!name.is_empty()).then(|| name.to_string())),
+                automation_id: RefCell::new(None),
+                help_text: RefCell::new(None),
+                full_description: RefCell::new(None),
+                landmark: Cell::new(None),
+                enabled: Cell::new(true),
+                offscreen: Cell::new(false),
+                control_element: Cell::new(true),
+                bounds: Cell::new(Rect::default()),
+                children: RefCell::new(Vec::new()),
+                on_children: HandlerList::new(),
+                on_property: HandlerList::new(),
+                invoke_clicks: None,
+                toggle_checked: None,
+                text_value: None,
+                text_masked: Cell::new(false),
+                range_value: None,
+            })
+        }
+
+        fn panel(name: &str) -> Rc<Self> {
+            let node = Self::new(AccessibilityRole::None, name);
+            node.control_element.set(false);
+            node
+        }
+
+        fn button(name: &str, clicks: Rc<Cell<u32>>) -> Rc<Self> {
+            Rc::new_cyclic(|this| Self {
+                this: this.clone(),
+                id: AccessibilityNodeId(NEXT_MOCK_ID.fetch_add(1, Ordering::Relaxed)),
+                role: AccessibilityRole::Button,
+                name: RefCell::new((!name.is_empty()).then(|| name.to_string())),
+                automation_id: RefCell::new(None),
+                help_text: RefCell::new(None),
+                full_description: RefCell::new(None),
+                landmark: Cell::new(None),
+                enabled: Cell::new(true),
+                offscreen: Cell::new(false),
+                control_element: Cell::new(true),
+                bounds: Cell::new(Rect::default()),
+                children: RefCell::new(Vec::new()),
+                on_children: HandlerList::new(),
+                on_property: HandlerList::new(),
+                invoke_clicks: Some(clicks),
+                toggle_checked: None,
+                text_value: None,
+                text_masked: Cell::new(false),
+                range_value: None,
+            })
+        }
+
+        fn check_box(name: &str, checked: Rc<Cell<bool>>) -> Rc<Self> {
+            Rc::new_cyclic(|this| Self {
+                this: this.clone(),
+                id: AccessibilityNodeId(NEXT_MOCK_ID.fetch_add(1, Ordering::Relaxed)),
+                role: AccessibilityRole::CheckBox,
+                name: RefCell::new((!name.is_empty()).then(|| name.to_string())),
+                automation_id: RefCell::new(None),
+                help_text: RefCell::new(None),
+                full_description: RefCell::new(None),
+                landmark: Cell::new(None),
+                enabled: Cell::new(true),
+                offscreen: Cell::new(false),
+                control_element: Cell::new(true),
+                bounds: Cell::new(Rect::default()),
+                children: RefCell::new(Vec::new()),
+                on_children: HandlerList::new(),
+                on_property: HandlerList::new(),
+                invoke_clicks: None,
+                toggle_checked: Some(checked),
+                text_value: None,
+                text_masked: Cell::new(false),
+                range_value: None,
+            })
+        }
+
+        fn text_box(name: &str) -> Rc<Self> {
+            Rc::new_cyclic(|this| Self {
+                this: this.clone(),
+                id: AccessibilityNodeId(NEXT_MOCK_ID.fetch_add(1, Ordering::Relaxed)),
+                role: AccessibilityRole::Edit,
+                name: RefCell::new((!name.is_empty()).then(|| name.to_string())),
+                automation_id: RefCell::new(None),
+                help_text: RefCell::new(None),
+                full_description: RefCell::new(None),
+                landmark: Cell::new(None),
+                enabled: Cell::new(true),
+                offscreen: Cell::new(false),
+                control_element: Cell::new(true),
+                bounds: Cell::new(Rect::default()),
+                children: RefCell::new(Vec::new()),
+                on_children: HandlerList::new(),
+                on_property: HandlerList::new(),
+                invoke_clicks: None,
+                toggle_checked: None,
+                text_value: Some(Rc::new(RefCell::new(None))),
+                text_masked: Cell::new(false),
+                range_value: None,
+            })
+        }
+
+        fn slider(name: &str, min: f64, max: f64, small_change: f64, value: f64) -> Rc<Self> {
+            Rc::new_cyclic(|this| Self {
+                this: this.clone(),
+                id: AccessibilityNodeId(NEXT_MOCK_ID.fetch_add(1, Ordering::Relaxed)),
+                role: AccessibilityRole::Slider,
+                name: RefCell::new((!name.is_empty()).then(|| name.to_string())),
+                automation_id: RefCell::new(None),
+                help_text: RefCell::new(None),
+                full_description: RefCell::new(None),
+                landmark: Cell::new(None),
+                enabled: Cell::new(true),
+                offscreen: Cell::new(false),
+                control_element: Cell::new(true),
+                bounds: Cell::new(Rect::default()),
+                children: RefCell::new(Vec::new()),
+                on_children: HandlerList::new(),
+                on_property: HandlerList::new(),
+                invoke_clicks: None,
+                toggle_checked: None,
+                text_value: None,
+                text_masked: Cell::new(false),
+                range_value: Some(Rc::new(Cell::new((min, max, small_change, value)))),
+            })
+        }
+
+        fn add_child(&self, child: Rc<MockNode>) {
+            self.children.borrow_mut().push(child);
+            for (_, h) in self.on_children.snapshot().iter() {
+                h();
+            }
+        }
+
+        fn remove_child(&self, child: &Rc<MockNode>) {
+            self.children.borrow_mut().retain(|c| c.id != child.id);
+            for (_, h) in self.on_children.snapshot().iter() {
+                h();
+            }
+        }
+
+        fn raise_property(&self, prop: &'static AutomationProperty) {
+            let args = AccessibilityPropertyChangedEventArgs::new(
+                prop,
+                AccessibilityPropertyValue::None,
+                AccessibilityPropertyValue::None,
+            );
+            for (_, h) in self.on_property.snapshot().iter() {
+                h(&args);
+            }
+        }
+
+        fn set_text(&self, text: Option<&str>) {
+            if let Some(slot) = &self.text_value {
+                *slot.borrow_mut() = text.map(str::to_string);
+                self.raise_property(ValuePatternIdentifiers::value_property());
+            }
+        }
+
+        fn set_masked(&self, masked: bool) {
+            self.text_masked.set(masked);
+            self.raise_property(ValuePatternIdentifiers::value_property());
+        }
+
+        fn range_val(&self) -> f64 {
+            self.range_value.as_ref().map_or(0.0, |c| c.get().3)
         }
     }
 
-    macro_rules! onscreen {
-        ($control:expr, $name:expr) => {{
-            let control = $control;
-            mark_onscreen(&control, $name);
-            control
-        }};
+    struct MockInvoke(Rc<MockNode>);
+    impl IInvokePattern for MockInvoke {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn invoke(&self) -> Result<(), AutomationError> {
+            if !self.0.enabled.get() {
+                return Err(AutomationError::ElementNotEnabled(
+                    ferroui_accessibility_contracts::ElementNotEnabledError::new(),
+                ));
+            }
+            if let Some(clicks) = &self.0.invoke_clicks {
+                clicks.set(clicks.get() + 1);
+            }
+            Ok(())
+        }
     }
 
-    fn wrapper_of_control(control: &Control) -> (Rc<AutomationPeerWrapper>, Rc<TestView>) {
+    struct MockToggle(Rc<MockNode>);
+    impl ITogglePattern for MockToggle {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn toggle_state(&self) -> ToggleState {
+            if self.0.toggle_checked.as_ref().is_some_and(|c| c.get()) {
+                ToggleState::On
+            } else {
+                ToggleState::Off
+            }
+        }
+        fn toggle(&self) -> Result<(), AutomationError> {
+            if let Some(c) = &self.0.toggle_checked {
+                c.set(!c.get());
+            }
+            Ok(())
+        }
+    }
+
+    struct MockValue(Rc<MockNode>);
+    impl IValuePattern for MockValue {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn is_read_only(&self) -> bool {
+            false
+        }
+        fn value(&self) -> Option<String> {
+            if self.0.text_masked.get() {
+                return None;
+            }
+            self.0.text_value.as_ref().and_then(|s| s.borrow().clone())
+        }
+        fn set_value(&self, value: Option<&str>) -> Result<(), ProviderError> {
+            self.0.set_text(value);
+            Ok(())
+        }
+    }
+
+    struct MockRange(Rc<MockNode>);
+    impl IRangeValuePattern for MockRange {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> {
+            self.0.clone()
+        }
+        fn is_read_only(&self) -> bool {
+            false
+        }
+        fn minimum(&self) -> f64 {
+            self.0.range_value.as_ref().map_or(0.0, |c| c.get().0)
+        }
+        fn maximum(&self) -> f64 {
+            self.0.range_value.as_ref().map_or(0.0, |c| c.get().1)
+        }
+        fn value(&self) -> f64 {
+            self.0.range_val()
+        }
+        fn large_change(&self) -> f64 {
+            1.0
+        }
+        fn small_change(&self) -> f64 {
+            self.0.range_value.as_ref().map_or(1.0, |c| c.get().2)
+        }
+        fn set_value(&self, value: f64) -> Result<(), AutomationError> {
+            if let Some(c) = &self.0.range_value {
+                let (min, max, small, _) = c.get();
+                c.set((min, max, small, value.clamp(min, max)));
+                self.0.raise_property(RangeValuePatternIdentifiers::value_property());
+            }
+            Ok(())
+        }
+    }
+
+    impl IAccessibilityNode for MockNode {
+        fn node_id(&self) -> AccessibilityNodeId {
+            self.id
+        }
+        fn parent(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+            None
+        }
+        fn children(&self) -> Vec<Rc<dyn IAccessibilityNode>> {
+            self.children.borrow().iter().map(|c| c.clone() as Rc<dyn IAccessibilityNode>).collect()
+        }
+        fn role(&self) -> AccessibilityRole {
+            self.role
+        }
+        fn name(&self) -> Option<String> {
+            self.name.borrow().clone()
+        }
+        fn automation_id(&self) -> Option<String> {
+            self.automation_id.borrow().clone()
+        }
+        fn help_text(&self) -> Option<String> {
+            self.help_text.borrow().clone()
+        }
+        fn full_description(&self) -> Option<String> {
+            self.full_description.borrow().clone()
+        }
+        fn landmark_type(&self) -> Option<AccessibilityLandmark> {
+            self.landmark.get()
+        }
+        fn bounding_rectangle(&self) -> Rect {
+            self.bounds.get()
+        }
+        fn state(&self) -> AccessibilityState {
+            let mut s = AccessibilityState::ELEMENT_AVAILABLE | AccessibilityState::CONTENT_ELEMENT;
+            if self.enabled.get() {
+                s |= AccessibilityState::ENABLED;
+            }
+            if self.offscreen.get() {
+                s |= AccessibilityState::OFFSCREEN;
+            }
+            if self.control_element.get() {
+                s |= AccessibilityState::CONTROL_ELEMENT;
+            }
+            s
+        }
+        fn on_children_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            let token = self.on_children.add(handler);
+            let weak = self.this.clone();
+            Disposable::create(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.on_children.remove(token);
+                }
+            })
+        }
+        fn on_property_changed(
+            &self,
+            handler: Rc<dyn Fn(&AccessibilityPropertyChangedEventArgs)>,
+        ) -> Rc<dyn IDisposable> {
+            let token = self.on_property.add(handler);
+            let weak = self.this.clone();
+            Disposable::create(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.on_property.remove(token);
+                }
+            })
+        }
+        fn as_invoke(&self) -> Option<Rc<dyn IInvokePattern>> {
+            self.invoke_clicks.as_ref().and_then(|_| self.this.upgrade()).map(|n| Rc::new(MockInvoke(n)) as Rc<dyn IInvokePattern>)
+        }
+        fn as_toggle(&self) -> Option<Rc<dyn ITogglePattern>> {
+            self.toggle_checked.as_ref().and_then(|_| self.this.upgrade()).map(|n| Rc::new(MockToggle(n)) as Rc<dyn ITogglePattern>)
+        }
+        fn as_value(&self) -> Option<Rc<dyn IValuePattern>> {
+            self.text_value.as_ref().and_then(|_| self.this.upgrade()).map(|n| Rc::new(MockValue(n)) as Rc<dyn IValuePattern>)
+        }
+        fn as_range_value(&self) -> Option<Rc<dyn IRangeValuePattern>> {
+            self.range_value.as_ref().and_then(|_| self.this.upgrade()).map(|n| Rc::new(MockRange(n)) as Rc<dyn IRangeValuePattern>)
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    fn wrapper_of_node(node: &Rc<MockNode>) -> (Rc<AutomationPeerWrapper>, Rc<TestView>) {
         let view = TestView::new();
-        let wrapper = AutomationPeerWrapper::new(view.clone(), ControlAutomationPeer::create_peer_for_element(control));
+        let wrapper = AutomationPeerWrapper::new(view.clone(), node.clone());
         (wrapper, view)
     }
 
     #[test]
     fn the_traits_follow_the_control_type_and_the_enabled_state() {
-        assert_eq!(AccessibilityTraits::BUTTON, traits_of(AutomationControlType::Button, true));
-        assert_eq!(AccessibilityTraits::HEADER, traits_of(AutomationControlType::Header, true));
-        assert_eq!(AccessibilityTraits::LINK, traits_of(AutomationControlType::Hyperlink, true));
-        assert_eq!(AccessibilityTraits::IMAGE, traits_of(AutomationControlType::Image, true));
-        assert_eq!(AccessibilityTraits::empty(), traits_of(AutomationControlType::Slider, true));
-        assert_eq!(AccessibilityTraits::empty(), traits_of(AutomationControlType::CheckBox, true));
-        assert_eq!(AccessibilityTraits::empty(), traits_of(AutomationControlType::Edit, true));
+        assert_eq!(AccessibilityTraits::BUTTON, traits_of(AccessibilityRole::Button, true));
+        assert_eq!(AccessibilityTraits::HEADER, traits_of(AccessibilityRole::Header, true));
+        assert_eq!(AccessibilityTraits::LINK, traits_of(AccessibilityRole::Hyperlink, true));
+        assert_eq!(AccessibilityTraits::IMAGE, traits_of(AccessibilityRole::Image, true));
+        assert_eq!(AccessibilityTraits::empty(), traits_of(AccessibilityRole::Slider, true));
+        assert_eq!(AccessibilityTraits::empty(), traits_of(AccessibilityRole::CheckBox, true));
+        assert_eq!(AccessibilityTraits::empty(), traits_of(AccessibilityRole::Edit, true));
         assert_eq!(
             AccessibilityTraits::BUTTON | AccessibilityTraits::NOT_ENABLED,
-            traits_of(AutomationControlType::Button, false)
+            traits_of(AccessibilityRole::Button, false)
         );
-        assert_eq!(AccessibilityTraits::NOT_ENABLED, traits_of(AutomationControlType::Text, false));
+        assert_eq!(AccessibilityTraits::NOT_ENABLED, traits_of(AccessibilityRole::Text, false));
     }
 
     #[test]
     fn the_container_types_are_the_ones_of_the_reference() {
         for control_type in [
-            AutomationControlType::Custom,
-            AutomationControlType::Group,
-            AutomationControlType::List,
-            AutomationControlType::ListItem,
-            AutomationControlType::Pane,
-            AutomationControlType::ScrollViewer,
-            AutomationControlType::TabItem,
-            AutomationControlType::Window,
+            AccessibilityRole::Custom,
+            AccessibilityRole::Group,
+            AccessibilityRole::List,
+            AccessibilityRole::ListItem,
+            AccessibilityRole::Pane,
+            AccessibilityRole::ScrollViewer,
+            AccessibilityRole::TabItem,
+            AccessibilityRole::Window,
         ] {
             assert!(is_container_type(control_type), "{control_type:?}");
         }
-        // Unlike on Android, a peer without a control type is no container.
+        // Unlike on Android, a node without a control type is no container.
         for control_type in [
-            AutomationControlType::None,
-            AutomationControlType::Button,
-            AutomationControlType::CheckBox,
-            AutomationControlType::Edit,
-            AutomationControlType::Slider,
-            AutomationControlType::Text,
-            AutomationControlType::ComboBox,
+            AccessibilityRole::None,
+            AccessibilityRole::Button,
+            AccessibilityRole::CheckBox,
+            AccessibilityRole::Edit,
+            AccessibilityRole::Slider,
+            AccessibilityRole::Text,
+            AccessibilityRole::ComboBox,
         ] {
             assert!(!is_container_type(control_type), "{control_type:?}");
         }
@@ -1164,18 +1521,17 @@ mod tests {
 
     #[test]
     fn the_children_are_the_children_of_the_peer_in_their_order() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let button = onscreen!(Button::new(), "Press");
-        let text_box = onscreen!(TextBox::new(), "Name");
-        let check_box = onscreen!(CheckBox::new(), "Agree");
-        let slider = onscreen!(Slider::new(), "Volume");
-        panel.children().add(button.clone());
-        panel.children().add(text_box.clone());
-        panel.children().add(check_box.clone());
-        panel.children().add(slider.clone());
+        let panel = MockNode::panel("");
+        let button = MockNode::button("Press", Rc::new(Cell::new(0)));
+        let text_box = MockNode::text_box("Name");
+        let check_box = MockNode::check_box("Agree", Rc::new(Cell::new(false)));
+        let slider = MockNode::slider("Volume", 0.0, 10.0, 1.0, 0.0);
+        panel.add_child(button);
+        panel.add_child(text_box.clone());
+        panel.add_child(check_box.clone());
+        panel.add_child(slider);
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         assert_eq!(4, wrapper.accessibility_element_count());
 
         let labels: Vec<Option<String>> = (0..4)
@@ -1191,8 +1547,6 @@ mod tests {
             labels
         );
 
-        // The index of an element is its place in the list; an element of
-        // another container, and one that is no wrapper, are not found.
         let third = wrapper.get_accessibility_element_at(2).unwrap();
         assert_eq!(2, wrapper.get_index_of_accessibility_element(Some(&third)));
         assert_eq!(NOT_FOUND, third.get_index_of_accessibility_element(Some(&wrapper)));
@@ -1200,57 +1554,45 @@ mod tests {
         assert!(wrapper.get_accessibility_element_at(4).is_none());
         assert!(wrapper.get_accessibility_element_at(-1).is_none());
 
-        // The same wrapper for the same peer, as long as the peer is a child.
         let again = wrapper.get_accessibility_element_at(2).unwrap();
         assert!(Rc::ptr_eq(&third, &again));
 
-        // A child that leaves is not an element any more; the others keep
-        // their wrappers.
         let second = wrapper.get_accessibility_element_at(1).unwrap();
-        panel.children().remove(text_box.clone());
+        panel.remove_child(&text_box);
         assert_eq!(3, wrapper.accessibility_element_count());
         assert!(Rc::ptr_eq(&third, &wrapper.get_accessibility_element_at(1).unwrap()));
         assert_eq!(NOT_FOUND, wrapper.get_index_of_accessibility_element(Some(&second)));
 
-        // A child that is off the screen is passed over.
-        AutomationProperties::set_is_offscreen_behavior(&check_box, IsOffscreenBehavior::Offscreen);
+        check_box.offscreen.set(true);
         assert_eq!(2, wrapper.accessibility_element_count());
     }
 
     #[test]
     fn a_landmark_is_a_landmark_container_and_the_hint_has_the_full_description() {
-        use ferroui_controls::automation::peers::AutomationLandmarkType;
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "Viewers");
-        AutomationProperties::set_landmark_type(&panel, Some(AutomationLandmarkType::Custom));
-        let button = onscreen!(Button::new(), "Clear");
-        AutomationProperties::set_help_text(&button, Some("Help"));
-        AutomationProperties::set_full_description(&button, Some("Removes the saved files"));
-        panel.children().add(button.clone());
+        let panel = MockNode::panel("Viewers");
+        panel.landmark.set(Some(AccessibilityLandmark::Custom));
+        let button = MockNode::button("Clear", Rc::new(Cell::new(0)));
+        *button.help_text.borrow_mut() = Some("Help".to_string());
+        *button.full_description.borrow_mut() = Some("Removes the saved files".to_string());
+        panel.add_child(button.clone());
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         wrapper.update_all_properties();
         assert_eq!(AccessibilityContainerType::Landmark, wrapper.accessibility_container_type());
-        let (button_wrapper, _view) = wrapper_of_control(&button);
+        let (button_wrapper, _view) = wrapper_of_node(&button);
         button_wrapper.update_all_properties();
         assert_eq!(Some("Help\nRemoves the saved files".to_owned()), button_wrapper.accessibility_hint());
     }
 
     #[test]
     fn a_button_is_an_element_with_the_button_trait_that_activates() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let button = onscreen!(Button::new(), "Press");
-        panel.children().add(button.clone());
+        let panel = MockNode::panel("");
         let clicks = Rc::new(Cell::new(0));
-        let counter = clicks.clone();
-        button.click(move |_, _| counter.set(counter.get() + 1));
+        let button = MockNode::button("Press", clicks.clone());
+        panel.add_child(button.clone());
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         assert_eq!(1, wrapper.accessibility_element_count());
-        // A panel has a peer without a control type: no element of its
-        // own, and no semantic group either; its children are reached
-        // through it.
         assert!(!wrapper.is_accessibility_element());
         assert_eq!(AccessibilityContainerType::None, wrapper.accessibility_container_type());
         assert!(!wrapper.accessibility_activate());
@@ -1263,68 +1605,60 @@ mod tests {
         assert_eq!(None, element.accessibility_value());
 
         assert!(element.accessibility_activate());
-        Dispatcher::ui_thread().run_jobs(None);
         assert_eq!(1, clicks.get());
 
-        // Not enabled: the trait says so, the element does not respond,
-        // and activating it is refused.
-        button.set_is_enabled(false);
+        button.enabled.set(false);
         wrapper.accessibility_element_count();
         assert_eq!(AccessibilityTraits::BUTTON | AccessibilityTraits::NOT_ENABLED, element.accessibility_traits());
         assert!(!element.accessibility_responds_to_user_interaction());
         assert!(!element.accessibility_activate());
-        Dispatcher::ui_thread().run_jobs(None);
         assert_eq!(1, clicks.get());
     }
 
     #[test]
     fn a_check_box_toggles_and_a_text_box_has_its_text_as_the_value() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let check_box = onscreen!(CheckBox::new(), "Agree");
-        let text_box = onscreen!(TextBox::new(), "Name");
+        let panel = MockNode::panel("");
+        let checked = Rc::new(Cell::new(false));
+        let check_box = MockNode::check_box("Agree", checked.clone());
+        let text_box = MockNode::text_box("Name");
         text_box.set_text(Some("abc"));
-        AutomationProperties::set_help_text(&text_box, Some("Your name"));
-        AutomationProperties::set_automation_id(&text_box, Some("name-box"));
-        panel.children().add(check_box.clone());
-        panel.children().add(text_box.clone());
+        *text_box.help_text.borrow_mut() = Some("Your name".to_string());
+        *text_box.automation_id.borrow_mut() = Some("name-box".to_string());
+        panel.add_child(check_box);
+        panel.add_child(text_box.clone());
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         assert_eq!(2, wrapper.accessibility_element_count());
         let check = wrapper.get_accessibility_element_at(0).unwrap();
         let text = wrapper.get_accessibility_element_at(1).unwrap();
 
-        assert_eq!(Some(false), check_box.is_checked());
+        assert!(!checked.get());
         assert!(check.accessibility_activate());
-        assert_eq!(Some(true), check_box.is_checked());
+        assert!(checked.get());
 
         assert_eq!(Some("abc".to_string()), text.accessibility_value());
         assert_eq!(Some("Your name".to_string()), text.accessibility_hint());
         assert_eq!(Some("name-box".to_string()), text.accessibility_identifier());
         assert!(text.accessibility_responds_to_user_interaction());
-        // A text box has no default action.
         assert!(!text.accessibility_activate());
 
-        // A change of the value of the peer reaches the element without
-        // a question of the container.
         text_box.set_text(Some("abcd"));
         assert_eq!(Some("abcd".to_string()), text.accessibility_value());
     }
 
     #[test]
     fn a_text_box_that_becomes_masked_forgets_its_cached_value() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let text_box = onscreen!(TextBox::new(), "Password");
+        let panel = MockNode::panel("");
+        let text_box = MockNode::text_box("Password");
         text_box.set_text(Some("synthetic fixture"));
-        panel.children().add(text_box.clone());
+        panel.add_child(text_box.clone());
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         assert_eq!(1, wrapper.accessibility_element_count());
         let element = wrapper.get_accessibility_element_at(0).unwrap();
         assert_eq!(Some("synthetic fixture".to_string()), element.accessibility_value());
 
-        text_box.set_password_char('*');
+        text_box.set_masked(true);
         assert_eq!(None, element.accessibility_value());
         text_box.set_text(Some("other fixture"));
         assert_eq!(None, element.accessibility_value());
@@ -1332,34 +1666,24 @@ mod tests {
 
     #[test]
     fn a_slider_has_its_value_and_is_incremented_by_its_small_change() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let slider = onscreen!(Slider::new(), "Volume");
-        let range: &RangeBase = &slider;
-        range.set_minimum(0.0);
-        range.set_maximum(10.0);
-        range.set_small_change(0.5);
-        range.set_range_value(4.0);
-        panel.children().add(slider.clone());
+        let panel = MockNode::panel("");
+        let slider = MockNode::slider("Volume", 0.0, 10.0, 0.5, 4.0);
+        panel.add_child(slider.clone());
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         assert_eq!(1, wrapper.accessibility_element_count());
         let element = wrapper.get_accessibility_element_at(0).unwrap();
         assert_eq!(Some("4".to_string()), element.accessibility_value());
         assert!(element.accessibility_responds_to_user_interaction());
 
         element.accessibility_increment();
-        assert_eq!(4.5, range.value());
+        assert_eq!(4.5, slider.range_val());
         assert_eq!(Some("4.5".to_string()), element.accessibility_value());
         element.accessibility_decrement();
         element.accessibility_decrement();
-        assert_eq!(3.5, range.value());
+        assert_eq!(3.5, slider.range_val());
         assert_eq!(Some("3.5".to_string()), element.accessibility_value());
 
-        // The reference sets the adjustable trait with the properties
-        // and then sets the traits anew from the control type, so the
-        // trait is gone after every update of a container. Kept as it is
-        // (docs/porting/ios-platform.md, section 10c).
         assert_eq!(AccessibilityTraits::empty(), element.accessibility_traits());
         element.update_all_properties();
         assert_eq!(AccessibilityTraits::ADJUSTABLE, element.accessibility_traits());
@@ -1369,27 +1693,22 @@ mod tests {
 
     #[test]
     fn the_frame_of_an_element_is_its_bounds_on_the_screen() {
-        let _scope = Dispatcher::unit_test_scope();
-        let button = onscreen!(Button::new(), "Press");
+        let button = MockNode::button("Press", Rc::new(Cell::new(0)));
         let view = Rc::new(TestView { offset: (5.0, 7.0), scaling: 2.0, page_scrolled: Cell::new(0) });
-        let wrapper =
-            AutomationPeerWrapper::new(view.clone(), ControlAutomationPeer::create_peer_for_element(&button));
+        let wrapper = AutomationPeerWrapper::new(view.clone(), button);
         wrapper.update_all_properties();
-        // A control outside of a tree has empty bounds at the origin of
-        // the root, which the view puts on the screen.
         assert_eq!(Rect::new(10.0, 14.0, 0.0, 0.0), wrapper.accessibility_frame());
         assert_eq!(0, view.page_scrolled.get());
     }
 
     #[test]
     fn a_disposed_wrapper_does_not_follow_its_peer() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let text_box = onscreen!(TextBox::new(), "Name");
+        let panel = MockNode::panel("");
+        let text_box = MockNode::text_box("Name");
         text_box.set_text(Some("abc"));
-        panel.children().add(text_box.clone());
+        panel.add_child(text_box.clone());
 
-        let (wrapper, _view) = wrapper_of_control(&panel);
+        let (wrapper, _view) = wrapper_of_node(&panel);
         assert_eq!(1, wrapper.accessibility_element_count());
         let text = wrapper.get_accessibility_element_at(0).unwrap();
         assert_eq!(Some("abc".to_string()), text.accessibility_value());
@@ -1402,13 +1721,11 @@ mod tests {
 
     #[test]
     fn a_wrapper_converts_to_its_peer_and_its_container_type_is_set() {
-        let _scope = Dispatcher::unit_test_scope();
-        let panel = onscreen!(StackPanel::new(), "");
-        let peer = ControlAutomationPeer::create_peer_for_element(&panel);
-        let wrapper = AutomationPeerWrapper::new(TestView::new(), peer.clone());
+        let panel = MockNode::panel("");
+        let wrapper = AutomationPeerWrapper::new(TestView::new(), panel.clone());
 
-        let converted: Ref<AutomationPeer> = (&*wrapper).into();
-        assert!(converted.ptr_eq(&peer));
+        let converted: Rc<dyn IAccessibilityNode> = (&*wrapper).into();
+        assert_eq!(converted.node_id(), panel.node_id());
 
         wrapper.set_accessibility_container_type(AccessibilityContainerType::SemanticGroup);
         assert_eq!(AccessibilityContainerType::SemanticGroup, wrapper.accessibility_container_type());

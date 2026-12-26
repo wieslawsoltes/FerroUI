@@ -1,177 +1,68 @@
 use super::{
-    TextInputMethodConnection, TextInputMethodEditing, TextInputMethodError,
-    TextInputMethodRangeGeometry,
+    ContextMenuAction, ITextInputMethodClient, ITextInputMethodConnection, TextInputMethodClientEvents,
+    TextInputMethodConnection, TextInputMethodEditing, TextInputMethodError, TextInputMethodRangeGeometry,
+    TextInputOptions, TextSelection,
 };
-use super::TextInputOptions;
 use crate::input::InputElement;
-use crate::reactive::{Disposable, IDisposable};
-use crate::utilities::HandlerList;
-use crate::{Rect, Ref, Visual};
-use std::cell::{Cell, RefCell};
-use std::rc::{Rc, Weak};
+use crate::reactive::IDisposable;
+use crate::{Matrix, Rect, Ref, Visual};
+use std::any::Any;
+use std::rc::Rc;
 
-/// The start and the end of a selection, in UTF-16 code units.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct TextSelection {
-    pub start: i32,
-    pub end: i32,
-}
-
-impl TextSelection {
-    pub const fn new(start: i32, end: i32) -> Self {
-        Self { start, end }
-    }
-}
-
-/// An action of the context menu of a text input.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum ContextMenuAction {
-    Copy = 0,
-    Cut = 1,
-    Paste = 2,
-    SelectAll = 3,
-}
-
-type Event = Rc<HandlerList<dyn Fn()>>;
-
-fn subscribe(event: &Event, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-    let token = event.add(handler);
-    let event = event.clone();
-    Disposable::create(move || {
-        event.remove(token);
-    })
-}
-
-fn raise(event: &Event) {
-    if event.is_empty() {
-        return;
-    }
-    for (_, handler) in event.snapshot().iter() {
-        handler();
-    }
-}
-
-/// The events of a [`TextInputMethodClient`]: the state every client
-/// embeds and returns from [`TextInputMethodClient::events`].
-#[derive(Default)]
-pub struct TextInputMethodClientEvents {
-    pub(super) connection: RefCell<Option<Weak<TextInputMethodConnection>>>,
-    state_version: Cell<u64>,
-    text_view_visual_changed: Event,
-    cursor_rectangle_changed: Event,
-    surrounding_text_changed: Event,
-    selection_changed: Event,
-    reset_requested: Event,
-    input_pane_activation_requested: Event,
-}
-
-impl TextInputMethodClientEvents {
-    pub(crate) fn state_version(&self) -> u64 {
-        self.state_version.get()
-    }
-
-    fn state_changed(&self) {
-        self.state_version
-            .set(self.state_version.get().wrapping_add(1));
-    }
-
-    /// Creates the events of a client, without any subscription.
-    pub fn new() -> Self {
-        Self::default()
-    }
-}
-
-/// The text an input method is given for a masked field.
-///
-/// An input method can be another process, so it never gets the real text. Each character
-/// becomes a mask of the same UTF-16 length, so that the offsets of a selection or of an edit
-/// that the input method reports still address the real text.
-pub fn masked_surrounding_text(text: &str) -> String {
-    text.chars().map(|c| if c.len_utf16() == 2 { '\u{10FFFD}' } else { '\u{2022}' }).collect()
-}
-
-/// The text editing side of a text input method: what a text editing
-/// control gives the input method of the platform to work with.
-///
-/// Implementations embed a [`TextInputMethodClientEvents`] and provide the
-/// members describing the text; the events and the methods raising them are
-/// provided. Clients are compared by reference.
-pub trait TextInputMethodClient {
+/// The text editing side of a text input method: what a UI text editing
+/// control gives the input method manager to work with.
+pub trait TextInputMethodClient: 'static {
     /// The events of the client.
     fn events(&self) -> &TextInputMethodClientEvents;
 
     /// The semantic control that receives input and supplies options/geometry.
-    /// Existing clients default to the element queried by the input manager.
     fn input_method_owner(&self) -> Option<Ref<InputElement>> {
         None
     }
 
     /// Whether a focus destination belongs to this client's active editing UI.
-    /// The client must check actual object identity and current ownership.
     fn retains_input_method_focus(&self, _focused: &InputElement) -> bool {
         false
     }
 
     /// The current manager connection; adapters capture it during `set_client`.
-    /// The manager connects only a client that implements
-    /// [`input_method_editing`](Self::input_method_editing); for any other client
-    /// this is `None`, and the platform backends keep their upstream behaviour.
     fn input_method_connection(&self) -> Option<Rc<TextInputMethodConnection>> {
         self.input_method_editing()?;
-        self.events().connection()
+        self.events().connection().and_then(downcast_connection)
     }
 
-    /// The platform can replace text adjoining the primary selection in a
-    /// single managed edit. This capability has no effect on composition.
+    /// The platform can replace text adjoining the primary selection in a single managed edit.
     fn supports_surrounding_text_edits(&self) -> bool {
         false
     }
 
     /// The current managed connection for contextual replacement.
     fn surrounding_text_edit_connection(&self) -> Option<Rc<TextInputMethodConnection>> {
-        self.supports_surrounding_text_edits().then(|| self.events().connection()).flatten()
+        self.supports_surrounding_text_edits()
+            .then(|| self.events().connection().and_then(downcast_connection))
+            .flatten()
     }
 
-    /// Atomic composition, when implemented by this editing control. Returning
-    /// `Some` opts the client in to the exact-edit connection
-    /// ([`TextInputMethodConnection`]): its owner's options are published again when
-    /// they change, and a reset gives it a new connection.
+    /// Atomic composition, when implemented by this editing control.
     fn input_method_editing(&self) -> Option<&dyn TextInputMethodEditing> {
         None
     }
 
-    /// Optional identity of the current editing state, including changes whose
-    /// public text/selection notifications are still deferred. A supporting
-    /// client advances this revision for changes to its document, selection or
-    /// composition state; reading it must describe the current state.
-    ///
-    /// This getter is observational: it may update a private cache used to
-    /// produce the revision, but must not initiate edits, input operations or
-    /// ownership transitions. The connection defensively rejects observable
-    /// reentrancy; it cannot identify an unreported edit made by the getter
-    /// itself when the getter returns that edit's new revision.
-    ///
-    /// Input sessions compare both this revision and the public event version.
-    /// Existing clients that return `None` continue to use their events alone.
+    /// Optional identity of the current editing state.
     fn input_method_state_revision(&self) -> Option<u64> {
         None
     }
 
-    /// The visual that's showing the text, or `None` when the client has
-    /// none (a text box without a template).
+    /// The visual that's showing the text, or `None` when the client has none.
     fn text_view_visual(&self) -> Option<Ref<Visual>>;
 
-    /// Indicates if the text input method client is capable of displaying
-    /// non-committed input on the cursor position.
+    /// Indicates if the text input method client can display non-committed preedit text.
     fn supports_preedit(&self) -> bool;
 
-    /// Indicates if the text input method client supports sending
-    /// surrounding text.
+    /// Indicates if the text input method client supports sending surrounding text.
     fn supports_surrounding_text(&self) -> bool;
 
-    /// Finalizes this client's native input options without overwriting the
-    /// focused element's attached values. The default keeps the supplied options.
+    /// Finalizes this client's native input options without overwriting attached values.
     fn input_options(&self, _focused_element: &Ref<InputElement>, options: TextInputOptions) -> TextInputOptions {
         options
     }
@@ -179,20 +70,10 @@ pub trait TextInputMethodClient {
     /// Returns the text around the cursor, usually the current paragraph.
     fn surrounding_text(&self) -> String;
 
-    /// Gets the cursor rectangle relative to the semantic input owner. The
-    /// text-view visual is observed for layout changes; it may be a descendant.
+    /// Gets the cursor rectangle relative to the semantic input owner.
     fn cursor_rectangle(&self) -> Rect;
 
-    /// Queries an ordered range of the visible UTF-16 story, including any
-    /// composition preview. The result covers the requested range without
-    /// changing selection, scrolling, composition or history. Read-only range
-    /// endpoints can lie inside a shaped cluster or a surrogate pair: use the
-    /// formatter's cluster bounds and insertion-edge rules for those positions.
-    ///
-    /// `Unsupported` preserves the platform's legacy caret fallback. A client
-    /// that implements this capability returns `Unavailable` for hidden or
-    /// unformatted text, `InvalidRange` for invalid offsets, and `StateChanged`
-    /// for reentrant invalidation; these must never fall back to another caret.
+    /// Queries an ordered range of the visible UTF-16 story, including any composition preview.
     fn text_range_geometry(
         &self,
         _range: TextSelection,
@@ -212,77 +93,227 @@ pub trait TextInputMethodClient {
     /// Executes a context menu action.
     fn execute_context_menu_action(&self, _action: ContextMenuAction) {}
 
-    /// Sets the non-committed input string and the cursor offset in that
-    /// string.
+    /// Sets the non-committed input string and the cursor offset in that string.
     fn set_preedit_text_with_cursor(&self, preedit_text: Option<&str>, _cursor_pos: Option<i32>) {
         self.set_preedit_text(preedit_text)
     }
 
-    /// Fires when the text view visual has changed. Disposing the returned
-    /// handle unsubscribes.
     fn text_view_visual_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        subscribe(&self.events().text_view_visual_changed, handler)
+        self.events().subscribe_text_view_visual_changed(handler)
     }
 
-    /// Fires when the cursor rectangle has changed. Disposing the returned
-    /// handle unsubscribes.
     fn cursor_rectangle_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        subscribe(&self.events().cursor_rectangle_changed, handler)
+        self.events().subscribe_cursor_rectangle_changed(handler)
     }
 
-    /// Fires when the surrounding text has changed. Disposing the returned
-    /// handle unsubscribes.
     fn surrounding_text_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        subscribe(&self.events().surrounding_text_changed, handler)
+        self.events().subscribe_surrounding_text_changed(handler)
     }
 
-    /// Fires when the selection has changed. Disposing the returned handle
-    /// unsubscribes.
     fn selection_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        subscribe(&self.events().selection_changed, handler)
+        self.events().subscribe_selection_changed(handler)
     }
 
-    /// Fires when client wants to reset the input state. Disposing the
-    /// returned handle unsubscribes.
     fn reset_requested(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        subscribe(&self.events().reset_requested, handler)
+        self.events().subscribe_reset_requested(handler)
     }
 
-    /// Fires when the client requires the input pane (on-screen keyboard)
-    /// to be shown. Disposing the returned handle unsubscribes.
     fn input_pane_activation_requested(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        subscribe(&self.events().input_pane_activation_requested, handler)
+        self.events().subscribe_input_pane_activation_requested(handler)
     }
 
-    /// Raises the event telling that the text view visual has changed.
     fn raise_text_view_visual_changed(&self) {
-        raise(&self.events().text_view_visual_changed)
+        self.events().raise_text_view_visual_changed();
     }
 
-    /// Raises the event telling that the cursor rectangle has changed.
     fn raise_cursor_rectangle_changed(&self) {
-        raise(&self.events().cursor_rectangle_changed)
+        self.events().raise_cursor_rectangle_changed();
     }
 
-    /// Raises the event telling that the surrounding text has changed.
     fn raise_surrounding_text_changed(&self) {
-        self.events().state_changed();
-        raise(&self.events().surrounding_text_changed)
+        self.events().raise_surrounding_text_changed();
     }
 
-    /// Raises the event telling that the selection has changed.
     fn raise_selection_changed(&self) {
-        self.events().state_changed();
-        raise(&self.events().selection_changed)
+        self.events().raise_selection_changed();
     }
 
-    /// Raises the event asking for the input pane to be shown.
     fn raise_input_pane_activation_requested(&self) {
-        raise(&self.events().input_pane_activation_requested)
+        self.events().raise_input_pane_activation_requested();
     }
 
-    /// Asks for the input state to be reset.
     fn request_reset(&self) {
-        raise(&self.events().reset_requested)
+        self.events().raise_reset_requested();
+    }
+}
+
+fn downcast_connection(conn: Rc<dyn ITextInputMethodConnection>) -> Option<Rc<TextInputMethodConnection>> {
+    // Recover concrete Rc<TextInputMethodConnection> via raw pointer after TypeId verification.
+    if conn.as_any().is::<TextInputMethodConnection>() {
+        let ptr = Rc::into_raw(conn) as *const TextInputMethodConnection;
+        // SAFETY: Verified `conn` points to a concrete `TextInputMethodConnection`.
+        Some(unsafe { Rc::from_raw(ptr) })
+    } else {
+        None
+    }
+}
+
+/// Adapter exposing a UI [`TextInputMethodClient`] as a standalone UI-agnostic
+/// [`ITextInputMethodClient`] consumed by platform IME backends.
+pub struct TextInputMethodClientAdapter {
+    inner: Rc<dyn TextInputMethodClient>,
+}
+
+impl TextInputMethodClientAdapter {
+    pub fn new(inner: Rc<dyn TextInputMethodClient>) -> Rc<Self> {
+        Rc::new(Self { inner })
+    }
+
+    /// Returns the underlying UI text input method client.
+    pub fn inner(&self) -> &Rc<dyn TextInputMethodClient> {
+        &self.inner
+    }
+}
+
+crate::ferro_thread_local! {
+    static CLIENT_ADAPTERS: std::cell::RefCell<std::collections::HashMap<usize, std::rc::Weak<TextInputMethodClientAdapter>>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// Adapts a UI [`TextInputMethodClient`] into a standalone [`ITextInputMethodClient`].
+///
+/// Reuses an existing live adapter for the same client instance so `Rc::ptr_eq`
+/// identity checks across reattachments remain stable.
+pub fn adapt_text_input_method_client(client: Rc<dyn TextInputMethodClient>) -> Rc<dyn ITextInputMethodClient> {
+    let key = Rc::as_ptr(&client) as *const () as usize;
+    CLIENT_ADAPTERS.with(|cache| {
+        let mut map = cache.borrow_mut();
+        if let Some(existing) = map.get(&key).and_then(std::rc::Weak::upgrade) {
+            if Rc::ptr_eq(&existing.inner, &client) {
+                return existing as Rc<dyn ITextInputMethodClient>;
+            }
+        }
+        if map.len() > 64 {
+            map.retain(|_, weak| weak.strong_count() > 0);
+        }
+        let adapter = TextInputMethodClientAdapter::new(client);
+        map.insert(key, Rc::downgrade(&adapter));
+        adapter as Rc<dyn ITextInputMethodClient>
+    })
+}
+
+/// Extracts the underlying UI [`TextInputMethodClient`] if `client` was created by
+/// [`adapt_text_input_method_client`].
+pub fn unwrap_text_input_method_client(client: &dyn ITextInputMethodClient) -> Option<Rc<dyn TextInputMethodClient>> {
+    client
+        .as_any()
+        .downcast_ref::<TextInputMethodClientAdapter>()
+        .map(|adapter| adapter.inner.clone())
+}
+
+impl ITextInputMethodClient for TextInputMethodClientAdapter {
+    fn events(&self) -> &TextInputMethodClientEvents {
+        self.inner.events()
+    }
+
+    fn input_method_connection(&self) -> Option<Rc<dyn ITextInputMethodConnection>> {
+        self.inner
+            .input_method_connection()
+            .map(|c| c as Rc<dyn ITextInputMethodConnection>)
+    }
+
+    fn supports_surrounding_text_edits(&self) -> bool {
+        self.inner.supports_surrounding_text_edits()
+    }
+
+    fn surrounding_text_edit_connection(&self) -> Option<Rc<dyn ITextInputMethodConnection>> {
+        self.inner
+            .surrounding_text_edit_connection()
+            .map(|c| c as Rc<dyn ITextInputMethodConnection>)
+    }
+
+    fn input_method_editing(&self) -> Option<&dyn TextInputMethodEditing> {
+        self.inner.input_method_editing()
+    }
+
+    fn input_method_state_revision(&self) -> Option<u64> {
+        self.inner.input_method_state_revision()
+    }
+
+    fn text_view_to_root_transform(&self) -> Option<Matrix> {
+        let visual = self.inner.text_view_visual()?;
+        let root = visual.presentation_source()?.root_visual()?;
+        visual.transform_to_visual(&root)
+    }
+
+    fn supports_preedit(&self) -> bool {
+        self.inner.supports_preedit()
+    }
+
+    fn supports_surrounding_text(&self) -> bool {
+        self.inner.supports_surrounding_text()
+    }
+
+    fn surrounding_text(&self) -> String {
+        self.inner.surrounding_text()
+    }
+
+    fn cursor_rectangle(&self) -> Rect {
+        self.inner.cursor_rectangle()
+    }
+
+    fn text_range_geometry(
+        &self,
+        range: TextSelection,
+    ) -> Result<TextInputMethodRangeGeometry, TextInputMethodError> {
+        self.inner.text_range_geometry(range)
+    }
+
+    fn selection(&self) -> TextSelection {
+        self.inner.selection()
+    }
+
+    fn set_selection(&self, value: TextSelection) {
+        self.inner.set_selection(value);
+    }
+
+    fn set_preedit_text(&self, preedit_text: Option<&str>) {
+        self.inner.set_preedit_text(preedit_text);
+    }
+
+    fn set_preedit_text_with_cursor(&self, preedit_text: Option<&str>, cursor_pos: Option<i32>) {
+        self.inner.set_preedit_text_with_cursor(preedit_text, cursor_pos);
+    }
+
+    fn execute_context_menu_action(&self, action: ContextMenuAction) {
+        self.inner.execute_context_menu_action(action);
+    }
+
+    fn text_view_visual_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.text_view_visual_changed(handler)
+    }
+
+    fn cursor_rectangle_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.cursor_rectangle_changed(handler)
+    }
+
+    fn surrounding_text_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.surrounding_text_changed(handler)
+    }
+
+    fn selection_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.selection_changed(handler)
+    }
+
+    fn reset_requested(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.reset_requested(handler)
+    }
+
+    fn input_pane_activation_requested(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.inner.input_pane_activation_requested(handler)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
     }
 }

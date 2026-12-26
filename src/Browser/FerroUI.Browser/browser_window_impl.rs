@@ -1,33 +1,38 @@
 use crate::browser_accessibility::BrowserAccessibility;
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
-use crate::browser_app_builder::BrowserPlatformOptions;
 use crate::browser_app_state::{BrowserAppState, BrowserWindowSnapshot};
 use crate::browser_element_bridge::BrowserElementBridge;
-use crate::browser_top_level_impl::BrowserTopLevelImpl;
-use crate::interop::{dom_helper, input_helper, window_helper, JsObject};
+use crate::browser_options::BrowserPlatformOptions;
+use crate::browser_top_level_impl::{BrowserAccessibilityRootFactory, BrowserTopLevelImpl};
+use crate::interop::{dom_helper, window_helper, JsObject};
 use crate::win_stubs::icon_bytes_to_data_url;
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::input::{FocusChangedEventArgs, IInputRoot, InputElement, PointerPressedEventArgs};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::interactivity::{Interactive, RoutedEventHandlerToken};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{FerroLocator, LocatorExtensions, Matrix, PixelPoint, Point, Rect, Size, Thickness};
-use ferroui_controls::platform::{
-    IPlatformHandle, IPopupImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
-    PlatformAllowedWindowActions, PlatformRequestedDrawnDecoration, PlatformThemeVariant,
+use ferroui_geometry::{Matrix, PixelPoint, Point, Rect, Size, Thickness};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::platform::{IOptionalFeatureProvider, IPlatformHandle};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::{PlatformRawInputEvent, WindowDragTrigger, WindowId};
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IPopupImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl,
+    IWindowImpl, PlatformAllowedWindowActions, PlatformRequestedDrawnDecoration, PlatformThemeVariant,
+    WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason, WindowState, WindowTransparencyLevel,
 };
-use ferroui_controls::{
-    AcrylicPlatformCompensationLevels, TopLevel, WindowCloseReason, WindowDecorations, WindowEdge,
-    WindowResizeReason, WindowState, WindowTransparencyLevel,
-};
+use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
+
+/// Hook registered by `ferroui-platform-integration` invoked when a [`BrowserWindowImpl`]
+/// attaches a DOM host (used to wire `InputElement::got_focus_event` and layout-driven
+/// accessibility refreshes). Returns an optional cleanup handle dropped on detach/dispose.
+pub type BrowserWindowHostAttachedHook =
+    Rc<dyn Fn(&BrowserWindowImpl, &JsObject, Option<&Rc<BrowserAccessibility>>) -> Option<Rc<dyn IDisposable>>>;
+
+/// Hook registered by `ferroui-platform-integration` returning whether a window is hit-test visible.
+pub type BrowserWindowHitTestHook = Rc<dyn Fn(WindowId) -> bool>;
 
 /// How a [`BrowserWindowImpl`] is currently hosted in the browser.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -77,23 +82,29 @@ impl BrowserWindowFallbackPolicy {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static NEXT_WINDOW_ID: Cell<i32> = const { Cell::new(0) };
     static Z_ORDER_COUNTER: Cell<i64> = const { Cell::new(0) };
     static WINDOWS: RefCell<HashMap<i32, Weak<BrowserWindowImpl>>> = RefCell::new(HashMap::new());
     /// Window id currently claiming `BrowserPlatformOptions::main_window_element_id`, if any.
     static MAIN_PAGE_WINDOW_ID: Cell<Option<i32>> = const { Cell::new(None) };
+    static HOST_ATTACHED_HOOK: RefCell<Option<BrowserWindowHostAttachedHook>> = const { RefCell::new(None) };
+    static HIT_TEST_HOOK: RefCell<Option<BrowserWindowHitTestHook>> = const { RefCell::new(None) };
+}
+
+/// Registers the UI-layer hook invoked whenever a [`BrowserWindowImpl`] attaches a DOM host.
+pub fn register_browser_window_host_attached_hook(hook: Option<BrowserWindowHostAttachedHook>) {
+    HOST_ATTACHED_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Registers the UI-layer hook queried for `hit_test_visible` when opening a browser window.
+pub fn register_browser_window_hit_test_hook(hook: Option<BrowserWindowHitTestHook>) {
+    HIT_TEST_HOOK.with(|slot| *slot.borrow_mut() = hook);
 }
 
 type Callback<T> = RefCell<Option<Rc<T>>>;
 
 /// Real multi-window platform implementation (`IWindowImpl`) for the browser backend.
-///
-/// Composes a deferred [`BrowserTopLevelImpl`] so every browser subsystem—ProGPU WebGPU,
-/// Skia WebGL2/WebGL1/Software2D, Vello Hybrid/CPU, RenderWorker `OffscreenCanvas`,
-/// input/IME/EditContext, `BrowserElementBridge` native pickers, clipboard, DnD, gamepad,
-/// and `BrowserAccessibility`—works identically inside the main page AND inside every
-/// real browser popup window.
 pub struct BrowserWindowImpl {
     window_id: i32,
     inner: Rc<BrowserTopLevelImpl>,
@@ -125,9 +136,7 @@ pub struct BrowserWindowImpl {
     parent: RefCell<Option<Weak<BrowserWindowImpl>>>,
     accessibility: RefCell<Option<Rc<BrowserAccessibility>>>,
     pending_accessibility_host: RefCell<Option<JsObject>>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
-    top_level_ref: RefCell<Option<ferroui_base::WeakRef<TopLevel>>>,
-    got_focus_handler: RefCell<Option<(ferroui_base::WeakRef<TopLevel>, RoutedEventHandlerToken)>>,
+    host_hook_cleanup: RefCell<Option<Rc<dyn IDisposable>>>,
 
     activated: Callback<dyn Fn()>,
     deactivated: Callback<dyn Fn()>,
@@ -244,9 +253,7 @@ impl BrowserWindowImpl {
             parent: RefCell::new(None),
             accessibility: RefCell::new(None),
             pending_accessibility_host: RefCell::new(None),
-            input_root: RefCell::new(None),
-            top_level_ref: RefCell::new(None),
-            got_focus_handler: RefCell::new(None),
+            host_hook_cleanup: RefCell::new(None),
             activated: RefCell::new(None),
             deactivated: RefCell::new(None),
             position_changed: RefCell::new(None),
@@ -272,6 +279,11 @@ impl BrowserWindowImpl {
         self.window_id
     }
 
+    /// The underlying [`BrowserTopLevelImpl`] composed by this window.
+    pub fn top_level_impl(&self) -> &Rc<BrowserTopLevelImpl> {
+        &self.inner
+    }
+
     /// How this window is currently hosted (`MainPage`, `Popup`, `InPageOverlay`, or `Pending`).
     pub fn host_kind(&self) -> BrowserWindowHostKind {
         self.host_kind.get()
@@ -295,7 +307,6 @@ impl BrowserWindowImpl {
     }
 
     /// Promotes an `InPageOverlay` fallback window to a real browser popup window.
-    /// Must be called from a user gesture so browser popup blockers allow `window.open`.
     pub fn promote_to_browser_window(&self) -> bool {
         if self.disposed.get() || self.host_kind.get() != BrowserWindowHostKind::InPageOverlay {
             return false;
@@ -304,7 +315,7 @@ impl BrowserWindowImpl {
     }
 
     /// The container DOM element of this window, if currently attached.
-    pub(crate) fn container(&self) -> Option<JsObject> {
+    pub fn container(&self) -> Option<JsObject> {
         self.inner.container()
     }
 
@@ -313,8 +324,7 @@ impl BrowserWindowImpl {
         self.inner.element_bridge()
     }
 
-    /// Computes monotonic z-order ranks for `windows` (higher = closer to front;
-    /// topmost windows rank above non-topmost windows).
+    /// Computes monotonic z-order ranks for `windows`.
     pub(crate) fn fill_z_order(windows: &[Rc<dyn IWindowImpl>], z_order: &mut [i64]) {
         const TOPMOST_OFFSET: i64 = 1_i64 << 48;
         for (window, slot) in windows.iter().zip(z_order.iter_mut()) {
@@ -384,7 +394,6 @@ impl BrowserWindowImpl {
     }
 
     fn claim_main_page_element_id(&self, activate: bool, is_dialog: bool) -> Option<String> {
-        // Dialogs and non-activatable frameless transient overlays never claim `#out`.
         if is_dialog || (!activate && !self.show_in_taskbar.get() && self.decorations.get() == WindowDecorations::None) {
             return None;
         }
@@ -401,12 +410,9 @@ impl BrowserWindowImpl {
         claimed.then_some(element_id)
     }
 
-    fn detach_got_focus_handler(&self) {
-        let existing = self.got_focus_handler.borrow_mut().take();
-        if let Some((weak_tl, token)) = existing {
-            if let Some(tl) = weak_tl.upgrade() {
-                tl.remove_handler(InputElement::got_focus_event(), token);
-            }
+    fn clear_host_hook(&self) {
+        if let Some(cleanup) = self.host_hook_cleanup.borrow_mut().take() {
+            cleanup.dispose();
         }
     }
 
@@ -429,8 +435,6 @@ impl BrowserWindowImpl {
                     self.try_init_accessibility();
                 }
 
-                // On the main page window, dismiss the page's splash screen as soon as
-                // the first frame has actually been rendered (matching `FerroView`).
                 if kind == BrowserWindowHostKind::MainPage {
                     if let Some(surface) = self.inner.surface() {
                         let host_for_splash = container.clone();
@@ -446,17 +450,12 @@ impl BrowserWindowImpl {
                     }
                 }
 
-                // Wire focus-on-TopLevel-GotFocus so DOM focus tracks FerroUI focus inside popups too.
-                self.detach_got_focus_handler();
-                if let Some(top_level) = self.resolve_top_level() {
-                    let focus_host = container;
-                    let token = top_level.add_handler(
-                        InputElement::got_focus_event(),
-                        move |_: &Interactive, _: &FocusChangedEventArgs| {
-                            input_helper::focus_element(&focus_host);
-                        },
-                    );
-                    *self.got_focus_handler.borrow_mut() = Some((top_level.downgrade(), token));
+                self.clear_host_hook();
+                let hook = HOST_ATTACHED_HOOK.with(|slot| slot.borrow().clone());
+                if let Some(hook) = hook {
+                    let a11y = self.accessibility.borrow().clone();
+                    let cleanup = hook(self, &container, a11y.as_ref());
+                    *self.host_hook_cleanup.borrow_mut() = cleanup;
                 }
             }
         }
@@ -472,25 +471,8 @@ impl BrowserWindowImpl {
         }
     }
 
-    fn resolve_top_level(&self) -> Option<ferroui_base::Ref<TopLevel>> {
-        let cached = self.top_level_ref.borrow().as_ref().and_then(|w| w.upgrade());
-        if let Some(cached) = cached {
-            return Some(cached);
-        }
-        let root_iface = self.input_root.borrow().clone()?;
-        let root_el = root_iface.root_element();
-        let resolved = root_el
-            .clone()
-            .cast::<TopLevel>()
-            .or_else(|| root_el.parent().and_then(|p| p.cast::<TopLevel>()));
-        if let Some(ref tl) = resolved {
-            *self.top_level_ref.borrow_mut() = Some(tl.downgrade());
-        }
-        resolved
-    }
-
     fn try_init_accessibility(&self) {
-        let Some(top_level) = self.resolve_top_level() else {
+        let Some(root_factory) = self.inner.accessibility_root() else {
             return;
         };
         let Some(container) = self.inner.container() else {
@@ -507,7 +489,7 @@ impl BrowserWindowImpl {
             .get_service::<BrowserPlatformOptions>()
             .map(|options| options.accessibility)
             .unwrap_or_default();
-        let a11y = BrowserAccessibility::new(top_level, self.inner.top_level_id(), a11y_host, &container, mode);
+        let a11y = BrowserAccessibility::new(root_factory, None, self.inner.top_level_id(), a11y_host, &container, mode);
         *self.accessibility.borrow_mut() = Some(a11y);
     }
 
@@ -583,6 +565,18 @@ impl BrowserWindowImpl {
     }
 }
 
+impl HasWindowHandle for BrowserWindowImpl {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        self.inner.window_handle()
+    }
+}
+
+impl HasDisplayHandle for BrowserWindowImpl {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        self.inner.display_handle()
+    }
+}
+
 impl IDisposable for BrowserWindowImpl {
     fn dispose(&self) {
         if self.disposed.replace(true) {
@@ -600,14 +594,12 @@ impl IDisposable for BrowserWindowImpl {
         let closed_cb = self.inner.closed();
         self.inner.set_closed(None);
 
-        self.detach_got_focus_handler();
+        self.clear_host_hook();
         let a11y = self.accessibility.borrow_mut().take();
         if let Some(a11y) = a11y {
             a11y.set_enabled(false);
         }
         *self.pending_accessibility_host.borrow_mut() = None;
-        *self.input_root.borrow_mut() = None;
-        *self.top_level_ref.borrow_mut() = None;
         self.inner.dispose();
         window_helper::close_window(self.window_id);
 
@@ -640,6 +632,10 @@ impl IOptionalFeatureProvider for BrowserWindowImpl {
 }
 
 impl ITopLevelImpl for BrowserWindowImpl {
+    fn window_id(&self) -> WindowId {
+        self.inner.window_id()
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.inner.desktop_scaling()
     }
@@ -668,16 +664,21 @@ impl ITopLevelImpl for BrowserWindowImpl {
         self.inner.render_surfaces()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        self.inner.compositor()
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         self.inner.input()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         self.inner.set_input(value);
+    }
+
+    fn accessibility_root(&self) -> Option<BrowserAccessibilityRootFactory> {
+        self.inner.accessibility_root()
+    }
+
+    fn set_accessibility_root(&self, value: Option<BrowserAccessibilityRootFactory>) {
+        self.inner.set_accessibility_root(value);
+        self.try_init_accessibility();
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -710,14 +711,6 @@ impl ITopLevelImpl for BrowserWindowImpl {
 
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         self.inner.set_transparency_level_changed(value);
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        // `PresentationSource::new` invokes `set_input_root` before assigning `root_visual`,
-        // so store the handle and resolve `TopLevel` lazily once the window is constructed/shown.
-        *self.input_root.borrow_mut() = Some(input_root.clone());
-        *self.top_level_ref.borrow_mut() = None;
-        self.inner.set_input_root(input_root);
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
@@ -823,6 +816,11 @@ impl IWindowBaseImpl for BrowserWindowImpl {
         let max_s = self.max_size.get();
         let title = self.title.borrow().clone();
         let icon_url = self.icon_data_url.borrow().clone();
+        let hit_test_visible = HIT_TEST_HOOK.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .map_or(true, |hook| hook(ITopLevelImpl::window_id(&*self.inner)))
+        });
 
         let opened = window_helper::open_window(&window_helper::OpenWindowParams {
             window_id: self.window_id,
@@ -843,9 +841,7 @@ impl IWindowBaseImpl for BrowserWindowImpl {
             is_dialog,
             show_in_taskbar: self.show_in_taskbar.get(),
             topmost: self.topmost.get(),
-            hit_test_visible: self
-                .resolve_top_level()
-                .map_or(true, |tl| tl.is_hit_test_visible()),
+            hit_test_visible,
             fallback_policy: opts.browser_window_fallback.as_i32(),
             theme_variant: theme_to_i32(self.theme_variant.get()),
             icon_data_url: icon_url.as_deref(),
@@ -876,7 +872,7 @@ impl IWindowBaseImpl for BrowserWindowImpl {
         }
         self.shown.set(false);
         if self.host_kind.get() == BrowserWindowHostKind::Popup {
-            self.detach_got_focus_handler();
+            self.clear_host_hook();
             let a11y = self.accessibility.borrow_mut().take();
             if let Some(a11y) = a11y {
                 a11y.set_enabled(false);
@@ -1085,13 +1081,13 @@ impl IWindowImpl for BrowserWindowImpl {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {
+    fn begin_move_drag(&self, _e: &WindowDragTrigger) {
         if self.shown.get() {
             window_helper::begin_move_drag(self.window_id);
         }
     }
 
-    fn begin_resize_drag(&self, edge: WindowEdge, _e: &PointerPressedEventArgs) {
+    fn begin_resize_drag(&self, edge: WindowEdge, _e: &WindowDragTrigger) {
         if self.shown.get() && self.can_resize.get() {
             window_helper::begin_resize_drag(self.window_id, edge_to_i32(edge));
         }
@@ -1160,22 +1156,16 @@ impl IWindowImpl for BrowserWindowImpl {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::testing::ManualRenderLoop;
-    use ferroui_base::rendering::IRenderLoop;
-    use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
-
-    fn start_test_app() -> UnitTestApplicationScope {
-        let app = UnitTestApplication::start(TestServices::new());
-        let render_loop: Arc<dyn IRenderLoop> = ManualRenderLoop::new();
-        FerroLocator::current_mutable().bind_to_self(Rc::new(render_loop));
-        app
-    }
 
     #[test]
-    fn browser_window_impl_tracks_geometry_state_and_z_order() {
-        let _app = start_test_app();
+    fn browser_window_impl_tracks_geometry_state_z_order_and_raw_handles() {
+        let _scope = crate::test_ui_scope();
         let w1 = BrowserWindowImpl::new();
         let w2 = BrowserWindowImpl::new();
+
+        // Display handle is always Web; window handle is Unavailable until attached to DOM.
+        assert!(w1.display_handle().is_ok());
+        assert!(matches!(w1.window_handle(), Err(HandleError::Unavailable)));
 
         w1.set_title(Some("Main"));
         w1.move_(PixelPoint::new(100, 120));
@@ -1196,15 +1186,15 @@ mod tests {
         let windows: Vec<Rc<dyn IWindowImpl>> = vec![w1.clone(), w2.clone()];
         let mut z = [0_i64; 2];
         BrowserWindowImpl::fill_z_order(&windows, &mut z);
-        assert!(z[1] > z[0], "most recently activated window should rank higher");
+        assert!(z[1] > z[0]);
 
         w1.activate();
         BrowserWindowImpl::fill_z_order(&windows, &mut z);
-        assert!(z[0] > z[1], "activating w1 should bring it above w2");
+        assert!(z[0] > z[1]);
 
         w2.set_topmost(true);
         BrowserWindowImpl::fill_z_order(&windows, &mut z);
-        assert!(z[1] > z[0], "topmost window should outrank non-topmost windows");
+        assert!(z[1] > z[0]);
 
         w1.dispose();
         w2.dispose();
@@ -1212,7 +1202,7 @@ mod tests {
 
     #[test]
     fn frameless_non_activatable_window_uses_in_page_overlay_host() {
-        let _app = start_test_app();
+        let _scope = crate::test_ui_scope();
         let preview = BrowserWindowImpl::new();
         preview.set_window_decorations(WindowDecorations::None);
         preview.show_taskbar_icon(false);
@@ -1224,7 +1214,7 @@ mod tests {
 
     #[test]
     fn first_window_claims_main_page_element_when_configured() {
-        let _app = start_test_app();
+        let _scope = crate::test_ui_scope();
         let mut opts = BrowserPlatformOptions::default();
         opts.main_window_element_id = Some("out".to_string());
         FerroLocator::current_mutable().bind_to_self(Rc::new(opts));
@@ -1243,13 +1233,11 @@ mod tests {
 
     #[test]
     fn reentrant_callbacks_do_not_panic_on_refcell_borrow() {
-        let _app = start_test_app();
+        let _scope = crate::test_ui_scope();
         let win = BrowserWindowImpl::new();
 
         let w_clone = win.clone();
-        win.set_activated(Some(Rc::new(move || {
-            w_clone.set_activated(None);
-        })));
+        win.set_activated(Some(Rc::new(move || w_clone.set_activated(None))));
         win.on_activated_from_js();
         assert!(win.activated().is_none());
 
@@ -1262,16 +1250,12 @@ mod tests {
         assert!(win.closing().is_none());
 
         let w_clone = win.clone();
-        win.set_position_changed(Some(Rc::new(move |_| {
-            w_clone.set_position_changed(None);
-        })));
+        win.set_position_changed(Some(Rc::new(move |_| w_clone.set_position_changed(None))));
         win.move_(PixelPoint::new(42, 84));
         assert!(win.position_changed().is_none());
 
         let w_clone = win.clone();
-        win.set_window_state_changed(Some(Rc::new(move |_| {
-            w_clone.set_window_state_changed(None);
-        })));
+        win.set_window_state_changed(Some(Rc::new(move |_| w_clone.set_window_state_changed(None))));
         win.set_window_state(WindowState::Maximized);
         assert!(win.window_state_changed().is_none());
 
@@ -1280,7 +1264,7 @@ mod tests {
 
     #[test]
     fn hide_and_dispose_update_activatable_lifetime() {
-        let _app = start_test_app();
+        let _scope = crate::test_ui_scope();
         let lifetime = BrowserActivatableLifetime::new();
         FerroLocator::current_mutable().bind_to_self(lifetime.clone());
 
@@ -1301,18 +1285,15 @@ mod tests {
 
     #[test]
     fn dispose_invokes_closed_once() {
-        let _app = start_test_app();
+        let _scope = crate::test_ui_scope();
         let win = BrowserWindowImpl::new();
         let closed_count = Rc::new(Cell::new(0_u32));
         let count_clone = closed_count.clone();
-        win.set_closed(Some(Rc::new(move || {
-            count_clone.set(count_clone.get() + 1);
-        })));
+        win.set_closed(Some(Rc::new(move || count_clone.set(count_clone.get() + 1))));
         win.show(true, false);
 
         win.dispose();
         assert_eq!(1, closed_count.get());
-        // Calling dispose again must be idempotent and not re-invoke closed().
         win.dispose();
         assert_eq!(1, closed_count.get());
     }

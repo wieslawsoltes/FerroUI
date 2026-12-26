@@ -6,7 +6,8 @@
 //! provider. A backend names neither, so an application whose themes do not keep that unit does
 //! not link the chooser, and cannot open it without its template.
 
-use super::IStorageProviderFactory;
+use super::{IStorageProviderFactory, MANAGED_STORAGE_FALLBACK_KEY};
+use crate::platform::ITopLevelImpl;
 use crate::TopLevel;
 use ferroui_base::controls::ResourceKey;
 use ferroui_base::logging::{LogEventLevel, Logger};
@@ -15,18 +16,18 @@ use ferroui_base::platform::storage::{IStorageProvider, NoopStorageProvider};
 use ferroui_base::Ref;
 use std::rc::Rc;
 
-/// The key of the factory of the managed storage provider in a theme.
-pub const MANAGED_STORAGE_FALLBACK_KEY: &str = "ManagedStorageFallback";
-
 /// The managed storage provider of `top_level`, from the factory its theme holds. Without one,
 /// a provider with no pickers, which still finds files and folders by path: a picker call then
 /// ends in the error of a storage provider with nothing suitable.
 pub fn managed_storage_fallback(top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
     let key = ResourceKey::from(MANAGED_STORAGE_FALLBACK_KEY);
     let found = top_level.try_find_resource(&key, top_level.actual_theme_variant().as_ref());
-    match found.and_then(|value| from_markup_value::<Rc<dyn IStorageProviderFactory>>(&value)) {
-        Some(factory) => factory.create_provider(top_level),
-        None => {
+    match (
+        found.and_then(|value| from_markup_value::<Rc<dyn IStorageProviderFactory>>(&value)),
+        top_level.platform_impl(),
+    ) {
+        (Some(factory), Some(platform_impl)) => factory.create_provider(&*platform_impl),
+        _ => {
             if cfg!(debug_assertions) {
                 if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Platform") {
                     logger.log(
@@ -38,6 +39,19 @@ pub fn managed_storage_fallback(top_level: &Ref<TopLevel>) -> Rc<dyn IStoragePro
             }
             Rc::new(NoopStorageProvider)
         }
+    }
+}
+
+/// [`IStorageProviderFactory`] adapter that resolves the managed file chooser from the hosting
+/// [`TopLevel`]'s theme resources, or falls back to [`NoopStorageProvider`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ManagedStorageFallbackFactory;
+
+impl IStorageProviderFactory for ManagedStorageFallbackFactory {
+    fn create_provider(&self, top_level: &dyn ITopLevelImpl) -> Rc<dyn IStorageProvider> {
+        TopLevel::from_platform_impl(top_level)
+            .map(|tl| managed_storage_fallback(&tl))
+            .unwrap_or_else(|| Rc::new(NoopStorageProvider))
     }
 }
 
@@ -57,7 +71,7 @@ mod tests {
     }
 
     impl IStorageProviderFactory for Factory {
-        fn create_provider(&self, _top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
+        fn create_provider(&self, _top_level: &dyn ITopLevelImpl) -> Rc<dyn IStorageProvider> {
             self.made.set(self.made.get() + 1);
             Rc::new(NoopStorageProvider)
         }

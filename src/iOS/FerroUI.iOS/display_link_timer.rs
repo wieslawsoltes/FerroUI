@@ -6,8 +6,8 @@
 use crate::interop::{kCFRunLoopCommonModes, CFRunLoopGetCurrent, CFRunLoopPerformBlock, CFRunLoopWakeUp};
 use crate::platform::Platform;
 use block2::RcBlock;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::rendering::{FramePacer, IRenderTimer, RenderTimerTick};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::rendering::{FramePacer, IRenderTimer, RenderTimerTick};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::{define_class, msg_send, sel, AllocAnyThread, ClassType, DefinedClass, MainThreadMarker};
 use objc2_foundation::{
@@ -85,7 +85,7 @@ impl TimerState {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The display link, an object of the timer thread (set on that thread only).
     static LINK: RefCell<Option<Retained<CADisplayLink>>> = const { RefCell::new(None) };
 }

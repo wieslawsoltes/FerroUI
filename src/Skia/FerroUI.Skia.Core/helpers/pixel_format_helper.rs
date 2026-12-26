@@ -1,5 +1,5 @@
 use crate::skia_sharp_extensions::to_sk_color_type_or_panic;
-use ferroui_base::platform::PixelFormat;
+use ferroui_rendering_contracts::platform::PixelFormat;
 use skia_safe::ColorType;
 
 /// Resolves the Skia color type for a pixel format, falling back to the

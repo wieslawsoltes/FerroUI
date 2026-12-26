@@ -502,17 +502,20 @@ fn stationary_mouse_cursor_follows_modifiers_and_scrolling() {
 
     let link = Point::new(area.gutter_width() + 3.0, area.line_height() / 2.0);
     let position = area.translate_point(link, &window).unwrap();
-    let emit = window.platform_impl().unwrap().input().unwrap();
+    let platform_impl = window.platform_impl().unwrap();
+    let emit = platform_impl.input().unwrap();
+    let window_id = platform_impl.window_id();
     let mouse = MouseDevice::new();
     let move_to = |point| {
-        emit(Rc::new(RawPointerEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             mouse.clone(),
             1,
             window.input_root(),
             RawPointerEventType::Move,
             point,
             RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*emit, window_id, &args);
     };
     let set_control = |down| {
         let mut event = KeyEventArgs::new();
@@ -1795,12 +1798,15 @@ fn pointer_exit_preserves_wrapped_lines_and_scroll_offset() {
 
     let area = editor.text_area();
     let inside = area.translate_point(Point::new(40.0, 30.0), &window).unwrap();
-    let emit = window.platform_impl().unwrap().input().unwrap();
+    let platform_impl = window.platform_impl().unwrap();
+    let emit = platform_impl.input().unwrap();
+    let window_id = platform_impl.window_id();
     let mouse = MouseDevice::new();
     let move_to = |point| {
-        emit(Rc::new(RawPointerEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             mouse.clone(), 0, window.input_root(), RawPointerEventType::Move, point, RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*emit, window_id, &args);
     };
     move_to(inside);
     assert!(editor.is_pointer_over());

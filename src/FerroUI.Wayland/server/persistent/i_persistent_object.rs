@@ -11,6 +11,8 @@ use wayland_client::QueueHandle;
 pub struct ConnectionContext<'a> {
     /// The number of the connection (`WaylandConnection::id`).
     pub connection_id: u64,
+    /// The native `wl_display*` pointer of the active connection (`0` if unavailable).
+    pub display_ptr: usize,
     pub queue_handle: &'a QueueHandle<WaylandWorkerState>,
     pub globals: &'a WaylandGlobals,
 }

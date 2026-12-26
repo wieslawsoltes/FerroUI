@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-rendering-contracts"
-description = "Backend-neutral 2D drawing context, text shaper, font manager, and coalesced UiPrimitiveBatch contracts for FerroUI"
+description = "Backend-neutral 2D drawing context, brush/pen/effect/geometry contracts, OpenType font tables, text shaper, 3D scene snapshots, and coalesced UiPrimitiveBatch contracts for FerroUI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,14 +10,48 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
+# The fonts of the tests stay out of the package: nothing but the tests reads them.
+exclude = ["test_assets/"]
+build = "build.rs"
+links = "ferroui_rendering_contracts"
 
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+# Test doubles for rendering contracts (`rendering::testing`, `media::testing`, `media::fonts::testing`).
+testing = ["ferroui-platform-core/testing"]
+# Language-binding support forwarded from lower layers.
+language-binding = ["ferroui-platform-core/language-binding", "ferroui-graphics-contracts/language-binding"]
+# Allow immutable values to be shared across threads (`ValueRc = Arc`).
+values-on-any-thread = ["ferroui-platform-core/values-on-any-thread"]
+# Preserves original type names when requested.
+original-names = ["ferroui-platform-core/original-names"]
+# Performance counters.
+perf-counters = ["ferroui-platform-core/perf-counters"]
+# Memory diagnostics counters.
+memory-diagnostics = ["ferroui-platform-core/memory-diagnostics"]
+# Frame capture hook on IDrawingContextImpl.
+frame-capture = []
+# Build-time WGSL-to-GLSL ES 3.0 shader effect translator (`shader_effects`).
+shader-effects = ["dep:naga"]
+
 [dependencies]
-ferroui-base.workspace = true
-ferroui-geometry.workspace = true
+ferroui-system = { workspace = true, features = ["locale", "url"] }
+ferroui-geometry = { workspace = true, features = ["styled-value"] }
+ferroui-platform-core.workspace = true
 ferroui-graphics-contracts.workspace = true
+ferroui-markup-syntax.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true
+bitflags.workspace = true
+url.workspace = true
+icu_locale_core = { workspace = true, features = ["alloc"] }
+naga = { workspace = true, features = ["wgsl-in", "glsl-out"], optional = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_tls_table)"] }
 
 [package.metadata.release]
 group = "rendering"

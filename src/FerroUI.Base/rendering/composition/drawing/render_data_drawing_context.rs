@@ -1,3 +1,4 @@
+use crate::media::BrushCompositionExt;
 use super::server_resource_helper_extensions::{
     brush_get_server, brush_render_resource, geometry_get_server, geometry_render_resource, is_immutable_brush,
     is_immutable_pen, pen_get_client, pen_get_server, pen_render_resource,

@@ -9,7 +9,7 @@ use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{
     AppBuilder, Application, Button, Control, Grid, ItemsControl, ProgressBar, TextBlock, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

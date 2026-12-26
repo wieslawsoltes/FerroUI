@@ -1,6 +1,6 @@
 use super::IGlPlatformSurfaceRenderTarget;
 use crate::IGlContext;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
 use std::any::TypeId;
 use std::rc::Rc;
 

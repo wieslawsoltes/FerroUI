@@ -9,16 +9,16 @@ use crate::top_level_impl::{
     callback_property, impl_top_level_contract, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent,
 };
 use crate::window_impl_base::{impl_window_base_contract, WindowBaseImpl, WindowBaseParent, WindowEventsParent};
-use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
-use ferroui_base::input::{PointerPressedEventArgs, WindowDecorationsElementRole};
-use ferroui_base::media::Color;
-use ferroui_base::{PixelPoint, Size, Thickness};
-use ferroui_controls::platform::{
-    ITopLevelNativeMenuExporter, IPopupImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl, PlatformRequestedDrawnDecoration,
-    PlatformThemeVariant,
-};
-use ferroui_controls::{WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason, WindowState};
+use ferroui_geometry::{PixelPoint, Point, Size, Thickness};
+use ferroui_graphics_contracts::Color;
 use ferroui_microcom::ComPtr;
+use ferroui_windowing_contracts::input::raw::RawPointerEventType;
+use ferroui_windowing_contracts::input::{WindowDecorationsElementRole, WindowDragTrigger};
+use ferroui_windowing_contracts::platform::{
+    IPopupImpl, ITopLevelImpl, ITopLevelNativeMenuExporter, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
+    PlatformRequestedDrawnDecoration, PlatformThemeVariant,
+};
+use ferroui_windowing_contracts::{WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason, WindowState};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -51,7 +51,7 @@ pub struct WindowImpl {
 
 impl WindowImpl {
     pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>, opts: FerroNativePlatformOptions) -> Rc<WindowImpl> {
-        ferroui_base::start_time!(Window);
+        ferroui_platform_core::start_time!(Window);
         let this = Rc::new_cyclic(|weak_self| WindowImpl {
             weak_self: weak_self.clone(),
             base: WindowBaseImpl::new(factory.clone()),
@@ -162,16 +162,15 @@ impl TopLevelParent for WindowImpl {
         drop(native);
     }
 
-    fn chrome_hit_test(&self, e: &RawPointerEventArgs) -> bool {
-        if self.is_extended.get() && e.type_() == RawPointerEventType::LeftButtonDown {
+    fn chrome_hit_test(&self, timestamp: u64, position: Point, event_type: RawPointerEventType) -> bool {
+        if self.is_extended.get() && event_type == RawPointerEventType::LeftButtonDown {
             // Resolve the role through the shared chrome hit tester, as the
             // Windows and Wayland backends do. The immediate hit can be an
             // unmarked template Grid/TextBlock inside a title bar, or a child
             // of an interactive search box; its local role alone is insufficient.
-            let role = self.top_level().input_root()
-                .and_then(|root| root.hit_test_chrome_element(e.position()));
+            let role = self.top_level().invoke_chrome_hit_test(position);
             if role == Some(WindowDecorationsElementRole::TitleBar) {
-                if self.double_click_helper.is_double_click(e.timestamp(), e.position()) {
+                if self.double_click_helper.is_double_click(timestamp, position) {
                     match self.window_state() {
                         WindowState::Maximized | WindowState::FullScreen if self.can_resize.get() => {
                             self.set_window_state(WindowState::Normal);
@@ -311,7 +310,7 @@ impl IWindowImpl for WindowImpl {
         // owner window is disabled. This behavior matches win32, which sends a WM_CANCELMODE message when
         // EnableWindow(hWnd, false) is called from SetEnabled.
         if !enable {
-            self.top_level().mouse().platform_capture_lost();
+            self.top_level().notify_capture_lost(false);
         }
     }
 
@@ -394,11 +393,11 @@ impl IWindowImpl for WindowImpl {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {
+    fn begin_move_drag(&self, _e: &WindowDragTrigger) {
         self.base.begin_move_drag();
     }
 
-    fn begin_resize_drag(&self, edge: WindowEdge, _e: &PointerPressedEventArgs) {
+    fn begin_resize_drag(&self, edge: WindowEdge, _e: &WindowDragTrigger) {
         self.base.begin_resize_drag(edge);
     }
 

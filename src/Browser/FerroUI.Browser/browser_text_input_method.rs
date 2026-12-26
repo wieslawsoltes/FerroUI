@@ -2,13 +2,13 @@ use crate::browser_input_handler::BrowserInputHandler;
 use crate::browser_text_input_edit::edit_from_dom;
 use crate::browser_text_input_options::BrowserTextInputOptions;
 use crate::interop::{edit_context_helper, input_helper, JsObject};
-use ferroui_base::input::text_input::{
-    masked_surrounding_text, ITextInputMethodImpl, TextInputContentType, TextInputMethodClient,
-    TextInputMethodComposition, TextInputMethodConnection, TextInputMethodState,
-    TextInputOptions, TextSelection,
+use ferroui_windowing_contracts::input::text_input::{
+    masked_surrounding_text, ITextInputMethodClient, ITextInputMethodComposition, ITextInputMethodConnection,
+    ITextInputMethodImpl, TextInputContentType, TextInputMethodState, TextInputOptionsData, TextSelection,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{LocatorExtensions, Rect};
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::Rect;
+use ferroui_platform_core::LocatorExtensions;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -100,7 +100,7 @@ impl TextInputPage {
     fn edit_context_state(&self) -> Option<&JsObject> {
         self.edit_context
             .get_or_init(|| {
-                let enabled = ferroui_base::FerroLocator::current()
+                let enabled = ferroui_platform_core::FerroLocator::current()
                     .get_service::<crate::BrowserPlatformOptions>()
                     .is_none_or(|options| options.use_edit_context);
                 if !(enabled && edit_context_helper::is_supported()) {
@@ -315,7 +315,7 @@ pub struct BrowserTextInputMethod {
     weak_self: Weak<BrowserTextInputMethod>,
     page: Box<dyn ITextInputPage>,
     input_handler: Weak<BrowserInputHandler>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     /// The subscriptions to the events of the current client.
     subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
     is_composing: Cell<bool>,
@@ -326,13 +326,13 @@ pub struct BrowserTextInputMethod {
     // Not in the original: the state of a client of the exact-edit connection (decision D5 of
     // docs/porting/winui-rich-text.md; browser-platform.md, section 14). `connection` is `None`
     // for every other client, which keeps the path of the original.
-    connection: RefCell<Option<Rc<TextInputMethodConnection>>>,
-    composition_session: RefCell<Option<TextInputMethodComposition>>,
+    connection: RefCell<Option<Rc<dyn ITextInputMethodConnection>>>,
+    composition_session: RefCell<Option<Rc<dyn ITextInputMethodComposition>>>,
     /// Advanced by every change of client, reset and composition start, so that a callback
     /// into application code that replaced the client ends the older operation.
     generation: Cell<u64>,
     /// The last options given to `set_options`; applied to the textarea of a connection client.
-    options: RefCell<Option<TextInputOptions>>,
+    options: RefCell<Option<TextInputOptionsData>>,
     applied_options: RefCell<Option<BrowserTextInputOptions>>,
     options_revision: Cell<u64>,
     /// The hints last written to the input element (not in the original), apart from those of
@@ -432,7 +432,7 @@ impl BrowserTextInputMethod {
         self.is_composing.get()
     }
 
-    fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.client.borrow().clone()
     }
 
@@ -787,8 +787,8 @@ impl BrowserTextInputMethod {
     /// `set_client` when the old or the new client is a client of the connection.
     fn set_connection_client(
         &self,
-        client: Option<Rc<dyn TextInputMethodClient>>,
-        connection: Option<Rc<TextInputMethodConnection>>,
+        client: Option<Rc<dyn ITextInputMethodClient>>,
+        connection: Option<Rc<dyn ITextInputMethodConnection>>,
         generation: u64,
     ) {
         let was_connection = self.uses_connection();
@@ -863,10 +863,7 @@ impl BrowserTextInputMethod {
         }
         self.apply_input_options();
     }
-}
-
-impl ITextInputMethodImpl for BrowserTextInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    pub(crate) fn set_ui_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         if self.disposed.get() {
             return;
         }
@@ -918,6 +915,12 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
             self.hide_ime();
         }
     }
+}
+
+impl ITextInputMethodImpl for BrowserTextInputMethod {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
+        self.set_ui_client(client);
+    }
 
     fn set_cursor_rect(&self, rect: Rect) {
         if self.disposed.get() {
@@ -933,7 +936,7 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
     // textarea, and any other client (TextBox) gets the keyboard hints among them as attributes of
     // the input element (`apply_input_options`); either way the element, its selection and a
     // running composition are kept.
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         if self.disposed.get() {
             return;
         }
@@ -975,7 +978,7 @@ impl BrowserTextInputMethod {
     }
 
     /// The text the hidden element holds for `client`.
-    fn mirrored_text(&self, client: &dyn TextInputMethodClient) -> String {
+    fn mirrored_text(&self, client: &dyn ITextInputMethodClient) -> String {
         let text = client.surrounding_text();
         if self.masks_mirrored_text() {
             masked_surrounding_text(&text)
@@ -1008,8 +1011,7 @@ mod dom;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::text_input::TextInputMethodClientEvents;
-    use ferroui_base::{Ref, Visual};
+    use ferroui_windowing_contracts::input::text_input::TextInputMethodClientEvents;
 
     type Calls = Rc<RefCell<Vec<String>>>;
 
@@ -1121,15 +1123,27 @@ mod tests {
                 preedit: RefCell::new(Vec::new()),
             })
         }
-    }
 
-    impl TextInputMethodClient for TestClient {
-        fn events(&self) -> &TextInputMethodClientEvents {
-            &self.events
+        fn raise_surrounding_text_changed(&self) {
+            self.events.raise_surrounding_text_changed();
         }
 
-        fn text_view_visual(&self) -> Option<Ref<Visual>> {
-            None
+        fn raise_selection_changed(&self) {
+            self.events.raise_selection_changed();
+        }
+
+        fn raise_input_pane_activation_requested(&self) {
+            self.events.raise_input_pane_activation_requested();
+        }
+    }
+
+    impl ITextInputMethodClient for TestClient {
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+
+        fn events(&self) -> &TextInputMethodClientEvents {
+            &self.events
         }
 
         fn supports_preedit(&self) -> bool {
@@ -1183,8 +1197,8 @@ mod tests {
         }
 
         fn set_client(&self, client: &Rc<TestClient>) {
-            let client: Rc<dyn TextInputMethodClient> = client.clone();
-            self.method.set_client(Some(client));
+            let client: Rc<dyn ITextInputMethodClient> = client.clone();
+            self.method.set_ui_client(Some(client));
         }
     }
 
@@ -1338,7 +1352,7 @@ mod tests {
     #[test]
     fn the_hidden_element_never_holds_the_text_of_a_sensitive_client() {
         let fixture = Fixture::new();
-        fixture.method.set_options(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() });
+        fixture.method.set_options(&TextInputOptionsData { is_sensitive: true, ..TextInputOptionsData::default() });
         // The keyboard hints of the options come first (#1625).
         assert_eq!(vec!["input options text done none '' suggestions false", "masked true"], fixture.take_calls());
         let client = TestClient::new("a\u{1F600}b", 1, 3);
@@ -1359,7 +1373,7 @@ mod tests {
     #[test]
     fn the_end_of_a_composition_writes_the_mask_again() {
         let fixture = Fixture::new();
-        fixture.method.set_options(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() });
+        fixture.method.set_options(&TextInputOptionsData { is_sensitive: true, ..TextInputOptionsData::default() });
         let client = TestClient::new("abc", 1, 1);
         fixture.set_client(&client);
         fixture.method.on_composition_start();
@@ -1379,7 +1393,7 @@ mod tests {
         fixture.set_client(&client);
         assert!(fixture.take_calls().contains(&"text 'secret' 2 2".to_string()));
 
-        fixture.method.set_options(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() });
+        fixture.method.set_options(&TextInputOptionsData { is_sensitive: true, ..TextInputOptionsData::default() });
         let masked = format!("text '{}' 2 2", "\u{2022}".repeat(6));
         // The element is a password input before the mask replaces the text; the keyboard hints of
         // the options come first (#1625).
@@ -1387,7 +1401,7 @@ mod tests {
         assert_eq!(vec!["masked true".to_string(), masked], calls[1..]);
         assert!(calls[0].starts_with("input options"), "{calls:?}");
 
-        fixture.method.set_options(&TextInputOptions::default());
+        fixture.method.set_options(&TextInputOptionsData::default());
         let calls = fixture.take_calls();
         assert_eq!(vec!["masked false", "text 'secret' 2 2"], calls[1..]);
         assert!(calls[0].starts_with("input options"), "{calls:?}");
@@ -1447,9 +1461,9 @@ mod tests {
     // and its text; nothing happens when the route stays.
     #[test]
     fn a_change_of_route_for_assistive_technology_mirrors_the_client_again() {
-        use ferroui_base::input::text_input::TextInputContentType;
+        use ferroui_windowing_contracts::input::text_input::TextInputContentType;
         let fixture = Fixture::new();
-        let options = TextInputOptions { content_type: TextInputContentType::Digits, ..Default::default() };
+        let options = TextInputOptionsData { content_type: TextInputContentType::Digits, ..Default::default() };
         fixture.method.set_options(&options);
         let client = TestClient::new("abc", 1, 2);
         fixture.set_client(&client);
@@ -1491,9 +1505,9 @@ mod tests {
     // attributes of the input element, written before it is shown, never with suggestions.
     #[test]
     fn a_client_without_the_connection_gets_keyboard_hints_on_the_input_element() {
-        use ferroui_base::input::text_input::{TextInputContentType, TextInputReturnKeyType};
+        use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputReturnKeyType};
         let fixture = Fixture::new();
-        let options = TextInputOptions {
+        let options = TextInputOptionsData {
             content_type: TextInputContentType::Digits,
             return_key_type: TextInputReturnKeyType::Search,
             show_suggestions: Some(true),
@@ -1534,17 +1548,17 @@ mod tests {
 
     #[test]
     fn changed_options_of_a_client_without_the_connection_update_the_hints() {
-        use ferroui_base::input::text_input::{TextInputContentType, TextInputReturnKeyType};
+        use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputReturnKeyType};
         let fixture = Fixture::new();
         fixture.set_client(&TestClient::new("", 0, 0));
         fixture.take_calls();
 
-        fixture.method.set_options(&TextInputOptions {
+        fixture.method.set_options(&TextInputOptionsData {
             content_type: TextInputContentType::Email,
             return_key_type: TextInputReturnKeyType::Next,
             ..Default::default()
         });
-        fixture.method.set_options(&TextInputOptions {
+        fixture.method.set_options(&TextInputOptionsData {
             content_type: TextInputContentType::Password,
             auto_capitalization: true,
             ..Default::default()

@@ -2,10 +2,8 @@ use crate::data_transfer_to_frn_clipboard_data_source_wrapper::DataTransferToFrn
 use crate::helpers::to_frn_point;
 use crate::interop::*;
 use crate::top_level_impl::top_level_of;
-use ferroui_base::input::platform::IPlatformDragSource;
-use ferroui_base::input::{DragDropEffects, IDataTransfer, LocalBoxFuture, PointerPressedEventArgs};
-use ferroui_base::{Ref, Visual};
-use ferroui_controls::TopLevel;
+use ferroui_windowing_contracts::input::platform::IPlatformDragSource;
+use ferroui_windowing_contracts::input::{DragDropEffects, IDataTransfer, LocalBoxFuture};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::future::Future;
@@ -103,23 +101,15 @@ impl IPlatformDragSource for FerroNativeDragSource {
     /// top-level of this backend.
     fn do_drag_drop_async(
         &self,
-        trigger_event: &PointerPressedEventArgs,
+        top_level: Option<&dyn ferroui_windowing_contracts::platform::ITopLevelImpl>,
+        trigger: &ferroui_windowing_contracts::input::WindowDragTrigger,
         data_transfer: Rc<dyn IDataTransfer>,
         allowed_effects: DragDropEffects,
     ) -> LocalBoxFuture<DragDropEffects> {
-        // Sanity check
-        let source = trigger_event.source().and_then(|source| source.cast::<Visual>());
-        let tl = TopLevel::get_top_level(source.as_deref());
-        let view = tl
-            .as_ref()
-            .and_then(|tl| tl.platform_impl())
-            .and_then(|platform_impl| top_level_of(&*platform_impl).cloned());
-        let (Some(view), Some(tl)) = (view, tl) else {
+        let view = top_level.and_then(|platform_impl| top_level_of(platform_impl).cloned());
+        let Some(view) = view else {
             panic!("Value does not fall within the expected range.");
         };
-        let tl: Ref<Visual> = tl.upcast();
-
-        trigger_event.pointer().capture(None);
 
         let completion = Rc::new(RefCell::new(Completion::default()));
 
@@ -129,7 +119,7 @@ impl IPlatformDragSource for FerroNativeDragSource {
         ));
         view.begin_dragging_session(
             FrnDragDropEffects(allowed_effects.bits()),
-            to_frn_point(trigger_event.get_position(Some(&tl))),
+            to_frn_point(trigger.pointer_position.unwrap_or_default()),
             &data_source,
             &cb,
             data_transfer_to_handle(data_transfer),
@@ -142,18 +132,18 @@ impl IPlatformDragSource for FerroNativeDragSource {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::platform::{PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem};
-    use ferroui_base::input::DataFormat;
+    use ferroui_windowing_contracts::input::platform::{PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem};
+    use ferroui_windowing_contracts::input::DataFormat;
     use std::task::Wake;
 
     struct Empty;
     impl PlatformDataTransferImpl for Empty {
-        fn provide_formats(&self) -> Result<Vec<DataFormat>, ferroui_base::input::platform::ClipboardError> {
+        fn provide_formats(&self) -> Result<Vec<DataFormat>, ferroui_windowing_contracts::input::platform::ClipboardError> {
             Ok(Vec::new())
         }
         fn provide_items(
             &self,
-        ) -> Result<Vec<Rc<PlatformDataTransferItem>>, ferroui_base::input::platform::ClipboardError> {
+        ) -> Result<Vec<Rc<PlatformDataTransferItem>>, ferroui_windowing_contracts::input::platform::ClipboardError> {
             Ok(Vec::new())
         }
         fn dispose(&self, _owner: &PlatformDataTransfer) {}

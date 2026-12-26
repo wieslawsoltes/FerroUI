@@ -15,7 +15,7 @@ use ferroui_controls::{
     primitives::TemplatedControlImpl, AppBuilder, Application, CheckBox, ContentControlImpl,
     Control, ControlImpl, Grid, TextBox, UserControl, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

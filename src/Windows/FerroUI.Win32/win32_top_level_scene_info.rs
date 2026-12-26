@@ -1,6 +1,6 @@
 //! The platform-specific scene information of a top-level.
 
-use ferroui_base::platform::PlatformThemeVariant;
+use ferroui_windowing_contracts::platform::PlatformThemeVariant;
 
 /// An immutable bag with Win32-specific per-frame scene information,
 /// published via the platform-specific scene info of a top-level and

@@ -20,15 +20,17 @@ doctest = false
 
 [features]
 default = ["skia"]
-skia = ["ferroui-android/skia"]
-vulkan = ["skia", "ferroui-android/vulkan"]
-progpu = ["dep:ferroui-progpu"]
-progpu-rust = ["dep:ferroui-progpu-rust"]
+skia = ["ferroui-platform-integration/android-skia"]
+vulkan = ["skia", "ferroui-platform-integration/android-vulkan"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust"]
 
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-android = { path = "../../src/Android/FerroUI.Android", default-features = false }
+ferroui-platform-integration = { workspace = true, features = ["android"] }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-progpu-integration = { workspace = true, optional = true }
 gauntlet-benchmark = { path = "../GauntletBenchmark", default-features = false }

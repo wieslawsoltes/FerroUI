@@ -16,7 +16,7 @@
 //! waits on the network (resolving the host, connecting, the next chunk) ends at the next callback
 //! or at the timeouts of the session.
 
-use ferroui_base::media::imaging::ImageFetchError;
+use ferroui_rendering_contracts::media::imaging::ImageFetchError;
 
 /// The size of the chunks the body is read in.
 pub(crate) const CHUNK_BYTES: usize = 64 * 1024;
@@ -125,8 +125,8 @@ mod imp {
         append_chunk, check_declared_length, error_from_winhttp, request_target, status_outcome, RequestTarget,
         CHUNK_BYTES, MAX_IMAGE_BYTES,
     };
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_rendering_contracts::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
     use std::ffi::c_void;
     use std::ptr::{null, null_mut};
     use std::sync::Arc;

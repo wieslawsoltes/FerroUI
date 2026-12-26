@@ -56,7 +56,7 @@ pub(crate) trait IUiaCoreProviderApi {
     fn uia_disconnect_provider(&self, provider: Option<&IRawElementProviderSimple>) -> i32;
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// What stands in for the automation core on this thread (a test).
     static OVERRIDE: RefCell<Option<Rc<dyn IUiaCoreProviderApi>>> = const { RefCell::new(None) };
 }

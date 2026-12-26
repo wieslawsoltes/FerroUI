@@ -3,10 +3,10 @@
 use crate::pixel_buffer::PixelBuffer;
 use crate::x11_structs::CursorFontShape;
 use crate::xlib::{self, XDisplay, XID};
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::{ICursorFactory, ICursorImpl};
-use ferroui_base::PixelPoint;
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
+use ferroui_geometry::PixelPoint;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;

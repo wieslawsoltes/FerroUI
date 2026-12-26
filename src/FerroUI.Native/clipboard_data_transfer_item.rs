@@ -3,16 +3,16 @@ use crate::clipboard_read_session::ClipboardReadSession;
 use crate::frn_string::{frn_string_bytes, frn_string_to_string};
 use crate::storage_provider_api::{NativeStorageItem, StorageProviderApi};
 #[cfg(feature = "chromium-clipboard-map")]
-use ferroui_base::input::platform::chromium_clipboard::{ChromiumClipboard, FormatAlias, MAX_MAP_BYTES};
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::{ChromiumClipboard, FormatAlias, MAX_MAP_BYTES};
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl,
 };
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 #[cfg(feature = "chromium-clipboard-map")]
-use ferroui_base::input::DataFormatKind;
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::storage::IStorageItem;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::DataFormatKind;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::storage::IStorageItem;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use std::any::Any;
 #[cfg(feature = "chromium-clipboard-map")]
 use std::any::TypeId;

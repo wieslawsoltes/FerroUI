@@ -5,16 +5,16 @@ use crate::graphite::GraphiteGrContext;
 use ferroui_skia_core::gpu::ISkiaGrContext;
 use ferroui_skia_core::leased_gpu_bitmap::LeasedGpuBitmap;
 use ferroui_skia_core::ImmutableBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
 use ferroui_vulkan::{
@@ -126,12 +126,12 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
         }
         #[cfg(target_os = "android")]
         if handle.handle_descriptor()
-            == Some(ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER)
+            == Some(ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER)
         {
             if let Some(importer) = &self.ahb {
                 let source = handle
                     .as_any()
-                    .downcast_ref::<ferroui_base::platform::LeasedPlatformHandle>()
+                    .downcast_ref::<ferroui_rendering_contracts::platform::LeasedPlatformHandle>()
                     .map(|leased| leased.frame().clone());
                 return Rc::new(GraphiteVulkanAhbImage::new(
                     self.gr_context.clone(),
@@ -144,9 +144,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
             }
         }
         let Some(feature) = &self.feature else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
-                return ferroui_base::platform::refused_image(),
+                return ferroui_rendering_contracts::platform::refused_image(),
                 "Importing this platform handle is not supported."
             )
         };
@@ -160,9 +160,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> {
         let Some(feature) = &self.feature else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
-                return ferroui_base::platform::refused_semaphore(),
+                return ferroui_rendering_contracts::platform::refused_semaphore(),
                 "Importing semaphores is not supported."
             )
         };
@@ -173,9 +173,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
         &self,
         _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_image(),
+            ferroui_rendering_contracts::platform::refused_image(),
             "Specified method is not supported."
         )
     }
@@ -187,7 +187,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
         #[cfg(target_os = "android")]
         if self.ahb.is_some()
             && image_handle_type
-                == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+                == ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
         {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
@@ -219,7 +219,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
         #[cfg(target_os = "android")]
         if self.ahb.is_some() {
             types.push(
-                ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER.into(),
+                ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER.into(),
             );
         }
         types
@@ -303,9 +303,9 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanLeasedNtImage {
     }
 
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -315,9 +315,9 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanLeasedNtImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -329,17 +329,17 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanLeasedNtImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -387,9 +387,9 @@ impl IPlatformRenderInterfaceImportedObject for GraphiteVulkanImportedImage {
 
 impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -400,17 +400,17 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
         let Some(inner) = self.inner.borrow().clone() else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 State,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "The imported image has been disposed."
             )
         };
         let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
         else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 Argument,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "The semaphore was not imported by the Graphite Vulkan Skia GPU."
             )
         };
@@ -437,9 +437,9 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
             .as_ref()
             .and_then(|surface| graphite::surfaces::as_image_copy(surface, None, Mipmapped::No));
         let Some(image) = image else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 State,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "Unable to snapshot the external Vulkan image on Graphite."
             )
         };
@@ -458,17 +458,17 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -480,7 +480,7 @@ struct GraphiteVulkanAhbImage {
     importer: Rc<ferroui_vulkan::android_hardware_buffer::VulkanAhbImporter>,
     generation: u64,
     imported: Result<Arc<ferroui_vulkan::android_hardware_buffer::VulkanAhbImage>, String>,
-    source: Option<ferroui_base::rendering::composition::frames::FrameLease>,
+    source: Option<ferroui_rendering_contracts::rendering::composition::frames::FrameLease>,
     properties: PlatformGraphicsExternalImageProperties,
 }
 
@@ -491,7 +491,7 @@ impl GraphiteVulkanAhbImage {
         importer: Rc<ferroui_vulkan::android_hardware_buffer::VulkanAhbImporter>,
         generation: u64,
         raw_ahb: *const std::ffi::c_void,
-        source: Option<ferroui_base::rendering::composition::frames::FrameLease>,
+        source: Option<ferroui_rendering_contracts::rendering::composition::frames::FrameLease>,
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Self {
         importer.collect(gr_context.flush_count());
@@ -511,9 +511,9 @@ impl IPlatformRenderInterfaceImportedObject for GraphiteVulkanAhbImage {
 impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
     fn acquire_shared_bitmap(
         &self,
-        frame: ferroui_base::rendering::composition::frames::FrameLease,
-    ) -> Result<Arc<SharedBitmapImpl>, ferroui_base::rendering::composition::frames::FrameError> {
-        use ferroui_base::rendering::composition::frames::{
+        frame: ferroui_rendering_contracts::rendering::composition::frames::FrameLease,
+    ) -> Result<Arc<SharedBitmapImpl>, ferroui_rendering_contracts::rendering::composition::frames::FrameError> {
+        use ferroui_rendering_contracts::rendering::composition::frames::{
             DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat,
         };
         use ferroui_skia_core::leased_gpu_bitmap::{frame_color_filter, LeasedGpuBitmap};
@@ -565,7 +565,7 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
             usage_flags: ash_vk::ImageUsageFlags::SAMPLED.as_raw(),
             // Preserve externally-written AHardwareBuffer pixels (UNDEFINED may discard contents).
             layout: ash_vk::ImageLayout::GENERAL.as_raw() as u32,
-            pixel_size: ferroui_base::PixelSize::new(width as i32, height as i32),
+            pixel_size: ferroui_rendering_contracts::PixelSize::new(width as i32, height as i32),
             level_count: 1,
             sample_count: 1,
             is_protected: false,
@@ -588,9 +588,9 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
     }
 
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -600,9 +600,9 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -614,17 +614,17 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }

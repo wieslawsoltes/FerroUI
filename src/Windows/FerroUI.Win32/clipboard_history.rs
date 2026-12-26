@@ -7,13 +7,13 @@
 use crate::win_rt::{
     HStringInterop, IAsyncInfo, IClipboardHistoryItem, IClipboardStatics2, IDataPackageView, NativeWinRTMethods,
 };
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardContentOptions, ClipboardError, ClipboardErrorKind, ClipboardHistoryItemsResult,
     ClipboardHistoryItemsResultStatus, IClipboardHistoryItem as FerroHistoryItem,
 };
-use ferroui_base::input::{DataFormat, DataTransferItem, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture};
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_windowing_contracts::input::{DataFormat, DataTransferItem, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture};
+use ferroui_platform_core::{IDisposable, Subscription};
+use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_microcom::{ComPtr, RawHResult, E_FAIL, E_POINTER};
 use std::cell::{Cell, RefCell};
 use std::future::Future;

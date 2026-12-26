@@ -17,7 +17,7 @@ fn main() {
 
 #[cfg(target_vendor = "apple")]
 mod apple {
-    use ferroui_base::threading::{IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing};
+    use ferroui_platform_core::threading::{IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing};
     use ferroui_ios::dispatcher_impl::DispatcherImpl;
     use ferroui_ios::interop::kCFRunLoopDefaultMode;
     use std::cell::{Cell, RefCell};

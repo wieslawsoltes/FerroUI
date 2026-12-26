@@ -6,12 +6,11 @@ use crate::ferro_native_platform_extensions::MacOSPlatformOptions;
 use crate::frn_menu::{native_title, IMenuFactory};
 use crate::frn_menu_item::{can_activate, to_native_gesture, to_native_toggle_type};
 use crate::interop::*;
-use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
 use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, Ref};
 use ferroui_controls::platform::{INativeMenuExporter, ITopLevelNativeMenuExporter};
-use ferroui_controls::{MenuItemToggleType, NativeMenu, NativeMenuItem, NativeMenuItemBase, NativeMenuItemSeparator};
+use ferroui_controls::{MenuItemToggleType, NativeMenu, NativeMenuItem, NativeMenuItemSeparator};
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -249,15 +248,11 @@ fn item(header: &str) -> Ref<NativeMenuItem> {
     NativeMenuItem::with_header(header)
 }
 
-fn base(item: &Ref<NativeMenuItem>) -> Ref<NativeMenuItemBase> {
-    item.clone().upcast()
-}
-
 /// A dock exporter over the fake factory with `menu` exported.
 fn export(menu: &Ref<NativeMenu>) -> (Rc<FakeFactory>, Rc<FerroNativeMenuExporter>) {
     let factory = Rc::new(FakeFactory::default());
     let exporter = FerroNativeMenuExporter::for_dock_with(factory.clone());
-    exporter.set_native_menu(Some(menu.clone()));
+    exporter.set_native_menu(Some(menu.to_model()));
     (factory, exporter)
 }
 
@@ -292,13 +287,13 @@ fn an_item_can_be_activated_when_it_has_something_to_run_and_is_enabled() {
     assert!(!can_activate(None));
 
     let plain = item("Plain");
-    assert!(!can_activate(Some(&plain)));
+    assert!(!can_activate(Some(&*plain.to_model())));
 
     plain.click(|_| {}).detach();
-    assert!(can_activate(Some(&plain)));
+    assert!(can_activate(Some(&*plain.to_model())));
 
     plain.set_is_enabled(false);
-    assert!(!can_activate(Some(&plain)));
+    assert!(!can_activate(Some(&*plain.to_model())));
 }
 
 #[test]
@@ -422,8 +417,8 @@ fn item_list_changes_are_applied_by_the_queued_reset() {
     let native_menu = exporter.native_menu().expect("native menu");
     let managed = native_menu.managed_items();
     assert_eq!(managed.len(), 3);
-    assert!(managed[0].ptr_eq(&base(&c)));
-    assert!(managed[1].ptr_eq(&base(&b)));
+    assert_eq!(managed[0].id(), c.to_model().id());
+    assert_eq!(managed[1].id(), b.to_model().id());
 
     // The removed item no longer updates a native item.
     let removed_native = factory.items.borrow().get(&native_before[0]).cloned().unwrap();
@@ -466,7 +461,7 @@ fn submenus_are_created_updated_and_removed() {
 
     // Removing the submenu is picked up by the next update.
     parent.set_menu(None);
-    exporter.set_native_menu(Some(menu.clone()));
+    exporter.set_native_menu(Some(menu.to_model()));
     assert_eq!(native_parent.sub_menu.get(), 0);
     let native_item = exporter.native_menu().unwrap();
     assert_eq!(native_item.managed_items().len(), 1);
@@ -479,10 +474,14 @@ fn the_services_submenu_is_announced_to_the_system() {
     let menu = NativeMenu::new();
     let services = item("Services");
     let sub = NativeMenu::new();
-    sub.set_value(MacOSNativeMenuCommands::is_services_submenu_property(), true);
+    let sub_for_predicate = sub.clone();
+    ferroui_controls::register_services_submenu_predicate(Some(Rc::new(move |candidate: &Ref<NativeMenu>| {
+        candidate.ptr_eq(&sub_for_predicate)
+    })));
     services.set_menu(Some(sub));
     menu.add(services);
     let (factory, _exporter) = export(&menu);
+    ferroui_controls::register_services_submenu_predicate(None);
 
     let native_services = factory.items_of(factory.dock_menu.get()).remove(0);
     assert_ne!(native_services.sub_menu.get(), 0);
@@ -588,7 +587,7 @@ fn nothing_is_exported_when_native_menus_are_disabled() {
     let dock = FerroNativeMenuExporter::for_dock_with(factory.clone());
     let menu = NativeMenu::new();
     menu.add(item("A"));
-    dock.set_native_menu(Some(menu));
+    dock.set_native_menu(Some(menu.to_model()));
 
     assert!(!application.is_native_menu_exported());
     assert!(!dock.is_native_menu_exported());
@@ -610,7 +609,7 @@ fn a_menu_that_replaces_the_exported_menu_gets_a_native_menu_of_its_own() {
     let a_opened = Rc::new(Cell::new(0));
     let counter = a_opened.clone();
     a.opening(move |_| counter.set(counter.get() + 1)).detach();
-    exporter.set_native_menu(Some(a.clone()));
+    exporter.set_native_menu(Some(a.to_model()));
     let native_a = tray.menu.get();
     assert_ne!(native_a, 0);
     assert_eq!(factory.titles_of(native_a), ["A1", "A2"]);
@@ -620,13 +619,13 @@ fn a_menu_that_replaces_the_exported_menu_gets_a_native_menu_of_its_own() {
     // #2041: the native menu of A was updated with B, which panicked.
     let b = NativeMenu::new();
     b.add(item("B1"));
-    exporter.set_native_menu(Some(b.clone()));
+    exporter.set_native_menu(Some(b.to_model()));
 
     let native_b = tray.menu.get();
     assert_ne!(native_b, native_a);
     assert_eq!(tray.set_menu_calls.get(), 2);
     assert_eq!(factory.titles_of(native_b), ["B1"]);
-    assert!(exporter.native_menu().expect("native menu").mirrors(&b));
+    assert!(exporter.native_menu().expect("native menu").mirrors(&b.to_model()));
 
     // The native menu follows the items of B: added, removed, renamed.
     let b_second = item("B2");
@@ -661,12 +660,12 @@ fn the_same_menu_again_keeps_its_native_menu_and_no_menu_exports_an_empty_one() 
     let a = NativeMenu::new();
     let a_first = item("A1");
     a.add(a_first.clone());
-    exporter.set_native_menu(Some(a.clone()));
+    exporter.set_native_menu(Some(a.to_model()));
     let native_a = tray.menu.get();
     let native_items = factory.menu(native_a).items.borrow().clone();
 
     // The same menu again: the native menu and its items stay.
-    exporter.set_native_menu(Some(a.clone()));
+    exporter.set_native_menu(Some(a.to_model()));
     assert_eq!(tray.set_menu_calls.get(), 1);
     assert_eq!(tray.menu.get(), native_a);
     assert_eq!(*factory.menu(native_a).items.borrow(), native_items);
@@ -685,7 +684,7 @@ fn the_same_menu_again_keeps_its_native_menu_and_no_menu_exports_an_empty_one() 
 
     // No menu again, then A again.
     exporter.set_native_menu(None);
-    exporter.set_native_menu(Some(a.clone()));
+    exporter.set_native_menu(Some(a.to_model()));
     let native_a_again = tray.menu.get();
     assert_ne!(native_a_again, native_a);
     assert_eq!(factory.titles_of(native_a_again), ["changed", "A2"]);
@@ -706,7 +705,7 @@ fn a_dock_menu_that_replaces_the_exported_one_is_exported() {
 
     let b = NativeMenu::new();
     b.add(item("B1"));
-    exporter.set_native_menu(Some(b.clone()));
+    exporter.set_native_menu(Some(b.to_model()));
     let native_b = factory.dock_menu.get();
     assert_ne!(native_b, native_a);
     assert_eq!(factory.set_dock_menu_calls.get(), 2);
@@ -738,7 +737,7 @@ fn a_submenu_that_replaces_the_exported_one_gets_a_native_menu_of_its_own() {
     let second = NativeMenu::new();
     second.add(item("Two"));
     parent.set_menu(Some(second.clone()));
-    exporter.set_native_menu(Some(menu.clone()));
+    exporter.set_native_menu(Some(menu.to_model()));
 
     let native_second = native_parent.sub_menu.get();
     assert_ne!(native_second, native_first);
@@ -762,12 +761,16 @@ fn an_application_menu_found_by_a_later_reset_is_exported_with_the_standard_item
     let exporter = FerroNativeMenuExporter::for_application_with(factory.clone());
     let menu_bar = factory.app_menu.get();
     let holder = exporter.native_menu().expect("native menu").managed_items().remove(0);
-    let default_menu = holder.cast::<NativeMenuItem>().and_then(|item| item.menu()).expect("the default menu");
+    let default_menu_model = holder.submenu().expect("the default menu");
+    let default_menu = default_menu_model
+        .as_any()
+        .downcast_ref::<ferroui_windowing_contracts::menu::NativeMenuModel>()
+        .expect("the default menu");
 
     // Without an application the default menu is made again by every reset:
     // a change of the exported one queues a reset that exports a new menu,
     // which panicked as in #2041.
-    default_menu.add(item("Extra"));
+    default_menu.add_item(item("Extra").to_model());
     run_queued_resets();
 
     let new_menu_bar = factory.app_menu.get();
@@ -814,9 +817,7 @@ impl IFrnApplicationCommandsImpl for FakeCommands {
 fn the_application_menu_is_named_after_the_application() {
     let _dispatcher = Dispatcher::unit_test_scope();
     let _scope = FerroLocator::enter_scope();
-    let application = ferroui_controls::Application::new();
-    application.set_name(Some("Studio".to_string()));
-    ferroui_controls::Application::bind_current(application);
+    ferroui_platform_core::set_application_name(Some("Studio".to_string()));
     let factory = Rc::new(FakeFactory::default());
     let about_panels = AboutPanels::default();
 
@@ -837,4 +838,5 @@ fn the_application_menu_is_named_after_the_application() {
     let (_, about) = items[0].action.borrow().clone().expect("the action of About");
     about.run();
     assert_eq!(*about_panels.borrow(), [(Some("Studio".to_string()), None)]);
+    ferroui_platform_core::set_application_name(None);
 }

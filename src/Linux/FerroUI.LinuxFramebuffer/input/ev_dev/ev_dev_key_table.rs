@@ -5,7 +5,7 @@
 //! `linux/input-event-codes.h`; they name positions on the keyboard, which
 //! is what a physical key is.
 
-use ferroui_base::input::PhysicalKey;
+use ferroui_windowing_contracts::input::PhysicalKey;
 
 /// The physical key of a key code (`KEY_*`), or `None` for a code that is
 /// not a key of a keyboard the framework knows.
@@ -181,7 +181,7 @@ pub fn physical_key_from_ev_key(code: u16) -> PhysicalKey {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::Key;
+    use ferroui_windowing_contracts::input::Key;
     use std::collections::HashSet;
 
     #[test]

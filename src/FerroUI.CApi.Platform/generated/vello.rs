@@ -910,21 +910,6 @@ pub unsafe extern "C" fn ferro_vello_geometry_impl_is_fill_same_as_stroke(this: 
     })
 }
 
-/// Calls `ferroui_vello::VelloApplicationExtensions::use_vello` (generated; see `include/ferroui_vello.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_vello_application_extensions_use_vello(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vello::VelloApplicationExtensions, _>(this, |receiver| {
-            let result = ::ferroui_vello::VelloApplicationExtensions::use_vello(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_vello::OBLIQUE_SKEW` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_oblique_skew(out: *mut f64) -> FerroStatus {

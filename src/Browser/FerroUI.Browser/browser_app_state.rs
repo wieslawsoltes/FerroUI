@@ -1,9 +1,9 @@
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_window_impl::{BrowserWindowHostKind, BrowserWindowImpl};
 use crate::interop::window_helper;
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use std::cell::{Cell, RefCell};
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::HashMap;
@@ -602,7 +602,7 @@ impl<'a> JsonParser<'a> {
 // --- Host-side in-memory storage fallback for non-wasm32 unit tests ---
 
 #[cfg(not(target_arch = "wasm32"))]
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static HOST_SESSION_STORAGE: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
     static HOST_PERSISTENT_STORAGE: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
 }

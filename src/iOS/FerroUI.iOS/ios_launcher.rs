@@ -1,8 +1,8 @@
 //! The launcher: opens a URI with the application the system has for it,
 //! and previews a file.
 
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::{ILauncher, IStorageItem};
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::{ILauncher, IStorageItem};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};

@@ -1,11 +1,7 @@
-//! The Android widget class a control reports to accessibility services, from which TalkBack
+//! The Android widget class a node reports to accessibility services, from which TalkBack
 //! takes the role it announces.
 
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
-use ferroui_controls::automation::provider::IToggleProvider;
-use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::{CalendarDatePicker, DatePicker, NumericUpDown, TimePicker, ToggleSwitch};
+use ferroui_accessibility_contracts::{AutomationControlType, IAccessibilityNode};
 
 fn role(control_type: AutomationControlType) -> Option<&'static str> {
     Some(match control_type {
@@ -26,36 +22,27 @@ fn role(control_type: AutomationControlType) -> Option<&'static str> {
     })
 }
 
-/// The class name of the node of `peer`: an override of the application, the widget of a control
-/// that has a more specific one, the widget of its control type, or the class name of the peer.
-pub(crate) fn get_class_name(peer: &Ref<AutomationPeer>) -> String {
-    let Some(control_peer) = peer.clone().cast::<ControlAutomationPeer>() else {
-        return peer.get_class_name();
-    };
-    let owner = control_peer.owner();
-
-    if let Some(class_name) = AutomationProperties::get_class_name_override(&owner) {
+/// The class name of the Android accessibility node: an override of the application, the widget
+/// of a control that has a more specific one, the widget of its control type, or the class name
+/// of the node.
+pub(crate) fn get_class_name(node: &dyn IAccessibilityNode) -> String {
+    if let Some(class_name) = node.class_name_override() {
         return class_name;
     }
 
-    let control_type = peer.get_automation_control_type();
+    let control_type = node.role();
+    let class_name = node.class_name();
     let specific = match control_type {
-        AutomationControlType::Button if owner.cast::<ToggleSwitch>().is_some() => Some("android.widget.Switch"),
-        AutomationControlType::Button | AutomationControlType::SplitButton
-            if peer.get_provider::<dyn IToggleProvider>().is_some() =>
-        {
+        AutomationControlType::Button if class_name == "ToggleSwitch" => Some("android.widget.Switch"),
+        AutomationControlType::Button | AutomationControlType::SplitButton if node.as_toggle().is_some() => {
             Some("android.widget.ToggleButton")
         }
-        AutomationControlType::Spinner if owner.cast::<NumericUpDown>().is_some() => {
-            Some("android.widget.NumberPicker")
-        }
-        AutomationControlType::Custom if owner.cast::<DatePicker>().is_some() => Some("android.widget.DatePicker"),
-        AutomationControlType::Button if owner.cast::<CalendarDatePicker>().is_some() => {
-            Some("android.widget.DatePicker")
-        }
-        AutomationControlType::Custom if owner.cast::<TimePicker>().is_some() => Some("android.widget.TimePicker"),
+        AutomationControlType::Spinner if class_name == "NumericUpDown" => Some("android.widget.NumberPicker"),
+        AutomationControlType::Custom if class_name == "DatePicker" => Some("android.widget.DatePicker"),
+        AutomationControlType::Button if class_name == "CalendarDatePicker" => Some("android.widget.DatePicker"),
+        AutomationControlType::Custom if class_name == "TimePicker" => Some("android.widget.TimePicker"),
         _ => None,
     };
 
-    specific.or_else(|| role(control_type)).map_or_else(|| peer.get_class_name(), str::to_owned)
+    specific.or_else(|| role(control_type)).map_or(class_name, str::to_owned)
 }

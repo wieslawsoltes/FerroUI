@@ -69,6 +69,10 @@ ferroui_base::ferro_thread_local! {
     /// pane, so that an application of a platform with neither (a desktop application) does not
     /// keep the padding.
     static INSETS_PADDING: Cell<Option<fn(&TopLevel)>> = const { Cell::new(None) };
+    /// Weak map from platform `WindowId` to live `TopLevel` so UI-agnostic services
+    /// such as `IStorageProviderFactory` can recover the hosting `TopLevel` on demand.
+    static TOP_LEVEL_BY_WINDOW_ID: RefCell<HashMap<ferroui_base::input::WindowId, ferroui_base::WeakRef<TopLevel>>> =
+        RefCell::new(HashMap::new());
 }
 
 /// The padding of the main view of a top level for the safe area and the input pane, and what it
@@ -263,6 +267,9 @@ impl TopLevelImpl for TopLevel {
         // The PlatformImpl is completely invalid at this point
         let platform_impl = this.platform_impl.borrow_mut().take();
         if let Some(platform_impl) = platform_impl {
+            TOP_LEVEL_BY_WINDOW_ID.with(|map| {
+                map.borrow_mut().remove(&platform_impl.window_id());
+            });
             // The implementation may outlive the top-level it no longer
             // belongs to: let go of the callbacks, one of which holds the
             // top-level.
@@ -271,6 +278,7 @@ impl TopLevelImpl for TopLevel {
             platform_impl.set_resized(None);
             platform_impl.set_transparency_level_changed(None);
             platform_impl.set_platform_specific_scene_info_changed(None);
+            platform_impl.set_accessibility_root(None);
         }
         this.scaling.set(1.0);
 
@@ -560,6 +568,25 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+
+        ferroui_windowing_contracts::platform::register_insets_padding_hook(Self::enable_insets_padding);
+        ferroui_windowing_contracts::platform::register_input_pane_padding_hook(Self::enable_input_pane_padding);
+        if ferroui_windowing_contracts::platform::is_insets_padding_requested() {
+            Self::enable_insets_padding();
+        }
+        if ferroui_windowing_contracts::platform::is_input_pane_padding_requested() {
+            Self::enable_input_pane_padding();
+        }
+    }
+
+    /// Resolves the live [`TopLevel`] associated with `id`, if any.
+    pub fn from_window_id(id: ferroui_base::input::WindowId) -> Option<Ref<TopLevel>> {
+        TOP_LEVEL_BY_WINDOW_ID.with(|map| map.borrow().get(&id).and_then(|w| w.upgrade()))
+    }
+
+    /// Resolves the live [`TopLevel`] associated with `platform_impl`, if any.
+    pub fn from_platform_impl(platform_impl: &dyn ITopLevelImpl) -> Option<Ref<TopLevel>> {
+        Self::from_window_id(platform_impl.window_id())
     }
 
     /// Makes the top levels of the thread pad their main view for the input pane (the soft
@@ -775,6 +802,22 @@ impl TopLevel {
         *self.application_theme_host.borrow_mut() = try_get_service::<dyn IThemeVariantHost>(dependency_resolver);
 
         let weak = this.downgrade();
+        TOP_LEVEL_BY_WINDOW_ID.with(|map| {
+            let mut map = map.borrow_mut();
+            if map.len() > 64 {
+                map.retain(|_, w| w.upgrade().is_some());
+            }
+            map.insert(platform_impl.window_id(), weak.clone());
+        });
+        platform_impl.set_accessibility_root(Some(Rc::new({
+            let weak = weak.clone();
+            move || {
+                weak.upgrade().map(|tl| {
+                    let peer = crate::automation::peers::ControlAutomationPeer::create_peer_for_element(&tl);
+                    crate::automation::accessibility_node_for_peer(&peer)
+                })
+            }
+        })));
         // The closed callback holds the top-level: as with the delegates of
         // the reference, the platform implementation keeps its top-level
         // alive until it reports that it has closed. The callbacks are
@@ -961,15 +1004,20 @@ impl TopLevel {
             // platform implementation.
             let _ = system_navigation_manager.back_requested(Rc::new({
                 let weak = weak.clone();
-                move |e: &Rc<RoutedEventArgs>| {
+                move |e: &Rc<ferroui_base::platform::PlatformBackRequestedEvent>| {
                     if let Some(this) = weak.upgrade() {
-                        e.set_routed_event(Some(Self::back_requested_event()));
-                        let e = e.clone();
+                        let routed = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
+                        routed.set_handled(e.handled());
+                        let routed_for_dispatch = routed.clone();
+                        let platform_event = e.clone();
                         // With back navigation in use (#1824) the navigation controls take an
                         // unhandled system back; otherwise the event alone is raised, as before.
-                        let _ = Dispatcher::ui_thread().invoke_local(move || match crate::back_navigation::stated() {
-                            Some(stated) => (stated.raise_system_back_requested)(&this, &e),
-                            None => this.raise_event(&*e),
+                        let _ = Dispatcher::ui_thread().invoke_local(move || {
+                            match crate::back_navigation::stated() {
+                                Some(stated) => (stated.raise_system_back_requested)(&this, &routed_for_dispatch),
+                                None => this.raise_event(&*routed_for_dispatch),
+                            }
+                            platform_event.set_handled(routed_for_dispatch.handled());
                         });
                     }
                 }
@@ -1385,7 +1433,7 @@ impl TopLevel {
 
         let storage_provider = FerroLocator::current()
             .get_service::<dyn crate::platform::IStorageProviderFactory>()
-            .map(|factory| factory.create_provider(&self.to_ref()))
+            .and_then(|factory| self.platform_impl().map(|impl_| factory.create_provider(&*impl_)))
             .or_else(|| self.optional_feature::<dyn IStorageProvider>())
             .unwrap_or_else(|| Rc::new(NoopStorageProvider));
         *self.storage_provider.borrow_mut() = Some(storage_provider.clone());

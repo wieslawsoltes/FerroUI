@@ -4,20 +4,18 @@ use crate::interop::*;
 use crate::storage_item::{StorageFile, StorageFolder};
 use crate::storage_provider_impl::StorageProviderImpl;
 use crate::top_level_impl::{top_level_of, TopLevelImpl};
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::storage::file_io::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_windowing_contracts::storage::file_io::{
     BclStorageFile, BclStorageFolder, DecodeResult, FileSystemInfo, StorageBookmarkHelper, StorageProviderHelpers,
 };
-use ferroui_base::platform::storage::{
+use ferroui_windowing_contracts::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageBookmarkFile,
     IStorageBookmarkFolder, IStorageFile, IStorageFolder, IStorageItem, IStorageProvider,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::UriRef;
-use ferroui_base::Ref;
-use ferroui_controls::platform::IStorageProviderFactory;
-use ferroui_controls::TopLevel;
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::UriRef;
+use ferroui_windowing_contracts::platform::IStorageProviderFactory;
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -380,9 +378,8 @@ impl StorageProviderApi {
 }
 
 impl IStorageProviderFactory for StorageProviderApi {
-    fn create_provider(&self, top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
-        let platform_impl = top_level.platform_impl().expect("the top-level has a platform implementation");
-        let top_level_impl = top_level_of(&*platform_impl).expect("the top-level belongs to this backend").clone();
+    fn create_provider(&self, top_level: &dyn ferroui_windowing_contracts::platform::ITopLevelImpl) -> Rc<dyn IStorageProvider> {
+        let top_level_impl = top_level_of(top_level).expect("the top-level belongs to this backend").clone();
         Rc::new(StorageProviderImpl::new(top_level_impl, self.this()))
     }
 }

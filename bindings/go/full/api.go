@@ -228,8 +228,7 @@ const (
 	CommandBarOverflowButtonVisibilityCollapsed CommandBarOverflowButtonVisibility = 2
 )
 
-// ContentDialogButton: The button of a dialog that Enter invokes (WinUI's
-// `ContentDialogButton`).
+// ContentDialogButton: Identifies a button on a content/platform alert dialog.
 type ContentDialogButton int64
 
 const (
@@ -926,7 +925,7 @@ const (
 	MarkerTypeDevanagariNumeric MarkerType = 23
 )
 
-// MenuItemToggleType: Defines how a menu item or a native menu item reacts to clicks.
+// MenuItemToggleType: Defines how a menu item can be toggled.
 type MenuItemToggleType int64
 
 const (
@@ -3790,7 +3789,7 @@ func InlineTextDecorations(target Wrapper) string { return getString(target.Hand
 // InlineSetTextDecorations writes the attached property Inline.TextDecorations.
 func InlineSetTextDecorations(target Wrapper, value string) error { return setString(target.Handle(), 414, value) }
 
-// Span: Span element used for grouping other `Inline` elements.
+// Span: An element and the number of character positions it covers.
 type Span struct{ Inline }
 
 // NewSpan creates a Span, with one reference counted.

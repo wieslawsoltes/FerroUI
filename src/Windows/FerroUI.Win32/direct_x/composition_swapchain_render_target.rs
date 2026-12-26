@@ -11,7 +11,7 @@
 
 use super::{DXGI_ALPHA_MODE, DXGI_FORMAT, DXGI_SAMPLE_DESC, DXGI_SCALING, DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_EFFECT};
 use crate::platform_constants::{PlatformConstants, Version};
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 use ferroui_microcom::Guid;
 
 /// `DXGI_USAGE_RENDER_TARGET_OUTPUT`.
@@ -133,12 +133,13 @@ mod imp {
     };
     use crate::win32_platform::Win32Platform;
     use crate::win32_top_level_scene_info::Win32TopLevelSceneInfo;
-    use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-    use ferroui_base::platform::{
-        IPlatformGraphicsContext, PlatformRenderTargetState, PlatformThemeVariant, RenderTargetSceneInfo,
+    use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+    use ferroui_graphics_contracts::platform::{
+        IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetSceneInfo,
     };
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-    use ferroui_base::{PixelPoint, PixelSize, RenderTargetCorruptedError};
+    use ferroui_windowing_contracts::platform::PlatformThemeVariant;
+    use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
+    use ferroui_geometry::{PixelPoint, PixelSize, RenderTargetCorruptedError};
     use ferroui_microcom::{ComPtr, HResult, IUnknown, Interface};
     use std::any::{Any, TypeId};
     use std::cell::{Cell, RefCell};

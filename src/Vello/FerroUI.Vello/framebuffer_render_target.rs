@@ -4,13 +4,13 @@ use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::surface_render_target::{SurfaceChange, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::scene::{create_scene_sink, VelloSceneBrush, VelloSceneImage};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget};
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties,
     RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::platform::IBitmapImpl;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -80,7 +80,7 @@ impl FramebufferRenderTarget {
 
     /// The frame of the window for a framebuffer of `size` at `dpi`: the
     /// one of the frame before when it still fits, a new one otherwise.
-    fn frame_for(&self, size: PixelSize, dpi: ferroui_base::Vector) -> Rc<SurfaceRenderTarget> {
+    fn frame_for(&self, size: PixelSize, dpi: ferroui_rendering_contracts::Vector) -> Rc<SurfaceRenderTarget> {
         let mut frame = self.frame.borrow_mut();
         let fits = frame.as_ref().is_some_and(|frame| frame.pixel_size() == size && frame.dpi() == dpi);
         if !fits {
@@ -276,8 +276,8 @@ impl IRenderTarget for FramebufferRenderTarget {
         // Any other is given to the scene as an image, converted.
         let sink = create_scene_sink(&self.rendering_modes, width, height);
         let in_place = sink.rendering_mode() == VelloRenderingMode::Cpu
-            && format == ferroui_base::platform::PixelFormats::RGBA8888
-            && alpha_format == ferroui_base::platform::AlphaFormat::Premul
+            && format == ferroui_rendering_contracts::platform::PixelFormats::RGBA8888
+            && alpha_format == ferroui_rendering_contracts::platform::AlphaFormat::Premul
             && row_bytes == width as usize * 4;
 
         let mut has_content = false;

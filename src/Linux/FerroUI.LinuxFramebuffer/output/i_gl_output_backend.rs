@@ -1,7 +1,7 @@
 //! An output that renders with OpenGL (the port of `IGlOutputBackend.cs`).
 
 use super::IOutputBackend;
-use ferroui_base::platform::IPlatformGraphics;
+use ferroui_graphics_contracts::platform::IPlatformGraphics;
 use std::sync::Arc;
 
 pub trait IGlOutputBackend: IOutputBackend {

@@ -1,5 +1,6 @@
 //! Port of `GenericValueConverter.cs`.
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;

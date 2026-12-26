@@ -1,7 +1,7 @@
 //! The notes of the backend: what it does not draw yet is said once, in the log, and drawn as
 //! nothing.
 
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
 use std::collections::HashSet;
 use std::sync::Mutex;
 

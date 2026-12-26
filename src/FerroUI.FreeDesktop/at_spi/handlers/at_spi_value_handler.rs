@@ -6,7 +6,7 @@ use crate::at_spi::at_spi_node::AtSpiNode;
 use crate::at_spi::at_spi_server::AtSpiServer;
 use crate::at_spi::dbus::descriptions::VALUE;
 use crate::at_spi::dbus::interface::{DBusInterface, InterfaceDescription};
-use ferroui_controls::automation::provider::IRangeValueProvider;
+use ferroui_accessibility_contracts::IRangeValuePattern;
 use std::rc::{Rc, Weak};
 use zbus::Variant;
 
@@ -19,8 +19,8 @@ impl AtSpiValueHandler {
         Self { node }
     }
 
-    fn provider(&self) -> Option<Rc<dyn IRangeValueProvider>> {
-        self.node.upgrade()?.peer().get_provider::<dyn IRangeValueProvider>()
+    fn provider(&self) -> Option<Rc<dyn IRangeValuePattern>> {
+        self.node.upgrade()?.peer().as_range_value()
     }
 
     fn version(&self) -> u32 {

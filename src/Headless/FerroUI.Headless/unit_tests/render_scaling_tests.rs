@@ -9,7 +9,7 @@
 //! See `docs/porting/decisions/render-target-bitmap-scaled-box-shadow.md`.
 
 use super::test_application::ferro_fact;
-use crate::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::imaging::RenderTargetBitmap;
 use ferroui_base::media::{BoxShadows, Brushes};

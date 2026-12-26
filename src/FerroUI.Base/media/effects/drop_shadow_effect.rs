@@ -269,6 +269,7 @@ mod tests {
         assert!(effect.as_blur_effect().is_none());
         assert!(effect.as_direction_drop_shadow_effect().is_none());
         assert_eq!(3.5355, effect.as_drop_shadow_effect().unwrap().offset_y());
+        use crate::media::MediaObjectExt;
         assert!(effect.as_object().unwrap().is::<DropShadowEffect>());
 
         let immutable = EffectExtensions::to_immutable(&effect);

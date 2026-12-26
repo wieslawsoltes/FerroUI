@@ -134,8 +134,8 @@ def placesOf : Area → Places
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
         interop "FerroClasses" "SetHooks", ⟨"bindings/dotnet/src/Avalonia.Base/Runtime/Virtuals.g.cs", "OverriddenMembers"⟩]
       tests := ["TestForeignControl", "TestExceptionsBelowCalls"]
-      laws := [``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_leaves_the_older_ones, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first,
-        ``FerroLean.Src.FerroUIBase.RefusedCalls.the_newest_is_kept, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call,
+      laws := [``FerroLean.Src.FerroUIPlatformCore.RefusedCalls.a_call_leaves_the_older_ones, ``FerroLean.Src.FerroUIPlatformCore.RefusedCalls.a_call_hears_its_first,
+        ``FerroLean.Src.FerroUIPlatformCore.RefusedCalls.the_newest_is_kept, ``FerroLean.Src.FerroUIPlatformCore.RefusedCalls.a_mark_is_heard_by_the_wrong_call,
         ``Refusals.a_call_throws_its_own, ``Refusals.one_place_is_thrown_too_late]
       costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object", "refused_in_its_own_call", "thrown_by_its_own_call"] }
@@ -166,7 +166,7 @@ def placesOf : Area → Places
       code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]
       tests := ["TestInlinesAndMultiBindingInpc"], contracts := ["pinned_for_the_call"] }
   | .dispatcher => {
-      code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", interop "FerroJobs" "GoesOn", ⟨"src/FerroUI.Base/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
+      code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", interop "FerroJobs" "GoesOn", ⟨"src/FerroUI.Platform.Core/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
         base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"]
       laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,

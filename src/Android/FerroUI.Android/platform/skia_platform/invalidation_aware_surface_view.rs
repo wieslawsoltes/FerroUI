@@ -10,10 +10,11 @@
 use crate::interop::java::{call_void, new_object, JavaClass, JavaObject, JavaValue};
 use crate::interop::natives::FERRO_SURFACE_VIEW;
 use crate::interop::ndk::NativeWindow;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
-use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_geometry::PixelSize;
+use ferroui_platform_core::IPlatformHandle;
+use ferroui_graphics_contracts::platform::INativePlatformHandleSurface;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;

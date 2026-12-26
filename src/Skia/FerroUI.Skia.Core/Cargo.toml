@@ -19,7 +19,7 @@ exclude = ["test_assets/"]
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
+ferroui-rendering-contracts.workspace = true
 # Raster + text only: ZERO GPU features and ZERO direct `skia-bindings` dependency.
 skia-safe.workspace = true
 smallvec.workspace = true
@@ -27,10 +27,10 @@ skrifa = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, optional = true }
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics", "testing"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
 url.workspace = true
-ferroui-fonts-inter.workspace = true
+ferroui-fonts-inter = { path = "../../FerroUI.Fonts.Inter" }
 ferroui-harfbuzz.workspace = true
 
 # Compiles emscripten/emscripten_sjlj.cpp for the browser target (see build.rs).
@@ -45,7 +45,7 @@ async-bitmap-decode = []
 # that draws on it. Off, so that no application of Rust has it.
 language-binding = []
 outline-text = ["dep:skrifa"]
-frame-capture = ["ferroui-base/frame-capture"]
+frame-capture = ["ferroui-rendering-contracts/frame-capture"]
 media3d = ["dep:ferroui-render3d"]
 dawn-interop = []
 

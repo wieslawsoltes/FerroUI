@@ -11,12 +11,12 @@ use crate::selections::selection_helper::{create_event_window, ResultSource};
 use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::XEventName;
 use crate::xlib::{self, Atom, PropertyMode, XEvent, XID};
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     with_chromium_clipboard_formats, ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl,
 };
-use ferroui_base::input::{AsyncDataTransferExtensions, DataFormat, IAsyncDataTransfer, LocalBoxFuture};
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::utilities::HandlerList;
+use ferroui_windowing_contracts::input::{AsyncDataTransferExtensions, DataFormat, IAsyncDataTransfer, LocalBoxFuture};
+use ferroui_platform_core::{Disposable, IDisposable, Subscription};
+use ferroui_platform_core::utilities::HandlerList;
 use std::cell::{Cell, RefCell};
 use std::future::ready;
 use std::rc::{Rc, Weak};

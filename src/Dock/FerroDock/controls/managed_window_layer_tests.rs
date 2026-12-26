@@ -15,7 +15,7 @@ use ferroui_base::{
     Vector,
 };
 use ferroui_controls::{templates::FuncControlTemplate, AppBuilder, Application, Border, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

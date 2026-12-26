@@ -2,10 +2,11 @@ use super::vulkan_native_interop::{VkXlibSurfaceCreateInfoKHR, X11VulkanInterfac
 use crate::x11_info::X11Info;
 use crate::x11_window::SurfacePlatformHandle;
 use crate::xlib::{self, XDisplay, XID};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
-use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_geometry::PixelSize;
+use ferroui_platform_core::platform::IPlatformHandle;
+use ferroui_windowing_contracts::platform::INativePlatformHandleSurface;
 use ferroui_vulkan::ash::{self, vk};
 use ferroui_vulkan::{
     IVulkanInstance, IVulkanKhrSurfacePlatformSurface, IVulkanKhrSurfacePlatformSurfaceFactory,

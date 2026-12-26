@@ -5,9 +5,9 @@ use crate::locked_framebuffer::LockedFramebuffer;
 use crate::skia_sharp_extensions::{
     to_alpha_format, to_pixel_format_opt, to_sk_alpha_type, to_sk_color_type_or_panic, to_sk_sampling_options_scaled,
 };
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
     AlphaType, Bitmap, Canvas, Codec, ColorType, Data, Image, ImageInfo, Paint, Rect, SamplingOptions,
@@ -868,7 +868,7 @@ mod tests {
             &raw,
         )
         .unwrap();
-        let png_opts = BitmapEncoderOptions::Png(ferroui_base::media::imaging::PngBitmapEncoderOptions::default());
+        let png_opts = BitmapEncoderOptions::Png(ferroui_rendering_contracts::media::imaging::PngBitmapEncoderOptions::default());
         let mut png = Vec::new();
         seed.save(&mut png, &png_opts).unwrap();
         seed.dispose();

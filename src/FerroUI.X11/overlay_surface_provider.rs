@@ -9,11 +9,11 @@
 
 use crate::x11_region::{with_wire_x_rects, WireXRect};
 use crate::xlib::{self, XDisplay, XID};
-use ferroui_base::platform::IDrawingContextImpl;
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::platform::IDrawingContextImpl;
+use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
 };
-use ferroui_base::{PixelPoint, PixelRect, PixelRegion, PixelVector};
+use ferroui_rendering_contracts::{PixelPoint, PixelRect, PixelRegion, PixelVector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -269,7 +269,7 @@ impl INativeOverlaySurfaceProvider for X11OverlaySurfaceProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::{
+    use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
 

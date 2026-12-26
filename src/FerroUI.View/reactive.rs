@@ -212,6 +212,7 @@ struct Runtime {
     pre_layout_hook_registered: Cell<bool>,
     flushing: Cell<bool>,
     /// Counts the propagations of changes: what one write (or batch) runs.
+    #[cfg(debug_assertions)]
     propagation: Cell<u64>,
 }
 
@@ -718,6 +719,7 @@ impl Runtime {
             return;
         }
         self.flushing.set(true);
+        #[cfg(debug_assertions)]
         self.propagation.set(self.propagation.get() + 1);
         loop {
             let next = self.scheduler.borrow_mut().pop_next();
@@ -1213,6 +1215,7 @@ pub fn on_cleanup(f: impl FnOnce() + 'static) {
 
 /// The number of the propagation of changes in progress (or the last one):
 /// what the diagnostics count the runs of a component in.
+#[cfg(debug_assertions)]
 pub(crate) fn propagation() -> u64 {
     with_runtime(|runtime| runtime.propagation.get())
 }

@@ -16,9 +16,9 @@ use super::wayland_vulkan_platform_graphics::{WaylandVulkanPlatformGraphics, Way
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::wayland_platform_graphics::WaylandPlatformGraphics;
 use crate::server::wayland_worker::with_worker_thread;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::PlatformRenderTargetState;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::PlatformRenderTargetState;
+use ferroui_geometry::PixelSize;
 use ferroui_vulkan::{
     create_khr_render_target, IVulkanKhrSurfacePlatformSurface, IVulkanKhrSurfacePlatformSurfaceFactory,
     IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget, IVulkanRenderTargetPlatformSurface,
@@ -276,7 +276,7 @@ impl IVulkanKhrSurfacePlatformSurfaceFactory for WaylandVulkanSurfaceFactory {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::Size;
+    use ferroui_geometry::Size;
 
     struct OtherSurface;
 

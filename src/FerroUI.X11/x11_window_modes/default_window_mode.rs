@@ -5,7 +5,7 @@ use super::X11WindowMode;
 use crate::x11_structs::{EventMask, XEventName};
 use crate::x11_window::X11Window;
 use crate::xlib::{self, PropertyMode};
-use ferroui_base::{PixelPoint, Point};
+use ferroui_geometry::{PixelPoint, Point};
 
 /// The mode of an ordinary window and of a popup.
 #[derive(Default)]

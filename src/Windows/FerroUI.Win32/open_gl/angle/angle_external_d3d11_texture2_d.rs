@@ -2,13 +2,13 @@
 //! that is shared with another graphics API.
 
 use crate::direct_x::{ID3D11Texture2D, IDXGIKeyedMutex, IDXGIResource, D3D11_TEXTURE2D_DESC};
-use ferroui_base::platform::{
-    IPlatformGraphicsContext, IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes,
-    PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, PlatformHandle,
+use ferroui_graphics_contracts::frames::{FrameError, FrameLease};
+use ferroui_graphics_contracts::platform::{
+    IPlatformGraphicsContext, KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::frames::{FrameError, FrameLease};
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::utilities::ThreadBound;
+use ferroui_platform_core::{IDisposable, IPlatformHandle, PlatformHandle};
 use ferroui_microcom::ComPtr;
 use ferroui_opengl::egl::egl_consts::{
     EGL_BACK_BUFFER, EGL_D3D_TEXTURE_ANGLE, EGL_HEIGHT, EGL_NONE, EGL_TEXTURE_2D, EGL_TEXTURE_FORMAT,
@@ -167,7 +167,7 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
     /// reference).
     fn acquire_keyed_mutex(&self, key: u32) {
         if let Err(error) = self.with_mutex(|mutex| mutex.acquire_sync(u64::from(key), i32::MAX as u32)) {
-            ferroui_base::refuse!(State, (), "IDXGIKeyedMutex::AcquireSync: {error}");
+            ferroui_platform_core::refuse!(State, (), "IDXGIKeyedMutex::AcquireSync: {error}");
         }
     }
 
@@ -176,7 +176,7 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
     /// reference).
     fn release_keyed_mutex(&self, key: u32) {
         if let Err(error) = self.with_mutex(|mutex| mutex.release_sync(u64::from(key))) {
-            ferroui_base::refuse!(State, (), "IDXGIKeyedMutex::ReleaseSync: {error}");
+            ferroui_platform_core::refuse!(State, (), "IDXGIKeyedMutex::ReleaseSync: {error}");
         }
     }
 

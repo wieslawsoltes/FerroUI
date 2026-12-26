@@ -10,46 +10,27 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-# The build script exports the type model of the crate (`build.rs`); Cargo hands the path of the file
-# to the build scripts of the crates that depend on this one (`DEP_FERROUI_OPENGL_XAML_XAMLMETA`;
-# docs/porting/xaml.md, 9.5.13 and 9.6.3): the documents of an application name the OpenGL control.
-build = "build.rs"
-links = "ferroui_opengl_xaml"
 
 [lib]
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-# The OpenGL control is a control: optional behind `controls` (enabled by default) so standalone
-# rendering backends can consume the OpenGL contracts without pulling in `ferroui-controls`.
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
+ferroui-ident-macros.workspace = true
 # The 3D scenes of the Skia backend on Ganesh GL (feature `scene3d`, #608 D8).
 ferroui-render3d = { workspace = true, features = ["glsl"], optional = true }
+wasm-bindgen = { workspace = true, optional = true }
 
 # `EglInterface::from_library`: the EGL library of the system is loaded by name (`dlopen`).
 [target.'cfg(all(unix, not(target_os = "emscripten")))'.dependencies]
 libc.workspace = true
 
-[build-dependencies]
-# The source scanner and the export of the type model: the standard library and `syn`, nothing of the
-# framework.
-ferroui-build-scan = { workspace = true }
-
-[dev-dependencies]
-ferroui-base = { workspace = true, features = ["testing"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
-# The two loaders, for the test that the types resolve with no XML prefix. A path and no version:
-# a development dependency without a version is left out of the published package.
-ferroui-markup-xaml = { path = "../Markup/FerroUI.Markup.Xaml" }
-ferroui-markup-xaml-loader = { path = "../Markup/FerroUI.Markup.Xaml.Loader", features = ["runtime", "testing", "emitter"] }
-
 [features]
-default = ["controls"]
-# Enables `OpenGlControlBase` and XAML type registration against `ferroui-controls`.
-controls = ["dep:ferroui-controls"]
+default = []
 # The GL executor of 3D scenes (`scene3d`, #608 D8), which `ferroui-skia/media3d` turns on.
 scene3d = ["dep:ferroui-render3d"]
+# Exposes `IWebGlCanvasFeature` (used by `ferroui-browser` and `ferroui-vello/hybrid-webgl`).
+webgl = ["dep:wasm-bindgen"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

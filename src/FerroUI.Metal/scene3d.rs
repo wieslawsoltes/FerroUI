@@ -47,10 +47,10 @@
 //! `unsafe`, as in `offscreen.rs`: the handles of the caller, the copies of bytes into buffers and
 //! the calls of the encoders that take offsets and indices.
 
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
+use ferroui_rendering_contracts::Rect;
 use ferroui_render3d::brush::DeviceBitmap;
 use ferroui_render3d::brush::{
     texture_coordinate_bounds, BrushShader, BrushTextureIdentity, BrushTextureKey, BrushTextureSource,
@@ -163,7 +163,7 @@ impl Scene3DMetalCounters {
     };
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// What the Metal executors of this thread did.
     static COUNTERS: Cell<Scene3DMetalCounters> = const { Cell::new(Scene3DMetalCounters::ZERO) };
 }

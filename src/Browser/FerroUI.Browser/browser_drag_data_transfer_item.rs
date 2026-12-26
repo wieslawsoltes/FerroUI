@@ -1,7 +1,7 @@
 use crate::browser_data_format_helper::to_browser_format;
 use crate::browser_data_transfer_helper::{self, IReadableDataItem};
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
+use ferroui_windowing_contracts::input::DataFormat;
 use std::any::Any;
 use std::rc::Rc;
 

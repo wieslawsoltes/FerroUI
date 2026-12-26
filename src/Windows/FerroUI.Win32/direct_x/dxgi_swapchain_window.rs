@@ -3,8 +3,8 @@
 
 use super::dxgi_connection::DxgiConnection;
 use super::dxgi_render_target::DxgiRenderTarget;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::IPlatformGraphicsContext;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
 use ferroui_opengl::egl::{EglContext, EglGlPlatformSurfaceBase, IEglWindowGlPlatformSurfaceInfo};
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget};
 use ferroui_opengl::IGlContext;

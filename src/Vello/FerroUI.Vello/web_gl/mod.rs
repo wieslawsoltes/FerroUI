@@ -51,10 +51,10 @@ use crate::scene::image_textures::{collect_retired_blob_ids, rgba_bytes, Retired
 use crate::scene::{VelloScenePixelRect, VelloWebGlSceneSink};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::effects::ImmutableCustomEffect;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::effects::ImmutableCustomEffect;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IRenderTarget, MemoryTrimLevel,
     PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
 };
@@ -70,23 +70,10 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use vello_gpu::{RenderSettings, RenderSize, Resources, Scene, TextureId, WebGlRenderer, WebGlTextureBindings};
-use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen::JsCast;
 use web_sys::{HtmlCanvasElement, WebGl2RenderingContext, WebGlTexture};
 
-/// A feature of a platform graphics context that is the WebGL2 context of a
-/// canvas: the canvas.
-///
-/// The OpenGL contracts hand out the entry points of a context as the
-/// functions of a C library (in a web page: the WebGL emulation of the
-/// module). The renderer of `vello_gpu` calls the context of the page
-/// itself, which it gets from its canvas; a context that is one hands the
-/// canvas out here, beside its `IGlContext`.
-pub trait IWebGlCanvasFeature {
-    /// The canvas the context was created for: an `HTMLCanvasElement`, or
-    /// an `OffscreenCanvas` on the worker it was transferred to. An object
-    /// of the thread that asks.
-    fn canvas(&self) -> JsValue;
-}
+pub use ferroui_opengl::features::IWebGlCanvasFeature;
 
 /// Placement returned when a WebGL2 image is uploaded/pinned into a scene.
 #[derive(Clone, Copy)]
@@ -713,7 +700,7 @@ impl VelloWebGlGpu {
     #[cfg(feature = "media3d")]
     pub(crate) fn scene_texture(
         &self,
-        scene: &Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: (u32, u32),
         scale: f64,
         antialiased: bool,
@@ -1383,20 +1370,20 @@ impl IRenderTarget for VelloWebGlRenderTarget {
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<
         (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties),
-        ferroui_base::platform::RenderTargetError,
+        ferroui_rendering_contracts::platform::RenderTargetError,
     > {
         let Some(target) = self.target.borrow().clone() else {
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "VelloWebGlRenderTarget has been disposed",
             )
             .into());
         };
         let state = target.state();
         if state.is_corrupted {
-            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new().into());
         }
         if !state.is_ready {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
         // A frame of the counters of the backend (`perf`), as on the other targets: without it the
         // canvas of a page counted no frame, and what a frame counted was never reported (#1139).
@@ -1409,7 +1396,7 @@ impl IRenderTarget for VelloWebGlRenderTarget {
 
         if session.is_y_flipped() {
             session.dispose();
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "The Vello backend does not draw to an OpenGL surface whose origin is its bottom-left corner",
             )
             .into());
@@ -1418,7 +1405,7 @@ impl IRenderTarget for VelloWebGlRenderTarget {
         let session_size = session.size();
         if session_size.width <= 0 || session_size.height <= 0 {
             session.dispose();
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
 
         let (width, height) = scene_size(session_size);

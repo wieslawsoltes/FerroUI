@@ -214,7 +214,7 @@ fn excel_native_pointer_selection_keyboard_and_resolved_command_counts_follow_so
             Point,
             input::{MouseButton, PhysicalKey, RawInputModifiers},
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let s = settings();
         let p = ExcelPage::new_with_settings(s.clone());
         let w = mount(&p);

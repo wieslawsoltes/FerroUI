@@ -6,7 +6,7 @@
 //! Where the reference throws, the port panics with the message of the
 //! exception.
 
-use ferroui_base::{PixelRect, Rect, Size};
+use ferroui_geometry::{PixelRect, Rect, Size};
 
 /// The size a hidden child is given: the size of its host in pixels, at
 /// least one pixel each way.
@@ -34,8 +34,8 @@ mod imp {
     };
     use crate::offscreen_parent_window::OffscreenParentWindow;
     use crate::window_impl::WindowImpl;
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_controls::platform::{
+    use ferroui_platform_core::IDisposable;
+    use ferroui_windowing_contracts::platform::{
         INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
         IPlatformHandle, ITopLevelImpl,
     };

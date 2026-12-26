@@ -3,7 +3,7 @@ use ferrodock_model::core::IDockable;
 use ferrodock_model_reactiveui::controls::Document;
 use ferroui_base::{threading::CancellationToken, Ref};
 use ferroui_controls::{AppBuilder, Application, StackPanel, TextBlock, TextBox, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

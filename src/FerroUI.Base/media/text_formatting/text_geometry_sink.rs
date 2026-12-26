@@ -1,3 +1,4 @@
+use crate::media::GlyphRunGeometryExt;
 use std::rc::Rc;
 
 use super::ITextDrawingSink;

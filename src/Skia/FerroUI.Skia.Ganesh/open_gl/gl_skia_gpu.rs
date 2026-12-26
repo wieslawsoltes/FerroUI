@@ -8,15 +8,15 @@ use ferroui_skia_core::gpu::{
     ScopedGrContext, SkiaSurfaceOrigin,
 };
 use ferroui_skia_core::SkiaOptions;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider,
     IPlatformGraphicsContext,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::gl_consts::*;
 use ferroui_opengl::surfaces::{
     try_get_gl_surface, IGlPlatformSurface, IGlPlatformSurfaceRenderTarget,
@@ -478,7 +478,7 @@ impl ISkiaGpu for GlSkiaGpu {
     fn draw_scene_3d(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
-        scene: &Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: PixelSize,
         scale: f64,
         antialiased: bool,

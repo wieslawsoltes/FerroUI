@@ -17,16 +17,16 @@
 //! This file has `unsafe` for the raw texture of the context.
 
 use crate::gpu::{VelloDeviceTexture, VelloSharedFrameBitmap, VelloTextureAlpha, VelloWgpuDevice};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
 use ferroui_opengl::{IGlContext, IGlContextExternalObjectsFeature, IGlExternalImageTexture, SharedFrameTexture};
@@ -194,7 +194,7 @@ impl IPlatformRenderInterfaceImportedImage for VelloGlImportedImage {
         };
         let texture = self.texture.as_ref().map_err(|reason| {
             if let Some(log) =
-                ferroui_base::logging::Logger::try_get(ferroui_base::logging::LogEventLevel::Warning, "Vello")
+                ferroui_rendering_contracts::logging::Logger::try_get(ferroui_rendering_contracts::logging::LogEventLevel::Warning, "Vello")
             {
                 log.log_with_values(None, "Vello GL shared-frame import unavailable: {Reason}", &[reason]);
             }
@@ -291,7 +291,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
         types
     }
 
-    fn supported_dma_buf_formats(&self) -> Option<Vec<ferroui_base::platform::PlatformGraphicsDrmFormat>> {
+    fn supported_dma_buf_formats(&self) -> Option<Vec<ferroui_rendering_contracts::platform::PlatformGraphicsDrmFormat>> {
         self.gl_external.as_ref().and_then(|ext| ext.supported_dma_buf_formats())
     }
 
@@ -337,8 +337,8 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
                     };
                     current.dispose();
                     if let Err(reason) = &texture {
-                        if let Some(log) = ferroui_base::logging::Logger::try_get(
-                            ferroui_base::logging::LogEventLevel::Warning,
+                        if let Some(log) = ferroui_rendering_contracts::logging::Logger::try_get(
+                            ferroui_rendering_contracts::logging::LogEventLevel::Warning,
                             "Vello",
                         ) {
                             log.log_with_values(

@@ -3,11 +3,11 @@ use crate::gpu::{ISkiaGpu, SkiaGpuRenderTarget};
 use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::text_rendering_override::text_rendering_override;
 use crate::text_rendering_settings::{TextRenderingSettings, TextRenderingSource};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformRenderInterfaceContext, IRenderTarget,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -145,10 +145,10 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
         false
     }
 
-    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+    fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
         if matches!(
             level,
-            ferroui_base::platform::MemoryTrimLevel::Background | ferroui_base::platform::MemoryTrimLevel::Critical
+            ferroui_rendering_contracts::platform::MemoryTrimLevel::Background | ferroui_rendering_contracts::platform::MemoryTrimLevel::Critical
         ) {
             crate::custom_shader_effects::clear_effect_images();
             crate::runtime_effects::trim_cache();

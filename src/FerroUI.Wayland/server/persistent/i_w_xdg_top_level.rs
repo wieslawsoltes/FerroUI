@@ -15,11 +15,11 @@ use super::xdg_popup_positioner_params::XdgPopupPositionerParams;
 use crate::i_wayland_xdg_top_level_export::IWaylandXdgTopLevelExport;
 use crate::server::cross_thread_result::cross_thread_result;
 use crate::server::transient::xdg_toplevel_export::UiThreadHandle;
-use ferroui_base::input::LocalBoxFuture;
+use ferroui_windowing_contracts::input::LocalBoxFuture;
 use std::rc::Rc;
 use crate::server::wayland_dispatch_priority::WaylandDispatchPriority;
 use crate::server::wayland_worker::WorkerMarshaller;
-use ferroui_base::{Size, Thickness};
+use ferroui_geometry::{Size, Thickness};
 use std::ops::Deref;
 use wayland_protocols::xdg::shell::client::xdg_toplevel::ResizeEdge;
 

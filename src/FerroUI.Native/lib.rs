@@ -89,9 +89,6 @@ mod mac_os_mounted_volume_info_provider;
 mod mac_os_native_menu_commands;
 #[cfg(all(target_os = "macos", feature = "alerts"))]
 mod mac_os_platform_dialog;
-// Printing through the print panel of AppKit (#1888), with the feature `printing`.
-#[cfg(all(target_os = "macos", feature = "printing"))]
-mod mac_os_print_provider;
 #[cfg(all(target_os = "macos", feature = "haptics"))]
 mod mac_os_platform_feedback;
 #[cfg(all(target_os = "macos", feature = "share"))]
@@ -177,7 +174,7 @@ pub use self::{
     mac_os_accessibility_settings::register_accessibility_settings,
     app_notification_manager::MacOSAppNotificationManager,
     badge_notification_manager::MacOSBadgeNotificationManager,
-    jump_list::MacOSJumpList,
+    jump_list::{dock_menu_model, register_jump_list_dock_menu_hook, MacOSJumpList},
     clipboard_impl::ClipboardImpl,
     cursor::{CursorFactory, FerroNativeCursor},
     dispatcher_impl::DispatcherImpl,
@@ -188,13 +185,14 @@ pub use self::{
         FerroNativeGlPlatformGraphics, GlContext, GlDisplay, GlPlatformSurface, GlPlatformSurfaceRenderTarget,
         GlPlatformSurfaceRenderingSession,
     },
-    ferro_native_menu_exporter::FerroNativeMenuExporter,
-    ferro_native_platform::FerroNativePlatform,
+    ferro_native_menu_exporter::{
+        register_app_menu_quit_handler, register_default_app_menu_provider, FerroNativeMenuExporter,
+    },
+    ferro_native_platform::{FerroNativePlatform, MacOSPlatform},
     ferro_native_render_timer::FerroNativeRenderTimer,
     ferro_native_text_input_method::FerroNativeTextInputMethod,
-    frn_string::{frn_string_array_to_vec, frn_string_bytes, frn_string_to_string, FrnString, FrnStringArray},
+    frn_string::{frn_string_array_to_vec, frn_string_bytes, frn_string_to_string, to_c_string, FrnString, FrnStringArray},
     icon_loader::IconLoader,
-    ferro_native_platform_extensions::FerroNativePlatformExtensions,
     mac_os_activatable_lifetime::MacOSActivatableLifetime,
     mac_os_native_menu_commands::MacOSNativeMenuCommands,
     metal::{MetalDevice, MetalDrawingSession, MetalPlatformGraphics, MetalPlatformSurface, MetalRenderTarget},
@@ -203,11 +201,18 @@ pub use self::{
     popup_impl::PopupImpl,
     screen_impl::{NativeScreen, ScreenImpl},
     spell_checker::MacOSSpellChecker,
-    top_level_impl::{MacOSTopLevelHandle, TopLevelFramebufferSurface, TopLevelImpl},
+    top_level_impl::{
+        register_extra_feature_provider, register_lost_focus_capture_hook, register_paint_wrapper, top_level_of,
+        MacOSTopLevelHandle, TopLevelFramebufferSurface, TopLevelImpl,
+    },
     tray_icon_impl::TrayIconImpl,
     window_impl::WindowImpl,
     window_impl_base::WindowBaseImpl,
 };
+
+#[cfg(target_os = "macos")]
+#[doc(hidden)]
+pub use callback_base::guard as guard_native_callback;
 
 /// Raw COM bindings generated from `frn.idl` by `microcom-codegen`.
 #[cfg(target_os = "macos")]
@@ -293,8 +298,8 @@ mod tests {
         assert_eq!(size_of::<FrnKey>(), 4);
         assert_eq!(FrnLandmarkType::LandmarkNone.0, -1);
         assert_eq!(FrnLandmarkType::LandmarkBanner.0, 0);
-        // The values are the ones of `AutomationLandmarkType`, which the peer casts.
-        assert_eq!(FrnLandmarkType::LandmarkCustom.0, ferroui_controls::automation::peers::AutomationLandmarkType::Custom as i32);
+        // The values are the ones of `AccessibilityLandmark`, which the peer casts.
+        assert_eq!(FrnLandmarkType::LandmarkCustom.0, ferroui_accessibility_contracts::AccessibilityLandmark::Custom as i32);
         assert_eq!(FrnKey::FrnKeyEnter, FrnKey::FrnKeyReturn);
         assert_eq!(format!("{:?}", FrnWindowState(99)), "FrnWindowState(99)");
     }

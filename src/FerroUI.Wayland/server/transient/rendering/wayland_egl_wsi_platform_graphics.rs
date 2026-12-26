@@ -3,9 +3,9 @@
 
 use crate::server::interop::wayland_connection::WaylandConnection;
 use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
+use ferroui_platform_core::IDisposable;
 use ferroui_opengl::egl::{EglDisplay, EglDisplayCreationOptions, EglDisplayOptions, EglInterface};
 use ferroui_opengl::{GetProcAddress, GlVersion, OpenGlError};
 use std::any::Any;

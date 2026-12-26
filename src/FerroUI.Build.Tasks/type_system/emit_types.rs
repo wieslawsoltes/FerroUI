@@ -375,8 +375,22 @@ fn accessor_type<'a>(set: &'a ModelSet, listed: &'a TypeModel, registered: &Regi
 
 /// The public path generated code names a type by: the one the scan found, or the one
 /// the crate states for an instantiation of a generic type, for a type its crate registers.
-fn public_path(declared: &TypeModel) -> Option<String> {
-    declared.public_path.clone().or_else(|| declared.stated_path.clone()).filter(|_| !declared.unregistered)
+fn public_path(set: &ModelSet, declared: &TypeModel) -> Option<String> {
+    if declared.unregistered {
+        return None;
+    }
+    let path = declared.public_path.clone().or_else(|| declared.stated_path.clone())?;
+    // Types registered in `ferroui-base` via the `#[doc(hidden)] contract_types` bridge
+    // (required by Rust's orphan rule for Layer 1 contract crate types) are publicly
+    // re-exported by downstream crates such as `ferroui-controls`; prefer that public
+    // export when loaded so build-time output matches runtime `ferro_rust_paths!`.
+    if path.starts_with("::ferroui_base::contract_types::") {
+        let key = declared.rust_path.text.strip_prefix("dyn ").unwrap_or(&declared.rust_path.text);
+        if let Some(reexported) = set.reexported_public_path(key, "::ferroui_base::contract_types::") {
+            return Some(reexported);
+        }
+    }
+    Some(path)
 }
 
 // Type keys stay canonical for comparisons. Generated public signatures must
@@ -399,7 +413,7 @@ fn public_value_rust_type(set: &ModelSet, value: &str) -> String {
         } else {
             component.to_owned()
         };
-        let path = set.position_of_rust_type(&key).and_then(|position| public_path(set.type_at(position)));
+        let path = set.position_of_rust_type(&key).and_then(|position| public_path(set, set.type_at(position)));
         result.push_str(path.as_deref().or_else(|| set.exported_path(component)).unwrap_or(component));
         if end < value.len() { result.push(character); }
         start = end + character.len_utf8();
@@ -499,7 +513,7 @@ impl ModelEmitTypes {
                         position,
                         name: declared.name.clone(),
                         full_name: declared.full_name(),
-                        rust_path: public_path(declared),
+                        rust_path: public_path(set, declared),
                         handle,
                         has_default_constructor: declared.default_constructor.is_some(),
                         chain,
@@ -727,7 +741,7 @@ impl ModelEmitTypes {
             position,
             full_name: declared.full_name(),
             // The metadata of a class has no path of its own: the class has it.
-            rust_path: if is_class { None } else { public_path(declared) },
+            rust_path: if is_class { None } else { public_path(set, declared) },
             is_trait,
             handle_is_own_trait: is_trait && handles.first() == Some(&format!("{SHARED}{path}>")),
             handles,
@@ -1101,7 +1115,7 @@ impl EmitTypes for ModelEmitTypes {
         }
         let text = text_of(key)?;
         if let Some((_, declared)) = self.set().find_rust_type(text) {
-            return public_path(declared);
+            return public_path(self.set(), declared);
         }
         self.set().public_type_name(text)
     }
@@ -1180,7 +1194,7 @@ impl EmitTypes for ModelEmitTypes {
             FrameworkType::Thickness => "FerroUI.Thickness",
             FrameworkType::CornerRadius => "FerroUI.CornerRadius",
         };
-        public_path(self.set().type_at(self.system.named(full_name)?))
+        public_path(self.set(), self.set().type_at(self.system.named(full_name)?))
     }
 
     fn method(&self, method: &dyn IXamlMethod) -> Option<MethodInfo<'_>> {
@@ -1281,7 +1295,7 @@ impl EmitTypes for ModelEmitTypes {
                 if registered.visibility != "pub" {
                     continue;
                 }
-                if let Some(path) = accessor_type(set, listed, registered).and_then(public_path) {
+                if let Some(path) = accessor_type(set, listed, registered).and_then(|declared| public_path(set, declared)) {
                     return Ok(format!("{path}::{}()", registered.accessor));
                 }
             }

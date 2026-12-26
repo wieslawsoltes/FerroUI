@@ -17,7 +17,7 @@ use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::templates::{FuncControlTemplate, IControlTemplate};
 use ferroui_controls::{AppBuilder, Application, Border, Control, ControlImpl, Panel, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

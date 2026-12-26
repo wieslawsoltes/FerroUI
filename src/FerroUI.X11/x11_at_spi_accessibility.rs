@@ -3,13 +3,12 @@
 //! be told about.
 
 use crate::x11_window::X11Window;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority, DispatcherTimer};
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
-use ferroui_controls::Control;
+use ferroui_accessibility_contracts::IAccessibilityNode;
 use ferroui_freedesktop::at_spi::{AtSpiAccessibilityWatcher, AtSpiServer};
 use ferroui_freedesktop::signal_watch::run_until_cancelled;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
+use ferroui_system::threading::CancellationToken;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -136,30 +135,24 @@ impl X11AtSpiAccessibility {
         // Register any already-tracked windows.
         let tracked: Vec<Rc<X11Window>> = self.tracked_windows.borrow().iter().filter_map(Weak::upgrade).collect();
         for window in tracked {
-            if let Some(peer) = Self::try_get_window_peer(&window) {
-                server.add_window(&peer);
+            if let Some(node) = Self::try_get_window_node(&window) {
+                server.add_window(&node);
             }
         }
 
         true
     }
 
-    /// The automation peer of the content of a window, created when it
-    /// does not exist: the root of its automation tree, or itself. `None`
-    /// for a window that has no input root yet (it can be tracked before
-    /// it has one).
-    pub(crate) fn try_get_window_peer(window: &X11Window) -> Option<Ref<AutomationPeer>> {
-        let control = window.input_root_or_none()?.focus_root().cast::<Control>()?;
-        let peer = ControlAutomationPeer::create_peer_for_element(&control);
-        Some(peer.get_automation_root().unwrap_or(peer))
+    /// The accessibility root node of `window`, queried from its `accessibility_root` callback
+    /// and cached so removal on close finds the same node even if the callback was cleared.
+    pub(crate) fn try_get_window_node(window: &X11Window) -> Option<Rc<dyn IAccessibilityNode>> {
+        window.accessibility_root_node()
     }
 
-    /// As [`try_get_window_peer`](Self::try_get_window_peer), without
-    /// creating a peer (`GetAutomationPeer`).
-    pub(crate) fn existing_window_peer(window: &X11Window) -> Option<Ref<AutomationPeer>> {
-        let control = window.input_root_or_none()?.focus_root().cast::<Control>()?;
-        let peer = ControlAutomationPeer::from_element(&control)?;
-        Some(peer.get_automation_root().unwrap_or(peer))
+    /// Returns the previously cached accessibility root node of `window`, if any, without
+    /// triggering creation.
+    pub(crate) fn existing_window_node(window: &X11Window) -> Option<Rc<dyn IAccessibilityNode>> {
+        window.existing_accessibility_root_node()
     }
 
     async fn enable_accessibility_async(&self) {

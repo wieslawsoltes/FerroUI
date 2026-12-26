@@ -4,7 +4,7 @@ use super::{
 };
 use ferroui_base::{Point, Rect, Size, threading::CancellationToken};
 use ferroui_controls::{AppBuilder, Application};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use serde_json::Value;
@@ -125,7 +125,7 @@ use ferroui_controls::{
     Canvas, Control, TextBlock, Window,
     shapes::{Ellipse, Line, Path, Rectangle, Shape},
 };
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use std::rc::Rc;
 fn brush(actual: Option<Rc<dyn IBrush>>, expected: &Value) {
     if expected.is_null() {

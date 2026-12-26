@@ -16,7 +16,8 @@ use ferroui_base::rendering::composition::ElementComposition;
 use ferroui_base::utilities::UriRef;
 use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Ref, Visual};
 use ferroui_browser::rendering::RenderStatistics;
-use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderingMode};
+use ferroui_browser::{BrowserPlatformOptions, BrowserRenderingMode};
+use ferroui_platform_integration::browser::BrowserAppBuilder;
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Button, NewApplication,
     TextBlock, TextBox, TopLevel,

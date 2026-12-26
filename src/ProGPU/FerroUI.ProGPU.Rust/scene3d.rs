@@ -2,8 +2,8 @@
 
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_render3d::brush::scene_texture_inputs;
 use ferroui_render3d::wgpu31_executor::{Scene3DTarget, Scene3DViewport, Scene3DWgpuExecutor};
 use std::cell::{Cell, RefCell};

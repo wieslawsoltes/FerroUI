@@ -1,5 +1,5 @@
 use crate::skia_platform::SkiaPlatform;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_rendering_contracts::{FerroLocator, LocatorExtensions};
 
 /// The default of [`SkiaOptions::max_gpu_resource_size_bytes`]: 48 MiB in browser builds, 128 MiB on native desktop and mobile.
 #[cfg(target_os = "emscripten")]

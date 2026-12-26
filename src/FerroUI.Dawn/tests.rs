@@ -1,14 +1,14 @@
 use crate::*;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IOptionalFeatureProvider, IPlatformGraphics, IPlatformHandle,
     KnownPlatformGraphicsExternalImageHandleTypes,
     KnownPlatformGraphicsExternalSemaphoreHandleTypes, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, PlatformHandle, PlatformRenderTargetState,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::PixelSize;
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};

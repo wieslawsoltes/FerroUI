@@ -4,7 +4,8 @@
 mod browser {
     use ferroui_base::utilities::{current_ui_locale, set_current_locale};
     use ferroui_base::{FerroObjectImpl, Ref, ferro_class, ferro_impl_classes, instantiate};
-    use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions};
+    use ferroui_browser::BrowserPlatformOptions;
+    use ferroui_platform_integration::browser::BrowserAppBuilder;
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, NewApplication,
     };

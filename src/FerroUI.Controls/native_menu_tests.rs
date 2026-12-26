@@ -53,8 +53,8 @@ impl FakeExporter {
 }
 
 impl INativeMenuExporter for FakeExporter {
-    fn set_native_menu(&self, menu: Option<Ref<NativeMenu>>) {
-        self.menus.borrow_mut().push(menu);
+    fn set_native_menu(&self, menu: Option<Rc<dyn crate::platform::INativeMenuModel>>) {
+        self.menus.borrow_mut().push(menu.and_then(|m| crate::native_menu_from_model(&*m)));
     }
 }
 

@@ -31,39 +31,39 @@ ui-profiling = []
 # Labelled memory counters (`diagnostics::MemoryDiagnostics`, #1909): live bitmaps, caches, and
 # backend GPU usage. Off by default so applications without DevTools link none of the counter
 # storage or backend reporters; enabled by `ferroui-diagnostics` and `ferroui-devtools`.
-memory-diagnostics = []
+memory-diagnostics = ["ferroui-platform-core/memory-diagnostics", "ferroui-rendering-contracts/memory-diagnostics"]
 # What a binding of another language needs to write property values into the memory of the objects itself
 # (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
 # without such a binding keeps nothing for it; the library of that binding turns it on.
-language-binding = ["values-on-any-thread"]
+language-binding = ["values-on-any-thread", "ferroui-platform-core/language-binding", "ferroui-graphics-contracts/language-binding", "ferroui-rendering-contracts/language-binding", "ferroui-windowing-contracts/language-binding"]
 # Values that do not change and share a list with their copies (a font family, box shadows, the settings of a font) count their
 # holders atomically, so that each thread can have them (`utilities::ValueRc`). The C ABI turns it on, whose values belong to no
 # thread. Off by default: an application in Rust has them on the thread of its elements, where a plain count is enough.
-values-on-any-thread = []
+values-on-any-thread = ["ferroui-platform-core/values-on-any-thread", "ferroui-rendering-contracts/values-on-any-thread"]
 # Messages name a type as the original does (`System.String`, the full name of a class) and the names Rust has for the types of
 # values are not kept (`type_names`). Off by default: an application in Rust reads the names it wrote. The library of a binding
 # whose applications know the names of the original only turns it on.
-original-names = []
+original-names = ["ferroui-platform-core/original-names", "ferroui-rendering-contracts/original-names"]
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
-chromium-clipboard-map = ["dep:serde_json"]
+chromium-clipboard-map = ["dep:serde_json", "ferroui-windowing-contracts/chromium-clipboard-map"]
 # The scroll gesture of a trackpad on the wheel events (`PointerWheelEventArgs::gesture`, #1842):
 # the phases of the contact and of the momentum, and `ScrollGestureEnded` at their end, which the
 # scroll viewers rubber-band by. Off by default, so that the wheel events of an application without
 # it carry and do nothing more; `ferroui-native/trackpad-scroll` turns it on with the backend that
 # reports the phases. Without it `gesture()` is always `None`.
-trackpad-scroll = []
+trackpad-scroll = ["ferroui-windowing-contracts/trackpad-scroll"]
 # Development-only tracking of explicit writes to reload-owned root properties.
 hot-reload = []
 # Exposes the render test doubles in `rendering::testing` to other crates, and tasks of jobs of the
 # render thread that a test completes (`ServerJobTask::pending_for_tests`).
-testing = []
+testing = ["ferroui-platform-core/testing", "ferroui-rendering-contracts/testing", "ferroui-windowing-contracts/testing"]
 # The capture of the frame a composition target shows (`CompositionTarget::capture_frame`, #2257): the
 # pixels of the frame read back from the renderer that drew them, for a test of a window on screen
 # (the C ABI's `ferro_window_capture_png`). Off by default, so an application that does not capture
 # links none of it.
-frame-capture = []
+frame-capture = ["ferroui-rendering-contracts/frame-capture"]
 # Looking types up by name (docs/binary-size.md, sections 4.6 and 4.34, #566, #1489): states
 # that the build finds types by name (`TypeInfo::find`, `TypeInfo::find_by_name`,
 # `MarkupType::registered_types`). It is bounded reflection, the default: a type is found once the
@@ -118,7 +118,7 @@ named-members = []
 # to, virtual calls by member, styles evaluated and matched, resource lookups, bindings and text
 # layouts created. For measuring only: without the feature the counting sites are no code and
 # no type has a field for them.
-perf-counters = []
+perf-counters = ["ferroui-platform-core/perf-counters", "ferroui-rendering-contracts/perf-counters"]
 # A word beside the pointer of every weak reference to an object (`WeakRef`) that marks it as
 # one (`type_system::WEAK_REFERENCE_TAG`), for a reader of the memory of the process: the
 # allocation trace of the tests of the ControlCatalog finds the blocks that point at an object
@@ -132,6 +132,11 @@ tagged-weak-references = []
 # `threading`, `collections`).
 ferroui-system = { workspace = true, features = ["locale", "url"] }
 ferroui-geometry = { workspace = true, features = ["styled-value"] }
+ferroui-platform-core.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-rendering-contracts.workspace = true
+ferroui-accessibility-contracts.workspace = true
+ferroui-windowing-contracts.workspace = true
 ferroui-markup-syntax.workspace = true
 # The hasher of identity-keyed maps on hot paths (the layout queues).
 rustc-hash = { workspace = true }
@@ -163,6 +168,10 @@ percent-encoding = "2"
 
 [target.'cfg(any(windows, all(unix, not(target_arch = "wasm32"))))'.dependencies]
 serde_json = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-rendering-contracts = { workspace = true, features = ["testing"] }
+ferroui-windowing-contracts = { workspace = true, features = ["testing"] }
 
 [build-dependencies]
 # The source scanner and the export of the type model: the standard library and `syn`, nothing of the

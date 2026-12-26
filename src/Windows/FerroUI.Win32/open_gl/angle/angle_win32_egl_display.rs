@@ -24,8 +24,8 @@ impl FreeThreadedDevice {
 }
 use crate::angle_options::{AngleOptions, PlatformApi};
 use crate::win32_platform_options::GraphicsAdapterSelectionCallback;
-use ferroui_base::platform::PlatformGraphicsDeviceAdapterDescription;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_graphics_contracts::platform::PlatformGraphicsDeviceAdapterDescription;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_opengl::egl::egl_consts::*;
 use ferroui_opengl::egl::{EglDisplay, EglDisplayOptions, EglInterface, EglSurface};
 use ferroui_opengl::{GlVersion, OpenGlError};
@@ -182,7 +182,7 @@ impl AngleWin32EglDisplay {
         cache: Option<&DisplayCache>,
     ) -> Result<(AngleWin32EglDisplay, Option<u64>), OpenGlError> {
         use crate::direct_x::{DirectXUnmanagedMethods, IDXGIAdapter1, D3D_DRIVER_TYPE, D3D_FEATURE_LEVEL};
-        use ferroui_base::logging::{LogEventLevel, Logger};
+        use ferroui_platform_core::logging::{LogEventLevel, Logger};
         use ferroui_microcom::ComPtr;
 
         let feature_levels = [
@@ -473,12 +473,12 @@ pub(crate) mod tests {
     // Not from upstream: the reference has no tests of the display. The EGL
     // these tests run against is a set of functions of this module.
     use super::*;
-    use ferroui_base::reactive::IDisposable;
+    use ferroui_platform_core::IDisposable;
     use ferroui_opengl::GetProcAddress;
     use std::cell::{Cell, RefCell};
     use std::ffi::{c_char, c_void};
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The platform displays that were asked for: the platform, the
         /// native display and the attributes.
         pub(crate) static PLATFORM_DISPLAYS: RefCell<Vec<(i32, isize, Vec<i32>)>> = const { RefCell::new(Vec::new()) };

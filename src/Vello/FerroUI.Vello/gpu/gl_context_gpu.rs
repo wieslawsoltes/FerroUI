@@ -30,12 +30,12 @@ use crate::gpu::window_frame::WindowFrames;
 use crate::gpu::{IVelloGpu, VelloWgpuDevice, VelloWgpuDeviceError};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::gl_consts::GL_FRAMEBUFFER_BINDING;
 use ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget;
 use ferroui_opengl::IGlContext;
@@ -69,7 +69,7 @@ impl VelloGlGpu {
         let device = Self::create_device(&gl_context);
         current.dispose();
         let device = device?;
-        let gl_external = (&*gl_context as &dyn ferroui_base::platform::IOptionalFeatureProvider)
+        let gl_external = (&*gl_context as &dyn ferroui_rendering_contracts::platform::IOptionalFeatureProvider)
             .try_get::<dyn ferroui_opengl::IGlContextExternalObjectsFeature>();
         let context_id = gl_context.shared_frame_context_id();
         let external_objects = (context_id.is_some() || gl_external.is_some()).then(|| {
@@ -125,7 +125,7 @@ impl IVelloGpu for VelloGlGpu {
     /// asks the render interface for it), and the external objects feature of the GPU when the
     /// context shares the frames of its producers.
     fn try_get_feature(&self, feature_type: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
-        use ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature;
+        use ferroui_rendering_contracts::platform::IExternalObjectsRenderInterfaceContextFeature;
         if feature_type == std::any::TypeId::of::<dyn IGlContext>() {
             return Some(Rc::new(self.gl_context.clone()));
         }
@@ -200,7 +200,7 @@ impl IRenderTarget for VelloGlGpuRenderTarget {
         }
     }
 
-    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+    fn required_rotation_for_orientation(&self) -> ferroui_rendering_contracts::platform::SurfaceOrientation {
         // The rotation of a surface mounted in another orientation (a DRM output) is drawn by
         // the compositor (upstream 9b3e9c881b).
         let target = self.target.borrow();

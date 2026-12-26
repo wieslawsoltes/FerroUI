@@ -1,5 +1,5 @@
 use crate::interop::ToggleState;
-use ferroui_controls::automation::provider::ToggleState as FerroToggleState;
+use ferroui_accessibility_contracts::ToggleState as FerroToggleState;
 
 /// The state of the toggle pattern of XAML for the state of the framework's
 /// provider; indeterminate without a provider.
@@ -16,16 +16,15 @@ mod imp {
     use super::super::ferro_to_xaml_peer_proxy::FerroToXamlPeerProxy;
     use super::to_xaml;
     use crate::interop::{IToggleProviderImpl, ToggleState};
-    use ferroui_controls::automation::provider::IToggleProvider as FerroToggle;
     use ferroui_microcom::HResult;
 
     impl IToggleProviderImpl for FerroToXamlPeerProxy {
         fn toggle_state(&self) -> Result<ToggleState, HResult> {
-            Ok(to_xaml(self.peer.get_provider::<dyn FerroToggle>().map(|provider| provider.toggle_state())))
+            Ok(to_xaml(self.node.as_toggle().map(|provider| provider.toggle_state())))
         }
 
         fn toggle(&self) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroToggle>() {
+            if let Some(provider) = self.node.as_toggle() {
                 super::super::enabled(provider.toggle())?;
             }
             Ok(())

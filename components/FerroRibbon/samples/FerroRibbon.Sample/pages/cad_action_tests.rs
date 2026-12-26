@@ -13,8 +13,8 @@ use ferroui_base::{
     threading::{CancellationToken, Dispatcher},
 };
 use ferroui_controls::{Application, Button, Control, TextBlock, Window};
-use ferroui_headless::HeadlessUnitTestSession;
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessUnitTestSession;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use serde_json::{Value, json};
 pub(super) fn run(f: impl FnOnce() + Send + 'static) {
     let session = HeadlessUnitTestSession::start_new(super::cad_page_tests::build);

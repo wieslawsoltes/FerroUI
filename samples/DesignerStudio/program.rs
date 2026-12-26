@@ -53,8 +53,8 @@ fn main() -> std::process::ExitCode {
     let builder = AppBuilder::configure::<designer_studio::App>();
     #[cfg(feature = "headless")]
     let builder = if args.iter().any(|arg| arg == "--headless") {
-        use ferroui_headless::FerroHeadlessPlatformExtensions;
-        builder.use_headless(ferroui_headless::FerroHeadlessPlatformOptions::default())
+        use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+        builder.use_headless(ferroui_platform_integration::headless::FerroHeadlessPlatformOptions::default())
     } else {
         platform(builder)
     };

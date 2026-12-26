@@ -60,7 +60,6 @@ fn generated_functions_0() {
     assert!(ferro_i_skia_api_lease_dispose(0) < 0, "ferro_i_skia_api_lease_dispose");
     assert!(unsafe { ferro_i_skia_platform_graphics_api_lease_context(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_platform_graphics_api_lease_context");
     assert!(ferro_i_skia_platform_graphics_api_lease_dispose(0) < 0, "ferro_i_skia_platform_graphics_api_lease_dispose");
-    assert!(unsafe { ferro_skia_application_extensions_use_skia(0, std::ptr::null_mut()) } < 0, "ferro_skia_application_extensions_use_skia");
     assert!(unsafe { ferro_skia_default_frame_pipelining_bands(std::ptr::null_mut()) } < 0, "ferro_skia_default_frame_pipelining_bands");
     assert!(unsafe { ferro_skia_max_frame_pipelining_bands(std::ptr::null_mut()) } < 0, "ferro_skia_max_frame_pipelining_bands");
     assert!(unsafe { ferro_skia_text_override_env_prefix(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_skia_text_override_env_prefix");
@@ -81,11 +80,11 @@ fn generated_functions_0() {
     assert!(ferro_drawing_context_impl_set_render_options(0, 0) < 0, "ferro_drawing_context_impl_set_render_options");
     assert!(unsafe { ferro_drawing_context_impl_text_options(0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_text_options");
     assert!(ferro_drawing_context_impl_set_text_options(0, zeroed()) < 0, "ferro_drawing_context_impl_set_text_options");
+    assert!(unsafe { ferro_drawing_context_impl_try_push_custom_effect(0, false, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_try_push_custom_effect");
 }
 
 #[test]
 fn generated_functions_1() {
-    assert!(unsafe { ferro_drawing_context_impl_try_push_custom_effect(0, false, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_try_push_custom_effect");
     assert!(unsafe { ferro_ellipse_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_ellipse_geometry_impl_new");
     assert!(unsafe { ferro_font_manager_impl_new(std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_new");
     assert!(unsafe { ferro_framebuffer_render_target_new(0, false, std::ptr::null_mut()) } < 0, "ferro_framebuffer_render_target_new");
@@ -102,6 +101,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_picture_render_target_create_export_drawing_context_with_bounds(0, zeroed(), false, std::ptr::null_mut()) } < 0, "ferro_picture_render_target_create_export_drawing_context_with_bounds");
     assert!(ferro_picture_render_target_dispose(0) < 0, "ferro_picture_render_target_dispose");
     assert!(unsafe { ferro_platform_render_interface_new(false, 0, false, false, std::ptr::null_mut()) } < 0, "ferro_platform_render_interface_new");
+    assert!(unsafe { ferro_platform_render_interface_from_options(0, std::ptr::null_mut()) } < 0, "ferro_platform_render_interface_from_options");
     assert!(unsafe { ferro_rectangle_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_rectangle_geometry_impl_new");
     assert!(unsafe { ferro_render_target_bitmap_impl_new(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_render_target_bitmap_impl_new");
     assert!(unsafe { ferro_render_target_bitmap_impl_is_corrupted(0, std::ptr::null_mut()) } < 0, "ferro_render_target_bitmap_impl_is_corrupted");

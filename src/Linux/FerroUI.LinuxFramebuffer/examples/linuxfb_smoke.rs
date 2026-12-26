@@ -54,11 +54,7 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(target_os = "linux")]
 mod app {
-    use ferroui_base::input::raw::{
-        RawKeyEventArgs, RawKeyEventType, RawMouseWheelEventArgs, RawPointerEventArgs, RawTextInputEventArgs,
-        RawTouchEventArgs,
-    };
-    use ferroui_base::input::IInputRoot;
+    use ferroui_base::input::raw::{PlatformRawInputEventKind, RawKeyEventType};
     use ferroui_base::media::immutable::ImmutableSolidColorBrush;
     use ferroui_base::media::Color;
     use ferroui_base::platform::{PixelFormat, SurfaceOrientation};
@@ -71,7 +67,9 @@ mod app {
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Control, NewApplication,
     };
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    use ferroui_platform_integration::{
+        HarfBuzzApplicationExtensions, LinuxFramebufferPlatformExtensions, SkiaApplicationExtensions,
+    };
     use ferroui_linuxframebuffer::input::ev_dev::{
         EvDevBackend, EvDevDeviceDescription, EvDevKeyboardDeviceDescription, EvDevMouseDeviceDescription,
         EvDevMultiTouchScreenDeviceDescription, EvDevTouchScreenDeviceDescription,
@@ -88,8 +86,7 @@ mod app {
         LinuxFbDevice,
     };
     use ferroui_linuxframebuffer::raw_event_grouping::RawEvent;
-    use ferroui_linuxframebuffer::{DrmOutputOptions, LinuxFramebufferPlatformExtensions};
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_linuxframebuffer::DrmOutputOptions;
     use ferroui_themes_simple::SimpleTheme;
     use std::cell::{Cell, RefCell};
     use std::fs::File;
@@ -243,26 +240,28 @@ mod app {
     }
 
     fn describe(e: &RawEvent) -> Logged {
-        if let Some(touch) = e.downcast_ref::<RawTouchEventArgs>() {
-            let position = touch.position();
-            return logged(format!("touch {:?} {}", touch.type_(), touch.raw_pointer_id()), position.x, position.y);
+        match e.kind() {
+            PlatformRawInputEventKind::Touch(touch) => {
+                let position = touch.point.position;
+                logged(format!("touch {:?} {}", touch.event_type, touch.raw_pointer_id), position.x, position.y)
+            }
+            PlatformRawInputEventKind::Wheel(wheel) => {
+                let delta = wheel.delta;
+                logged_without_position(format!("wheel {} {}", delta.x, delta.y))
+            }
+            PlatformRawInputEventKind::Pointer(pointer) => {
+                let position = pointer.point.position;
+                logged(format!("pointer {:?}", pointer.event_type), position.x, position.y)
+            }
+            PlatformRawInputEventKind::Key(key) => {
+                let direction = if key.event_type == RawKeyEventType::KeyDown { "down" } else { "up" };
+                logged_without_position(format!("key {direction} {:?}", key.key))
+            }
+            PlatformRawInputEventKind::Text(text) => {
+                logged_without_position(format!("text {:?}", text.text))
+            }
+            _ => logged_without_position("other"),
         }
-        if let Some(wheel) = e.downcast_ref::<RawMouseWheelEventArgs>() {
-            let delta = wheel.delta();
-            return logged_without_position(format!("wheel {} {}", delta.x, delta.y));
-        }
-        if let Some(pointer) = e.downcast_ref::<RawPointerEventArgs>() {
-            let position = pointer.position();
-            return logged(format!("pointer {:?}", pointer.type_()), position.x, position.y);
-        }
-        if let Some(key) = e.downcast_ref::<RawKeyEventArgs>() {
-            let direction = if key.type_() == RawKeyEventType::KeyDown { "down" } else { "up" };
-            return logged_without_position(format!("key {direction} {:?}", key.key()));
-        }
-        if let Some(text) = e.downcast_ref::<RawTextInputEventArgs>() {
-            return logged_without_position(format!("text {:?}", text.text()));
-        }
-        logged_without_position("other")
     }
 
     /// An input backend that notes every raw event of another one.
@@ -281,10 +280,6 @@ mod app {
                     on_input(e);
                 }),
             );
-        }
-
-        fn set_input_root(&self, root: Rc<dyn IInputRoot>) {
-            self.inner.set_input_root(root);
         }
     }
 

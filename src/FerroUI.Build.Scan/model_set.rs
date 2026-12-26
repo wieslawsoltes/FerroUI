@@ -106,6 +106,25 @@ impl ModelSet {
         names.get(declared).map(String::as_str)
     }
 
+    /// The shortest exported path across all loaded models for `declared` that does not
+    /// live under `hidden_prefix` (such as a `#[doc(hidden)]` orphan-rule bridge module).
+    pub fn reexported_public_path(&self, declared: &str, hidden_prefix: &str) -> Option<String> {
+        let target = self.canonical_path(declared);
+        let mut best: Option<&str> = None;
+        for (path, (exp_target, _)) in &self.exports {
+            if path.starts_with(hidden_prefix) {
+                continue;
+            }
+            if self.canonical_path(exp_target) != target {
+                continue;
+            }
+            if best.is_none_or(|b| (path.matches("::").count(), path.as_str()) < (b.matches("::").count(), b)) {
+                best = Some(path.as_str());
+            }
+        }
+        best.map(str::to_owned)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.models.is_empty()
     }
@@ -153,10 +172,11 @@ impl ModelSet {
         let result = self.map_paths(text, &|path| {
             let mut candidates: Vec<_> = self.exports.iter().filter_map(|(public, (declared, _))| {
                 let suffix = path.strip_prefix(declared)?;
-                (suffix.is_empty() || suffix.starts_with("::")).then_some((declared.len(), public, suffix))
+                let hidden = public.starts_with("::ferroui_base::contract_types::");
+                (suffix.is_empty() || suffix.starts_with("::")).then_some((hidden, declared.len(), public, suffix))
             }).collect();
-            candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.len().cmp(&b.1.len())).then_with(|| a.1.cmp(b.1)));
-            if let Some((_, public, suffix)) = candidates.first() {
+            candidates.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)).then_with(|| a.2.len().cmp(&b.2.len())).then_with(|| a.2.cmp(b.2)));
+            if let Some((_, _, public, suffix)) = candidates.first() {
                 return format!("{public}{suffix}");
             }
             if self.models.iter().any(|model| path.starts_with(&format!("::{}::", model.crate_name))) {

@@ -7,7 +7,7 @@
 //! is `clearAppBadge`. The promises the calls return are not awaited: a refused call changes
 //! nothing.
 
-use ferroui_base::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
+use ferroui_windowing_contracts::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -24,11 +24,11 @@ impl BrowserBadgeNotificationManager {
 
     /// Registers the Badging API as the badge service of the application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The handler of a refused promise: refusals are not reported.
     static IGNORE: Closure<dyn FnMut(JsValue)> = Closure::new(|_: JsValue| {});
 }

@@ -1,6 +1,6 @@
-use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_controls::platform::{
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_windowing_contracts::platform::{
     IPlatformIconLoader, ITopLevelImpl, ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform,
 };
 use std::fs::File;

@@ -97,7 +97,7 @@ fn native_focus_root_keys_activate_without_a_focused_content_element() {
     }
     crate::group_tests::run(|| {
         use ferroui_base::input::{KeyboardDevice, PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
         let (ribbon, window, _, _) = setup();
         let keyboard = KeyboardDevice::instance().unwrap();
@@ -152,7 +152,7 @@ fn native_focus_root_hooks_follow_reparenting_and_leave_the_old_window() {
     }
     crate::group_tests::run(|| {
         use ferroui_base::input::{KeyboardDevice, PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
         let (ribbon, first, _, _) = setup();
         first.set_content(None);
@@ -331,7 +331,7 @@ fn root_escape_restores_document_focus_and_notifies_key_tip_exit() {
     }
     crate::group_tests::run(|| {
         use ferroui_base::input::{PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
         let (ribbon, window, _, _) = setup();
         window.set_content(None);

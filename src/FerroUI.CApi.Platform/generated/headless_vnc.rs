@@ -348,6 +348,22 @@ impl FerroHeadlessVncFramebufferUpdateRequest {
     }
 }
 
+/// Calls `ferroui_headless_vnc::translate_key` (generated; see `include/ferroui_headless_vnc.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_vnc_translate_key(key: crate::headless_vnc::FerroHeadlessVncKeySym, out: *mut i32, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        let result = ::ferroui_headless_vnc::translate_key(key.into_rust()?);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(::ferroui_capi_base::enums::key_to(result)); }
+        { let result = tuple_result.1; buffer.set_optional(result.as_deref(), present)?; }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless_vnc::remote_viewing::logging::ILogger::is_enabled` (generated; see `include/ferroui_headless_vnc.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_logger_is_enabled(this: FerroHandle, log_level: i32, out: *mut bool) -> FerroStatus {
@@ -829,56 +845,83 @@ pub extern "C" fn ferro_vnc_transport_close(this: FerroHandle) -> FerroStatus {
     })
 }
 
-/// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::new` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+/// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::new` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_headless_vnc_framebuffer_source_new(session: FerroHandle, window: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_standalone_vnc_framebuffer_source_new(session: FerroHandle, window: FerroHandle, framebuffer_name: *const c_char, framebuffer_name_length: i64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let window = shim::object::<::ferroui_controls::Window>(window)?;
+        let window = ::ferroui_capi_base::opaque::get_rc::<::ferroui_headless::HeadlessWindowImpl>(window)?;
+        let framebuffer_name = unsafe { shim::text(framebuffer_name, framebuffer_name_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::server::VncServerSession, _>(session, |session| {
-            let result = ::ferroui_headless_vnc::HeadlessVncFramebufferSource::new(session, window);
-            out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_headless_vnc::HeadlessVncFramebufferSource>(result));
+            let result = ::ferroui_headless_vnc::StandaloneVncFramebufferSource::new(session, window, framebuffer_name);
+            out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_headless_vnc::StandaloneVncFramebufferSource>(result));
             Ok(())
         })?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::window` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+/// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::window` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_headless_vnc_framebuffer_source_window(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_standalone_vnc_framebuffer_source_window(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::HeadlessVncFramebufferSource, _>(this, |receiver| {
-            let result = ::ferroui_headless_vnc::HeadlessVncFramebufferSource::window(receiver);
-            out.set(shim::optional_handle(result.as_ref())?);
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::StandaloneVncFramebufferSource, _>(this, |receiver| {
+            let result = ::ferroui_headless_vnc::StandaloneVncFramebufferSource::window(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_headless::HeadlessWindowImpl>(result));
             Ok(())
         })?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::set_window` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+/// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::set_window` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_headless_vnc_framebuffer_source_set_window(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_standalone_vnc_framebuffer_source_set_window(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let value = shim::optional_object::<::ferroui_controls::Window>(value)?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::HeadlessVncFramebufferSource, _>(this, |receiver| {
-            ::ferroui_headless_vnc::HeadlessVncFramebufferSource::set_window(receiver, value);
+        let value = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroui_headless::HeadlessWindowImpl>(value)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::StandaloneVncFramebufferSource, _>(this, |receiver| {
+            ::ferroui_headless_vnc::StandaloneVncFramebufferSource::set_window(receiver, value);
             Ok(())
         })?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_headless_vnc::HeadlessVncFramebufferSource::framebuffer` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+/// Calls `ferroui_headless_vnc::StandaloneVncFramebufferSource::framebuffer` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_headless_vnc_framebuffer_source_framebuffer(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_standalone_vnc_framebuffer_source_framebuffer(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::HeadlessVncFramebufferSource, _>(this, |receiver| {
-            let result = ::ferroui_headless_vnc::HeadlessVncFramebufferSource::framebuffer(receiver);
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::StandaloneVncFramebufferSource, _>(this, |receiver| {
+            let result = ::ferroui_headless_vnc::StandaloneVncFramebufferSource::framebuffer(receiver);
             out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_headless_vnc::remote_viewing::vnc::VncFramebuffer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless_vnc::HeadlessVncServer::framebuffer_name` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_vnc_server_framebuffer_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::HeadlessVncServer, _>(this, |receiver| {
+            let result = ::ferroui_headless_vnc::HeadlessVncServer::framebuffer_name(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless_vnc::HeadlessVncServer::stop` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_headless_vnc_server_stop(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::HeadlessVncServer, _>(this, |receiver| {
+            ::ferroui_headless_vnc::HeadlessVncServer::stop(receiver);
             Ok(())
         })?;
         Ok(())

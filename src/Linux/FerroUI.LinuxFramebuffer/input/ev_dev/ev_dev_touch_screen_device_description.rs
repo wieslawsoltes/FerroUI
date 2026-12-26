@@ -1,7 +1,7 @@
 //! The description of a touch screen (the port of
 //! `EvDevTouchScreenDeviceDescription.cs`).
 
-use ferroui_base::Matrix;
+use ferroui_geometry::Matrix;
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]

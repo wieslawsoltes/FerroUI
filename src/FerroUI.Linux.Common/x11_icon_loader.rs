@@ -2,11 +2,16 @@
 //! the `_NET_WM_ICON` property.
 
 use crate::pixel_buffer::PixelBuffer;
-use ferroui_base::media::imaging::{
-    Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap,
+use ferroui_geometry::{PixelSize, Rect, Vector};
+use ferroui_graphics_contracts::Color;
+use ferroui_graphics_contracts::platform::{ILockedFramebuffer, PixelFormat, SharedBitmapImpl};
+use ferroui_platform_core::{ferro_thread_local, FerroLocator, LocatorExtensions};
+use ferroui_rendering_contracts::media::imaging::pixel_format_transcoder::PixelFormatTranscoder;
+use ferroui_rendering_contracts::media::imaging::{
+    Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions, WriteableBitmap,
 };
-use ferroui_base::platform::{IPlatformIconLoader, IWindowIconImpl, PixelFormat, SharedBitmapImpl};
-use ferroui_base::{PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::platform::IPlatformRenderInterface;
+use ferroui_windowing_contracts::platform::{IPlatformIconLoader, IWindowIconImpl};
 use std::cell::RefCell;
 use std::ffi::c_ulong;
 use std::io;
@@ -47,7 +52,7 @@ impl IPlatformIconLoader for X11IconLoader {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferro_thread_local! {
     /// The icons this loader made that are still alive.
     static ICONS: RefCell<Vec<Weak<X11IconData>>> = const { RefCell::new(Vec::new()) };
 }
@@ -68,18 +73,48 @@ impl X11IconData {
         let width = bitmap.pixel_size().width.min(MAX_ICON_SIDE);
         let height = bitmap.pixel_size().height.min(MAX_ICON_SIDE);
         let size = PixelSize::new(width, height);
+        let dpi = Vector::new(96.0, 96.0);
 
-        let rtb = RenderTargetBitmap::new(size);
+        let render_interface = FerroLocator::current().get_required_service::<dyn IPlatformRenderInterface>();
+        let rtb = render_interface.create_render_target_bitmap(size, dpi);
         {
-            let mut ctx = rtb.create_drawing_context_with_clear(true);
-            let rtb_size = rtb.size();
-            ctx.draw_image(bitmap, Rect::new(0.0, 0.0, rtb_size.width, rtb_size.height));
+            let mut ctx = rtb.create_drawing_context();
+            ctx.clear(Color::from_argb(0, 0, 0, 0));
+            let src_size = bitmap.size();
+            let dst_size = size.to_size(1.0);
+            ctx.draw_bitmap(
+                bitmap.platform_impl().item().as_ref(),
+                1.0,
+                Rect::new(0.0, 0.0, src_size.width, src_size.height),
+                Rect::new(0.0, 0.0, dst_size.width, dst_size.height),
+            );
             ctx.dispose();
         }
 
         let buffer = PixelBuffer::new(size);
-        rtb.copy_pixels_to_framebuffer(&buffer);
-        rtb.dispose();
+        {
+            let fb = rtb.lock();
+            let (fb_size, fb_row_bytes, fb_format, fb_alpha) =
+                (fb.size(), fb.row_bytes(), fb.format(), fb.alpha_format());
+            let (dst_row_bytes, dst_format, dst_alpha) =
+                (buffer.row_bytes(), buffer.format(), buffer.alpha_format());
+            fb.with_data(&mut |source| {
+                buffer.with_data(&mut |dest| {
+                    PixelFormatTranscoder::transcode(
+                        source,
+                        fb_size,
+                        fb_row_bytes,
+                        fb_format,
+                        fb_alpha,
+                        dest,
+                        dst_row_bytes,
+                        dst_format,
+                        dst_alpha,
+                    );
+                });
+            });
+            fb.dispose();
+        }
 
         Self::from_pixels(width, height, &buffer.into_pixels())
     }

@@ -2,8 +2,8 @@ use super::egl_consts::*;
 use super::egl_display_utils::{required_egl, EglConfigInfo, EglDisplayUtils};
 use super::{EglContext, EglContextOptions, EglDisplayCreationOptions, EglDisplayOptions, EglInterface, EglSurface};
 use crate::OpenGlError;
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -304,7 +304,7 @@ mod tests {
     use crate::GetProcAddress;
     use std::ffi::c_void;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static TERMINATED: Cell<i32> = const { Cell::new(0) };
         static DESTROYED_SURFACES: Cell<i32> = const { Cell::new(0) };
         static DESTROYED_CONTEXTS: Cell<i32> = const { Cell::new(0) };

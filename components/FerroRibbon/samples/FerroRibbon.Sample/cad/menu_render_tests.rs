@@ -14,7 +14,7 @@ use ferroui_base::{
     threading::CancellationToken,
 };
 use ferroui_controls::{Control, StackPanel, Window};
-use ferroui_headless::HeadlessUnitTestSession;
+use ferroui_platform_integration::headless::HeadlessUnitTestSession;
 use serde_json::Value;
 use std::{io::Cursor, path::PathBuf, rc::Rc};
 

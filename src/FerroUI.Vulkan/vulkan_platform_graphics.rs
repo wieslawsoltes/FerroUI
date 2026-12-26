@@ -4,8 +4,8 @@ use crate::{
     IVulkanDevice, IVulkanInstance, VulkanDeviceCreationOptions, VulkanError, VulkanOptions,
     VulkanPlatformSpecificOptions,
 };
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -163,8 +163,8 @@ impl IPlatformGraphics for VulkanPlatformGraphics {
 mod tests {
     use super::*;
     use crate::IVulkanPlatformGraphicsContext;
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
+    use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
     use std::any::{Any, TypeId};
     use std::sync::atomic::{AtomicUsize, Ordering};
 

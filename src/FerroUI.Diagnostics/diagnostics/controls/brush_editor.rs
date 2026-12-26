@@ -1,6 +1,7 @@
 //! Port of `Diagnostics/Controls/BrushEditor.xaml.cs` (the class; its template is the style
 //! of `BrushEditor.xaml`).
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::{FerroObjectImplExt, VisualImplExt};
 use ferroui_base::input::InputElementImplExt;
 use ferroui_controls::primitives::TemplatedControlImplExt;

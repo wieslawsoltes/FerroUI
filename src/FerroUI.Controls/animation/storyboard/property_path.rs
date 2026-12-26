@@ -8,6 +8,7 @@
 //! properties (`(Visual.RenderTransform).(ScaleTransform.ScaleX)`), resolved when the animation
 //! begins.
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::media::{IBrush, ITransform};
 use ferroui_base::{AnyValue, FerroObject, FerroProperty, FerroPropertyRegistry, Ref, TypeInfo, TypeNotFound};

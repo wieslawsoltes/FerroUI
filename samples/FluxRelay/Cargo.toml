@@ -39,6 +39,7 @@ ferroui-markup-xaml = { workspace = true, optional = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 
 [features]
 default = ["skia"]
@@ -52,7 +53,7 @@ ui = [
     "ferroui-physics/ferroui",
 ]
 desktop = ["ui", "dep:ferroui-desktop"]
-preview = ["ui", "dep:ferroui-headless", "dep:ferroui-skia"]
+preview = ["ui", "dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/skia", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 skia = ["desktop", "ferroui-desktop/skia"]
 direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders", "dep:ferroui-direct2d"]
 quartz = ["desktop", "ferroui-desktop/quartz", "dep:ferroui-native"]

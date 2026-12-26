@@ -11,7 +11,7 @@ mod opengl {
     use ferroui_base::layout::LayoutableImpl;
     use ferroui_base::{FerroObjectImpl, Ref, StyledElementImpl, VisualImpl};
     use ferroui_controls::ControlImpl;
-    use ferroui_opengl::controls::{OpenGlControlBase, OpenGlControlBaseImpl};
+    use ferroui_controls_opengl::controls::{OpenGlControlBase, OpenGlControlBaseImpl};
     use ferroui_opengl::GlInterface;
     use std::cell::Cell;
 
@@ -89,7 +89,7 @@ pub(crate) use opengl::{version_of, Current};
 /// What an object of an abstract class of this module's is made as; any other class is its own.
 pub(crate) fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     #[cfg(feature = "opengl")]
-    if std::ptr::eq(class, <ferroui_opengl::controls::OpenGlControlBase as ferroui_base::StaticType>::TYPE) {
+    if std::ptr::eq(class, <ferroui_controls_opengl::controls::OpenGlControlBase as ferroui_base::StaticType>::TYPE) {
         return TypeInfo::register_constructor::<ManagedOpenGl>();
     }
     class
@@ -151,7 +151,7 @@ pub(crate) mod tests {
     use crate::managed_calls::{ManagedCallbacks, HOOK_MEMBERS};
     use crate::managed_events::*;
     use ferroui_capi::{ferro_init, ferro_last_error, FerroStatus, FERRO_NOT_SUPPORTED, FERRO_OK};
-    use ferroui_opengl::controls::OpenGlControlBase;
+    use ferroui_controls_opengl::controls::OpenGlControlBase;
     use ferroui_opengl::{GlInterface, GlProfileType, GlVersion};
     use std::cell::RefCell;
     use std::ffi::{c_char, c_void, CStr};

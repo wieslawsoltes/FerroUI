@@ -2,12 +2,12 @@
 //! that opened the page, against a double of the page: nothing reaches a browser.
 
 use super::*;
-use ferroui_base::animation::SignedDuration;
-use ferroui_base::platform::notifications::{
+use ferroui_platform_core::utilities::SignedDuration;
+use ferroui_windowing_contracts::platform::notifications::{
     register_app_notification_manager_impl, AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::FerroLocator;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::FerroLocator;
 use std::cell::Cell;
 use std::task::{Context, Poll, Waker};
 
@@ -196,7 +196,7 @@ fn simple() -> AppNotification {
 }
 
 /// The arguments strings `notification_invoked` reports.
-fn received() -> (Rc<RefCell<Vec<String>>>, ferroui_base::reactive::Subscription) {
+fn received() -> (Rc<RefCell<Vec<String>>>, ferroui_platform_core::Subscription) {
     let received = Rc::new(RefCell::new(Vec::new()));
     let sink = received.clone();
     let subscription =

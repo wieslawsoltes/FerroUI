@@ -2,16 +2,7 @@ use crate::automation::peers::AutomationPeer;
 use ferroui_base::Ref;
 use crate::automation::AutomationError;
 
-/// The amount to scroll by, of a scroll request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum ScrollAmount {
-    LargeDecrement,
-    SmallDecrement,
-    NoAmount,
-    LargeIncrement,
-    SmallIncrement,
-}
+pub use ferroui_accessibility_contracts::ScrollAmount;
 
 /// Exposes methods and properties to support access by a UI Automation client to a control
 /// that acts as a scrollable container for a collection of child objects.
