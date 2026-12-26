@@ -5,7 +5,7 @@ use super::*;
 use crate::heirs::Heirs;
 use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
-use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, PLACE_BITS};
+use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
 use crate::records::record_of;
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
 use crate::store::{EQUAL, FERRO_AVALONIA_TOLD, TOLD_NUMBERS, WEAKER};
@@ -729,6 +729,14 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     assert_eq!(give(0, 41, 0), from_above(31, 41, 1), "what the object was given stays when that from above is another one");
     assert_eq!([has(0), has(1), has(2)], [41, 33, 33]);
     assert_eq!(clear(1), [Is(one, 33, 41), Begins(below), Is(below, 33, 41), Ends(below)]);
+
+    // What FerroUI gives, as an item is to its container, is what .NET shows from there on: whatever update began there with a change from above is over then.
+    all[1].object.set_value(StyledElement::data_context_property(), Some(Rc::new(1.0) as BoxedValue));
+    DATA.take();
+    let told = give(0, 51, 0);
+    let count = |one: Data| told.iter().filter(|told| **told == one).count();
+    assert_eq!([top, one, below].map(|at| count(Begins(at))), [top, one, below].map(|at| count(Ends(at))), "{told:?}");
+    assert!(!told.iter().any(|told| matches!(told, Is(at, ..) if *at != top)), "{told:?}");
     all.iter().for_each(Element::release);
     crate::slots::DATA_CONTEXT_OF_NET.with(|known| known.set(None));
 }
