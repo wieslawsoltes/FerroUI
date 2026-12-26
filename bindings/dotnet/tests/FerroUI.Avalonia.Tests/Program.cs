@@ -212,6 +212,7 @@ internal static partial class Program
         });
         Run("167. A Culture That Is Set in the Middle of a Job", TestCulture);
         Run("168. An Equal Data Context Is No Update", static () => Assert(GivenEqual.Say() == GivenEqual.Expected, $"The elements say {GivenEqual.Say()}"));
+        Run("169. What Is in an Item When the List Gets a Data Context", static () => Assert(GivenAboveItems.Say() == GivenAboveItems.Expected, $"The elements say {GivenAboveItems.Say()}"));
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
