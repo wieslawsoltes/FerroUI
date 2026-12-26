@@ -6,6 +6,18 @@ use crate::rendering::composition::server::{CompositorPools, IDirtyRectCollector
 use crate::Matrix;
 use std::rc::Rc;
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many trees the update pass walked.
+    static UPDATE_WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many trees the update pass walked since the last call.
+#[cfg(test)]
+pub(crate) fn take_update_walks() -> usize {
+    UPDATE_WALKS.with(|walks| walks.replace(0))
+}
+
 struct UpdateContext<'a> {
     context: TreeWalkContext,
     dirty_region: Rc<dyn IDirtyRectCollector>,
@@ -386,7 +398,10 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
 impl ServerCompositionVisual {
     pub fn update_root(self: &Rc<Self>, tracker: Rc<dyn IDirtyRectCollector>, transform: Matrix, clip: LtrbRect) {
-        self.update_root_with_moves(tracker, transform, clip, None);
+        // As at a child of a table: where nothing changed in the visual or below it, a visit changes nothing. That is most ticks.
+        if self.update_pass_comes_here() {
+            self.update_root_with_moves(tracker, transform, clip, None);
+        }
     }
 
     /// The update pass, which finds the visuals whose pixels can be moved among those of `moves`.
@@ -398,6 +413,8 @@ impl ServerCompositionVisual {
         moves: Option<&Moves>,
     ) {
         let Some(compositor) = self.compositor() else { return };
+        #[cfg(test)]
+        UPDATE_WALKS.with(|walks| walks.set(walks.get() + 1));
         let pools = compositor.pools();
         if let Some(moves) = moves {
             moves.begin_pass(clip);

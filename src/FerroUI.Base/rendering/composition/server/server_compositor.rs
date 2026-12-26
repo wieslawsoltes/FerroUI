@@ -92,6 +92,11 @@ impl BatchQueue {
         queue.late_ticks.batch_enqueued()
     }
 
+    /// How many batches wait.
+    fn waiting(&self) -> usize {
+        self.queue.lock().unwrap().batches.len()
+    }
+
     fn dequeue(&self) -> Option<CommittedBatch> {
         let mut queue = self.queue.lock().unwrap();
         let batch = queue.batches.pop_front();
@@ -494,11 +499,8 @@ impl ServerCompositor {
         // `notify_accepted()`. Notifying inside `while let Some(batch) = self.batches.dequeue()`
         // lets a UI thread that finishes the next frame faster than deserialization enqueue
         // another batch before this loop exits, starving rendering and dropping frames.
-        let mut queued = smallvec::SmallVec::<[_; 2]>::new();
-        while let Some(batch) = self.batches.dequeue() {
-            queued.push(batch);
-        }
-        for mut batch in queued {
+        for _ in 0..self.batches.waiting() {
+            let Some(mut batch) = self.batches.dequeue() else { break };
             // The batch belongs to this frame from here on: the thread of
             // the compositor may start on the next one.
             batch.batch.notify_accepted();
@@ -1153,7 +1155,6 @@ impl ServerCompositor {
         let compositor_global_passes_started = self.clock_elapsed();
         self.apply_pending_batches();
         self.notify_batches_processed();
-        self.animations.scene_was_drawn(self.scene_was_drawn());
         self.animations.process();
         self.apply_enqueued_render_resource_changes_pass();
         self.visual_own_properties_update_pass();
@@ -1190,7 +1191,7 @@ impl ServerCompositor {
         self.render_interface.ensure_valid_backend_context();
         self.execute_server_jobs(&self.received_job_queue);
 
-        let targets = self.active_targets.borrow().clone();
+        let targets: smallvec::SmallVec<[_; 2]> = self.active_targets.borrow().iter().cloned().collect();
         let mut drew_scene = false;
         let mut presented_held_frame = false;
         for target in &targets {
@@ -1199,6 +1200,7 @@ impl ServerCompositor {
             drew_scene |= target.drew_frame() && !target.only_presented_held_frame();
             presented_held_frame |= target.only_presented_held_frame();
         }
+        self.animations.scene_was_drawn(drew_scene);
         // A tick that had no batch and presented the frame a layer held back
         // is a frame the stream of batches missed: for the frames that
         // follow, the layers are drawn ahead of their targets.
@@ -1252,11 +1254,11 @@ impl ServerCompositor {
 
         // Request a tick if we had unready targets in the last tick, to check if they are ready next time
         // But skip targets that are waiting for a render loop wakeup from the platform
-        let targets = self.active_targets.borrow().clone();
-        for target in &targets {
-            if target.is_waiting_for_ready_render_target() && !target.is_waiting_for_render_loop_wakeup() {
-                return true;
-            }
+        let is_unready = |target: &Rc<ServerCompositionTarget>| {
+            target.is_waiting_for_ready_render_target() && !target.is_waiting_for_render_loop_wakeup()
+        };
+        if self.active_targets.borrow().iter().any(is_unready) {
+            return true;
         }
 
         // No tick is pending: what the passes of a burst filled is released, and the allocator

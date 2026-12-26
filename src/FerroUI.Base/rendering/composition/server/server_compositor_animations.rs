@@ -24,8 +24,8 @@ pub struct ServerCompositorAnimations {
     /// How many of the clock items rest: they get each tick there is, and none is asked for on their behalf.
     resting: Cell<usize>,
     dirty_animated_object_queue: RefCell<VecDeque<Rc<ServerObjectAnimations>>>,
-    /// Whether the last tick drew no scene: something may be animated that nobody sees.
-    drew_nothing: Cell<bool>,
+    /// Whether the last tick drew a scene. Where it did not, something may be animated that nobody sees.
+    drew_scene: Cell<bool>,
     /// Whether an animation showed or hid a visual in this tick. One that rests because nobody sees it may have had its turn before.
     is_shown_or_hidden: Cell<bool>,
     /// `None` until the global playback rate is set: the animation time is
@@ -87,14 +87,14 @@ impl ServerCompositorAnimations {
         self.resting.get() != 0
     }
 
-    /// The last tick drew a scene, or did not.
+    /// The tick drew a scene, or did not: for the next one.
     pub(crate) fn scene_was_drawn(&self, drawn: bool) {
-        self.drew_nothing.set(!drawn);
+        self.drew_scene.set(drawn);
     }
 
     /// Whether the last tick drew no scene.
     pub(crate) fn drew_nothing(&self) -> bool {
-        self.drew_nothing.get()
+        !self.drew_scene.get()
     }
 
     pub(crate) fn visibility_changed(&self) {

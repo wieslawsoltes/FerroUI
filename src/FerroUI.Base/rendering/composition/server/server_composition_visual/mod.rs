@@ -27,6 +27,8 @@ mod winui_members;
 
 #[cfg(test)]
 pub(crate) use moves::move_all_visuals;
+#[cfg(test)]
+pub(crate) use update::take_update_walks;
 pub(crate) use moves::Moves;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};

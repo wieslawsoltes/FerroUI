@@ -504,3 +504,36 @@ fn items_between_child_visuals_that_are_left_are_drawn_as_where_none_is_left() {
     }
     assert!(ranges * 5 < all_ranges, "{ranges} ranges, and {all_ranges} where every child visual is visited");
 }
+
+/// A tick in which nothing changed walks no tree, and one that brings a change or a move walks it once.
+#[test]
+fn a_tick_that_changed_nothing_walks_no_tree() {
+    use super::super::server::take_update_walks;
+    let s = CompositorCanvas::new();
+    let (panel, rows) = mixed_rows(5);
+    s.canvas.add(&panel);
+    s.run_jobs();
+    s.run_jobs();
+    take_update_walks();
+    for _ in 0..10 {
+        s.run_jobs();
+    }
+    assert_eq!(0, take_update_walks());
+    let log = s.render_interface.log().clone();
+    let changes: [(&str, &dyn Fn()); 5] = [
+        ("a drawing", &|| rows[1][0].set_background(Some(Brushes::blue()))),
+        ("the drawing of a child visual", &|| rows[1][1].set_background(Some(Brushes::green()))),
+        ("a place", &|| rows[2][1].set_bounds(Rect::new(60.0, 20.0, 90.0, 9.0))),
+        ("an opacity", &|| rows[3][1].set_opacity(0.5)),
+        ("one less", &|| panel.remove(&rows[4][0])),
+    ];
+    for (name, change) in changes {
+        log.clear();
+        change();
+        s.run_jobs();
+        assert_eq!(1, take_update_walks(), "{name}");
+        assert!(!log.take().is_empty(), "{name} is drawn");
+        s.run_jobs();
+        assert_eq!(0, take_update_walks(), "after {name}");
+    }
+}
