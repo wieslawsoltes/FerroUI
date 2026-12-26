@@ -47,6 +47,7 @@ public static unsafe class FerroWays
     private static readonly TreePlaces s_places = Read();
     private static readonly nint s_object = (nint)s_places.Object;
     private static readonly nint s_treeMarks = (nint)s_places.TreeMarks;
+    private static readonly nint s_templatedParent = (nint)s_places.TemplatedParent;
     private static readonly nint s_visualParent = (nint)s_places.VisualParent;
     private static readonly nint s_parent = (nint)s_places.Parent;
 
@@ -80,6 +81,26 @@ public static unsafe class FerroWays
     {
         var above = Above(element, place);
         return above != null && IsHost(element, above) ? null : above;
+    }
+
+    /// <summary>Whether a control of .NET is found to be the nearest one around a visual FerroUI made, which
+    /// goes from an element to the one whose template it came from, and where there is none to its visual
+    /// parent. Where it is not found <c>ferro_avalonia_owner_of</c> says who is. Any object may be a
+    /// templated parent, and only a visual has the word of the visual tree: nothing is read of one until the
+    /// way up the visual tree comes to it.</summary>
+    public static bool IsAround(byte* owner, byte* part)
+    {
+        var element = part;
+        var template = Above(part, s_templatedParent);
+        while (element != null && element != owner && template != owner)
+        {
+            // Another one of .NET is nearer.
+            if (element != part && FerroTrees.Record((nint)element)->Class != 0) return false;
+            element = Above(element, s_visualParent);
+            while (template != null && element != null && element != template) element = Above(element, s_visualParent);
+            template = element == null ? null : Above(element, s_templatedParent);
+        }
+        return element != null;
     }
 
     /// <summary>.NET has a reference to what is above an element from now on, until FerroUI says that it is

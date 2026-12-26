@@ -614,6 +614,14 @@ public unsafe partial struct Taken
     public nint Owner;
 }
 
+/// <summary>Where a way down a tree is: at an element, and at the place of its next child to go on
+/// with.</summary>
+public unsafe partial struct WayStep
+{
+    public void* Element;
+    public uint Next;
+}
+
 /// <summary>A child for .NET: its object, 1 without one, and where it is.</summary>
 public unsafe partial struct TreeChild
 {
@@ -3696,15 +3704,16 @@ public static unsafe partial class FerroImports
     public static partial nint OwnerOf(void* @object);
 
     /// <summary>Makes the object at an address ready for the one .NET makes for it, and as many more as
-    /// there is room for of those that come after it on a way down the tree and have none: it is the child
-    /// <c>from</c> of the element <c>below</c> then. Each gets its handle with one more reference, and its
-    /// record with a weak <c>GCHandle</c> nobody uses, or without one where .NET makes it; it tells .NET
-    /// what happens to it from now on, and <c>hooks</c> are the members .NET hears. When it has made its
-    /// objects, .NET adds them to those it looks at (<c>ferro_avalonia_elements_made</c>). One it asks for
-    /// again until then has the same handle and the same weak one. How many there are: 0 for an object .NET
-    /// can not hear, and for none. UI thread only.</summary>
+    /// there is room for of those that come after it on a way down the tree and have none: <c>way</c> has
+    /// the <c>steps</c> of that way, each below the one before, and the last one has the object as a child.
+    /// Each gets its handle with one more reference, and its record with a weak <c>GCHandle</c> nobody uses,
+    /// or without one where .NET makes it; it tells .NET what happens to it from now on, and <c>hooks</c>
+    /// are the members .NET hears. When it has made its objects, .NET adds them to those it looks at
+    /// (<c>ferro_avalonia_elements_made</c>). One it asks for again until then has the same handle and the
+    /// same weak one. How many there are: 0 for an object .NET can not hear, and for none. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take")]
-    public static partial int Take(void* @object, void* below, uint from, [MarshalAs(UnmanagedType.U1)] bool isVisual, uint hooks, FerroMade* made, Taken* taken, int room);
+    public static partial int Take(void* @object, WayStep* way, int steps, [MarshalAs(UnmanagedType.U1)] bool isVisual, uint hooks, FerroMade* made, Taken* taken, int room);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a

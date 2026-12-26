@@ -569,7 +569,7 @@ internal static partial class Program
     {
         private readonly string _name = name;
         public override int GetHashCode() => 7;
-        public override bool Equals(object? other) => new Border { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
+        public override bool Equals(object? other) => new ThemeVariantScope { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
     }
 
     private static void TestControlsAndLayout()
