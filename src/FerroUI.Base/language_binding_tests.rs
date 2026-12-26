@@ -346,6 +346,21 @@ fn an_object_with_a_transition_hears_the_property_of_it() {
     transitions.add(transition_of_the_height());
     let height = Marks::of(Layoutable::height_property().as_property().id());
     assert_eq!((watched_by(&element), TOLD.get()), (height, height), "one that comes later is told");
+    assert!(is_watched(&element, Layoutable::height_property().as_property()));
+
+    // A brush is no element and may have transitions, too.
+    let brush = crate::media::SolidColorBrush::new();
+    let animated: &Animatable = (*brush).upcast();
+    let of_brush = Transitions::new();
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(crate::media::Brush::opacity_property()));
+    let transition: Rc<dyn crate::animation::ITransition> = transition.into();
+    of_brush.add(transition);
+    animated.set_transitions(Some(of_brush));
+    animated.enable_transitions();
+    let opacity = crate::media::Brush::opacity_property().as_property();
+    assert_eq!(watched_by((*brush).upcast()), Marks::of(opacity.id()));
+    assert!(is_watched((*brush).upcast(), opacity));
 }
 
 fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
@@ -877,6 +892,69 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
         assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&one_by_one[at], &together[at])));
     }
     assert!(turns > 100, "{turns} times the way was known");
+}
+
+/// Only a brush, a pen or a transform may be used without a listener: an element that goes an edge of its styles, inherits a value, gets a listener or a
+/// record is not asked, and one of the three is, whatever else is heard on it.
+#[test]
+fn no_element_is_asked_whether_it_is_used() {
+    use crate::media::{used::ASKED, Brush, SolidColorBrush};
+    crate::ferro_thread_local! {
+        static LOOKS: Cell<u32> = const { Cell::new(0) };
+        static TOLD: Cell<Marks> = const { Cell::new(Marks::ALL) };
+    }
+    set_hooks(&Hooks {
+        watch: |_, marks| TOLD.set(marks),
+        look: || {},
+        is_own: |_| false,
+        hears: |_, _| false,
+        hearer: |_| {
+            LOOKS.set(LOOKS.get() + 1);
+            Some((1, Marks::default()))
+        },
+        hears_on: |_, _| Hears::No,
+        hears_inherited: |_, _| true,
+        asks_inherited: |_, _| true,
+        assets: |_, _| None,
+        keys: |_, _| {},
+    });
+    let root = TestRoot::new();
+    let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), "on"));
+    style.add_setter(Setter::new(Visual::opacity_property(), 0.5));
+    root.styles().add(&style);
+    let element = Class1::new();
+    element.set_record_number(1);
+    set_child(&root, &element);
+    element.apply_styling();
+
+    LOOKS.set(0);
+    for (is_on, opacity) in [(true, 0.5), (false, 1.0)] {
+        element.classes().set("on", is_on);
+        assert_eq!(element.opacity(), opacity);
+        assert!(LOOKS.replace(0) > 0, "who hears the edge is looked up");
+    }
+    let inherited = FerroProperty::register_with::<Visual, i32>("InheritedUnasked", crate::StyledPropertyOptions::new(0).inherits(true));
+    let (above, below) = (Visual::new(), Visual::new());
+    above.set_value(inherited, 7);
+    below.set_inheritance_parent(above.clone().upcast::<FerroObject>());
+    assert_eq!(below.get_value(inherited), 7);
+    assert!(LOOKS.replace(0) > 0, "who hears the inherited value is looked up");
+    let height = Marks::of(Layoutable::height_property().as_property().id());
+    let _listener = element.property_changed_for(Layoutable::height_property().as_property().id(), |_| {});
+    assert_eq!((TOLD.get(), watched_by((*element).upcast())), (height, height));
+    assert_eq!(ASKED.get(), 0);
+
+    let brush = SolidColorBrush::new();
+    let object: &FerroObject = (*brush).upcast();
+    object.set_record_number(2);
+    let opacity = Marks::of(Brush::opacity_property().as_property().id());
+    let _listener = object.property_changed_for(Brush::opacity_property().as_property().id(), |_| {});
+    assert_eq!((TOLD.get(), watched_by(object)), (opacity, opacity), "nobody paints with it");
+    let _use = Upcast::<Brush>::upcast(&*brush).invalidated(|| {});
+    assert_eq!((TOLD.get(), watched_by(object)), (Marks::ALL, Marks::ALL));
+    let _other = object.property_changed_for(Brush::opacity_property().as_property().id(), |_| {});
+    assert_eq!(TOLD.get(), Marks::ALL, "one more listener takes no mark away");
+    assert!(ASKED.get() > 0);
 }
 
 /// A part of a template goes the way another element found like any other, and what the template gives it stays.
