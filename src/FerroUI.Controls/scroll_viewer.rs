@@ -158,6 +158,7 @@ impl ControlImpl for ScrollViewer {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollViewer {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| matches!(property.name(), "Offset" | "Extent" | "Viewport").into();
 
     fn constructed(this: &Self) {

@@ -112,6 +112,7 @@ impl ControlImpl for Button {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Button {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| {
         matches!(
             property.name(),

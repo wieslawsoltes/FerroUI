@@ -80,6 +80,7 @@ impl ControlImpl for Expander {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Expander {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| matches!(property.name(), "ExpandDirection" | "IsExpanded").into();
 
     fn constructed(this: &Self) {

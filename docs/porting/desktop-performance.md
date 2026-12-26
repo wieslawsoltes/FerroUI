@@ -12474,3 +12474,19 @@ Tests: `the_resources_of_an_element_are_looked_up_for_its_theme_variant_of_the_m
 `Visual::set_bounds` left out bounds that are what they were, and the function that sets a property and raises the change compared them once more. The change is raised from there.
 
 Not counted yet.
+
+### 9.r8-controls-14 Controls state that they react to no inherited value
+
+Section 9.101 leaves out the raise of an inherited value on an object where no class reacts to it and nobody listens. A class that says nothing of its change handler counts as one that may react to anything. The controls of the
+library stated what they react to for the calls from .NET alone (`binding_reactions`), as each statement is a function in the program. So in Rust each inherited value that changed above a button, a scroll viewer or a text box
+was raised on it, through the handlers of all its base classes.
+
+27 classes react to no property that inherits, and say so now (`InheritedReactions::NONE`), and `ContentPresenter` reacts to the layout rounding alone. All share one function, so nothing is added to a program for each. With the
+language binding the statement for all properties holds, as before.
+
+Not counted yet.
+
+A class of a program that says nothing hears every change as before, also below a class with a statement, and so do a class handler, a listener and a binding.
+
+Tests: `a_class_without_inherited_reactions_compares_with_no_inherited_property` reads the handler of each such class and the registrations of all inherited properties. `a_handler_without_a_statement_hears_every_inherited_change`,
+`a_class_handler_hears_every_inherited_change`, `a_listener_hears_every_inherited_change` and `a_binding_to_an_inherited_value_follows_it` do so on a `Button`, a `TextBox` and a `ContentPresenter`, and on classes below them.

@@ -95,6 +95,7 @@ impl ControlImpl for MenuItem {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for MenuItem {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| {
         matches!(
             property.name(),
