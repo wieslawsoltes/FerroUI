@@ -558,6 +558,45 @@ fn a_list_that_nobody_asked_since_is_not_looked_for() {
     assert_eq!(shown(), 4.0);
 }
 
+/// All there is of a list is in one place. A change takes that out in one step for the list and for each theme that is based on it, and one more for what is
+/// linked by no list, however much was made of them, and nothing of another list goes.
+#[test]
+fn a_change_of_a_list_takes_out_one_place_of_each() {
+    undisturbed(0, || {
+        let root = TestRoot::new();
+        root.styles().add(&style(Selectors::of_type_info(None, Class1::TYPE), &[2], 30.0));
+        let panel = TestPanel::new();
+        set_child(&root, &panel);
+        let (base, based, other) = (theme(5.0), theme(6.0), theme(7.0));
+        based.set_based_on(Some(base.clone()));
+        let shown = |theme: &Ref<ControlTheme>, class: &str| {
+            let element = Class1::new();
+            element.set_theme(theme);
+            element.classes().add(class);
+            panel.add_child(&element);
+            element.apply_styling();
+            (element.min_width(), element.double())
+        };
+        let is_known = |number: u32| super::ENGINE.with(|engine| engine.borrow().lists.contains_key(&number));
+        let numbers = [base.known().number(), based.known().number(), other.known().number(), root.styles().known().number()];
+        for theme in [&base, &based, &other] {
+            shown(theme, "a");
+            shown(theme, "b");
+        }
+        assert_eq!(numbers.map(is_known), [true; 4]);
+        super::LISTS_TAKEN.set(0);
+        base.children().add(style(Selectors::class(Some(Selectors::nesting(None)), "b"), &[0], 50.0));
+        assert_eq!(super::LISTS_TAKEN.get(), 3);
+        assert_eq!(numbers.map(is_known), [false, false, true, true]);
+        assert_eq!([&base, &based, &other].map(|theme| shown(theme, "b")), [(50.0, 30.0), (50.0, 30.0), (7.0, 30.0)]);
+        super::LISTS_TAKEN.set(0);
+        root.styles().clear();
+        assert_eq!(super::LISTS_TAKEN.get(), 2);
+        assert_eq!(numbers.map(is_known), [true, true, true, false]);
+        assert_eq!([&base, &based, &other].map(|theme| shown(theme, "b")), [(50.0, 0.0), (50.0, 0.0), (7.0, 0.0)]);
+    });
+}
+
 /// A change of a list of setters is one of a setter, also of a style that had none: nothing listens at each style.
 #[test]
 fn a_rule_hears_of_other_setters_without_a_listener() {
