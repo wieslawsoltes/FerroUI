@@ -1056,8 +1056,9 @@ fn cut_down(kind: Kind, seed: u64, mut changes: Vec<Change>, error: &str, until:
 }
 
 /// Runs `histories` histories of `frames` frames, and says one of each sort of fault: those that need the same sorts of changes. How many times
-/// pixels were moved in them.
+/// pixels were moved in them. `FERROUI_TEST_SEEDS` runs so many times as many.
 fn assert_histories(kind: Kind, histories: u64, frames: usize) -> usize {
+    let histories = *crate::tree_tests::seeds(histories).end();
     let mut faults: Vec<(String, u32, String)> = Vec::new();
     let (mut failed, mut moved) = (0, 0);
     let until = Instant::now() + Duration::from_secs(30);
