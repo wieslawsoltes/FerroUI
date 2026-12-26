@@ -1,6 +1,6 @@
 use super::ServerCompositionVisual;
 use crate::media::{Colors, RenderOptions, TextOptions};
-use crate::platform::{IDrawingContextImpl, IDrawingContextLayerImpl, IPlatformRenderInterfaceContext, LtrbRect};
+use crate::platform::{IDrawingContextImpl, IDrawingContextLayerImpl, IPlatformRenderInterfaceContext, LtrbPixelRect, LtrbRect};
 use crate::rendering::composition::drawing::has_application_drawings;
 use crate::rendering::composition::server::{
     IDirtyRectCollector, IDirtyRectTracker, ServerCompositionBitmapCache, ServerCompositionContainerVisual,
@@ -330,6 +330,13 @@ pub(crate) const KEPT_MAX_TOTAL_VRAM_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) const KEPT_IDLE_EVICT_FRAMES: u64 = 120;
 /// Maximum number of candidate visuals tracked simultaneously by a target.
 pub(crate) const KEPT_MAX_TRACKED_CANDIDATES: usize = 128;
+/// A surface is drawn in blocks of this part of its sides, and of this many pixels at least.
+const KEPT_BLOCKS: i32 = 8;
+const KEPT_MIN_BLOCK: i32 = 16;
+/// A look at how many drawings a visual has costs less than this part of drawing them.
+const KEPT_LOOKS_FOR_ONE_DRAWING: u32 = 8;
+/// Up to so many drawings, a visual that rests between the pixels gets a surface of that place at once.
+const KEPT_SHARP_AT_ONCE: u32 = 256;
 /// After this time at one place a visual rests, and is drawn from a surface of that place alone.
 pub(crate) const KEPT_MOVES_FOR: Duration = Duration::from_millis(100);
 
@@ -408,10 +415,15 @@ struct KeptSurfaceEntry {
     origin: Vector,
     /// The clip of the visual that is in the surface ([`clip_in_surface`]).
     clip: LtrbRect,
+    /// The part of the surface that is drawn, in its pixels: what was seen of the visual since it is kept, in blocks
+    /// ([`blocks_of`]).
+    drawn_part: LtrbPixelRect,
     /// The visual was drawn between the pixels in the last frame.
     is_between_pixels: bool,
-    /// The visual rests where it is, and is drawn exactly.
+    /// The visual rests where it is, and is drawn exactly. What it moved with stays for when it goes on.
     rests: bool,
+    /// How many frames needed anything of it at this place.
+    here: u32,
     render_options: RenderOptions,
     text_options: TextOptions,
     vram_bytes: usize,
@@ -419,8 +431,13 @@ struct KeptSurfaceEntry {
     drawn: u32,
     /// How many of these there have to be for another look at whether a surface is worth it.
     look_at: u32,
-    /// The drawings of the visual. 0 until somebody had to know.
+    /// Those of them that the last frame drew that drew any, and which frame that was.
+    in_frame: u32,
+    frame: u64,
+    /// The drawings of the visual, seen or not. 0 until somebody had to know.
     draws: u32,
+    /// Something in the visual has an effect, which shows what is beside a part of the surface in it: it is drawn into the surface at once.
+    has_effect: bool,
     /// Whether the surface was drawn from, and how many in a row were not before something changed in them.
     is_paid: bool,
     patience: u32,
@@ -441,58 +458,89 @@ impl KeptSurfaceEntry {
             made_at: Vector::default(),
             origin: Vector::default(),
             clip: LtrbRect::INFINITE,
+            drawn_part: LtrbPixelRect::default(),
             is_between_pixels: false,
             rests: false,
+            here: 0,
             render_options: visual.render_options(),
             text_options: visual.text_options(),
             vram_bytes: 0,
             drawn,
             look_at: worth().replayed,
+            in_frame: drawn,
+            frame,
             draws: 0,
+            has_effect: false,
             is_paid: false,
             patience: 0,
             last_used_frame: frame,
         }
     }
 
+    #[inline(never)]
     fn drop_layer(&mut self) -> usize {
         if let Some(layer) = self.layer.take() {
             layer.dispose();
         }
         self.layer_context = None;
+        self.drawn_part = LtrbPixelRect::default();
         self.is_paid = false;
         self.is_between_pixels = false;
         std::mem::take(&mut self.vram_bytes)
     }
 
     /// The visual is another drawing now: all begins again. Returns what the surface took.
+    #[inline(never)]
     fn changed(&mut self) -> usize {
         if self.layer.is_some() {
             self.patience = if self.is_paid { 0 } else { (self.patience + 1).min(worth().patience) };
         }
-        (self.drawn, self.draws) = (0, 0);
+        (self.drawn, self.in_frame, self.draws) = (0, 0, 0);
         self.look_at = worth().replayed;
         self.drop_layer()
     }
 
-    /// How many drawings there have to be before a surface is made. It costs as much as one drawing of all, so it is made when as
-    /// much as that was drawn a second time: whatever comes then, no more than twice of what had to be was drawn. More is asked of
-    /// a visual whose surfaces were dropped before they were drawn from.
-    fn needed(&self) -> u32 {
-        let times = worth().times + (1 << self.patience) - 1;
-        self.draws.saturating_mul(times).max(worth().replayed)
+    /// `draws` of the visual were drawn unchanged.
+    fn is_drawn(&mut self, draws: u32, frame: u64) {
+        if self.frame != frame {
+            (self.frame, self.in_frame) = (frame, 0);
+        }
+        self.in_frame = self.in_frame.saturating_add(draws);
+        self.drawn = self.drawn.saturating_add(draws);
     }
 
-    /// The visual is drawn at `place`. Whether the surface shows it there: exactly, or between the pixels while it moves. Text and edges
+    /// How many drawings there have to be before a surface is made. What is seen of the visual is drawn into it, which costs as much
+    /// as the last frame drew. So it is made when as much as that was drawn a second time: whatever comes then, no more than twice of
+    /// what had to be was drawn. What comes into sight later has to be drawn in any case. More is asked of a visual whose surfaces
+    /// were dropped before they were drawn from.
+    fn needed(&self) -> u32 {
+        let times = worth().times + (1 << self.patience) - 1;
+        self.in_frame.saturating_mul(times).max(worth().replayed)
+    }
+
+    /// `frame` draws the visual at `place`. Whether the surface shows it there: exactly, or between the pixels while it moves. Text and edges
     /// are not sharp then, which nobody sees in something that is elsewhere in the next frame.
-    fn shows_at(&mut self, place: Vector, now: Duration) -> bool {
+    fn shows_at(&mut self, place: Vector, now: Duration, frame: u64) -> bool {
         if self.place != place {
-            (self.place, self.came_at, self.rests) = (place, now, false);
+            (self.place, self.came_at, self.rests, self.here) = (place, now, false, 0);
         }
+        if self.here == 0 || self.last_used_frame != frame {
+            self.here = self.here.saturating_add(1);
+        }
+        self.last_used_frame = frame;
         let is_whole = |distance: f64| (distance - distance.round()).abs() <= 1e-3;
         let is_exact = is_whole(place.x - self.made_at.x) && is_whole(place.y - self.made_at.y);
         self.is_between_pixels = self.layer.is_some() && !is_exact && !self.rests;
         is_exact || !self.rests
+    }
+
+    /// The visual rests, which its surface shows between the pixels. Whether it is drawn in the window itself, and keeps that surface for when
+    /// it goes on. As a rule one that rests is drawn once, and a surface of that place would cost as much, on this thread alone. So a large one
+    /// gets it when more frames need it there than the one it came in, the one that draws it exactly, and one other. Where something changes
+    /// over it or under it in each frame that is so when it comes to rest already, and from then on such a frame costs what it would if the
+    /// visual had never moved.
+    fn is_sharp_without(&self) -> bool {
+        self.rests && self.draws > KEPT_SHARP_AT_ONCE && self.here <= 3
     }
 
     /// Whether the surface is of the visual as it is drawn now.
@@ -522,15 +570,44 @@ fn clip_in_surface(visual: &ServerCompositionVisual, bounds: LtrbRect, scale: f6
     }
 }
 
+/// The pixels of a surface of `size` that `seen` needs, where the surface is `at` in the window: one more on each side, which
+/// a surface that is drawn between the pixels reads. In whole blocks, so that something that comes into sight by some pixels in each
+/// frame is not drawn into its surface in each of them.
+fn blocks_of(seen: LtrbRect, at: Vector, size: PixelSize) -> LtrbPixelRect {
+    let blocks = |from: f64, to: f64, size: i32| {
+        let up = |pixels: i32, block: i32| (pixels + block - 1) / block;
+        let block = up(size, KEPT_BLOCKS).max(KEPT_MIN_BLOCK);
+        let from = (from.floor() - 1.0).clamp(0.0, f64::from(size)) as i32;
+        let to = (to.ceil() + 1.0).clamp(0.0, f64::from(size)) as i32;
+        (from / block * block, (up(to, block) * block).min(size))
+    };
+    let (left, right) = blocks(seen.left - at.x, seen.right - at.x, size.width);
+    let (top, bottom) = blocks(seen.top - at.y, seen.bottom - at.y, size.height);
+    LtrbPixelRect::new(left, top, right, bottom)
+}
+
+/// What of `whole` is not in `part`, a rectangle within it: above, below, and at the sides. Those may be empty.
+fn around(whole: LtrbPixelRect, part: LtrbPixelRect) -> [LtrbPixelRect; 4] {
+    // Nothing is at the top of it, and all is below that.
+    let part = if part.is_empty() { LtrbPixelRect { bottom: whole.top, ..whole } } else { part };
+    [
+        LtrbPixelRect::new(whole.left, whole.top, whole.right, part.top),
+        LtrbPixelRect::new(whole.left, part.bottom, whole.right, whole.bottom),
+        LtrbPixelRect::new(whole.left, part.top, part.left, part.bottom),
+        LtrbPixelRect::new(part.right, part.top, whole.right, part.bottom),
+    ]
+}
+
 /// How many drawings `visual` and what is below it make, counted up to `most`. `None` where a surface of its own cannot show them:
 /// something is drawn from a cache already, has to be drawn anew in each frame, or is drawn by an application, which may draw
-/// another picture in each frame and at each place, and nobody says so.
-fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<u32> {
+/// another picture in each frame and at each place, and nobody says so. And whether something of what was looked at has an effect.
+fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<(u32, bool)> {
     /// Whether all of it can be kept, as far as it was looked at.
-    fn count(visual: &ServerCompositionVisual, applications: bool, left: &mut u32) -> bool {
+    fn count(visual: &ServerCompositionVisual, applications: bool, left: &mut u32, has_effect: &mut bool) -> bool {
         if visual.has_backdrop_effect() || visual.has_adorned_visual() || visual.content.has_update_pass_content_bounds() {
             return false;
         }
+        *has_effect |= visual.content.has_effect(visual);
         let content = visual.content.as_any();
         *left = left.saturating_sub(u32::from(visual.own_content_bounds.get().is_some()));
         if let Some(list) = content.downcast_ref::<ServerCompositionDrawListVisual>() {
@@ -547,10 +624,10 @@ fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<u32> {
         let Some(children) = visual.children() else { return true };
         let children = children.list();
         let mut drawn = children.iter().filter(|child| child.visible() && child.transformed_sub_tree_bounds.get().is_some());
-        drawn.all(|child| *left == 0 || !child.has_cache() && count(child, applications, left))
+        drawn.all(|child| *left == 0 || !child.has_cache() && count(child, applications, left, has_effect))
     }
-    let mut left = most;
-    count(visual, may_applications_draw(), &mut left).then_some(most - left)
+    let (mut left, mut has_effect) = (most, false);
+    count(visual, may_applications_draw(), &mut left, &mut has_effect).then_some((most - left, has_effect))
 }
 
 /// A visual that cannot be kept whole ([`KeptSurfacePool::divide`]).
@@ -575,8 +652,17 @@ struct KeptSurfaceState {
 }
 
 impl KeptSurfaceState {
+    #[inline(never)]
     fn find_mut(&mut self, key: *const ServerCompositionVisual) -> Option<&mut KeptSurfaceEntry> {
         self.entries.iter_mut().find(|e| e.key == key)
+    }
+
+    /// The visual `key` is another drawing now, or not to be kept as it was: all begins again for it. Whether it had a surface.
+    #[inline(never)]
+    fn changed(&mut self, key: *const ServerCompositionVisual) -> bool {
+        let freed = self.find_mut(key).map_or(0, KeptSurfaceEntry::changed);
+        self.vram_bytes = self.vram_bytes.saturating_sub(freed);
+        freed > 0
     }
 
     /// Makes room for a surface of `bytes` for the visual `key`: those go that were drawn from the longest ago. One that is in use
@@ -624,6 +710,8 @@ pub(super) struct KeptPicture {
     layer: Rc<dyn IDrawingContextLayerImpl>,
     /// Where its first pixel is from the place of the visual, in pixels.
     origin: Vector,
+    /// The part of it that is drawn.
+    part: LtrbPixelRect,
     /// How many visuals were visited and rendered for it.
     pub(super) counts: (i32, i32),
 }
@@ -632,9 +720,8 @@ impl KeptPicture {
     /// Draws it in the space of the visual.
     pub(super) fn draw(&self, canvas: &mut dyn IDrawingContextImpl, scale: f64) {
         crate::perf_count!(RenderCachedVisualsDrawn);
-        let size = self.layer.pixel_size();
-        let src = Rect::new(0.0, 0.0, size.width as f64, size.height as f64);
-        let dst = Rect::new(self.origin.x / scale, self.origin.y / scale, size.width as f64 / scale, size.height as f64 / scale);
+        let src = self.part.to_rect_unscaled();
+        let dst = Rect::new((self.origin.x + src.x) / scale, (self.origin.y + src.y) / scale, src.width / scale, src.height / scale);
         canvas.draw_bitmap(&*self.layer, 1.0, src, dst);
     }
 }
@@ -779,35 +866,22 @@ impl KeptSurfacePool {
         }
     }
 
-    /// Whether the drawings of `visual` are counted, no more than `most` then. One that cannot be kept whole is divided.
-    fn is_counted(&self, visual: &Rc<ServerCompositionVisual>, most: u32) -> bool {
-        let key = Rc::as_ptr(visual);
-        if self.state.borrow_mut().find_mut(key).is_some_and(|entry| entry.draws != 0) {
-            return true;
-        }
-        let Some(draws) = drawings_below(visual, most.saturating_add(1)) else {
+    /// Whether as much of `visual` was drawn unchanged as its surface costs. `counted` is what `drawn` of its drawings and its number of
+    /// them are, 0 where that is not known. One that cannot be kept whole is divided.
+    fn is_earned(&self, visual: &Rc<ServerCompositionVisual>, (drawn, draws): (u32, u32)) -> bool {
+        let most = drawn.saturating_mul(KEPT_LOOKS_FOR_ONE_DRAWING);
+        let looked_at = if draws == 0 { drawings_below(visual, most.saturating_add(1)) } else { None };
+        if draws == 0 && looked_at.is_none() {
             self.divide(visual);
-            return false;
-        };
-        if draws > most {
-            return false;
         }
-        if let Some(entry) = self.state.borrow_mut().find_mut(key) {
-            entry.draws = draws.max(1);
-        }
-        true
-    }
-
-    /// Whether as much of `visual` was drawn unchanged as its surface costs.
-    fn is_earned(&self, visual: &Rc<ServerCompositionVisual>) -> bool {
-        let key = Rc::as_ptr(visual);
-        let Some(drawn) = self.state.borrow_mut().find_mut(key).map(|entry| entry.drawn) else { return false };
-        let is_counted = self.is_counted(visual, drawn);
         let mut state = self.state.borrow_mut();
-        let Some(entry) = state.find_mut(key) else { return false };
+        let Some(entry) = state.find_mut(Rc::as_ptr(visual)) else { return false };
+        if let Some((draws, has_effect)) = looked_at.filter(|(draws, _)| *draws <= most) {
+            (entry.draws, entry.has_effect) = (draws.max(1), has_effect);
+        }
         // The next look is after as much again was drawn, so all looks together cost less than what was drawn.
         entry.look_at = match entry.draws {
-            _ if !is_counted => drawn.saturating_mul(2),
+            0 => drawn.saturating_mul(2),
             draws if draws < worth().draws => u32::MAX,
             _ => entry.needed(),
         };
@@ -818,18 +892,10 @@ impl KeptSurfacePool {
     /// layer immediately so in-flight pipelined reads retain their own immutable image snapshot).
     #[inline(never)]
     pub(crate) fn invalidate_visual(&self, visual: &ServerCompositionVisual) {
-        let key = visual as *const ServerCompositionVisual;
         let mut state = self.state.borrow_mut();
-        let freed = if let Some(entry) = state.find_mut(key) {
-            let bytes = entry.changed();
-            if bytes > 0 {
-                state.invalidations = state.invalidations.saturating_add(1);
-            }
-            bytes
-        } else {
-            0
-        };
-        state.vram_bytes = state.vram_bytes.saturating_sub(freed);
+        if state.changed(visual) {
+            state.invalidations = state.invalidations.saturating_add(1);
+        }
     }
 
     /// Removes a detached or disposed visual from the pool and disposes its GPU layer.
@@ -944,10 +1010,14 @@ impl KeptSurfacePool {
     /// The kept GPU surface of `visual`, rasterized once it is worth it; `None` to draw the subtree normally. What the visual shows is
     /// clipped to its bounds in the surface as it is without one, since a clip between two pixels cuts another shape in another way: the
     /// surface is drawn without that clip.
+    ///
+    /// The surface has what was seen of the visual, which is `clip` now, in the space of the window. What comes into sight is drawn into
+    /// it then, and what never does is not drawn.
     pub(super) fn surface_of(
         &self,
         visual: &Rc<ServerCompositionVisual>,
         world_transform: Matrix,
+        clip: LtrbRect,
         scale: f64,
         max_size: PixelSize,
         render_context: &Rc<dyn IPlatformRenderInterfaceContext>,
@@ -964,13 +1034,19 @@ impl KeptSurfacePool {
         let shown = shown_from_behind();
         let place = Vector::new(world_transform.m31, world_transform.m32);
         let bounds = visual.sub_tree_bounds.get()?;
+        let seen = clip.intersect_or_null(bounds.transform_to_aabb(world_transform))?;
         let key = Rc::as_ptr(visual);
+        let mut counted = (0, 0);
         let held = {
             let mut state = self.state.borrow_mut();
             let (frame_id, now) = (state.frame_id, state.now);
             let entry = state.find_mut(key)?;
-            entry.last_used_frame = frame_id;
-            if entry.shows_at(place, now) && entry.is_valid(visual, scale, render_context) {
+            let is_shown = entry.shows_at(place, now, frame_id);
+            let is_valid = entry.is_valid(visual, scale, render_context);
+            if is_valid && !is_shown && entry.is_sharp_without() {
+                return None;
+            }
+            if is_valid && is_shown {
                 entry.is_paid = true;
                 if entry.is_between_pixels {
                     self.has_between_pixels.set(true);
@@ -980,6 +1056,7 @@ impl KeptSurfacePool {
                 layer
             } else {
                 let is_wanted = entry.drawn >= entry.look_at;
+                counted = (entry.drawn, entry.draws);
                 let freed = entry.drop_layer();
                 state.vram_bytes = state.vram_bytes.saturating_sub(freed);
                 if !is_wanted {
@@ -990,8 +1067,9 @@ impl KeptSurfacePool {
             }
         };
 
-        let (layer, origin, counts) = match held {
-            Some((layer, origin)) => (layer, origin, (1, 1)),
+        let is_new = held.is_none();
+        let (layer, origin) = match held {
+            Some(held) => held,
             None => {
                 // The pixels of the surface are those of the window: the visual is between them as it is there.
                 let between = Vector::new(place.x - place.x.floor(), place.y - place.y.floor());
@@ -999,28 +1077,34 @@ impl KeptSurfacePool {
                 let there = LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y);
                 let (ox, oy, desired, bytes) = Self::surface_dimensions(there, scale, max_size)?;
                 let origin = Vector::new(ox - between.x, oy - between.y);
-                // Rasterized outside any `state` borrow, as the tree is asked.
-                if !self.is_earned(visual) || !self.state.borrow_mut().make_room(key, bytes) {
+                if !self.is_earned(visual, counted) || !self.state.borrow_mut().make_room(key, bytes) {
                     return None;
                 }
                 let layer = render_context.create_offscreen_render_target(desired, Vector::new(scale, scale), false);
-                let mut offscreen = layer.create_drawing_context();
-                offscreen.clear(Colors::TRANSPARENT);
-                offscreen.set_transform(Matrix::create_scale(scale, scale) * Matrix::create_translation(-origin.x, -origin.y));
-                let full = LtrbRect::new(0.0, 0.0, f64::from(desired.width), f64::from(desired.height));
-                let is_clipped = visual.clip_to_bounds();
-                if is_clipped {
-                    visual.content.push_clip_to_bounds(visual, &mut *offscreen);
-                }
-                let counts = visual.render(&mut *offscreen, full, None, true, false, true);
-                if is_clipped {
-                    offscreen.pop_clip();
-                }
-                offscreen.dispose();
                 self.state.borrow_mut().hold(visual, &layer, render_context, origin, scale, bytes);
-                (layer, origin, counts)
+                (layer, origin)
             }
         };
+
+        let (part, drawn) = {
+            let mut state = self.state.borrow_mut();
+            let entry = state.find_mut(key)?;
+            let size = layer.pixel_size();
+            let mut part = match entry.has_effect {
+                true => LtrbPixelRect::new(0, 0, size.width, size.height),
+                false => blocks_of(seen, place + origin, size),
+            };
+            if !entry.drawn_part.is_empty() {
+                part = part.union(entry.drawn_part);
+            }
+            (part, std::mem::replace(&mut entry.drawn_part, part))
+        };
+        let mut counts = if is_new { (0, 0) } else { (1, 1) };
+        if part != drawn {
+            // Rasterized outside any `state` borrow, as the tree is asked.
+            let drawn_now = self.draw_into(&layer, visual, around(part, drawn), (origin, scale), is_new);
+            counts = (counts.0 + drawn_now.0, counts.1 + drawn_now.1);
+        }
 
         if shown_from_behind() != shown {
             // The surface has nothing behind it for what shows that, which no frame came to before, as it was cut away.
@@ -1029,7 +1113,42 @@ impl KeptSurfacePool {
             return None;
         }
 
-        Some(KeptPicture { layer, origin, counts })
+        Some(KeptPicture { layer, origin, part, counts })
+    }
+
+    /// Draws `parts` of `visual` into its surface, whose first pixel is at `origin` from the visual. Returns how many visuals were
+    /// visited and rendered for it.
+    fn draw_into(
+        &self,
+        layer: &Rc<dyn IDrawingContextLayerImpl>,
+        visual: &Rc<ServerCompositionVisual>,
+        parts: [LtrbPixelRect; 4],
+        (origin, scale): (Vector, f64),
+        is_new: bool,
+    ) -> (i32, i32) {
+        let mut canvas = layer.create_drawing_context();
+        if is_new {
+            canvas.clear(Colors::TRANSPARENT);
+        }
+        let mut counts = (0, 0);
+        for part in parts.into_iter().filter(|part| part.width() > 0 && part.height() > 0) {
+            // At whole pixels, so what is on both sides of it is as if it was drawn at once.
+            canvas.set_transform(Matrix::IDENTITY);
+            canvas.push_clip(part.to_rect_unscaled());
+            canvas.set_transform(Matrix::create_scale(scale, scale) * Matrix::create_translation(-origin.x, -origin.y));
+            let is_clipped = visual.clip_to_bounds();
+            if is_clipped {
+                visual.content.push_clip_to_bounds(visual, &mut *canvas);
+            }
+            let (visited, rendered) = visual.render(&mut *canvas, part.to_ltrb_rect_unscaled(), None, true, false, true);
+            counts = (counts.0 + visited, counts.1 + rendered);
+            if is_clipped {
+                canvas.pop_clip();
+            }
+            canvas.pop_clip();
+        }
+        canvas.dispose();
+        counts
     }
 
     /// Observes a rendered subtree at `post_subgraph`: how much of it is drawn unchanged.
@@ -1051,28 +1170,19 @@ impl KeptSurfacePool {
 
         if !eligible || !Self::visual_eligible(visual, scale, max_size) {
             if visual.is_kept_surface_tracked() {
-                let KeptSurfaceState { vram_bytes, entries, .. } = &mut *state;
-                if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
-                    let freed = entry.changed();
-                    *vram_bytes = vram_bytes.saturating_sub(freed);
-                }
+                state.changed(key);
             }
             return;
         }
 
         let bounds = visual.sub_tree_bounds.get().unwrap_or_default();
-        {
-            let KeptSurfaceState { vram_bytes, entries, .. } = &mut *state;
-            if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
-                entry.last_used_frame = frame_id;
-                if visual.is_kept_surface_dirty() || entry.bounds != bounds {
-                    let freed = entry.changed();
-                    *vram_bytes = vram_bytes.saturating_sub(freed);
-                    entry.bounds = bounds;
-                }
-                entry.drawn = entry.drawn.saturating_add(draws);
-                return;
-            }
+        if let Some(entry) = state.find_mut(key) {
+            let is_changed = visual.is_kept_surface_dirty() || entry.bounds != bounds;
+            let freed = if is_changed { entry.changed() } else { 0 };
+            (entry.last_used_frame, entry.bounds) = (frame_id, bounds);
+            entry.is_drawn(draws, frame_id);
+            state.vram_bytes = state.vram_bytes.saturating_sub(freed);
+            return;
         }
 
         // Start tracking a new candidate once it replays a meaningful number of draws.

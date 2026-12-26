@@ -237,6 +237,7 @@ impl<'a> RenderContext<'a> {
     }
 
     fn handle_pre_graph_transform_clip_opacity(&mut self, visual: &Rc<ServerCompositionVisual>) -> bool {
+        debug_assert!(self.kept_picture.is_none() && !self.clip_is_in_surface, "what is kept is of the visual before");
         if self.occlusion_plan.as_ref().is_some_and(|plan| plan.is_occluded(visual)) {
             return false;
         }
@@ -353,7 +354,8 @@ impl<'a> RenderContext<'a> {
             return None;
         }
         let (target, context) = (self.kept_target.as_ref()?, self.kept_render_context.as_ref()?);
-        target.kept_surfaces().surface_of(visual, self.walk_context.transform, self.kept_scale, self.kept_max_size, context)
+        let (transform, clip) = (self.walk_context.transform, self.walk_context.clip);
+        target.kept_surfaces().surface_of(visual, transform, clip, self.kept_scale, self.kept_max_size, context)
     }
 
     /// Draws the drawing items `range` of `holder`, in its space (section 9.42).

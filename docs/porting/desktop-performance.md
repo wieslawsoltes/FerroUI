@@ -714,7 +714,7 @@ What it measures:
   | `none` | Draws nothing: the walk of the tree, its batches and its bounds, up to the call that would draw. The backend itself is not in it | all |
   | `metal` | A Metal texture not on screen, drawn as the window of the platform is, on the render thread. Each frame waits until the device has drawn it | all |
   | `metal-bands` | The same, every frame drawn in 3 bands on threads of their own | `rows`, `moves`, `cards`, `patchwork/17`, `gauntlet/16` |
-  | `metal-paced` | The same at the pace of a display of 60 Hz: only the frames that come late are compared | those five |
+  | `metal-paced` | The same at the pace of a display of 60 Hz: only the frames that come late are compared. A light program runs at 1.2 GHz there and `main` at 3.0 (section 8.7), so its frames can come later for less work | those five |
   | `raster` | A framebuffer in memory | `text`, `patchwork/17` |
   | `vulkan`, `dawn` | A surface not on screen of those two | only when named |
 
@@ -1507,8 +1507,8 @@ makes.
   - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
 - **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
   - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 3 bits of `draw_item_flags: Cell<u8>` that were free).
-  - Promotes a subtree when as much as its surface costs was replayed a second time, a small one after 8 frames and a large one after 2 (section 9.r8-frame-1; section 9.155 says what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction, never of a surface the last frame drew from, and 120-frame idle expiry.
-  - Makes the surface with the pixels of the window at the place of the visual, draws a visual that moves from it between the pixels and once more when it rests (section 9.r8-frame-7), immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
+  - Promotes a subtree when as much as the last frame drew of it was replayed a second time, 256 drawings at least: a small one after 8 frames and a large one after 2 (sections 9.r8-frame-1 and 9.r8-frame-11; section 9.155 says what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction, never of a surface the last frame drew from, and 120-frame idle expiry.
+  - Makes the surface with the pixels of the window at the place of the visual, and draws into it what is seen of the visual, in blocks of an eighth of each side, when it is seen (section 9.r8-frame-11). Draws a visual that moves from it between the pixels, and once more when it rests (section 9.r8-frame-7): one of more than 256 drawings in the window, and into a surface of that place only when more frames need it there, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
 - **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
 
 | Scene | Bands | `OFF` FPS / p95 / CPU / RSS | `KeptSurfacePool` FPS / p95 / CPU / RSS | Delta |
@@ -1537,6 +1537,9 @@ They hold for time, instructions, memory, size, start and test results alike, on
 6. **Prove that the changed code ran**, on both sides, in the setup that is measured.
 7. **Confirm before acting.** A second, independent method shows the same. A result that surprises is checked first, a good one as much as a bad one.
 8. **Report what was measured**, with how, and say what was not measured. An expectation is not a result.
+9. **Give a time with the clock of the cores.** The system chooses the clock by the load, so a program with less to do gets a slower one, and can take
+   longer for less work. Two times are compared only with the clock of each (cycles for a unit of time) beside them; the work itself is compared by
+   instructions and cycles. Nothing in the product raises the clock or the class of its threads to be faster in a measurement.
 
 **Examples.** Each of these numbers was right, was believed, and was not the number of what it was called. A new case is added here.
 
@@ -1553,6 +1556,31 @@ They hold for time, instructions, memory, size, start and test results alike, on
 | A branch changed the numbers | They were compared with a newer base; the changes were of others | 3 |
 | Tests of a state pass or fail | The sources were a mix of two states, or an older library was loaded | 3 |
 | A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
+| A branch begins its frames later than main at the refreshes of a display (p95 between two of them 23.4 ms against 18.7) | The harness slept until 2 ms before a refresh, and the system ends a plain sleep up to half of its length late when nothing else is awake. The side that is finished sooner sleeps longer, so its next frame began later. With a timer that ends in time on both sides it is 19.3 ms against 18.5 | 1, 3 |
+| The UI thread needs longer than main's at 60 Hz (4.31 ms for a frame against 3.62; p95 between frame starts 19.13 ms against 18.62) | It does 16.8 million instructions and main's 26.1, on big cores with 1.17 GHz and main's with 3.00: 5.0 against 10.9 million cycles. With one more thread that keeps the clock up on both sides it is 2.1 ms against 6.0, and p95 18.2 ms against 29.4, at 2.9 and 2.6 GHz | 9 |
+
+**The refreshes of the emulated display** (`GATE_PACED=1`, `tests/FerroUI.FrameBenchmarks/tests/counting/pace.rs`). The thread that draws sleeps
+until 2 ms before a refresh with a timer that the system does not put off, and looks at the clock from there on. Until then it was a plain sleep.
+A program that only sleeps, on an Apple M1: 6 ms end 3.0 ms late and 14 ms 7.0 ms late, with the other timer 0.03 to 0.04 ms. The thread has the
+same class, priority and latency tier on all sides. Patchwork at 60 Hz, three band threads, 240 frames, four runs of each side in turns, the middle
+and the lowest and highest one:
+
+| The wait | | main | the state before the clip and the bands | the state after them |
+|---|---|---:|---:|---:|
+| plain sleep | asked for, middle | 5.2 ms | 7.4 ms | 7.0 ms |
+| | ends late, middle | 0.96 ms | 3.54 ms | 3.38 ms |
+| | p95 between frame starts | 18.72 (18.46 to 19.07) ms | 22.17 (21.99 to 22.27) ms | 23.41 (22.57 to 25.34) ms |
+| | late frames of 240 | 0 (0 to 4) | 8.5 (8 to 9) | 6 (6 to 9) |
+| a timer that ends in time | ends late, middle | 0.06 ms | 0.06 ms | 0.07 ms |
+| | p95 between frame starts | 18.50 (18.39 to 18.74) ms | 18.64 (18.54 to 19.49) ms | 19.30 (18.75 to 20.01) ms |
+| | late frames of 240 | 0 (0 to 0) | 1.5 (1 to 3) | 1 (0 to 2) |
+
+When main has 5 ms more to sleep, 40 (30 to 57) of its 240 frames come late, and p95 is 34.3 ms. Numbers of the pace that were measured with the
+plain sleep are not compared with later ones.
+
+**This pace alone gives the lighter program the slower cores.** Nothing else keeps them awake: the present state runs at 1.2 GHz there and main at 3.0
+(`patchwork`, an Apple M1), and p95 is 19.5 ms against 18.3. With the cores of both awake it is 18.2 against 29.4 at 2.9 and 2.6 GHz, and in a window
+59.9 frames a second against 39.1 (section 9.r8-frame-12). A time, a late frame or a missed refresh of this pace is written down with that and with the clocks.
 
 ### 8.8 Google VROOOM software Vulkan 1.4 ICD benchmarks (#2488)
 
@@ -10667,6 +10695,8 @@ frame, so a program that shows 15 pictures a second is not taken for late.
 | `gauntlet:16` | 15 | 0 | 0 |
 | `patchwork:17` | 9 | 10 | 10 |
 
+This pace alone gives the lighter program the slower cores, in `patchwork` 1.2 GHz against 3.0 of `main` (section 8.7): missed refreshes of it say less than its work, or a window, does.
+
 Tests: `a_frame_that_misses_its_refresh_by_little_is_late`, `a_tick_that_comes_early_is_not_the_interval_of_the_display`, `drawings_that_change_less_often_than_the_display_are_not_late`.
 
 ### 9.158 The class of an object is a bit
@@ -10907,6 +10937,8 @@ longer to record.
 | `cards` | 4.89 ms | 3.26 ms | 1.50x | 384 | 5 | 0 |
 | `patchwork`, tier 17 | 4.13 ms | 2.81 ms | 1.47x | 1 | 2 | 1 |
 | `gauntlet`, tier 16 | 10.43 ms | 8.28 ms | 1.26x | 10 | 4 | 3 |
+
+The refreshes are those of the emulated display, which alone gives the lighter program the slower cores, in `patchwork` 1.2 GHz against 3.0 of `main` (section 8.7).
 
 Memory: about 37 lines of the patchwork get an image of their own in one frame, some 150 frames after the start. Each flushed the context, so 37 command buffers were under way at once, and the program took 22 to 26
 MB more in that frame. With three band threads the second half of the 240 frames adds 8 MB now, before 24 and on `main` 15 (the mean of four rounds), and at 60 Hz all frames together add 26 MB in place of 70. All 240 frames of
@@ -12088,6 +12120,202 @@ Graphite keeps the code of the runtime effects of a context in one array, and th
 - *Not known.* Why the fourth frame begins 3 ms earlier in some starts with the gate.
 
 **Not proven, and not covered.** With 200 windows that begin at once the first use of an effect waited up to about 0.5 s for the pipelines of its context; no start of one window had a wait. The checks for Vulkan and Dawn compile the code; nothing was run there. A context that is dropped while a prewarm holds its list of effects has no test. Effects an application draws itself on the recorder of a context, without a lease, do not pass the gate.
+
+### 9.r8-frame-11 A surface gets what is seen of its visual, when it is seen
+
+A visual that stays the same is drawn into a surface, and later frames draw that (section 9.r8-frame-1). The surface was made at once and with the whole visual. A card of `patchwork` slides into the window over some twenty
+frames. When it was promoted, all of its drawings were replayed in one frame, those outside of the window too: 31.6 to 34.3 million instructions and 2.8 to 7.1 ms of the render thread on an Apple M1. Without the bands that was one long
+frame for each card (30 of 240 frames longer than twice the middle one before the first repair, 1 to 2 after it, none on `main`).
+
+**In parts.** A surface has the size of the visual, and holds the part of it that was seen. What comes into sight is drawn into it then, clipped at whole pixels, and nothing is drawn into it twice. The parts are blocks of an eighth of each side,
+16 pixels at least, so that a card that slides by one pixel a frame does not open its surface in each of them. A surface is made when as much as the last frame drew of the visual was drawn a second time, 256 drawings at least, so a part that
+comes in slowly gets one as soon as a whole one. The memory of a surface and its limits are the same.
+
+A visual with an effect somewhere below it is drawn into its surface at once: a blur or a shadow of a layer reads what is beside it, and the edge of a part would cut that.
+
+**Between two pixels.** A visual that rests between two pixels was drawn again into its surface as a whole, after 100 ms at one place (section 9.r8-frame-7). Up to 256 drawings that is still so. A visual with more is drawn once in the window, exactly,
+and keeps the surface it moved with, which is right again when it moves by whole pixels or goes on. Something small that changes above it, a caret or a spinner, would draw what is under it in each of its frames. So it gets an
+exact surface when more than three frames need it at that place: the one it came in, the one that draws it exactly, and one other. Only the blocks that are needed are drawn into that. Where something moves over the visual while it comes to
+rest, as one card over another in `patchwork`, that is so at once, and it is drawn once and not in the window first.
+
+**At the border of a part.** With Graphite one pixel differs by 3 of 255 from a surface that was drawn at once, where a box with a shadow and round corners ends exactly where a part begins. A clip keeps the shadow out of the box, and takes a trace
+of it from the pixel beside the beginning of a corner; where all that is drawn begins with that pixel, the clip does not reach it and is left out. A window that is drawn again from that pixel on shows the same (`check_a_card_in_parts`). The test has this case, and passes on Graphite with and without `language-binding`.
+
+What it gives:
+
+`patchwork_tier_17` on Metal without a pace, 240 frames, an Apple M1, six runs in turns (four on the processor), the middle one with the lowest and the highest. `main` is `71f1be7c4a`, "before" the same state as "now" without this change:
+
+| | `main` | Before | Now |
+|---|---:|---:|---:|
+| No band threads: middle frame, ms | 35.22 | 9.30 | 9.29 |
+| 95 of 100 frames within | 44.60 (44.22 to 47.14) | 13.12 (12.76 to 13.49) | 12.81 (12.57 to 13.08) |
+| 99 of 100 | 49.72 | 18.01 | 18.86 |
+| Three band threads: middle frame, ms | 15.24 | 3.50 | 3.43 |
+| 95 of 100 frames within | 21.66 (21.48 to 22.07) | 5.50 (5.13 to 5.84) | 4.72 (4.54 to 5.11) |
+| 99 of 100 | 24.03 | 8.13 | 5.81 |
+| On the processor: 95 of 100 | 45.04 | 23.12 | 23.16 |
+
+**Each frame against the same frame of `main`.** The middle of the runs for each of the 240 frame numbers: none is slower than on `main`, in none of the three lines, and the smallest factor of a single frame is 1.72.
+
+| | `main` | Before | Now |
+|---|---:|---:|---:|
+| Frame numbers slower than on `main`: no bands, three bands, processor | | 0, 0, 0 | 0, 0, 0 |
+| Longest frame, ms: no bands | 56.0 | 18.7 | 18.5 |
+| Three bands | 28.1 | 7.0 | 8.6 |
+| On the processor | 47.9 | 25.1 | 25.0 |
+| Frames longer than twice the middle one of the same side: no bands | 0 | 2 (1 to 2) | 3.5 (2 to 4) |
+| Three bands | 0 (0 to 1) | 3.5 (2 to 4) | 2 (1 to 3) |
+| On the processor | 0 | 0 | 0 |
+
+One column is not better than before: with three band threads the longest frame is 8.6 ms, before 7.0 (`main` 28.1), though the 95th and 99th of 100 are shorter.
+
+The last three lines count against the middle frame of each side, which is 3.8 and 4.4 times as fast as that of `main`: a frame is counted from 18.6 ms on here and from 70 on `main` without bands, from 7.4 and from 30.5 with three. The frames that are
+left are single ones, no two of them follow each other, and each is faster than on `main`: a card that comes to rest between two pixels under another one is drawn for that place once, in one frame (numbers 39 to 41, 103, 168 and 231, 18 to 20 ms;
+30 to 42 on `main`), and the UI thread builds a card for the first time (number 56 with bands, 7.2 ms; 12.8 on `main`).
+
+On an Apple M3 the render thread draws `patchwork` with 0.96 times the instructions of before; the passes are 2.11 for a frame (2.02 before, 5.51 on `main`), the command buffers 1.99 (1.99, 2.02). No other of the 23 scenes rises by more than the runs differ.
+A small change in each frame over a large panel that rests between two pixels, render thread, instructions of a frame: 138 854 on `main`, 70 855 before and 70 328 now without a surface, 361 909, 357 222 and 355 063 on Metal, with the same passes.
+
+Tests: `a_card_that_slides_into_sight_is_drawn_part_by_part`, `what_is_not_seen_of_a_card_is_not_drawn_into_its_surface`, `a_card_with_an_effect_is_drawn_into_its_surface_at_once`,
+`a_large_card_that_rests_between_the_pixels_is_drawn_once_and_keeps_its_surface`, `a_small_change_over_a_large_card_that_rests_between_the_pixels_does_not_draw_it_in_each_frame`, `a_large_card_that_comes_to_rest_under_something_that_moves_is_drawn_once`. `check_a_card_in_parts` of `window_histories` compares a surface
+that got its content in parts with one that was drawn at once and with the visual itself: at whole and fractional places, at scales of 1, 1.25 and 2, from above and from the side, with a shadow and a text over the border of two parts, with
+and without a blur, on the software renderer, Ganesh and Graphite. The model of `tree_history_tests` knows surfaces that are drawn on over what they have.
+The operation `over a panel that rests between pixels` counts the small change.
+
+### 9.r8-frame-12 A lighter frame at 60 Hz runs on slower cores, and that is not lateness
+
+At 60 Hz the frame benchmark gives `patchwork` a longer 95th percentile between frames than `main` has, though each of the 240 frames costs the UI thread fewer instructions. Two causes were found, and neither is work of the frame.
+
+**The wait of the emulated display.** The benchmark slept until the next refresh with one plain sleep. The system ends such a sleep up to half of its length late where nothing else is awake, so the side that is finished sooner sleeps longer and is
+woken later. The benchmark waits strictly now, on both sides (section 8.7, "The refreshes of the emulated display").
+
+**The clock of the cores.** What is left is the clock. The system lowers it for a program that leaves its cores idle most of the time. Apple M1, 60 Hz, three band threads, the middle of five runs in turns:
+
+| A frame of the UI thread | `main` | Now |
+|---|---:|---:|
+| Instructions, million | 26.1 | 16.8 |
+| Cycles, million | 10.9 | 5.0 |
+| Clock, GHz | 3.00 | 1.17 |
+| Time, ms | 3.62 | 4.31 |
+
+Both run on the big cores for more than nine tenths of the time. The class of service of the threads changes nothing:
+
+| 95 of 100 frames within, ms | `main` | Now |
+|---|---:|---:|
+| As the benchmark starts its threads | 18.62 | 19.13 |
+| The UI thread in the class of a window | 18.37 | 19.47 |
+| Both threads in that class | 18.48 | 19.22 |
+
+A time is therefore given with the clock beside it (section 8.7). The control keeps the clock up on both sides, with one thread beside the program that only counts:
+
+| Apple M1, 60 Hz, three band threads, five runs in turns | `main` | Before the parts of a surface | Now |
+|---|---:|---:|---:|
+| Alone: clock of the UI thread, GHz | 3.02 | 1.18 | 1.16 |
+| Work of the UI thread for a frame, ms | 4.66 | 4.47 | 4.43 |
+| The same in cycles, million | 14.0 | 5.3 | 5.1 |
+| 95 of 100 frames within, ms | 18.32 (18.20 to 18.59) | 19.31 (19.06 to 19.52) | 19.53 (19.41 to 20.55) |
+| With the thread that counts: clock, GHz | 2.61 | 2.92 | 2.93 |
+| Work of the UI thread for a frame, ms | 6.04 | 2.12 | 2.09 |
+| The longest 5 of 100, from, ms | 10.67 | 3.01 | 3.12 |
+| The same in cycles, million | 15.9 | 6.2 | 6.1 |
+| 95 of 100 frames within, ms | 29.44 (26.43 to 32.22) | 18.07 (17.90 to 18.20) | 18.16 (17.90 to 18.70) |
+| Late frames of 240 | 19 | 0 | 0 |
+
+These times are taken around all the jobs of the UI thread, those of the table above around its work alone. The thread that counts takes one of the four big cores: `main` has five threads for a frame and misses it, so its times are longer than alone. With the
+clock of 2.9 GHz and its cycles without that thread, `main` would need 4.8 ms for a frame (calculated), against 2.1.
+
+What the program needs of the machine:
+
+| The whole program in a window, 60 Hz | `main` | Now | |
+|---|---:|---:|---:|
+| Instructions of a frame, million | 322.1 | 44.5 | 7.2x |
+| Cycles of a frame, million | 105.4 | 14.6 | 7.2x |
+| Cycles of a second, million | 4 124 | 876 | 4.7x |
+| Energy of a frame, mJ, as the system counts it for the process | 122.9 | 8.2 | 15x |
+| Energy of a second, J | 4.81 | 0.49 | 9.8x |
+| Of one core | 1.33 | 0.56 | 2.4x |
+
+**In a real window** on the display of the same machine, with its own refreshes, five runs in turns:
+
+| | `main` | Now |
+|---|---:|---:|
+| The UI thread runs in the middle frame, ms | 5.00 | 2.75 |
+| 95 of 100 frames within | 6.00 | 4.00 |
+| In the tenth longest of 600 frames | 13.0 (13.0 to 13.5) | 8.75 (8.75 to 9.25) |
+| In the longest | 15.0 (14.75 to 15.5) | 11.0 (10.75 to 12.75) |
+| 95 of 100 frames within, between two frames, ms | 32.5 | 16.8 |
+| Frames a second | 39.1 | 59.9 |
+
+The first four are from a sample of the thread every quarter of a millisecond, the last two from three runs without it. The numbers without the control stay in the table above: 95 of 100 frames within 19.53 ms against 18.32 is what the emulated display
+gives, and it is the clock.
+
+Nothing in the product raises the clock or the class of its threads for this. It would draw more power to finish sooner what is on time already.
+
+One frame is slow on both sides and at the same place: number 422 of the scene takes `main` 12.3 ms of the UI thread, where its frames take 5.3, and about 9.3 here, where they take 2.4. The word that changes in a paragraph goes from its end back to its
+beginning there, so two parts of the text change at once, and `shape_edited` looks for one.
+
+### 9.r8-frame-14 A question about a visual clones nothing
+
+The passes of a frame ask many things of each visual they come to: whether it has an effect, a mask, a clip, a cache, an adorner, a parent. Such a property is an optional handle, and its read gives a clone of it. In 65 places the clone was made
+only to see whether there is one, and dropped at once: the handle was taken out of its cell, counted up, put back and counted down again, for an effect, a backdrop effect and a clip with two atomic operations.
+
+- **A question of its own.** The generator of the composition properties writes `has_<property>` for each optional property that something asks about. It looks at the cell alone. For the properties that nearly no visual sets it is one test of the
+  pointer to their block, and the same test for all that are asked one after another. The list is in the generator (`QUESTIONS`), and the functions are of the crate: a public function of a block would be an export of the C ABI, too.
+- **A read where the value is.** Where the value is needed, the generator writes `with_<property>`, which lends it to a function. The padding of an effect, the bounds of a clip, the id of the target and the flags of the parent are read so.
+- **The visuals above are told in a loop.** A change is told to the parent, and to the ones above as far as that is new to them. The parent is asked where it lies, and only one that did not know yet costs a handle, for the way up from there. It is no
+  call inside a call, so the depth of a tree is not limited by the stack of the render thread, which is 1 MB.
+- **The walk knows the parent.** The update pass read the parent of each visual it left. The walk comes from the parent, and hands it over. It holds a handle only of a visual whose children it visits; for all others the list of the children holds
+  it.
+- **The visual that is drawn is a pointer.** Each drawn visual was put on a list of its thread and taken off again, twice, for the few brushes that ask which visual shows them. The thread keeps a pointer for the time the visual is borrowed, and
+  makes a handle when it is asked for one.
+- **The pass over covered visuals asks for a class once.** It compared the class of the content up to seven times with one virtual call each, and asked what keeps a visual from covering others once for its children and once more for itself. Both are
+  one answer.
+
+Instructions of a frame, before (`cc538075a1`) and after (the same state with this change, `a64e439dfd`, the code of this commit), on an Apple M3, 240 frames, the middle of two rounds in turns, the ninth harness. Without a surface the
+render thread does the work of the composition alone; on Metal it draws, too:
+
+| Scene | Render thread, no surface | | Render thread, Metal | UI thread |
+|---|---:|---:|---:|---:|
+| `cards` | 9 740 200 / 9 642 264 | 1.010x | 1.003x | 1.003x |
+| `deep` | 656 032 / 646 024 | 1.015x | 1.002x | 0.999x |
+| `grow` | 247 668 / 245 054 | 1.011x | 0.998x | 0.997x |
+| `items` | 8 502 949 / 8 305 530 | 1.024x | 1.004x | 1.001x |
+| `lines` | 7 783 672 / 7 762 853 | 1.003x | 0.996x | 1.003x |
+| `list` | 117 534 / 113 706 | 1.034x | 1.007x | 1.004x |
+| `moves` | 14 381 164 / 14 213 788 | 1.012x | 1.000x | 1.001x |
+| `paragraph` | 73 604 / 71 624 | 1.028x | 1.000x | 1.001x |
+| `pile` | 166 734 / 157 342 | 1.060x | 0.998x | 1.105x |
+| `recolor` | 860 700 / 844 195 | 1.020x | 1.003x | 0.999x |
+| `reorder` | 326 610 / 308 670 | 1.058x | 1.008x | 1.005x |
+| `rows` | 47 152 981 / 46 784 968 | 1.008x | 0.994x | 1.000x |
+| `text` | 7 340 340 / 7 259 782 | 1.011x | 1.001x | 0.999x |
+| `theme_switch` | 4 045 732 / 3 916 542 | 1.033x | 1.021x | 0.999x |
+| `transforms` | 1 010 914 / 984 226 | 1.027x | 1.004x | 0.993x |
+| `wall` | 217 156 / 213 864 | 1.015x | 0.998x | 1.002x |
+| `wall+clock` | 50 238 / 48 368 | 1.039x | 0.984x | 0.994x |
+| `wall+pointer` | 217 345 / 212 560 | 1.023x | 0.993x | 0.999x |
+| `width` | 68 946 / 67 216 | 1.026x | 1.078x | 1.003x |
+| `gauntlet/16` | 23 313 586 / 22 873 220 | 1.019x | 1.003x | 1.006x |
+| `patchwork/17` | 20 104 694 / 19 827 082 | 1.014x | 1.003x | 1.003x |
+| `wall/20` | 165 661 / 160 012 | 1.035x | 1.040x | 1.040x |
+| `wall/20+pointer` | 166 110 / 160 124 | 1.037x | 1.017x | 1.064x |
+
+The starts on Metal stood up to 1.5 % higher in those two rounds. Four more rounds in turns, one program at a time, the lowest and the highest, before and after:
+
+| Instructions of the start, Metal, million | Before | After |
+|---|---:|---:|
+| `grow` | 1 529.9 to 1 531.1 | 1 521.5 to 1 537.9 |
+| `pile` | 681.5 to 682.3 | 676.3 to 684.3 |
+| `deep` | 418.9 to 422.2 | 418.9 to 422.4 |
+| `rows` | 1 549.7 to 1 553.7 | 1 550.0 to 1 557.3 |
+| `moves` | 428.6 to 429.8 | 427.3 to 433.3 |
+
+They are level: the middles differ by 0.0 to 0.2 %, and one program differs from itself by up to 1.4 %. Without a surface the starts are 0.994x to 1.010x. The memory of the frames is level, too: in megabytes 338 in `grow`, 205 in `pile`, 158 in `deep`,
+157 in `moves`, 1 333 in `wall/20`, 401 before and 398 after in `patchwork/17`, 343 and 332 in `rows`. The passes and the command buffers are the same. Not measured here: the size of the smallest program.
+
+Tests: `a_question_says_what_the_read_of_the_property_finds` sets and clears each of the properties, `the_walk_of_the_tree_clones_no_handle_of_a_visual_to_look_at_it` counts the handles while the walk is at a visual,
+`a_change_is_told_to_each_of_ten_thousand_visuals_above_it` runs on a stack of the size the render thread has,
+`the_visual_that_is_drawn_is_known_without_a_handle_of_it` holds for one drawn inside another and for a drawing that ends with a panic, `what_is_drawn_in_another_way_covers_nothing` for each way a visual or its parent can be drawn.
 
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
