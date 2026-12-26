@@ -3,7 +3,7 @@
 use crate::drawing_context_impl::{KeptPaint, RecordedLeases, SolidFillState};
 use crate::glyph_ink::{Ink, Room};
 use crate::glyph_run_impl::GlyphRunImpl;
-use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, Saved, MOST_CANVASES};
+use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Saved, MOST_CANVASES};
 use crate::merged_text::{MergedText, TextToMerge, MOST_GLYPHS, MOST_GLYPHS_AT_ONCE};
 use crate::skia_sharp_extensions::to_sk_matrix44;
 use ferroui_base::media::{RenderOptions, TextOptions};
@@ -220,7 +220,6 @@ impl ContextCanvas {
             CanvasSource::Surface(surface) => surface.peek_pixels().is_none(),
             _ => records_frame,
         };
-        let clips = HeldClips::new(source.canvases());
         Self {
             source,
             recording_canvas,
@@ -229,7 +228,7 @@ impl ContextCanvas {
             stale: 0,
             post_transform,
             eager: false,
-            clips,
+            clips: HeldClips::new(),
             holds_clips,
             merges_text: records_frame,
             joins_shapes: records_frame,
@@ -652,7 +651,7 @@ impl ContextCanvas {
     }
 
     /// Clips what is drawn until the matching [`pop`](Self::pop). `transform` is the one of the context.
-    pub(crate) fn push_clip(&mut self, shape: ClipShape, transform: Matrix) {
+    pub(crate) fn push_clip(&mut self, shape: ClipShape, transform: &Matrix) {
         if ferroui_base::diagnostics::perf_counters::ENABLED {
             use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
             add(PerfCounter::SkiaClipsPushed, self.source.canvases() as u64);
@@ -680,47 +679,43 @@ impl ContextCanvas {
                 apply(self.source.canvas(index));
             }
         }
-        self.clips.push_saved(Saved { transform: Some(transform), is_rounded });
+        self.clips.push_saved(Saved { transform: Some(*transform), is_rounded });
     }
 
     /// Ends the last clip or saved state. Returns the transform of the context when a clip ended; after a state of
     /// the canvases it is the matrix they have again.
     pub(crate) fn pop(&mut self) -> Option<Matrix> {
         self.source.draw_leases();
+        if let Some(state) = self.clips.pop_saved() {
+            self.restore_canvases();
+            return state.transform;
+        }
         let Self { source, clips, .. } = self;
         let mut restored = 0;
-        let popped = clips.pop(|index| {
+        let popped = clips.pop_clip(|index| {
             source.canvas(index).restore();
             restored |= 1 << index;
         });
-        match popped {
-            Popped::Clip(transform, device) => {
-                if self.device.as_ref().is_none_or(|now| !now.is_same(&device)) {
-                    self.stale = u8::MAX;
-                }
-                // A canvas that had the clip has the transform it was pushed with again.
-                self.stale &= !restored;
-                self.pending_transform = None;
-                self.device = Some(device);
-                if self.eager {
-                    self.settle();
-                }
-                Some(transform)
-            }
-            Popped::Saved(transform) => {
+        let Some((transform, device)) = popped else {
+            // Restores what was saved on the canvas itself; without that the canvas takes the transform.
+            if self.source.get().save_count() > 1 {
                 self.restore_canvases();
-                transform
+            } else {
+                self.settle();
             }
-            Popped::Nothing => {
-                // Restores what was saved on the canvas itself; without that the canvas takes the transform.
-                if self.source.get().save_count() > 1 {
-                    self.restore_canvases();
-                } else {
-                    self.settle();
-                }
-                None
-            }
+            return None;
+        };
+        if self.device.as_ref().is_none_or(|now| !now.is_same(&device)) {
+            self.stale = u8::MAX;
         }
+        // A canvas that had the clip has the transform it was pushed with again.
+        self.stale &= !restored;
+        self.pending_transform = None;
+        self.device = Some(device);
+        if self.eager {
+            self.settle();
+        }
+        Some(transform)
     }
 
     /// Restores every canvas to its last save, and with it its matrix.

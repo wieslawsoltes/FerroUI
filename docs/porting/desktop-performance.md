@@ -11715,6 +11715,30 @@ M3 with Metal, harness9, middle of three runs in turns (lowest to highest):
 
 At no moment does the highest run of the branch reach the lowest of `main`. Nothing was changed for this.
 
+### 9.r9-pixels-3 A clip that does not wait is a saved state and no more
+
+A context holds a clip back until a draw touches it only where a frame is recorded for layers or drawn on the GPU. A context with one canvas that is given everything at once (a bitmap, the CPU renderer) saves the canvas for
+every clip. Its stack was the same as that of the clips that wait: a level of 192 bytes for every push, and a walk over the canvases that said they all have it. That cost about 95 instructions for every clip, for a transform and
+one bit. The clips that wait and the saved states are two stacks now. That needs no order between them: a state is saved after every clip is applied, and no clip waits over a state, so all the clips are below all the states.
+`needed`, `apply` and `pixels` go over clips alone.
+
+Two more costs of a plain drawing went with it:
+
+- A rectangle without shadows asked its shadows whether one of them is inset.
+- Every draw with a gradient, a picture or dashes took a paint from the cache of its thread and gave it back. The context keeps one for them, as it does for solid fills and strokes.
+
+| Instructions of `SkiaDrawing`, `dist`, Apple M3 Pro, five runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `clipped_visuals` | 591,088 | 620,016 | 590,954 | 1.00x |
+| `images_gradients_and_dashes` | 543,654 | 553,021 | 536,569 | 1.01x |
+| `rounded_rectangles` | 738,861 | 712,629 | 690,269 | 1.07x |
+| `solid_fills_and_strokes` | 389,254 | 327,508 | 320,012 | 1.22x |
+
+The runs of a line lie within 0.1 % of each other. The first two lines were the ones that cost more than on main.
+
+Tests: `a_state_is_over_the_clips_and_leaves_them_as_they_were` holds the order of the two stacks, `a_saved_state_is_its_transform_and_no_more` the size of a state, and
+`gradients_and_dashes_are_drawn_with_one_paint_of_the_context` counts the paints that are taken from the cache of the thread.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
